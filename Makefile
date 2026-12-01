@@ -15,7 +15,7 @@ MIRROR_EXEMPT := assets/app.ts
 
 # Tracked root entries. A new one goes here on purpose; tool configs go in config/tools/.
 ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattributes .githooks .github .gitignore \
-	Dockerfile Makefile assets bin compose.override.yaml compose.prod.yaml compose.yaml composer.json composer.lock \
+	Dockerfile Makefile PRODUCT.md assets bin compose.override.yaml compose.prod.yaml compose.yaml composer.json composer.lock \
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help

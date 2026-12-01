@@ -1,0 +1,448 @@
+{
+    "schemaVersion": 2,
+    "generatedAt": "2026-12-01T10:58:57+00:00",
+    "title": "Design System: Guillaume Erpeldinger",
+    "extensions": {
+        "colorMeta": {
+            "bg": {
+                "role": "neutral",
+                "displayName": "Workshop Night",
+                "canonical": "oklch(20.4% 0.009 264)",
+                "tonalRamp": [
+                    "oklch(15% 0.004 264)",
+                    "oklch(26% 0.007 264)",
+                    "oklch(38% 0.008 264)",
+                    "oklch(49% 0.009 264)",
+                    "oklch(61% 0.008 264)",
+                    "oklch(72% 0.007 264)",
+                    "oklch(84% 0.005 264)",
+                    "oklch(95% 0.002 264)"
+                ]
+            },
+            "ground": {
+                "role": "neutral",
+                "displayName": "Floor Black",
+                "canonical": "oklch(17.7% 0.007 258)",
+                "tonalRamp": [
+                    "oklch(15% 0.004 258)",
+                    "oklch(26% 0.005 258)",
+                    "oklch(38% 0.007 258)",
+                    "oklch(49% 0.007 258)",
+                    "oklch(61% 0.007 258)",
+                    "oklch(72% 0.006 258)",
+                    "oklch(84% 0.004 258)",
+                    "oklch(95% 0.001 258)"
+                ]
+            },
+            "panel": {
+                "role": "neutral",
+                "displayName": "Bench Slate",
+                "canonical": "oklch(24.3% 0.012 264)",
+                "tonalRamp": [
+                    "oklch(15% 0.006 264)",
+                    "oklch(26% 0.010 264)",
+                    "oklch(38% 0.012 264)",
+                    "oklch(49% 0.012 264)",
+                    "oklch(61% 0.012 264)",
+                    "oklch(72% 0.010 264)",
+                    "oklch(84% 0.007 264)",
+                    "oklch(95% 0.002 264)"
+                ]
+            },
+            "line": {
+                "role": "neutral",
+                "displayName": "Steel Seam",
+                "canonical": "oklch(34.4% 0.019 264)",
+                "tonalRamp": [
+                    "oklch(15% 0.010 264)",
+                    "oklch(26% 0.015 264)",
+                    "oklch(38% 0.018 264)",
+                    "oklch(49% 0.019 264)",
+                    "oklch(61% 0.018 264)",
+                    "oklch(72% 0.015 264)",
+                    "oklch(84% 0.010 264)",
+                    "oklch(95% 0.004 264)"
+                ]
+            },
+            "fg": {
+                "role": "neutral",
+                "displayName": "Chalk",
+                "canonical": "oklch(97.0% 0.000 90)",
+                "tonalRamp": [
+                    "oklch(15% 0.000 90)",
+                    "oklch(26% 0.000 90)",
+                    "oklch(38% 0.000 90)",
+                    "oklch(49% 0.000 90)",
+                    "oklch(61% 0.000 90)",
+                    "oklch(72% 0.000 90)",
+                    "oklch(84% 0.000 90)",
+                    "oklch(95% 0.000 90)"
+                ]
+            },
+            "muted": {
+                "role": "neutral",
+                "displayName": "Ash",
+                "canonical": "oklch(82.9% 0.012 265)",
+                "tonalRamp": [
+                    "oklch(15% 0.006 265)",
+                    "oklch(26% 0.009 265)",
+                    "oklch(38% 0.011 265)",
+                    "oklch(49% 0.012 265)",
+                    "oklch(61% 0.011 265)",
+                    "oklch(72% 0.010 265)",
+                    "oklch(84% 0.007 265)",
+                    "oklch(95% 0.002 265)"
+                ]
+            },
+            "accent": {
+                "role": "primary",
+                "displayName": "Screen-Light Cyan",
+                "canonical": "oklch(75.5% 0.130 233)",
+                "tonalRamp": [
+                    "oklch(15% 0.066 233)",
+                    "oklch(26% 0.101 233)",
+                    "oklch(38% 0.122 233)",
+                    "oklch(49% 0.130 233)",
+                    "oklch(61% 0.124 233)",
+                    "oklch(72% 0.105 233)",
+                    "oklch(84% 0.071 233)",
+                    "oklch(95% 0.025 233)"
+                ]
+            },
+            "on-accent": {
+                "role": "primary",
+                "displayName": "Deep Cyan Ink",
+                "canonical": "oklch(23.1% 0.041 236)",
+                "tonalRamp": [
+                    "oklch(15% 0.021 236)",
+                    "oklch(26% 0.032 236)",
+                    "oklch(38% 0.039 236)",
+                    "oklch(49% 0.041 236)",
+                    "oklch(61% 0.040 236)",
+                    "oklch(72% 0.033 236)",
+                    "oklch(84% 0.023 236)",
+                    "oklch(95% 0.008 236)"
+                ]
+            },
+            "hat": {
+                "role": "secondary",
+                "displayName": "Zippo Gold",
+                "canonical": "oklch(81.3% 0.143 78)",
+                "tonalRamp": [
+                    "oklch(15% 0.073 78)",
+                    "oklch(26% 0.111 78)",
+                    "oklch(38% 0.134 78)",
+                    "oklch(49% 0.143 78)",
+                    "oklch(61% 0.136 78)",
+                    "oklch(72% 0.115 78)",
+                    "oklch(84% 0.078 78)",
+                    "oklch(95% 0.027 78)"
+                ]
+            },
+            "on-hat": {
+                "role": "secondary",
+                "displayName": "Umber Ink",
+                "canonical": "oklch(24.5% 0.045 82)",
+                "tonalRamp": [
+                    "oklch(15% 0.023 82)",
+                    "oklch(26% 0.035 82)",
+                    "oklch(38% 0.042 82)",
+                    "oklch(49% 0.045 82)",
+                    "oklch(61% 0.043 82)",
+                    "oklch(72% 0.036 82)",
+                    "oklch(84% 0.025 82)",
+                    "oklch(95% 0.009 82)"
+                ]
+            },
+            "spark-hot": {
+                "role": "tertiary",
+                "displayName": "Fuse Spark",
+                "canonical": "oklch(88.0% 0.135 86)",
+                "tonalRamp": [
+                    "oklch(15% 0.069 86)",
+                    "oklch(26% 0.105 86)",
+                    "oklch(38% 0.127 86)",
+                    "oklch(49% 0.135 86)",
+                    "oklch(61% 0.129 86)",
+                    "oklch(72% 0.108 86)",
+                    "oklch(84% 0.074 86)",
+                    "oklch(95% 0.026 86)"
+                ]
+            },
+            "spark-warm": {
+                "role": "tertiary",
+                "displayName": "Ember Orange-Red",
+                "canonical": "oklch(70.7% 0.187 34)",
+                "tonalRamp": [
+                    "oklch(15% 0.096 34)",
+                    "oklch(26% 0.146 34)",
+                    "oklch(38% 0.176 34)",
+                    "oklch(49% 0.187 34)",
+                    "oklch(61% 0.179 34)",
+                    "oklch(72% 0.151 34)",
+                    "oklch(84% 0.103 34)",
+                    "oklch(95% 0.036 34)"
+                ]
+            },
+            "blast-flash": {
+                "role": "tertiary",
+                "displayName": "Blast Flash",
+                "canonical": "oklch(95.9% 0.042 85)",
+                "tonalRamp": [
+                    "oklch(15% 0.022 85)",
+                    "oklch(26% 0.033 85)",
+                    "oklch(38% 0.040 85)",
+                    "oklch(49% 0.042 85)",
+                    "oklch(61% 0.040 85)",
+                    "oklch(72% 0.034 85)",
+                    "oklch(84% 0.023 85)",
+                    "oklch(95% 0.008 85)"
+                ]
+            },
+            "blast-ring": {
+                "role": "tertiary",
+                "displayName": "Blast Ring",
+                "canonical": "oklch(92.2% 0.078 82)",
+                "tonalRamp": [
+                    "oklch(15% 0.040 82)",
+                    "oklch(26% 0.060 82)",
+                    "oklch(38% 0.073 82)",
+                    "oklch(49% 0.078 82)",
+                    "oklch(61% 0.074 82)",
+                    "oklch(72% 0.063 82)",
+                    "oklch(84% 0.043 82)",
+                    "oklch(95% 0.015 82)"
+                ]
+            },
+            "blast-ember": {
+                "role": "tertiary",
+                "displayName": "Blast Ember",
+                "canonical": "oklch(85.2% 0.139 79)",
+                "tonalRamp": [
+                    "oklch(15% 0.071 79)",
+                    "oklch(26% 0.108 79)",
+                    "oklch(38% 0.130 79)",
+                    "oklch(49% 0.139 79)",
+                    "oklch(61% 0.132 79)",
+                    "oklch(72% 0.111 79)",
+                    "oklch(84% 0.076 79)",
+                    "oklch(95% 0.026 79)"
+                ]
+            },
+            "tornado": {
+                "role": "tertiary",
+                "displayName": "Dust Grey",
+                "canonical": "oklch(84.5% 0.024 258)",
+                "tonalRamp": [
+                    "oklch(15% 0.012 258)",
+                    "oklch(26% 0.018 258)",
+                    "oklch(38% 0.022 258)",
+                    "oklch(49% 0.024 258)",
+                    "oklch(61% 0.023 258)",
+                    "oklch(72% 0.019 258)",
+                    "oklch(84% 0.013 258)",
+                    "oklch(95% 0.004 258)"
+                ]
+            },
+            "scorch": {
+                "role": "tertiary",
+                "displayName": "Scorch",
+                "canonical": "rgb(0 0 0 / 80%)"
+            }
+        },
+        "typographyMeta": {
+            "display": {
+                "displayName": "Display",
+                "purpose": "The name only, cyan, one word per line; each letter is a physics piece."
+            },
+            "headline": {
+                "displayName": "Headline",
+                "purpose": "The role line."
+            },
+            "lead": {
+                "displayName": "Lead",
+                "purpose": "The greeting above the name, in Ash."
+            },
+            "title": {
+                "displayName": "Title",
+                "purpose": "Section headings, such as the live board's (gold there)."
+            },
+            "body": {
+                "displayName": "Body",
+                "purpose": "The intro and running text; 1.35 line height in the card."
+            },
+            "label": {
+                "displayName": "Label",
+                "purpose": "Dock tools and the speech bubble."
+            },
+            "caption": {
+                "displayName": "Caption",
+                "purpose": "The board's note, the photo placeholder, the director panel."
+            }
+        },
+        "shadows": [],
+        "motion": [
+            {
+                "name": "hover-pill",
+                "value": "200ms (border-color, color)",
+                "purpose": "Link pill hover and focus colour change."
+            },
+            {
+                "name": "hover-tool",
+                "value": "150ms (background, color)",
+                "purpose": "Dock tool hover and selection fill."
+            },
+            {
+                "name": "bubble-fade",
+                "value": "120ms opacity",
+                "purpose": "The speech bubble appearing; off under reduced motion."
+            },
+            {
+                "name": "effect-ease",
+                "value": "ease-out",
+                "purpose": "Blasts, particles and the tornado's arrival (300ms in, 300ms ease-in out)."
+            },
+            {
+                "name": "reduced-motion",
+                "value": "prefers-reduced-motion: reduce",
+                "purpose": "Every animation off; positions and poses kept; no tornado, shake or particles."
+            }
+        ],
+        "breakpoints": [
+            {
+                "name": "single-column",
+                "value": "860px",
+                "purpose": "One column, smaller photo and ground, dock icons without labels."
+            }
+        ]
+    },
+    "components": [
+        {
+            "name": "Link Pill",
+            "kind": "chip",
+            "refersTo": "pill",
+            "description": "External links (LinkedIn, GitHub): quiet until hovered or focused.",
+            "html": "<a class=\"ds-pill\" href=\"#\">GitHub</a>",
+            "css": ".ds-pill { font-family: var(--font); display: inline-flex; align-items: center; min-height: var(--touch-size); padding: var(--space-3xs) var(--space-m); color: var(--fg); font-size: var(--step-0); font-weight: var(--weight-semibold); text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-s); transition: border-color 200ms, color 200ms; } .ds-pill:hover, .ds-pill:focus-visible { color: var(--accent); border-color: var(--accent); } .ds-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }"
+        },
+        {
+            "name": "Card",
+            "kind": "card",
+            "refersTo": "card",
+            "description": "A short text block, such as the intro.",
+            "html": "<p class=\"ds-card\">Two or three sober sentences about the owner's experience.</p>",
+            "css": ".ds-card { font-family: var(--font); max-width: var(--panel-width); padding: var(--space-s) var(--space-m); color: var(--fg); font-size: var(--step-0); line-height: 1.35; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }"
+        },
+        {
+            "name": "Live Board",
+            "kind": "custom",
+            "refersTo": "board",
+            "description": "The gold-bordered box of live, anonymous counters.",
+            "html": "<section class=\"ds-board\"><h2>The site, live</h2><dl><div><dt>Bombs</dt><dd>12</dd></div><div><dt>Tornadoes</dt><dd>4</dd></div><div><dt>Throws</dt><dd>87</dd></div><div><dt>Repairs</dt><dd>9</dd></div></dl><p>Anonymous counters, shared by every visitor.</p></section>",
+            "css": ".ds-board { font-family: var(--font); max-width: var(--panel-width); padding: var(--space-s) var(--space-m); color: var(--fg); background: var(--ground); border: 2px solid var(--hat); border-radius: var(--radius-s); } .ds-board h2 { margin: 0 0 var(--space-xs); color: var(--hat); font-size: var(--step-0); font-weight: var(--weight-bold); } .ds-board dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3xs) var(--space-m); margin: 0; } .ds-board dl > div { display: flex; gap: var(--space-xs); align-items: baseline; justify-content: space-between; } .ds-board dt { color: var(--muted); font-size: var(--step-s); } .ds-board dd { margin: 0; font-size: var(--step-0); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; } .ds-board p { margin: var(--space-2xs) 0 0; color: var(--muted); font-size: var(--step-xs); line-height: 1.25; }"
+        },
+        {
+            "name": "Dock",
+            "kind": "nav",
+            "refersTo": "dock",
+            "description": "The visitor's remote: one selected tool (cyan) and the Rebuild action (gold).",
+            "html": "<div class=\"ds-dock\" role=\"group\" aria-label=\"Tools\"><button class=\"ds-dock-tool\" aria-pressed=\"true\" data-pressed=\"true\">Grab</button><button class=\"ds-dock-tool\" aria-pressed=\"false\">Bomb</button><button class=\"ds-dock-tool\" aria-pressed=\"false\">Zero gravity</button><button class=\"ds-dock-tool\" data-emphasis=\"action\">Rebuild</button></div>",
+            "css": ".ds-dock { font-family: var(--font); display: inline-flex; gap: var(--space-xs); padding: var(--space-xs); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); } .ds-dock-tool { display: flex; align-items: center; justify-content: center; min-width: var(--touch-size); min-height: var(--touch-size); padding: 0 var(--space-s); color: var(--fg); font: inherit; font-size: var(--step-s); font-weight: var(--weight-semibold); cursor: pointer; background: none; border: 0; border-radius: var(--radius-s); transition: background 150ms, color 150ms; } .ds-dock-tool:hover { background: var(--line); } .ds-dock-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-dock-tool[data-pressed='true'], .ds-dock-tool[data-pressed='true']:hover { color: var(--on-accent); background: var(--accent); } .ds-dock-tool[data-emphasis='action'] { color: var(--on-hat); background: var(--hat); } .ds-dock-tool[data-emphasis='action']:hover { background: var(--fg); }"
+        },
+        {
+            "name": "Photo",
+            "kind": "custom",
+            "refersTo": "photo",
+            "description": "The portrait disc with its cyan ring; a placeholder until the owner supplies one.",
+            "html": "<div class=\"ds-photo\">Portrait</div>",
+            "css": ".ds-photo { font-family: var(--font); display: flex; align-items: center; justify-content: center; width: var(--photo-size); height: var(--photo-size); padding: var(--space-xs); color: var(--muted); font-size: var(--step-xs); text-align: center; background: var(--panel); border: 4px solid var(--accent); border-radius: var(--radius-round); box-sizing: border-box; }"
+        },
+        {
+            "name": "Speech Bubble",
+            "kind": "custom",
+            "refersTo": "bubble",
+            "description": "The monkey's lines, announced politely to screen readers.",
+            "html": "<p class=\"ds-bubble\">Put that back.</p>",
+            "css": ".ds-bubble { font-family: var(--font); display: inline-block; max-width: var(--bubble-width); margin: 0; padding: var(--space-xs) var(--space-s); color: var(--bg); font-size: var(--step-s); font-weight: var(--weight-semibold); line-height: 1.25; background: var(--fg); border-radius: var(--radius-m); }"
+        }
+    ],
+    "narrative": {
+        "northStar": "The Night Workshop",
+        "overview": "**Creative North Star: \"The Night Workshop\"**\n\nA dark bench after hours. The light comes from a screen (the cyan of the name and the selected tool) and from a gold Zippo (the board, the Rebuild key); a monkey in a hoodie smokes at the edge of the floor. The room is quiet so that what happens in it can be loud.\n\nThe content is a calm frame for a loud toy. Pills, the card, the board and the dock are flat panels with thin borders, a single rounded typeface and very little colour: they stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, two columns hanging above a ground strip, and nothing on the page asks for attention except the name.\n\nThis is the first version's look, inherited from the prototype. A cyan hologram background is decided (see [docs/interactions.md](docs/interactions.md)) but not drawn yet: the stage keeps an empty backdrop behind the content for it. One rule of that world already binds today: the Warm-Is-Real Rule below.",
+        "keyCharacteristics": [
+            "Night-dark, flat, tonal: no shadows anywhere.",
+            "One typeface, Baloo 2, from 13 px captions to a 118 px name in weight 800.",
+            "Two solid fills only: cyan for the visitor's selected tool, gold for the monkey's Rebuild.",
+            "Thin 1 px steel borders on panels; a 2–4 px coloured border marks the two signature pieces (the photo and the board).",
+            "Content always legible; effects live under it or around it, never across it."
+        ],
+        "rules": [
+            {
+                "name": "The Token-Only Rule",
+                "body": "Every raw colour, length or font lives in `assets/styles/tokens.css`; a block file never holds a hex value. The monkey's own art (`assets/game/look/monkey.svg`) is the one exception, and its burnt state still goes through `--monkey-burnt-*` tokens.",
+                "section": "colors"
+            },
+            {
+                "name": "The Two Fills Rule",
+                "body": "Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold). Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text.",
+                "section": "colors"
+            },
+            {
+                "name": "The Warm-Is-Real Rule",
+                "body": "The monkey and what he holds stay warm (fur, ember, gold lighter) against the cyan hologram. He never takes cyan, except the rage beam, which is the hologram's own light. Content keeps its own palette and is neither.",
+                "section": "colors"
+            },
+            {
+                "name": "The One Family Rule",
+                "body": "No second typeface. Hierarchy comes from size and weight steps (400 to 800), never from a new family.",
+                "section": "typography"
+            },
+            {
+                "name": "The Heavy Name Rule",
+                "body": "Weight 800 belongs to the name. Nothing else on the page is that heavy.",
+                "section": "typography"
+            },
+            {
+                "name": "The Tabular Count Rule",
+                "body": "Live numbers use `font-variant-numeric: tabular-nums` so a counter never jitters as it climbs.",
+                "section": "typography"
+            },
+            {
+                "name": "The Ground Line Rule",
+                "body": "Content hangs above the ground strip. The strip holds only the dock, the monkey and whatever falls there.",
+                "section": "layout"
+            },
+            {
+                "name": "The 44 Rule",
+                "body": "Every pressable thing (pill, dock tool, director toggle) is at least 44 by 44 px.",
+                "section": "layout"
+            },
+            {
+                "name": "The No-Shadow Rule",
+                "body": "Surfaces are flat at rest and in every state. A state shows as a fill, a border or a text colour change, never as lift.",
+                "section": "elevation"
+            },
+            {
+                "name": "The Under-the-Text Rule",
+                "body": "Effects that mark the page (scorch) paint below the content and never dim the text.",
+                "section": "elevation"
+            }
+        ],
+        "dos": [
+            "**Do** take every colour, length and font from `tokens.css`, and name new tokens by role.",
+            "**Do** keep surfaces flat: tone (Floor Black, Workshop Night, Bench Slate) and 1 px Steel Seam borders carry the depth.",
+            "**Do** reserve solid fills for the selected tool (cyan) and Rebuild (gold).",
+            "**Do** make every pressable thing at least 44 by 44 px, and guard every hover with `@media (hover: hover)`.",
+            "**Do** express state through data attributes (`data-state`, `data-pressed`, `data-mood`), never modifier classes.",
+            "**Do** turn every animation off under `prefers-reduced-motion`, keeping positions and poses.",
+            "**Do** keep the monkey and his props warm, and give the future hologram the cyan."
+        ],
+        "donts": [
+            "**Don't** add a `box-shadow`, glow or lift to a content surface.",
+            "**Don't** add a second typeface, or use weight 800 on anything but the name.",
+            "**Don't** let an effect cross the content's text: marks paint under it, and the content never sways, glitches or blurs.",
+            "**Don't** put a hex value in a block file.",
+            "**Don't** colour the monkey cyan, except the rage beam."
+        ]
+    }
+}

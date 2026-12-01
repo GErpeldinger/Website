@@ -185,6 +185,8 @@ const knockOff = (game: ScenarioGame): string | undefined =>
         ? startKnock(game)
         : 'He has no lit cigarette to lose.';
 
+// How long things float before the rebuild of the scenario that has him swim.
+const FLOAT_MS = 1500;
 const UP: Point = { x: 0, y: -70 };
 const SIDEWAYS = 140;
 
@@ -256,6 +258,22 @@ export const scenarios: readonly Scenario[] = [
         label: 'Rebuild',
         run: (game): undefined => {
             game.rebuild();
+            return undefined;
+        },
+    },
+    {
+        label: 'Rebuild in zero gravity',
+        run: (game): undefined => {
+            game.setZeroGravity(true);
+            const since = now();
+            const wait = (): void => {
+                if (now() - since >= FLOAT_MS) {
+                    game.rebuild();
+                    return;
+                }
+                nextFrame(wait);
+            };
+            nextFrame(wait);
             return undefined;
         },
     },

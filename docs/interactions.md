@@ -67,7 +67,7 @@ The dock is a real remote, not part of the hologram. It is plain buttons, hidden
 | Bomb         | Place a bomb; it blows up after a short fuse.                                        |
 | Tornado      | A vortex that sweeps loose pieces around.                                            |
 | Zero gravity | Everything floats until switched off.                                                |
-| Rebuild      | The monkey puts the page back together.                                              |
+| Rebuild      | The monkey puts the page back together, swimming if zero gravity is on.              |
 
 ## Reactions
 
@@ -84,7 +84,7 @@ The dock is a real remote, not part of the hologram. It is plain buttons, hidden
 | throws the monkey off the page   | After 1.5 s out of it (top or a side) he is put back, with a line that depends on where he went ("J’ai vu le soleil de près. Il fume moins que moi." / "I’ve seen the sun up close. It smokes less than I do."). | —                                                                                                                                                                 | —         |
 | starts a tornado                 | Holds on to something, "Il y a du vent, non ?" / "Is it me, or is it windy?"                                                                                                                                     | Pulled in, spins; the background spins with it.                                                                                                                   | Tornadoes |
 | switches gravity off             | Floats, cigarette in hand, "Qui a coupé la gravité ?" / "Who turned off gravity?"                                                                                                                                | Unaffected.                                                                                                                                                       | —         |
-| presses Rebuild                  | Comes back if away and carries every piece home. Pressed again while he dawdles, he hurries.                                                                                                                     | Projects a ghost outline of each piece's home.                                                                                                                    | Repairs   |
+| presses Rebuild                  | Comes back if away and carries every piece home. Pressed again while he dawdles, he hurries. With zero gravity on he swims to the pieces in front of the page, and tosses each home from just under it.          | Projects a ghost outline of each piece's home.                                                                                                                    | Repairs   |
 | wrecks something he just rebuilt | "Sérieusement ?! Je venais de finir ça !" / "Seriously?! I just finished that!"                                                                                                                                  | —                                                                                                                                                                 | —         |
 
 Naïa ignores all of it: a bomb throws her and she lands on her feet and licks a paw, she sits calmly in the middle of a tornado, and she floats asleep, curled up, in zero gravity.

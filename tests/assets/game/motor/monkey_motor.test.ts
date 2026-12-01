@@ -533,18 +533,28 @@ describe('walking', () => {
     });
 
     it('walks at 3 px per step, runs at 6.5 and chases at 4.2', () => {
-        const pace = (request: MonkeyRequest): number[] => {
+        const pace = (request: MonkeyRequest): (number | undefined)[] => {
             const { monkey, ask } = setup();
             const goTo = vi.spyOn(monkey, 'goTo');
             ask(request);
             return goTo.mock.calls[0] ?? [];
         };
 
-        expect(pace({ type: 'walk', x: 800 })).toEqual([800, 3]);
-        expect(pace({ type: 'walk', x: 800, pace: 'walk' })).toEqual([800, 3]);
-        expect(pace({ type: 'walk', x: 800, pace: 'run' })).toEqual([800, 6.5]);
+        expect(pace({ type: 'walk', x: 800 })).toEqual([800, 3, undefined]);
+        expect(pace({ type: 'walk', x: 800, pace: 'walk' })).toEqual([
+            800,
+            3,
+            undefined,
+        ]);
+        expect(pace({ type: 'walk', x: 800, pace: 'run' })).toEqual([
+            800,
+            6.5,
+            undefined,
+        ]);
         expect(pace({ type: 'walk', x: 800, pace: 'chase' })).toEqual([
-            800, 4.2,
+            800,
+            4.2,
+            undefined,
         ]);
     });
 
@@ -885,7 +895,7 @@ describe('carrying a piece', () => {
 
         harness.ask({ type: 'carry', piece: 1, pace: 'run' });
 
-        expect(goTo).toHaveBeenCalledWith(expect.any(Number), 6.5);
+        expect(goTo).toHaveBeenCalledWith(expect.any(Number), 6.5, 665);
     });
 
     it('runs his legs while he carries at a run', () => {
@@ -1998,5 +2008,210 @@ describe('the way he faces', () => {
         harness.ask({ type: 'walk', x: 800 });
         harness.frame(2);
         expect(harness.motor.facing).toBe('right');
+    });
+});
+
+// Zero gravity: he swims to the pieces, which float about, and to where he tosses them from.
+describe('in zero gravity', () => {
+    const floating = (specs: PieceSpec[], monkeyAt = 300): Harness => {
+        const harness = setup({ specs, monkeyAt });
+        harness.loosen(1);
+        harness.world.setZeroGravity(true);
+        harness.frame(60);
+        return harness;
+    };
+
+    it('swims to a spot on the way he is asked, at his own height', () => {
+        const { monkey, ask, until } = floating(pieces);
+        const y = monkey.position.y;
+
+        const walk = ask({ type: 'walk', x: 700 });
+        until(() => walk.outcomes.length > 0);
+
+        expect(walk.outcomes).toEqual(['done']);
+        expect(Math.abs(monkey.position.x - 700)).toBeLessThanOrEqual(10);
+        expect(Math.abs(monkey.position.y - y)).toBeLessThan(40);
+    });
+
+    it('swims up beside a piece, at its height, and takes it', () => {
+        const { world, monkey, ask, until } = floating(pieces);
+        const goTo = vi.spyOn(monkey, 'goTo');
+        const piece = world.piece(1)?.position ?? { x: 0, y: 0 };
+        expect(piece.y).toBeLessThan(600);
+
+        const carry = ask({ type: 'carry', piece: 1 });
+        until(() => carry.outcomes.length > 0);
+
+        expect(goTo.mock.calls[0]?.[2]).toBeCloseTo(piece.y, 0);
+        expect(carry.outcomes).toEqual(['done']);
+        expect(world.piece(1)?.taken).toBe(true);
+    });
+
+    it('keeps his target inside the page, whatever the piece’s height', () => {
+        const high = floating(pieces);
+        const goTo = vi.spyOn(high.monkey, 'goTo');
+        const putAt = (y: number): void => {
+            high.world.take(1);
+            high.world.carry(1, { x: 600, y });
+            high.world.letGo(1);
+        };
+
+        putAt(-300);
+        high.ask({ type: 'carry', piece: 1 });
+        expect(goTo.mock.calls[0]?.[2]).toBe(35);
+
+        putAt(900);
+        high.ask({ type: 'carry', piece: 1 });
+        expect(goTo.mock.calls.at(-1)?.[2]).toBe(665);
+    });
+
+    it('turns to a new goal for a piece that rose by more than 8 px, not for less', () => {
+        const harness = floating(pieces);
+        const goTo = vi.spyOn(harness.monkey, 'goTo');
+        const at = harness.world.piece(1)?.position ?? { x: 0, y: 0 };
+        const putAt = (y: number): void => {
+            harness.world.take(1);
+            harness.world.carry(1, { x: at.x, y });
+            harness.world.letGo(1);
+        };
+        harness.ask({ type: 'carry', piece: 1 });
+
+        putAt(at.y - 5);
+        harness.motor.step(0);
+        expect(goTo).toHaveBeenCalledTimes(1);
+
+        putAt(at.y - 20);
+        harness.motor.step(0);
+        expect(goTo).toHaveBeenCalledTimes(2);
+    });
+
+    it('swims to the point under the piece’s home, where he tosses it from, and puts it back', () => {
+        const harness = floating(pieces);
+        const carry = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => carry.outcomes.length > 0);
+        const goTo = vi.spyOn(harness.monkey, 'goTo');
+
+        const place = harness.ask({ type: 'place', piece: 1 });
+        harness.until(() => place.outcomes.length > 0);
+
+        expect(goTo.mock.calls[0]?.[0]).toBe(600);
+        expect(goTo.mock.calls[0]?.[2]).toBe(665);
+        expect(place.outcomes).toEqual(['done']);
+        expect(harness.world.piece(1)?.pinned).toBe(true);
+    });
+
+    it('tosses a piece from just under its home when it is up in the page', () => {
+        const harness = floating([spec(1, 600, 300)]);
+        const carry = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => carry.outcomes.length > 0);
+        const goTo = vi.spyOn(harness.monkey, 'goTo');
+
+        const place = harness.ask({ type: 'place', piece: 1 });
+        harness.until(() => place.outcomes.length > 0);
+
+        // His overhead piece (52 px above his centre) is at home.
+        expect(goTo.mock.calls).toHaveLength(1);
+        expect(goTo.mock.calls[0]?.slice(0, 3)).toEqual([600, 3, 352]);
+        expect(place.outcomes).toEqual(['done']);
+        expect(harness.world.piece(1)?.pinned).toBe(true);
+    });
+
+    // The way near home is closed by what he cannot pass in the page: stood in for here by his
+    // `blocked`, which says so for every target but the floor's.
+    const closedNearHome = (harness: Harness, floorToo = false): Mock => {
+        let wanted: number | undefined;
+        const goTo = harness.monkey.goTo.bind(harness.monkey);
+        const spy = vi
+            .spyOn(harness.monkey, 'goTo')
+            .mockImplementation((x, speed, y) => {
+                wanted = y;
+                goTo(x, speed, y);
+            });
+        vi.spyOn(harness.monkey, 'blocked', 'get').mockImplementation(
+            () => floorToo || wanted !== 665,
+        );
+        return spy;
+    };
+
+    it('falls back to the floor under home when the way near it is blocked', () => {
+        const harness = floating([spec(1, 600, 370)]);
+        const carry = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => carry.outcomes.length > 0, 3000);
+        expect(carry.outcomes).toEqual(['done']);
+        const goTo = closedNearHome(harness);
+
+        const place = harness.ask({ type: 'place', piece: 1 });
+        harness.until(() => place.outcomes.length > 0, 3000);
+
+        expect(goTo.mock.calls[0]?.[2]).toBe(422);
+        expect(goTo.mock.calls.at(-1)?.[2]).toBe(665);
+        expect(place.outcomes).toEqual(['done']);
+        expect(harness.world.piece(1)?.pinned).toBe(true);
+    });
+
+    it('fails to place a piece when neither way is open', () => {
+        const harness = floating([spec(1, 600, 370)]);
+        const carry = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => carry.outcomes.length > 0, 3000);
+        closedNearHome(harness, true);
+
+        const place = harness.ask({ type: 'place', piece: 1 });
+        harness.until(() => place.outcomes.length > 0, 3000);
+
+        expect(place.outcomes).toEqual(['failed']);
+    });
+
+    it('swims at 0.6 of his pace: 3.9 px per step at a run', () => {
+        const harness = floating([spec(1, 600, 300)]);
+        Body.setPosition(harness.monkey.body, { x: 100, y: 400 });
+        Body.setVelocity(harness.monkey.body, { x: 0, y: 0 });
+        const walk = harness.ask({ type: 'walk', x: 900, pace: 'run' });
+        const from = harness.monkey.position;
+
+        harness.frame(60);
+
+        expect(walk.outcomes).toEqual([]);
+        expect((harness.monkey.position.x - from.x) / 60).toBeCloseTo(3.9, 1);
+    });
+
+    it('swims in front of the pinned pieces, so carrying and placing end', () => {
+        // A pinned wall the whole height of the page, between him and the piece and its home.
+        const harness = floating(
+            [spec(1, 300, 300), spec(3, 470, 350, { width: 40, height: 700 })],
+            900,
+        );
+        harness.world.restore(3);
+        harness.world.take(1);
+        harness.world.carry(1, { x: 600, y: 300 });
+        harness.world.letGo(1);
+        const wall = harness.world.piece(3)?.position ?? { x: 0, y: 0 };
+
+        const carry = harness.ask({ type: 'carry', piece: 1, pace: 'run' });
+        harness.until(() => carry.outcomes.length > 0, 3000);
+        const place = harness.ask({ type: 'place', piece: 1, pace: 'run' });
+        harness.until(() => place.outcomes.length > 0, 3000);
+
+        expect(carry.outcomes).toEqual(['done']);
+        expect(place.outcomes).toEqual(['done']);
+        expect(harness.world.piece(1)?.pinned).toBe(true);
+        expect(harness.world.piece(3)?.position).toEqual(wall);
+        // He crossed where the wall stands, and is not thrown out of it when the request ends.
+        expect(harness.monkey.position.x).toBeLessThan(500);
+        harness.frame(120);
+        expect(harness.monkey.speed).toBeLessThan(5);
+    });
+
+    it('still stops at a pinned piece when he walks without carrying', () => {
+        const harness = floating([
+            spec(1, 600, 300),
+            spec(3, 470, 350, { width: 40, height: 700 }),
+        ]);
+        harness.world.restore(3);
+        harness.frame(2);
+
+        const walk = harness.ask({ type: 'walk', x: 700 });
+        harness.until(() => walk.outcomes.length > 0, 3000);
+
+        expect(walk.outcomes).toEqual(['failed']);
     });
 });

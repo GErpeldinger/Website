@@ -122,7 +122,8 @@ describe('the filters', () => {
 
     it('close the ceiling and the side walls on the monkey when asked', () => {
         expect(monkeyFilter(true).mask).toBe(GROUND | SIDE | 4 | 8 | 32);
-        expect(monkeyPassingFilter(true).mask).toBe(GROUND | SIDE | 4 | 32);
+        // No pinned piece (4) either: he swims in front of the page.
+        expect(monkeyPassingFilter(true).mask).toBe(GROUND | SIDE | 32);
     });
 
     it('make a taken piece collide with nothing', () => {

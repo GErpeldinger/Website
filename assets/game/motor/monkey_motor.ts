@@ -47,6 +47,12 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
 // A target that moves this far makes him turn to the new spot.
 const RETARGET = 8;
 
+// Where to walk to: the x that gravity asks for, and the y only a swim reaches.
+interface Target {
+    x: number;
+    y?: number;
+}
+
 // Whether a goal he knows of must be set again for a target that may have moved.
 export const retargets = (known: number, wanted: number): boolean =>
     Math.abs(known - wanted) > RETARGET;
@@ -326,7 +332,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             case 'walk':
                 this.#poll(
                     task,
-                    this.#walkTo(() => request.x, request.pace ?? 'walk'),
+                    this.#walkTo(
+                        () => ({ x: request.x }),
+                        request.pace ?? 'walk',
+                    ),
                     halt,
                 );
                 break;
@@ -425,9 +434,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         }
     }
 
-    // Walks to what `target` says, which may move, and ends once he is there.
-    *#walkTo(target: () => number | undefined, pace: Pace): Steps {
-        let goal: { body: MonkeyBody; x: number } | undefined;
+    // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
+    // swims, to its `y` too (without one, at his height).
+    *#walkTo(target: () => Target | undefined, pace: Pace): Steps {
+        let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
         this.#pace = pace;
         for (;;) {
             const wanted = target();
@@ -436,15 +446,26 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 body.halt();
                 return 'failed';
             }
-            const { width } = this.#options.world().bounds;
+            const { width, floor } = this.#options.world().bounds;
             const x = Math.max(
                 WALL_MARGIN,
-                Math.min(width - WALL_MARGIN, wanted),
+                Math.min(width - WALL_MARGIN, wanted.x),
             );
+            const y =
+                wanted.y === undefined
+                    ? undefined
+                    : Math.max(
+                          MONKEY_HEIGHT / 2,
+                          Math.min(floor - MONKEY_HEIGHT / 2, wanted.y),
+                      );
             // The body is another one when the page was measured again: it starts over.
-            if (goal?.body !== body || retargets(goal.x, x)) {
-                body.goTo(x, SPEEDS[pace]);
-                goal = { body, x };
+            if (
+                goal?.body !== body ||
+                retargets(goal.x, x) ||
+                (y !== undefined && retargets(goal.y ?? y, y))
+            ) {
+                body.goTo(x, SPEEDS[pace], y);
+                goal = { body, x, y };
             }
             if (body.blocked) {
                 body.halt();
@@ -522,14 +543,17 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             return this.#carried.id === id ? 'done' : 'failed';
         }
         // Beside the piece, on the side he is on: he would push it from its middle.
-        const wanted = (): number | undefined => {
+        const wanted = (): Target | undefined => {
             const piece = world().piece(id);
             if (!piece || piece.pinned || piece.taken || piece.held) {
                 return undefined;
             }
             const side =
                 this.#options.body().position.x < piece.position.x ? -1 : 1;
-            return piece.position.x + (side * (piece.width + MONKEY_WIDTH)) / 2;
+            return {
+                x: piece.position.x + (side * (piece.width + MONKEY_WIDTH)) / 2,
+                y: piece.position.y,
+            };
         };
         if ((yield* this.#walkTo(wanted, pace)) === 'failed') {
             return 'failed';
@@ -564,10 +588,25 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             return 'failed';
         }
         // The page measured again on the way: the piece is not his any more.
-        const outcome = yield* this.#walkTo(
-            () => (this.#carried === carried ? carried.home.x : undefined),
+        // His overhead piece at home, so the toss is short (under gravity only the x counts).
+        // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to
+        // the floor under home, where he stands in gravity, and the toss then reads as the usual one.
+        const under = (y: number): (() => Target | undefined) => {
+            return () =>
+                this.#carried === carried
+                    ? { x: carried.home.x, y }
+                    : undefined;
+        };
+        let outcome = yield* this.#walkTo(
+            under(carried.home.y - OVERHEAD.y),
             pace,
         );
+        if (outcome === 'failed' && this.#options.world().zeroGravity) {
+            outcome = yield* this.#walkTo(
+                under(this.#options.world().bounds.floor),
+                pace,
+            );
+        }
         if (outcome === 'failed') {
             return 'failed';
         }

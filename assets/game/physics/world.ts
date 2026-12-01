@@ -545,6 +545,10 @@ export class PhysicsWorld {
         });
     }
 
+    get zeroGravity(): boolean {
+        return this.#zero;
+    }
+
     setZeroGravity(on: boolean): void {
         if (on === this.#zero) {
             return;
@@ -730,8 +734,8 @@ export class PhysicsWorld {
         this.#blow();
         const held = this.monkeyHeld;
         this.#monkey?.closeIn(this.#zero, this.#monkeyFits());
-        this.#monkey?.rejoin(() => this.#overlapsLoose());
-        this.#monkey?.beforeStep(held);
+        this.#monkey?.rejoin((pinned) => this.#overlapsPieces(pinned));
+        this.#monkey?.beforeStep(held, this.#zero);
         Engine.update(this.#engine, STEP);
         this.#monkey?.support(this.#supported);
         this.#supported = false;
@@ -810,12 +814,15 @@ export class PhysicsWorld {
         return holdsUp(collision.normal.y, other.position.y, monkey.position.y);
     }
 
-    #overlapsLoose(): boolean {
+    // The loose pieces, and the pinned ones when `pinned`.
+    #overlapsPieces(pinned: boolean): boolean {
         const monkey = this.#monkey?.body;
-        const loose = [...this.#pieces.values()]
-            .filter((piece) => !piece.pinned && !piece.taken)
+        const pieces = [...this.#pieces.values()]
+            .filter((piece) => (pinned || !piece.pinned) && !piece.taken)
             .map((piece) => piece.body);
-        return monkey !== undefined && Query.collides(monkey, loose).length > 0;
+        return (
+            monkey !== undefined && Query.collides(monkey, pieces).length > 0
+        );
     }
 
     #calm(): boolean {

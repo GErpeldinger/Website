@@ -535,6 +535,17 @@ describe('restore', () => {
 });
 
 describe('zero gravity', () => {
+    it('says whether it is on', () => {
+        const { world } = setup({ specs: [spec(1, 500, 300)] });
+        expect(world.zeroGravity).toBe(false);
+
+        world.setZeroGravity(true);
+        expect(world.zeroGravity).toBe(true);
+
+        world.setZeroGravity(false);
+        expect(world.zeroGravity).toBe(false);
+    });
+
     it('frees every piece and sets it adrift upwards', () => {
         const { world, advance, events } = setup({
             specs: [spec(1, 500, 300), spec(2, 200, 400)],

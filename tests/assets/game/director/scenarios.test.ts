@@ -244,6 +244,37 @@ describe('the scenarios that act on the world', () => {
 
         expect(game.rebuild).toHaveBeenCalledOnce();
     });
+
+    describe('rebuilding in zero gravity', () => {
+        const play = (game: ScenarioGame): ((count: number) => void) => {
+            const callbacks: (() => void)[] = [];
+            vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
+                callbacks.push(callback),
+            );
+            let time = 1000;
+            vi.spyOn(performance, 'now').mockImplementation(() => time);
+            expect(run('Rebuild in zero gravity', game)).toBeUndefined();
+            return (count): void => {
+                for (let i = 0; i < count; i++) {
+                    time += 100;
+                    callbacks.shift()?.();
+                }
+            };
+        };
+
+        it('switches it on at once, and lets things float for 1.5 s before the rebuild', () => {
+            const { game } = setup();
+            const step = play(game);
+
+            expect(game.setZeroGravity).toHaveBeenCalledExactlyOnceWith(true);
+            step(14);
+            expect(game.rebuild).not.toHaveBeenCalled();
+            step(1);
+            expect(game.rebuild).toHaveBeenCalledOnce();
+            step(3);
+            expect(game.rebuild).toHaveBeenCalledOnce();
+        });
+    });
 });
 
 describe('the scenarios that fire an event', () => {
@@ -600,6 +631,7 @@ describe('the list', () => {
             ['Zero gravity off', false],
             ['Wreck the page', true],
             ['Rebuild', false],
+            ['Rebuild in zero gravity', false],
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
             ['Sneeze now', true],

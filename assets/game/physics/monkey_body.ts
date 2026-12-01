@@ -10,6 +10,8 @@ import { isGrounded } from './rules';
 
 // Within this of the goal he has arrived.
 const ARRIVED = 10;
+// In zero gravity he paddles, at this much of the walk's speed: a rocket would not read as legs.
+const SWIM = 0.6;
 // A step that moves him less than this is no progress. After this many in a row he hops.
 const NO_PROGRESS = 0.5;
 const STUCK_STEPS = 22;
@@ -31,10 +33,12 @@ export interface Landing {
 
 interface Goal {
     x: number;
+    // Only for a swim: without it he stays at his height.
+    y?: number;
     speed: number;
 }
 
-// The monkey's body: a rectangle that walks by velocity, hops when it is stuck against
+// The monkey's body: a rectangle that walks by velocity (swims, in zero gravity), hops when it is stuck against
 // something, stands back up after a fall, and notices when it lands. The world steps it; the Motor
 // only says where to go.
 export class MonkeyBody {
@@ -46,6 +50,13 @@ export class MonkeyBody {
     #reach = 0;
     #stuck = 0;
     #hops = 0;
+    // In zero gravity the goal is a point in the air: the nearest he has been to it.
+    #nearest = Infinity;
+    // Carried away in zero gravity: the swim waits, and starts its count again after.
+    #flung = false;
+    // The way he faces for a goal: it only turns once the goal is further than he can arrive
+    // from, so that he does not flip while he swims straight up or down.
+    #facing: -1 | 1 = 1;
     #airSteps = 0;
     #fall = 0;
     #standing = 0;
@@ -115,7 +126,7 @@ export class MonkeyBody {
         if (!this.#goal) {
             return 0;
         }
-        return this.#goal.x > this.body.position.x ? 1 : -1;
+        return this.#facing;
     }
 
     // Sent flying, and not on his feet again yet.
@@ -144,10 +155,11 @@ export class MonkeyBody {
         }
     }
 
-    // Before the engine's step: gives the loose pieces their collisions back, unless he overlaps
-    // one, which the solver would push out of him in a single step.
-    rejoin(overlapsLoose: () => boolean): void {
-        if (this.#through === 'ending' && !overlapsLoose()) {
+    // Before the engine's step: gives the loose pieces their collisions back (the pinned ones too,
+    // when he was passing through them), unless he overlaps one, which the solver would push out
+    // of him in a single step. `overlaps` is told whether the pinned pieces count.
+    rejoin(overlaps: (pinned: boolean) => boolean): void {
+        if (this.#through === 'ending' && !overlaps(this.#walled)) {
             this.#through = 'off';
             this.#filter();
         }
@@ -170,9 +182,12 @@ export class MonkeyBody {
                 : monkeyFilter(this.#walled);
     }
 
-    // Walks to `x` at `speed`, in pixels per step.
-    goTo(x: number, speed: number): void {
-        this.#goal = { x, speed };
+    // Walks to `x` at `speed`, in pixels per step. In zero gravity he swims to the point
+    // (`x`, `y`), or to `x` at his height without a `y`; under gravity `y` is ignored.
+    goTo(x: number, speed: number, y?: number): void {
+        this.#goal = { x, y, speed };
+        this.#facing = x > this.body.position.x ? 1 : -1;
+        this.#nearest = this.#distance(this.#goal);
         this.#direction = Math.sign(x - this.body.position.x);
         this.#reach = this.#direction * this.body.position.x;
         this.#stuck = 0;
@@ -209,8 +224,9 @@ export class MonkeyBody {
         Body.setVelocity(this.body, { x: 0, y: this.body.velocity.y });
     }
 
-    // Before the engine's step. Held by the visitor he is the spring's to move.
-    beforeStep(held: boolean): void {
+    // Before the engine's step. Held by the visitor he is the spring's to move. `weightless`
+    // is zero gravity, which the world says each step.
+    beforeStep(held: boolean, weightless = false): void {
         if (held) {
             return;
         }
@@ -222,7 +238,12 @@ export class MonkeyBody {
         } else {
             Body.setAngle(this.body, this.body.angle * 0.97);
         }
-        if (grounded && this.#goal) {
+        if (this.#goal) {
+            this.#face(this.#goal.x - this.body.position.x);
+        }
+        if (this.#goal && weightless) {
+            this.#swim(this.#goal);
+        } else if (this.#goal && grounded) {
             this.#walk(this.#goal);
         }
     }
@@ -254,6 +275,56 @@ export class MonkeyBody {
         this.#airSteps++;
         this.#fall = Math.max(this.#fall, this.body.velocity.y);
         return undefined;
+    }
+
+    #face(dx: number): void {
+        if (dx > ARRIVED) {
+            this.#facing = 1;
+        } else if (dx < -ARRIVED) {
+            this.#facing = -1;
+        }
+    }
+
+    #distance(goal: Goal): number {
+        const { x, y } = this.body.position;
+        return Math.hypot(goal.x - x, (goal.y ?? y) - y);
+    }
+
+    #swim(goal: Goal): void {
+        const { x, y } = this.body.position;
+        const dx = goal.x - x;
+        const dy = (goal.y ?? y) - y;
+        const distance = this.#distance(goal);
+        const speed = goal.speed * SWIM;
+        // Faster than he ever walks (a blast, the hand): he is carried until air friction slows him.
+        if (this.body.speed > goal.speed) {
+            this.#flung = true;
+            return;
+        }
+        if (distance <= ARRIVED) {
+            this.#goal = undefined;
+            Body.setVelocity(this.body, { x: 0, y: 0 });
+            return;
+        }
+        if (this.#flung) {
+            this.#flung = false;
+            this.#nearest = distance;
+            this.#stuck = 0;
+            this.#hops = 0;
+        }
+        Body.setVelocity(this.body, {
+            x: (dx / distance) * speed,
+            y: (dy / distance) * speed,
+        });
+        if (distance <= this.#nearest - NO_PROGRESS) {
+            this.#nearest = distance;
+            this.#stuck = 0;
+            this.#hops = 0;
+        } else if (++this.#stuck > STUCK_STEPS) {
+            // Nothing to hop from in the air: it only counts, until he is blocked.
+            this.#stuck = 0;
+            this.#hops++;
+        }
     }
 
     #walk(goal: Goal): void {

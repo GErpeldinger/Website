@@ -54,10 +54,11 @@ export const monkeyFilter = (walled = false): ICollisionFilter => ({
     mask: GROUND | PINNED | LOOSE | BOMB | (walled ? SIDE : 0),
     group: 0,
 });
-// Walking to a piece or to its home: the loose pieces are no obstacle either.
+// Walking to a piece or to its home: the loose pieces are no obstacle either. In zero gravity
+// (`walled`) the pinned ones are not either: he swims in front of the page he is rebuilding.
 export const monkeyPassingFilter = (walled = false): ICollisionFilter => ({
     category: MONKEY,
-    mask: GROUND | PINNED | BOMB | (walled ? SIDE : 0),
+    mask: GROUND | BOMB | (walled ? SIDE : PINNED),
     group: 0,
 });
 // The cigarette he drops lands on the floor and stays in the page, which he can leave.

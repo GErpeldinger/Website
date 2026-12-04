@@ -10,7 +10,7 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 
 ## Stack
 
-- PHP 8.5 and Symfony 8.1 on FrankenPHP in worker mode, based on a trimmed `dunglas/symfony-docker` (no Mercure, Vulcain, database or Xdebug for now).
+- PHP 8.5 and Symfony 8.2 on FrankenPHP in worker mode, based on a trimmed `dunglas/symfony-docker` (no Mercure, Vulcain, database or Xdebug for now).
 - Docker Compose: `compose.yaml` for the base, `compose.override.yaml` for dev and `compose.prod.yaml` for production.
 - Twig for the pages. TypeScript built by Vite (`pentatrion/vite-bundle`, `vite-plugin-symfony`, pnpm), with Stimulus as the only link between the page and the game code. In dev, Caddy proxies `/build/` to the Vite service, with HMR. TypeScript stays on 6.0 until typescript-eslint supports 7.
 - Planned and not installed yet: Matter.js and Mercure. No Turbo for now.

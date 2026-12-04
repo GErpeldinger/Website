@@ -409,7 +409,7 @@
             },
             {
                 "name": "The Ground Line Rule",
-                "body": "Content hangs above the ground strip. The strip holds only the dock, the monkey and whatever falls there.",
+                "body": "Content hangs above the ground strip and stops the monkey's height plus 10 px above it, so the standing monkey never covers a line. The strip holds only the dock, the monkey and whatever falls there.",
                 "section": "layout"
             },
             {

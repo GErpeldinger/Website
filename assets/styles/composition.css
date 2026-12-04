@@ -1,6 +1,6 @@
 /* Layout primitives: they place their children and style nothing else. */
 
-/* Two columns, one below 860px. */
+/* Two columns, one below 860px: as wide as its widest piece and centred, so a tablet isn't half empty. */
 .l-stage {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
@@ -13,8 +13,9 @@
 
 @media (width <= 860px) {
     .l-stage {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, max-content);
         row-gap: var(--space-l);
+        justify-content: center;
     }
 }
 

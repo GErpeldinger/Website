@@ -4,8 +4,8 @@ home:
     greeting: Bonjour, je suis
     role: Développeur web
     links: Liens
-    photo: '[VOTRE PHOTO : à remplacer par un portrait.]'
-    intro: '[VOTRE PRÉSENTATION : deux ou trois phrases sur votre expérience.]'
+    photo: '[VOTRE PHOTO : à remplacer par un portrait.]'
+    intro: '[VOTRE PRÉSENTATION : deux ou trois phrases sur votre expérience.]'
 board:
     title: Le chantier, en direct
     bombs: Bombes

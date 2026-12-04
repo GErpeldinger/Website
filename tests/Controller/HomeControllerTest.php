@@ -86,7 +86,7 @@ it('shows every piece of content, in each language', function (string $locale, a
 })->with([
     'fr' => ['fr', [
         'Bonjour, je suis', 'Développeur web', '[VOTRE PHOTO',
-        '[VOTRE PRÉSENTATION : deux ou trois phrases sur votre expérience.]',
+        '[VOTRE PRÉSENTATION : deux ou trois phrases sur votre expérience.]',
         'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations', 'En ligne',
     ]],
     'en' => ['en', [
@@ -201,7 +201,7 @@ it('hands the game the lines of the page language', function (string $locale, ar
         'fr', [
             'test' => ['Une ligne de test', 'Une autre'],
             'single' => ['Une seule'],
-        ], 'AU SECOURS !'],
+        ], 'AU SECOURS !'],
     'en' => [
         'en', [
             'test' => ['A test line', 'Another'],

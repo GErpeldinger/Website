@@ -32,6 +32,9 @@ changing what it does. CLAUDE.md is loaded. You get a commit or a range.
   message to a `mktemp` file and commit with `git commit -F`.
 - Don't push or merge. Never edit `.claude/`. Run commands in the
   foreground only.
+- Never search or read outside your worktree (no `find /`, `find ~`):
+  macOS then asks the user for access to protected folders. Library code
+  is in `vendor/`, `node_modules/` or the Docker images.
 
 Report ONCE, in at most 10 lines: the commit hash (or "nothing to
 simplify"), each simplification in one line, and anything you left out or

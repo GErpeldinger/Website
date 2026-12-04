@@ -110,7 +110,7 @@ components:
     height: '44px'
   dock-tool-hover:
     backgroundColor: '{colors.line}'
-  dock-tool-pressed:
+  dock-tool-selected:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.on-accent}'
   dock-tool-switch-on:
@@ -157,7 +157,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 ### Primary
 
-- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, the hovered link pill and the pressed dock tool. It is the light of the page; on a fill it takes **Deep Cyan Ink** (`on-accent`) as its text. Its tint, **Cyan Glow** (`accent-tint`, 22% cyan into Bench Slate), lights a switch that is on.
+- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, the hovered link pill and the selected dock tool. It is the light of the page; on a fill it takes **Deep Cyan Ink** (`on-accent`) as its text. Its tint, **Cyan Glow** (`accent-tint`, 22% cyan into Bench Slate), lights a switch that is on.
 
 ### Secondary
 
@@ -278,6 +278,7 @@ The visitor's remote: plain buttons, not part of the scene.
 - **Switch on (Zero gravity):** Screen-Light Cyan text and 1 px border on Cyan Glow, never the solid fill: it is a state of the world, not the selected tool.
 - **Rebuild:** always Zippo Gold fill, Umber Ink text; its hover turns Chalk.
 - **Focus:** 2 px cyan outline, 2 px offset.
+- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild bold with a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover feedback is off.
 - Under reduced motion the Tornado tool is not offered.
 
 ### The photo

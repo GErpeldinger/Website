@@ -19,7 +19,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down check layout php js phpstan rector ecs twig tsc eslint stylelint test mutate mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test
+.PHONY: help up down check layout php js phpstan rector ecs twig tsc eslint stylelint test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-10s %s\n", $$1, $$2 }'
@@ -57,7 +57,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout php js tsc eslint stylelint prettier deploy-test ## Run every check CI runs, tests and mutation testing included
+check: layout php js tsc eslint stylelint prettier deploy-test shard-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -158,9 +158,18 @@ mutate: vendor node_modules ## Mutation-test the PHP classes and TypeScript sour
 # On CI, every class and every TypeScript source, including any that no test declares with covers().
 # FORCE=1 redoes every mutant: Stryker's incremental results miss a change to a helper, an imported
 # module or the config. Run it with FORCE=1 locally too: a failed run leaves survivors in the cache.
-mutate-all: vendor node_modules
+# SHARD=i SHARDS=n mutates shard i of n of the TypeScript (config/tools/shard.sh): CI runs one per job.
+mutate-all: mutate-php mutate-ts
+
+mutate-php: vendor
 	$(PHP) $(PEST) $(MUTATE) --everything
-	$(NODE) $(STRYKER) --incremental$(if $(FORCE), --force)
+
+mutate-ts: node_modules
+	$(NODE) sh -c '$(if $(SHARD),files=$$(sh $(TOOLS)/shard.sh $(SHARD) $(SHARDS)) && [ -n "$$files" ] && )$(STRYKER) --incremental --incrementalFile $(CACHE)/stryker/incremental$(if $(SHARD),-$(SHARD)).json$(if $(FORCE), --force)$(if $(SHARD), --mutate "$$files")'
+
+# The shard script, against a temporary tree of sources.
+shard-test: $(IMAGES)
+	$(NODE) sh $(TOOLS)/shard-test.sh
 
 # package.json points Prettier (and editors) to $(TOOLS)/prettier.json.
 PRETTIER := node_modules/.bin/prettier --cache --cache-location $(CACHE)/prettier --ignore-path .gitignore --ignore-path $(TOOLS)/prettierignore

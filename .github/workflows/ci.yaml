@@ -46,11 +46,17 @@ jobs:
         run: make check
 
   # Its own job, so that the image and the deploy don't wait for it: the commit hook already
-  # mutation-tested the changed files. A survivor still turns the run red.
+  # mutation-tested the changed files. A survivor still turns the run red. Sharded, as one
+  # Stryker run outlasts a job; shard 0 also runs the PHP mutation testing, once.
   mutation:
-    name: Mutation testing
+    name: Mutation testing (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      # A shard that finishes green saves its results even when another one fails.
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,13 +66,18 @@ jobs:
         uses: ./.github/actions/dev-stack
         with:
           # Stryker's incremental results don't see a change to the tools: a new one redoes every mutant.
-          results: mutation-results-${{ hashFiles('config/tools/stryker.config.json', 'config/tools/vitest.config.ts', 'config/tools/tsconfig*.json', 'pnpm-lock.yaml') }}
+          results: mutation-results-${{ strategy.job-total }}-${{ matrix.shard }}-${{ hashFiles('config/tools/shard.sh', 'config/tools/stryker.config.json', 'config/tools/vitest.config.ts', 'config/tools/tsconfig*.json', 'pnpm-lock.yaml') }}
+      - name: Run mutation testing on every class
+        if: matrix.shard == 0
+        run: make mutate-php
       # A push reuses Stryker's incremental results, which can miss an indirect change (a helper,
       # an imported module, the config): the weekly and manual runs redo every mutant.
-      - name: Run mutation testing on every class
+      - name: Run mutation testing on this shard of the sources
         env:
           FORCE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '' }}
-        run: make mutate-all
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: make mutate-ts
 
   image:
     name: Production image

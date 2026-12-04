@@ -72,12 +72,26 @@ SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
 ENV APP_ENV=dev
 
-# dev dependencies; pcov gives Pest the coverage its mutation testing and impact analysis need
+# turbocov 0.1.3 gives Pest the coverage its mutation testing and impact analysis need. Built in its
+# PCOV mode (Pest only detects pcov or Xdebug), so php --ri pcov must report it. Pinned by commit
+# and by the SHA-256 of its archive, which is the code that gets compiled.
+ARG TURBOCOV_COMMIT=3ebc1ec0ac19ece166f7f112a1df0adc39a89099
+ARG TURBOCOV_SHA256=cec631aafd8557897e1d6f8c20ff495d949197e7895de81742eab7583c830632
+
+# dev dependencies
 RUN <<-EOF
 	mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
-	install-php-extensions pcov
+	curl -fsSL -o /tmp/turbocov.tar.gz "https://github.com/shipmonk-rnd/turbocov/archive/${TURBOCOV_COMMIT}.tar.gz"
+	echo "${TURBOCOV_SHA256}  /tmp/turbocov.tar.gz" | sha256sum --check --strict -
+	mkdir /tmp/turbocov
+	tar -xzf /tmp/turbocov.tar.gz -C /tmp/turbocov --strip-components=1
+	(cd /tmp/turbocov && phpize && ./configure --enable-turbocov-impersonate-pcov && make -j"$(nproc)" && make install)
+	rm -rf /tmp/turbocov /tmp/turbocov.tar.gz
 	git config --system --add safe.directory /app
 EOF
+
+COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
+RUN php --ri pcov | grep 'Registered as => pcov' >/dev/null
 
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--watch" ]
 

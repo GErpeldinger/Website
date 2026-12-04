@@ -4,30 +4,30 @@
 # languages (docs/architecture.md, The behaviour engine). A key that ends in a number is only
 # valid as a list item (`grab.0`, `grab.1`): `level.2: x` would read as a variant of `level`.
 grab:
-    - 'Hé ! Tu fais quoi avec ça ?'
+    - 'Hé ! Tu fais quoi avec ça ?'
     - 'Repose ça.'
     - 'C’était aligné au pixel près.'
-    - 'Tu sais combien de temps ça m’a pris ?'
+    - 'Tu sais combien de temps ça m’a pris ?'
     - 'OK. Je note.'
 letter:
-    - 'C’est son nom, quand même !'
+    - 'C’est son nom, quand même !'
     - 'Il manque une lettre, là.'
     - 'Rends cette lettre.'
 link:
     - 'Ça sert à le contacter, ça. Repose.'
     - 'Ce lien, on en a besoin.'
 drop:
-    - 'Hé, doucement !'
-    - 'Tu paies la casse ?'
+    - 'Hé, doucement !'
+    - 'Tu paies la casse ?'
     - 'Bravo.'
 me:
-    - 'Lâche-moi !'
-    - 'Je vais me plaindre !'
+    - 'Lâche-moi !'
+    - 'Je vais me plaindre !'
     - 'Pose-moi. Tout de suite.'
     - 'J’ai le vertige.'
 hurt:
-    - 'Aïe !'
-    - 'Attention aux lunettes !'
+    - 'Aïe !'
+    - 'Attention aux lunettes !'
     - 'Tu as failli éteindre ma clope.'
 burnt:
     - '*tousse* C’était ma dernière clope.'
@@ -39,34 +39,34 @@ backSide:
     - 'Pas de sortie par là. J’ai vérifié.'
     - 'Je suis revenu. Pas pour toi, pour la page.'
 run:
-    - 'AU SECOURS !'
-    - 'ÇA VA PÉTER !'
-    - 'Sauve qui peut !'
+    - 'AU SECOURS !'
+    - 'ÇA VA PÉTER !'
+    - 'Sauve qui peut !'
 bombTool:
-    - 'C’est quoi, ça ? Non. Non non non.'
+    - 'C’est quoi, ça ? Non. Non non non.'
     - 'Tu ne vas pas faire ça.'
 stormTool:
-    - 'Il y a du vent, non ?'
+    - 'Il y a du vent, non ?'
     - 'Ça, ce n’est pas couvert par la garantie.'
 float:
-    - 'Qui a coupé la gravité ?'
+    - 'Qui a coupé la gravité ?'
     - 'Remets ça. Je ne plaisante pas.'
 back:
-    - 'J’arrive ! Personne ne touche à rien.'
+    - 'J’arrive ! Personne ne touche à rien.'
     - 'Allez. C’est reparti.'
-    - 'Encore ?!'
+    - 'Encore ?!'
 build:
     - 'Une pièce à la fois…'
     - 'Ça, ça va là.'
     - 'Hop.'
 done:
     - 'Voilà. Comme si de rien n’était.'
-    - 'Tu sais que je repars de zéro à chaque fois ?'
+    - 'Tu sais que je repars de zéro à chaque fois ?'
     - 'Terminé. Et le site n’est jamais tombé.'
     - 'Prêt pour la prochaine bêtise.'
 cancel:
-    - 'Sérieusement ?! Je venais de finir ça !'
-    - 'Mais je TRAVAILLE, là !'
+    - 'Sérieusement ?! Je venais de finir ça !'
+    - 'Mais je TRAVAILLE, là !'
 lazyBack:
     - 'Bon… Puisque personne ne le fait.'
     - 'Pfff. Je suppose que c’est encore pour moi.'
@@ -75,26 +75,26 @@ lazy:
     - 'Pfff…'
     - 'Mon dos…'
     - 'Une petite pause clope.'
-    - 'Qui a lancé ça si loin ?'
+    - 'Qui a lancé ça si loin ?'
     - 'Je ne suis pas payé assez pour ça.'
     - 'Celle-là, elle peut attendre.'
 lazyStop:
-    - 'Tu vois ? C’est pour ça que je ne me presse pas.'
+    - 'Tu vois ? C’est pour ça que je ne me presse pas.'
     - 'Super. Je laisse comme ça, alors.'
 hurry:
-    - 'Ah, tu veux que je me dépêche ? D’accord.'
+    - 'Ah, tu veux que je me dépêche ? D’accord.'
     - 'Oui oui, j’accélère.'
 lazyDone:
     - 'Voilà. Personne ne m’a aidé, hein.'
     - 'Fini. Je vais m’asseoir.'
 lostCig:
-    - 'Ma clope !'
-    - 'Hé ! Ma cigarette !'
+    - 'Ma clope !'
+    - 'Hé ! Ma cigarette !'
     - 'Non, pas ma clope…'
-sneeze: 'Atchoum ! … Ma clope !'
+sneeze: 'Atchoum ! … Ma clope !'
 search:
-    - 'Où elle est passée ?'
-    - 'Quelqu’un a vu ma clope ?'
+    - 'Où elle est passée ?'
+    - 'Quelqu’un a vu ma clope ?'
     - 'Elle était là, je te jure.'
 found:
     - 'Ah, la voilà.'
@@ -102,16 +102,16 @@ found:
 lit:
     - 'Rien de tel.'
     - 'Ah… ça va mieux.'
-    - 'Bon. Où on en était ?'
+    - 'Bon. Où on en était ?'
 jump:
-    - 'Hop !'
-    - 'Donne !'
+    - 'Hop !'
+    - 'Donne !'
     - 'Presque…'
 giveUp: 'Laisse tomber, elle est éteinte. J’en ai d’autres.'
 stolen:
-    - 'Hé ! Rends-moi ça !'
-    - 'C’est MA clope !'
-    - 'Tu fumes, toi ?'
+    - 'Hé ! Rends-moi ça !'
+    - 'C’est MA clope !'
+    - 'Tu fumes, toi ?'
 snatched:
-    - 'Ha ! Récupérée.'
+    - 'Ha ! Récupérée.'
     - 'Trop lent.'

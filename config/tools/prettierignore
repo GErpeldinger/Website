@@ -3,3 +3,6 @@ pnpm-lock.yaml
 # Symfony writes config/schema.json on cache warmup, like config/reference.php. Bare names
 # match in any directory, as paths here resolve from config/tools/.
 schema.json
+# Impeccable writes its state directory (caches, critiques, live sessions, the sidecar); git
+# skips most of it through ignores Prettier doesn't read (.git/info/exclude, nested .gitignore).
+.impeccable/

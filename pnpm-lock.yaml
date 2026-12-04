@@ -228,6 +228,12 @@ importers:
       js-yaml:
         specifier: 5.5.0
         version: 5.5.0
+      postcss:
+        specifier: 8.5.34
+        version: 8.5.34
+      postcss-selector-parser:
+        specifier: 7.2.1
+        version: 7.2.1
       prettier:
         specifier: 3.10.2
         version: 3.10.2

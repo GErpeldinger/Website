@@ -25,6 +25,15 @@ export default defineConfig({
                 },
             },
             {
+                // The scripts of config/tools/, which run in Node.
+                extends: true,
+                test: {
+                    name: 'tools',
+                    environment: 'node',
+                    include: ['tests/tools/**/*.test.ts'],
+                },
+            },
+            {
                 extends: true,
                 test: {
                     name: 'dom',

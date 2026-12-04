@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
+.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -99,7 +99,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout php js tsc eslint stylelint prettier deploy-test shard-test ## Run every check CI runs, tests and mutation testing included
+check: layout php js tsc eslint stylelint sidecar prettier deploy-test shard-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -230,6 +230,10 @@ eslint: node_modules
 stylelint: node_modules
 	$(NODE) sh -c 'pnpm run lint:css && pnpm run lint:css-rules'
 
+# The component CSS of .impeccable/design.json is generated from the block files; make fmt writes it.
+sidecar: node_modules
+	$(NODE) node $(TOOLS)/design-sidecar.ts --check
+
 prettier: node_modules
 	$(NODE) $(PRETTIER) --check .
 
@@ -237,7 +241,7 @@ prettier: node_modules
 fmt: vendor node_modules ## Apply the automatic fixes
 	$(PHP) sh -c '$(WARM) && $(RECTOR) && $(ECS) --fix \
 		&& vendor/bin/twig-cs-fixer lint --fix --config $(TOOLS)/twig-cs-fixer.php'
-	$(NODE) sh -c 'pnpm run lint:fix && pnpm run lint:css:fix'
+	$(NODE) sh -c 'pnpm run lint:fix && pnpm run lint:css:fix && node $(TOOLS)/design-sidecar.ts'
 	$(NODE) $(PRETTIER) --write .
 
 hooks: ## Use the repo's git hooks

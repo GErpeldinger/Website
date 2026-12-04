@@ -21,8 +21,10 @@ Before you start
 While working
 
 - Use the `make` targets (`make help`). For any other command, use
-  `docker compose -p website-tools run --rm --no-deps -T php <command>` (or
-  `node`): it publishes no ports and leaves no volumes behind.
+  `make run SERVICE=php CMD="<command>"` (or `SERVICE=node`), with
+  `CMD="sh -c '…'"` for a pipeline: it runs on this checkout's own images,
+  publishes no ports and leaves no volumes behind. A raw `docker compose`
+  command would run the main checkout's images instead.
 - Never `docker compose up` in a worktree: the main checkout's dev stack
   holds ports 80 and 443. In the main checkout, `make up` and the running
   stack are yours to use for verification.

@@ -25,6 +25,7 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 - `make fmt`: applies the Rector, ECS, twig-cs-fixer, ESLint, Stylelint and Prettier fixes.
 - `make hooks`: run once per clone. Commits then run `make check`, and their messages are checked.
 - `make prod-test`: builds and probes the production image on https://localhost:8443, next to the dev stack.
+- `make run SERVICE=php|node CMD="…"`: any other command, on this checkout's images. A worktree builds its own (`wt-<repo hash>-<folder>-app-*`); `make prune-images` removes those of deleted worktrees.
 
 ## Quality gates
 

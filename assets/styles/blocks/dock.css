@@ -74,8 +74,8 @@
     background: var(--hat);
 }
 
-/* Only where hovering exists: on touch, :hover sticks after a tap. */
-@media (hover: hover) {
+/* Only where hovering exists (on touch, :hover sticks after a tap), and not in forced colors, where it would paint literal colours. */
+@media (hover: hover) and (forced-colors: none) {
     .dock-tool:hover {
         background: var(--line);
     }
@@ -97,6 +97,40 @@
 @media (prefers-reduced-motion: reduce) {
     .dock-tool[data-dock-tool-param='tornado'] {
         display: none;
+    }
+}
+
+/* Forced colors drop fills and tints and draw even transparent borders: selected = Highlight fill, switch on = 3px border, Rebuild = bold.
+   The selected tool opts out of forced-color-adjust so its label is not drawn on a Canvas backplate; the switch opts back in. */
+@media (forced-colors: active) {
+    .dock-tool {
+        transition: none;
+    }
+
+    .dock-tool:focus-visible {
+        outline-color: CanvasText;
+    }
+
+    .dock-tool[data-pressed='true'] {
+        color: HighlightText;
+        forced-color-adjust: none;
+        background: Highlight;
+        border-color: Highlight;
+    }
+
+    /* The padding is --space-s less the 2px the 3px border adds, so the dock doesn't shift. */
+    .dock-tool[data-emphasis='toggle'][data-pressed='true'] {
+        color: ButtonText;
+        forced-color-adjust: auto;
+        background: none;
+        padding-inline: var(--space-xs);
+        border-width: 3px;
+        border-color: Highlight;
+    }
+
+    .dock-tool[data-emphasis='action'] {
+        font-weight: var(--weight-bold);
+        border-color: ButtonText;
     }
 }
 

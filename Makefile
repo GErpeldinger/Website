@@ -41,7 +41,19 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
 
-up: vendor | $(WORKTREES) ## Start the dev stack on https://localhost
+# `run` never rebuilds an existing image, so the tool images are rebuilt here, and only when
+# what they are built from changes: an unconditional `--build` doubled the time of `make check`.
+TOOL_SERVICES := php node
+# Not under var/: on Linux the dev container creates var/ owned by root, and the host can't write it.
+IMAGES := .make/tool-images.stamp
+# package.json too: the Node image installs the pnpm its packageManager pins.
+$(IMAGES): Dockerfile compose.yaml compose.override.yaml package.json $(shell find frankenphp -type f)
+	docker compose -p website-tools build $(TOOL_SERVICES)
+	@mkdir -p $(@D) && touch $@
+
+# The dev stack runs the tool images (php, and vite from the node image): $(IMAGES) rebuilds them
+# when their sources change, and `up` then recreates the containers on the new image.
+up: vendor $(IMAGES) | $(WORKTREES) ## Start the dev stack on https://localhost
 	docker compose up --wait
 
 down: ## Stop the dev stack
@@ -62,6 +74,14 @@ prune-images: ## Remove the images of worktrees that no longer exist
 		docker rmi "$$image" || :; \
 	done
 
+# For agents: any command in a tool container, on this checkout's images, e.g.
+# make run SERVICE=php CMD="vendor/bin/pest --filter Foo"; for a shell, CMD="sh -c '...'".
+# $(value CMD): Make must not expand a dollar sign of the command.
+run: vendor ## Run CMD in a tool container (SERVICE=php or node)
+	$(if $(filter php node,$(SERVICE)),,$(error SERVICE must be php or node))
+	$(if $(value CMD),,$(error CMD is required))
+	$(TOOLS_RUN) $(SERVICE) $(value CMD)
+
 # The php container masks this folder with a volume. Created here first, or Docker creates it
 # owned by root on Linux, and agents can no longer make worktrees in it.
 $(WORKTREES):
@@ -71,24 +91,6 @@ $(WORKTREES):
 # folder itself is the user's. On Linux its subfolders belong to root, as the tools write them.
 $(CACHE):
 	mkdir -p $@
-
-# `run` never rebuilds an existing image, so the tool images are rebuilt here, and only when
-# what they are built from changes: an unconditional `--build` doubled the time of `make check`.
-TOOL_SERVICES := php node
-# Not under var/: on Linux the dev container creates var/ owned by root, and the host can't write it.
-IMAGES := .make/tool-images.stamp
-# package.json too: the Node image installs the pnpm its packageManager pins.
-$(IMAGES): Dockerfile compose.yaml compose.override.yaml package.json $(shell find frankenphp -type f)
-	docker compose -p website-tools build $(TOOL_SERVICES)
-	@mkdir -p $(@D) && touch $@
-
-# For agents: any command in a tool container, on this checkout's images, e.g.
-# make run SERVICE=php CMD="vendor/bin/pest --filter Foo"; for a shell, CMD="sh -c '...'".
-# $(value CMD): Make must not expand a dollar sign of the command.
-run: vendor ## Run CMD in a tool container (SERVICE=php or node)
-	$(if $(filter php node,$(SERVICE)),,$(error SERVICE must be php or node))
-	$(if $(value CMD),,$(error CMD is required))
-	$(TOOLS_RUN) $(SERVICE) $(value CMD)
 
 # The touch runs in the container: on Linux the directory belongs to the container's root.
 vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)

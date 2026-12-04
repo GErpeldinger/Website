@@ -1,7 +1,7 @@
 #syntax=docker/dockerfile:1
 
 # Versions
-FROM dunglas/frankenphp:1-php8.5 AS frankenphp_upstream
+FROM dunglas/frankenphp:1-php8.6 AS frankenphp_upstream
 
 # Node for the Vite dev server and the JS checks, and the stage that builds the assets for production.
 # Here so Dependabot updates it. Node 25 and later ship no Corepack: npm installs the exact pnpm
@@ -42,6 +42,7 @@ RUN <<-EOF
 	install-php-extensions \
 		@composer \
 		intl \
+		mbstring \
 		opcache \
 		zip
 	rm -rf /var/lib/apt/lists/*

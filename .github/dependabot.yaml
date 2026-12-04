@@ -25,6 +25,41 @@ updates:
       # Shares its major version with the npm vite-plugin-symfony: a major bump is a manual change to both.
       - dependency-name: pentatrion/vite-bundle
         update-types: ['version-update:semver-major']
+      # A Symfony minor moves by hand: these packages and extra.symfony.require together. Listed, not
+      # symfony/*, so flex (versioned on its own) still updates; a new component joins the list.
+      - dependency-name: symfony/console
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/dotenv
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/framework-bundle
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/runtime
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/translation
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/twig-bundle
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/yaml
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/browser-kit
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/css-selector
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+    # `make check` runs `composer bump --dry-run`: a lock-only bump (the default here) fails CI.
+    versioning-strategy: increase
+    groups:
+      # One weekly PR for the tools, so one that needs a newer other (twigstan, phpstan) moves both.
+      dev-tools:
+        dependency-type: development
 
   - package-ecosystem: github-actions
     directories: ['/', '/.github/actions/*']

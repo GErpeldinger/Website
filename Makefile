@@ -1,9 +1,26 @@
 # Every tool runs in Docker, so the Mac, CI and agent worktrees use the same versions.
 # `run --no-deps` publishes no ports, so it works next to a running dev stack. One project for
 # every checkout, or each agent worktree would leave its own volumes and network behind.
+#
+# Each agent worktree has its own images (compose's IMAGES_PREFIX, see below): the rebuild stamp is
+# per checkout, so a shared image would silently become another checkout's after its rebuild.
+# The main checkout keeps the plain names, which the dev stack and CI use.
 TOOLS_RUN := docker compose -p website-tools run --rm --no-deps -T
 PHP := $(TOOLS_RUN) php
 NODE := $(TOOLS_RUN) node
+# Slug of a checkout's folder name, for the names of Docker images and projects.
+SLUG := $(shell basename "$(CURDIR)" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-')
+# In a worktree, git's directory is not the common one. The prefix carries a hash of the common
+# directory, so two clones never share images and `prune-images` only touches its own repo's.
+# Exported: compose reads it from the environment. An IMAGES_PREFIX already set wins.
+GIT_DIRS := $(shell git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null)
+REPO := $(shell printf %s '$(word 2,$(GIT_DIRS))' | shasum | cut -c1-6)
+ifndef IMAGES_PREFIX
+ifneq ($(word 1,$(GIT_DIRS)),$(word 2,$(GIT_DIRS)))
+IMAGES_PREFIX := wt-$(REPO)-$(SLUG)-
+endif
+endif
+export IMAGES_PREFIX
 TOOLS := config/tools
 WORKTREES := .claude/worktrees
 CACHE := .cache
@@ -19,16 +36,31 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down check layout php js phpstan rector ecs twig tsc eslint stylelint test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
+.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
 
 help: ## List the targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-10s %s\n", $$1, $$2 }'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
 
 up: vendor | $(WORKTREES) ## Start the dev stack on https://localhost
 	docker compose up --wait
 
 down: ## Stop the dev stack
 	docker compose down
+
+# A worktree's images (wt-<repo>-<folder>-app-*) outlive it. Removes those of this repo whose
+# worktree is gone, after the stopped containers made from them; a running one keeps its image.
+prune-images: ## Remove the images of worktrees that no longer exist
+	@live=$$(git worktree list --porcelain | sed -n 's|^worktree .*/||p' | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-'); \
+	docker image ls --format '{{.Repository}}' | grep -E '^wt-$(REPO)-.+-app-(php-dev|php-prod|node)$$' | sort -u \
+	| while read -r image; do \
+		name=$${image#wt-$(REPO)-}; name=$${name%-app-*}; \
+		echo "$$live" | grep -qxF "$$name" && continue; \
+		echo "removing $$image"; \
+		for container in $$(docker ps -aq --filter ancestor="$$image" --filter status=exited --filter status=created); do \
+			docker container rm "$$container" >/dev/null; \
+		done; \
+		docker rmi "$$image" || :; \
+	done
 
 # The php container masks this folder with a volume. Created here first, or Docker creates it
 # owned by root on Linux, and agents can no longer make worktrees in it.
@@ -49,6 +81,14 @@ IMAGES := .make/tool-images.stamp
 $(IMAGES): Dockerfile compose.yaml compose.override.yaml package.json $(shell find frankenphp -type f)
 	docker compose -p website-tools build $(TOOL_SERVICES)
 	@mkdir -p $(@D) && touch $@
+
+# For agents: any command in a tool container, on this checkout's images, e.g.
+# make run SERVICE=php CMD="vendor/bin/pest --filter Foo"; for a shell, CMD="sh -c '...'".
+# $(value CMD): Make must not expand a dollar sign of the command.
+run: vendor ## Run CMD in a tool container (SERVICE=php or node)
+	$(if $(filter php node,$(SERVICE)),,$(error SERVICE must be php or node))
+	$(if $(value CMD),,$(error CMD is required))
+	$(TOOLS_RUN) $(SERVICE) $(value CMD)
 
 # The touch runs in the container: on Linux the directory belongs to the container's root.
 vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
@@ -216,7 +256,7 @@ fold: clean-tree ## Fold the fixup! commits since BASE (origin/main), checking e
 
 # Its own project, one per checkout (dev's root-owned caddy volumes break the non-root image,
 # and two worktrees must not share a stack), on its own ports so it runs next to the dev stack.
-PROD_PROJECT := prodtest-$(shell basename "$(CURDIR)" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '-')
+PROD_PROJECT := prodtest-$(SLUG)
 
 # CI sets IMAGE to the image it already built and PROD_BUILD to --no-build, so the probe runs the
 # image that gets pushed. The probe is open (no SITE_ALLOWLIST), as the site is by default.

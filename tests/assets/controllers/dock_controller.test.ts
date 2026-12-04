@@ -17,6 +17,7 @@ const game = {
             },
         ),
     },
+    aim: vi.fn(),
     bomb: vi.fn(),
     tornado: vi.fn(),
     setZeroGravity: vi.fn(),
@@ -103,6 +104,7 @@ beforeEach(() => {
         game.events.emit,
         game.events.on,
         unsubscribe,
+        game.aim,
         game.bomb,
         game.tornado,
         game.setZeroGravity,
@@ -313,16 +315,23 @@ it('lets a pointer click on the dock through while placing', async () => {
     expect(game.rebuild).toHaveBeenCalledTimes(1);
 });
 
-it('fires a tool picked with the keyboard at the middle of what is on screen', async () => {
+it('fires a tool picked with the keyboard where the game aims, given the view in page coordinates', async () => {
     await connect();
     start();
     scrollTo(10, 200);
+    game.aim.mockReturnValue({ x: 321, y: 654 });
 
     click('bomb', 0);
-    expect(game.bomb).toHaveBeenCalledExactlyOnceWith({ x: 510, y: 500 });
+    expect(game.aim).toHaveBeenLastCalledWith({
+        x: 10,
+        y: 200,
+        width: window.innerWidth,
+        height: window.innerHeight,
+    });
+    expect(game.bomb).toHaveBeenCalledExactlyOnceWith({ x: 321, y: 654 });
 
     click('tornado', 0);
-    expect(game.tornado).toHaveBeenCalledExactlyOnceWith({ x: 510, y: 500 });
+    expect(game.tornado).toHaveBeenCalledExactlyOnceWith({ x: 321, y: 654 });
 });
 
 it('fires the keyboard tool again each time it is activated', async () => {

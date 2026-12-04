@@ -467,6 +467,14 @@ export class PhysicsWorld {
         );
     }
 
+    // Where every piece is now, whatever it is doing: one held or carried is still on screen.
+    centres(): Point[] {
+        return [...this.#pieces.values()].map(({ body }) => ({
+            x: body.position.x,
+            y: body.position.y,
+        }));
+    }
+
     // The loose pieces he could carry home now, with where each lies: not held by the visitor,
     // not already in his hands.
     loose(): { id: number; x: number }[] {
@@ -616,9 +624,12 @@ export class PhysicsWorld {
         return true;
     }
 
-    // The tornado drifts towards the visitor's pointer.
+    // The tornado drifts towards the visitor's pointer, once it runs: a pointer seen before would
+    // pull away one fired from the keyboard.
     aim(x: number): void {
-        this.#aim = x;
+        if (this.#vortex) {
+            this.#aim = x;
+        }
     }
 
     // The page is measured again: everything pending ends, as if the tornado and the gravity

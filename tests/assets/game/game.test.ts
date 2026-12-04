@@ -533,6 +533,35 @@ describe('the bomb drawn', () => {
     });
 });
 
+describe('aim', () => {
+    it('answers the centre of the piece nearest the middle of the view', () => {
+        const { game } = setup();
+
+        expect(game.aim({ x: 0, y: 0, width: 1000, height: 800 })).toEqual({
+            x: 500,
+            y: 300,
+        });
+    });
+
+    it('answers the middle of the view when no piece is in it', () => {
+        const { game } = setup();
+
+        expect(game.aim({ x: 0, y: 5000, width: 1000, height: 800 })).toEqual({
+            x: 500,
+            y: 5400,
+        });
+    });
+
+    it('lets a tornado fired there reach the piece, with no pointer to follow', () => {
+        const { game, run, get } = setup();
+
+        game.tornado(game.aim({ x: 0, y: 0, width: 1000, height: 800 }));
+        run(100);
+
+        expect(get('block').dataset.state).toBe('loose');
+    });
+});
+
 describe('the tornado', () => {
     it('sweeps the page for 5.2 s, then lets it settle', () => {
         const { game, names, get, browser, run } = setup();

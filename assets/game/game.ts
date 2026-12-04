@@ -4,6 +4,7 @@ import { Clock } from './clock/clock';
 import { EventBus } from './events/event_bus';
 import type { GameEvents, Point } from './events/game_events';
 import { Frame, type FrameEnvironment } from './frame/frame';
+import { aimAt, type View } from './input/aim';
 import { Input } from './input/input';
 import { Quiet } from './input/quiet';
 import type { LineBook } from './lines/speaker';
@@ -42,6 +43,9 @@ export interface Game {
     readonly events: EventBus<GameEvents>;
     // The actors' Brains: whoever builds an actor's Motor attaches it here.
     readonly engine: Engine;
+    // Where a tool fired from the keyboard lands: the centre of the piece nearest the middle of
+    // `view`, or that middle when none is in it.
+    aim(view: View): Point;
     // A bomb falls from `at`, burns its fuse and blows.
     bomb(at: Point): void;
     // A tornado over `at.x`, for a few seconds. None under reduced motion.
@@ -386,6 +390,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     return {
         events,
         engine,
+        aim: (view): Point => aimAt(view, scene.world.centres()),
         bomb: (at): void => {
             live(() => {
                 scene.world.placeBomb(at);

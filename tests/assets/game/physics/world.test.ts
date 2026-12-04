@@ -945,6 +945,44 @@ describe('the tornado', () => {
 
         expect(log).toEqual([]);
     });
+
+    it('does not drift towards a pointer seen before it started', () => {
+        const { world, advance } = setup();
+        world.aim(900);
+
+        world.startTornado(200);
+        advance(120);
+
+        expect(world.tornado()?.x).toBeLessThan(230);
+    });
+
+    it('drifts towards the pointer once it runs', () => {
+        const { world, advance } = setup();
+        world.startTornado(200);
+
+        world.aim(900);
+        advance(120);
+
+        expect(world.tornado()?.x).toBeGreaterThan(300);
+    });
+});
+
+describe('the centres of the pieces', () => {
+    it('lists every piece, pinned, loose or held, where it is now', () => {
+        const { world, advance } = setup({
+            specs: [spec(1, 500, 300), spec(2, 200, 100), spec(3, 800, 150)],
+        });
+        world.grab(3, { x: 800, y: 150 });
+        world.drag({ x: 700, y: 150 });
+        advance(10);
+
+        const centres = world.centres();
+
+        expect(centres).toHaveLength(3);
+        expect(centres[0]).toEqual({ x: 500, y: 300 });
+        expect(centres[1]).toEqual({ x: 200, y: 100 });
+        expect(centres[2]?.x).toBeLessThan(800);
+    });
 });
 
 describe('resting', () => {

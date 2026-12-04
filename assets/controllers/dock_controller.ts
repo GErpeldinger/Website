@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import type { Point, Tool } from '../game/events/game_events';
 import type { Game } from '../game/game';
+import type { View } from '../game/input/aim';
 
 // A button's state, for the assistive technology and for the CSS, which reads data attributes only.
 const show = (button: Element, on: boolean): void => {
@@ -50,10 +51,10 @@ export default class extends Controller {
 
     select(event: MouseEvent & { params: { tool: Tool } }): void {
         this.#choose(event.params.tool);
-        // A keyboard has no pointer to aim with: it fires at the middle of the screen. A click
-        // from a pointer has a detail, one from the keyboard has none.
-        if (event.detail === 0) {
-            this.#place(this.#centre());
+        // A keyboard has no pointer to aim with: the game picks the piece nearest the middle of
+        // the screen. A click from a pointer has a detail, one from the keyboard has none.
+        if (event.detail === 0 && this.#game) {
+            this.#place(this.#game.aim(this.#view()));
         }
     }
 
@@ -134,10 +135,12 @@ export default class extends Controller {
         };
     }
 
-    #centre(): Point {
+    #view(): View {
         return {
-            x: window.scrollX + window.innerWidth / 2,
-            y: window.scrollY + window.innerHeight / 2,
+            x: window.scrollX,
+            y: window.scrollY,
+            width: window.innerWidth,
+            height: window.innerHeight,
         };
     }
 

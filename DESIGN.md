@@ -10,6 +10,7 @@ colors:
   muted: '#c3c7cf'
   accent: '#47bdf4'
   on-accent: '#06202e'
+  accent-tint: '#2a3f4e'
   hat: '#f4b547'
   on-hat: '#2b1e04'
   scorch: 'rgb(0 0 0 / 80%)'
@@ -112,6 +113,9 @@ components:
   dock-tool-pressed:
     backgroundColor: '{colors.accent}'
     textColor: '{colors.on-accent}'
+  dock-tool-switch-on:
+    backgroundColor: '{colors.accent-tint}'
+    textColor: '{colors.accent}'
   dock-tool-action:
     backgroundColor: '{colors.hat}'
     textColor: '{colors.on-hat}'
@@ -153,7 +157,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 ### Primary
 
-- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, the hovered link pill and the pressed dock tool. It is the light of the page; on a fill it takes **Deep Cyan Ink** (`on-accent`) as its text.
+- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, the hovered link pill and the pressed dock tool. It is the light of the page; on a fill it takes **Deep Cyan Ink** (`on-accent`) as its text. Its tint, **Cyan Glow** (`accent-tint`, 22% cyan into Bench Slate), lights a switch that is on.
 
 ### Secondary
 
@@ -179,7 +183,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 **The Token-Only Rule.** Every raw colour, length or font lives in `assets/styles/tokens.css`; a block file never holds a hex value. The monkey's own art (`assets/game/look/monkey.svg`) is the one exception, and its burnt state still goes through `--monkey-burnt-*` tokens.
 
-**The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold). Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text.
+**The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold). Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text. A switch that is on (Zero gravity) is lit by the Cyan Glow tint inside a cyan border, never the solid fill.
 
 **The Warm-Is-Real Rule.** The monkey and what he holds stay warm (fur, ember, gold lighter) against the cyan hologram. He never takes cyan, except the rage beam, which is the hologram's own light. Content keeps its own palette and is neither.
 
@@ -271,6 +275,7 @@ The visitor's remote: plain buttons, not part of the scene.
 - **Tool:** transparent, 44 px minimum, 10px corners, icon plus 15 px semibold label (icon only below 861 px).
 - **Hover:** Steel Seam fill over 150 ms, where hovering exists.
 - **Selected:** Screen-Light Cyan fill, Deep Cyan Ink text (`aria-pressed`).
+- **Switch on (Zero gravity):** Screen-Light Cyan text and 1 px border on Cyan Glow, never the solid fill: it is a state of the world, not the selected tool.
 - **Rebuild:** always Zippo Gold fill, Umber Ink text; its hover turns Chalk.
 - **Focus:** 2 px cyan outline, 2 px offset.
 - Under reduced motion the Tornado tool is not offered.

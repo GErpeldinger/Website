@@ -40,7 +40,7 @@
     font-weight: var(--weight-semibold);
     cursor: pointer;
     background: none;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-s);
     transition:
         background 150ms,
@@ -61,6 +61,13 @@
     background: var(--accent);
 }
 
+/* A switch, not a tool: a tint and a cyan border, so the only solid cyan stays the selected tool. */
+.dock-tool[data-emphasis='toggle'][data-pressed='true'] {
+    color: var(--accent);
+    background: var(--accent-tint);
+    border-color: var(--accent);
+}
+
 .dock-tool[data-emphasis='action'] {
     color: var(--on-hat);
     background: var(--hat);
@@ -74,6 +81,10 @@
 
     .dock-tool[data-pressed='true']:hover {
         background: var(--accent);
+    }
+
+    .dock-tool[data-emphasis='toggle'][data-pressed='true']:hover {
+        background: var(--accent-tint);
     }
 
     .dock-tool[data-emphasis='action']:hover {

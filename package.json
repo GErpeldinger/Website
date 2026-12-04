@@ -2,7 +2,7 @@
     "private": true,
     "description": "The front-end build (Vite) and its tooling. Only the built output ships to production.",
     "type": "module",
-    "packageManager": "pnpm@12.15.0",
+    "packageManager": "pnpm@12.26.0",
     "scripts": {
         "dev": "vite --config config/tools/vite.config.ts",
         "build": "vite build --config config/tools/vite.config.ts",

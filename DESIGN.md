@@ -213,7 +213,7 @@ Self-hosted woff2, latin subset, weights 400 to 800, `font-display: swap`.
 
 ## Layout
 
-The page is a stage, `min-height: 100svh`, with the content centred vertically above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column. The side panels (card, board) cap at 360 px.
+The page is a stage, `min-height: 100svh`, with the content centred vertically above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column with a 24 px row gap. The side panels (card, board) cap at 360 px.
 
 Three layout primitives place things and style nothing: a stack (16 px gap, children as wide as their content), a cluster (wrapping row, 10 px gap) and the two-column stage. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
@@ -221,7 +221,7 @@ The dock is fixed 16 px above the bottom edge (plus the safe-area inset), centre
 
 ### Named Rules
 
-**The Ground Line Rule.** Content hangs above the ground strip. The strip holds only the dock, the monkey and whatever falls there.
+**The Ground Line Rule.** Content hangs above the ground strip and stops the monkey's height plus 10 px above it, so the standing monkey never covers a line. The strip holds only the dock, the monkey and whatever falls there.
 
 **The 44 Rule.** Every pressable thing (pill, dock tool, director toggle) is at least 44 by 44 px.
 

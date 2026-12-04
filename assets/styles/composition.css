@@ -14,6 +14,7 @@
 @media (width <= 860px) {
     .l-stage {
         grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-l);
     }
 }
 

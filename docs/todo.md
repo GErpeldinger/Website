@@ -19,6 +19,7 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - In those Playwright tests, a layout check at 320 px: the name never wraps inside a word or overflows the page.
 - Enforce "no user-facing literal in a template" with a twig-cs-fixer or TwigStan rule.
 - On the next Pest upgrade, check whether `--no-tia` now reaches the parallel workers. If it does, the Makefile can pass it in worktrees again instead of the `.git` guard in tests/Pest.php.
+- turbocov's PCOV mode is documented as temporary, and Dependabot doesn't track the pin in the Dockerfile. When the mode goes, switch to `shipmonk/turbocov-phpunit` or to a Pest that detects the driver itself.
 
 ## Content
 

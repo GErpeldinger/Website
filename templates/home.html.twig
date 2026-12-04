@@ -45,7 +45,7 @@
             {{ include('partials/dock_tool.html.twig', {icon: 'grab', label: 'dock.grab'|trans, attributes: tool|merge({'aria-pressed': 'true', 'data-pressed': 'true', 'data-dock-tool-param': 'grab'})}) }}
             {{ include('partials/dock_tool.html.twig', {icon: 'bomb', label: 'dock.bomb'|trans, attributes: tool|merge({'aria-pressed': 'false', 'data-pressed': 'false', 'data-dock-tool-param': 'bomb'})}) }}
             {{ include('partials/dock_tool.html.twig', {icon: 'tornado', label: 'dock.tornado'|trans, attributes: tool|merge({'aria-pressed': 'false', 'data-pressed': 'false', 'data-dock-tool-param': 'tornado'})}) }}
-            {{ include('partials/dock_tool.html.twig', {icon: 'gravity', label: 'dock.gravity'|trans, attributes: {'aria-pressed': 'false', 'data-pressed': 'false', 'data-dock-target': 'gravity', 'data-action': 'dock#gravity'}}) }}
+            {{ include('partials/dock_tool.html.twig', {icon: 'gravity', label: 'dock.gravity'|trans, attributes: {'aria-pressed': 'false', 'data-pressed': 'false', 'data-emphasis': 'toggle', 'data-dock-target': 'gravity', 'data-action': 'dock#gravity'}}) }}
             {{ include('partials/dock_tool.html.twig', {icon: 'rebuild', label: 'dock.rebuild'|trans, attributes: {'data-emphasis': 'action', 'data-action': 'dock#rebuild'}}) }}
         </div>
     </div>

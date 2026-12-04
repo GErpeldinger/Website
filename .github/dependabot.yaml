@@ -9,7 +9,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # Node 25 and later no longer ship Corepack, which runs pnpm: a major bump is a manual change.
+      # Node moves from one LTS major to the next (the even ones) by hand, with @types/node.
       - dependency-name: node
         update-types: ['version-update:semver-major']
 

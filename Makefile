@@ -45,7 +45,8 @@ $(CACHE):
 TOOL_SERVICES := php node
 # Not under var/: on Linux the dev container creates var/ owned by root, and the host can't write it.
 IMAGES := .make/tool-images.stamp
-$(IMAGES): Dockerfile compose.yaml compose.override.yaml $(shell find frankenphp -type f)
+# package.json too: the Node image installs the pnpm its packageManager pins.
+$(IMAGES): Dockerfile compose.yaml compose.override.yaml package.json $(shell find frankenphp -type f)
 	docker compose -p website-tools build $(TOOL_SERVICES)
 	@mkdir -p $(@D) && touch $@
 

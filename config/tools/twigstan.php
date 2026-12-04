@@ -25,5 +25,11 @@ return TwigStanConfig::configure($root)
         IgnoreError::identifier('shipmonk.checkedExceptionInYieldingMethod'),
         IgnoreError::identifier('shipmonk.deadMethod'),
         IgnoreError::identifier('shipmonk.deadProperty.neverRead'),
+        // TwigStan types app.user as Security's UserInterface, and the site has no security
+        // component, so no user: the class is missing from every template's context.
+        IgnoreError::messageAndIdentifier(
+            '#Symfony\\\\Component\\\\Security\\\\Core\\\\User\\\\UserInterface\.$#',
+            'class.notFound',
+        ),
     )
     ->create();

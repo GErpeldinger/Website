@@ -27,6 +27,17 @@ export default defineConfig(
             '@typescript-eslint/no-empty-function': 'off',
         },
     },
+    {
+        // Matter types Vector as a class, but its API takes and returns plain { x, y } objects, and
+        // the rule has no option to exempt one class: it is off where the code handles Matter.
+        files: [
+            'assets/game/physics/**',
+            'tests/assets/game/{physics,motor,monkey}/**',
+        ],
+        rules: {
+            '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+        },
+    },
     architecture,
     // Last: switches off every rule that would fight Prettier.
     prettier,

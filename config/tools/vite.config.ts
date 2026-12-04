@@ -11,7 +11,7 @@ export default defineConfig({
         // Where the plugin writes entrypoints.json and manifest.json for pentatrion/vite-bundle.
         outDir: 'public/build',
         emptyOutDir: true,
-        rollupOptions: { input: { app: './assets/app.ts' } },
+        rolldownOptions: { input: { app: './assets/app.ts' } },
     },
     server: {
         // Reached through FrankenPHP (Caddy proxies /build/ here), never directly from the browser.

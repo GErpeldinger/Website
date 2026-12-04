@@ -265,7 +265,7 @@ Quiet until touched.
 The page's one gold object: what visitors have done to the site, counted live.
 
 - **Shape:** 10px corners, 2 px Zippo Gold border, Floor Black inside, at most 360 px wide.
-- **Content:** a gold title, then a two-column grid of label and value pairs (Ash labels at 15 px, Chalk values at 18 px bold, tabular), then a 13 px Ash note.
+- **Content:** a gold title, then a two-column grid of label and value pairs, 32 px apart (Ash labels at 15 px, Chalk values at 18 px bold, tabular), then a 13 px Ash note.
 
 ### The dock
 

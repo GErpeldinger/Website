@@ -16,7 +16,7 @@
 .board dl {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3xs) var(--space-m);
+    gap: var(--space-3xs) var(--space-xl);
 }
 
 .board dl > div {

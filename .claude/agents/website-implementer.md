@@ -32,6 +32,9 @@ While working
 - Never `cd` into another worktree or the main checkout: use
   `git -C <path>`. Never a bare `git stash`: the stash is shared between
   worktrees.
+- Never search or read outside your worktree (no `find /`, `find ~`):
+  macOS then asks the user for access to protected folders. Library code
+  is in `vendor/`, `node_modules/` or the Docker images.
 - Never connect to the VPS, push images or change DNS: deployment belongs
   to the orchestrator. If the item needs one of these, write it under
   "to run" in your report.

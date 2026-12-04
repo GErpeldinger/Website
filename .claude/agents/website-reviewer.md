@@ -12,6 +12,9 @@ CLAUDE.md is loaded and holds the conventions.
 
 - Read-only: never edit, commit, push, connect to the VPS, or change Docker
   volumes. Use `git -C <path>` instead of `cd` into worktrees.
+- Never search or read outside your worktree (no `find /`, `find ~`):
+  macOS then asks the user for access to protected folders. Library code
+  is in `vendor/`, `node_modules/` or the Docker images.
 - Run `/code-review <level>` followed by free text that names the commits to
   review (for example "the commit abc1234 on branch item-x") and, from round 2
   on, the settled list. Never start that text with a word that parses as a

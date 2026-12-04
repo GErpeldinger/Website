@@ -134,6 +134,15 @@
     }
 }
 
+/* Hover in forced colors underlines the label and dashes the border, which keeps its colour and width: nothing resizes.
+   The selected tool has no icon-only cue (a dashed border vanishes on its Highlight fill): a trade-off, hover isn't required. */
+@media (hover: hover) and (forced-colors: active) {
+    .dock-tool:hover {
+        text-decoration: underline;
+        border-style: dashed;
+    }
+}
+
 /* The label is drawn from 861 px up; below, only the screen reader's copy remains. */
 @media (width > 860px) {
     .dock-label {

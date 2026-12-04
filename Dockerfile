@@ -1,7 +1,8 @@
 #syntax=docker/dockerfile:1
 
-# Versions
-FROM dunglas/frankenphp:1-php8.6 AS frankenphp_upstream
+# Versions. The Debian release is pinned: the production stage runs on debian:13-slim (trixie),
+# so the binaries built here must come from the same release.
+FROM dunglas/frankenphp:1-php8.6-trixie AS frankenphp_upstream
 
 # Node for the Vite dev server and the JS checks, and the stage that builds the assets for production.
 # Here so Dependabot updates it. Node 25 and later ship no Corepack: npm installs the exact pnpm

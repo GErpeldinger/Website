@@ -12,6 +12,9 @@ updates:
       # Node moves from one LTS major to the next (the even ones) by hand, with @types/node.
       - dependency-name: node
         update-types: ['version-update:semver-major']
+      # Debian moves by hand, with the -trixie suffix of the FrankenPHP base: the runtime copies its libraries.
+      - dependency-name: debian
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: composer
     directory: /

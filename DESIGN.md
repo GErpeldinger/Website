@@ -278,7 +278,7 @@ The visitor's remote: plain buttons, not part of the scene.
 - **Switch on (Zero gravity):** Screen-Light Cyan text and 1 px border on Cyan Glow, never the solid fill: it is a state of the world, not the selected tool.
 - **Rebuild:** always Zippo Gold fill, Umber Ink text; its hover turns Chalk.
 - **Focus:** 2 px cyan outline, 2 px offset.
-- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild bold with a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover feedback is off.
+- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild bold with a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover underlines the label and dashes the border, keeping its colour and width, so nothing resizes and icon-only tools still show it. The selected tool has no icon-only cue, since a dashed border vanishes on its Highlight fill: a trade-off, as WCAG doesn't require hover feedback and touch devices don't match `(hover: hover)`.
 - Under reduced motion the Tornado tool is not offered.
 
 ### The photo

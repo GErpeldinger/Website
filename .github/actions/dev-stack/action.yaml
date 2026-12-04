@@ -19,7 +19,6 @@ runs:
         path: |
           .cache/composer
           .cache/pnpm-store
-          .cache/corepack
         key: tools-downloads-${{ runner.os }}-${{ hashFiles('composer.lock', 'pnpm-lock.yaml', 'package.json') }}
         restore-keys: tools-downloads-${{ runner.os }}-
     - name: Restore the analysis results

@@ -4,10 +4,12 @@
 FROM dunglas/frankenphp:1-php8.5 AS frankenphp_upstream
 
 # Node for the Vite dev server and the JS checks, and the stage that builds the assets for production.
-# Here so Dependabot updates it. Corepack runs the pnpm version that package.json pins.
-FROM node:24-alpine AS node_tools
-ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable pnpm
+# Here so Dependabot updates it. Node 25 and later ship no Corepack: npm installs the exact pnpm
+# that package.json pins, so a new pnpm release never runs before it is pinned.
+FROM node:26-alpine AS node_tools
+COPY package.json /tmp/package.json
+RUN npm install --global "$(node -p "require('/tmp/package.json').packageManager")" \
+    && rm /tmp/package.json
 
 # Builds the front-end assets. Only /app/public/build leaves this stage: production has no Node.
 FROM node_tools AS assets_builder

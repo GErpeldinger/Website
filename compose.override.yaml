@@ -11,8 +11,7 @@ x-node: &node
     - ./:/app
 
 x-node-environment:
-  &node_environment # Corepack's pnpm download and pnpm's store survive between runs in the bind-mounted .cache/.
-  COREPACK_HOME: /app/.cache/corepack
+  &node_environment # pnpm's store survives between runs in the bind-mounted .cache/.
   pnpm_config_store_dir: /app/.cache/pnpm-store
   pnpm_config_update_notifier: 'false'
 

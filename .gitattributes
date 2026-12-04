@@ -1,5 +1,10 @@
 * text=auto eol=lf
 
+# Windows batch files (Impeccable's launcher) only run with CRLF line endings.
+*.cmd text eol=crlf
+# Impeccable's bundled browser script and font index: generated, one huge line each.
+/.claude/skills/impeccable/scripts/live-browser.js -diff linguist-generated
+/.claude/skills/impeccable/scripts/data/font-index.json -diff linguist-generated
 *.conf text eol=lf
 *.html text eol=lf
 *.ini text eol=lf

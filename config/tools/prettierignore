@@ -6,3 +6,7 @@ schema.json
 # Impeccable writes its state directory (caches, critiques, live sessions, the sidecar); git
 # skips most of it through ignores Prettier doesn't read (.git/info/exclude, nested .gitignore).
 .impeccable/
+# Impeccable's skill and agents, kept as its installer writes them. Bare names match anywhere,
+# so no other file may be named impeccable/ or impeccable-*.md.
+impeccable/
+impeccable-*.md

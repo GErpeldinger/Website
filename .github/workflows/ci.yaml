@@ -111,7 +111,9 @@ jobs:
 
   image:
     name: Production image
-    needs: tests
+    # No `needs: tests`, to build alongside them. An image of a commit whose tests fail is harmless:
+    # `deploy` needs both jobs and nothing else pulls it.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -137,7 +139,6 @@ jobs:
           load: true
           tags: |
             ${{ env.REGISTRY_IMAGE }}:${{ github.sha }}
-            ${{ env.REGISTRY_IMAGE }}:latest
           cache-from: |
             type=gha,scope=prod-${{ github.ref }}
             type=gha,scope=prod-refs/heads/main
@@ -153,20 +154,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the image
         if: env.PUSH == 'true'
-        env:
-          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
-        # :latest only moves forward: an older run finishing late leaves it to the newer commit.
-        run: |
-          docker push "$REGISTRY_IMAGE:$GITHUB_SHA"
-          head=$(git ls-remote "$REPOSITORY_URL" refs/heads/main | cut -f1)
-          [ -n "$head" ] || { echo 'cannot read the head of main' >&2; exit 1; }
-          if [ "$head" = "$GITHUB_SHA" ]; then
-            docker push "$REGISTRY_IMAGE:latest"
-          fi
+        run: docker push "$REGISTRY_IMAGE:$GITHUB_SHA"
 
   deploy:
     name: Deploy
-    needs: image
+    needs: [tests, image]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

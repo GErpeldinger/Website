@@ -17,7 +17,7 @@ import {
     takenFilter,
     wallBodies,
 } from '../../../../assets/game/physics/bodies';
-import { traitsOf } from '../../../../assets/game/physics/kinds';
+import { densityOf, traitsOf } from '../../../../assets/game/physics/kinds';
 
 const piece = (over = {}): Body =>
     pieceBody({
@@ -63,9 +63,9 @@ describe('pieceBody', () => {
         const density = (weight: string): number =>
             freed({ traits: traitsOf('block', { weight }) }).density;
 
-        expect(density('light')).toBe(0.0009);
-        expect(density('medium')).toBe(0.0014);
-        expect(density('heavy')).toBe(0.0025);
+        expect(density('light')).toBe(densityOf('light'));
+        expect(density('medium')).toBe(densityOf('medium'));
+        expect(density('heavy')).toBe(densityOf('heavy'));
     });
 
     // A chamfer starts at its radius from the corner, along the edge.

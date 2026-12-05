@@ -1,0 +1,23 @@
+{
+    "kinds": {
+        "letter": {
+            "grabbable": true,
+            "hangable": false,
+            "breakable": false,
+            "weight": "light"
+        },
+        "block": {
+            "grabbable": true,
+            "hangable": false,
+            "breakable": false,
+            "weight": "heavy"
+        },
+        "link": {
+            "grabbable": true,
+            "hangable": true,
+            "breakable": false,
+            "weight": "medium"
+        }
+    },
+    "densities": { "light": 0.0009, "medium": 0.0014, "heavy": 0.0025 }
+}

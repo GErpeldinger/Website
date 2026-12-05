@@ -28,6 +28,7 @@
         "!assets/**",
         "!tests/assets/**",
         "!config/tools/**",
+        "!docs/architecture.md",
         "!package.json"
     ]
 }

@@ -56,4 +56,4 @@ The playable single-file prototype is the private artifact https://claude.ai/art
 
 ## Deployment
 
-OVH VPS (1 vCore, 2 GB RAM, 20 GB) running Debian 13. The firewall only allows ports 22, 80 and 443, and SSH accepts keys only. FrankenPHP is exposed directly and handles HTTPS. A push to `main` builds the production image, pushes it to GHCR and deploys it over SSH: see [docs/deploy.md](../docs/deploy.md). Until launch, a Caddy client-IP allowlist (`SITE_ALLOWLIST`) keeps the site to its owner.
+OVH VPS (1 vCore, 2 GB RAM, 20 GB) running Debian 13. The firewall (UFW) only allows ports 22, 80 and 443 (443 in TCP and in UDP for HTTP/3), and SSH accepts keys only. Ports published by Docker bypass UFW, and Docker's packages are outside unattended-upgrades: upgrade them by hand. FrankenPHP is exposed directly and handles HTTPS. A push to `main` builds the production image, pushes it to GHCR and deploys it over SSH: see [docs/deploy.md](../docs/deploy.md). Until launch, a Caddy client-IP allowlist (`SITE_ALLOWLIST`) keeps the site to its owner.

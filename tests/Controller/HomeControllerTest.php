@@ -150,18 +150,22 @@ it('uses only known physics values, and properties only on bodies', function (st
     /** @var KernelBrowser $client */
     $client = static::createClient();
     $crawler = $client->request('GET', "/{$locale}/");
+    // The engine's own table (assets/game/physics/kinds.json) is the vocabulary.
+    /** @var array{kinds: array<string, mixed>, densities: array<string, float>} $table */
+    $table = json_decode((string) file_get_contents(__DIR__ . '/../../assets/game/physics/kinds.json'), true, flags: \JSON_THROW_ON_ERROR);
+    $kinds = array_keys($table['kinds']);
     $properties = [
         'data-grabbable' => ['true', 'false'],
         'data-hangable' => ['true', 'false'],
         'data-breakable' => ['true', 'false'],
-        'data-weight' => ['light', 'medium', 'heavy'],
+        'data-weight' => array_keys($table['densities']),
     ];
 
     $bodies = $crawler->filter('[data-physics]')->each(static fn (Crawler $body): Crawler => $body);
     expect($bodies)->not->toBeEmpty();
 
     foreach ($bodies as $body) {
-        expect($body->attr('data-physics'))->toBeIn(['letter', 'block', 'link']);
+        expect($body->attr('data-physics'))->toBeIn($kinds);
         foreach ($properties as $name => $allowed) {
             if ($body->attr($name) !== null) {
                 expect($body->attr($name))->toBeIn($allowed);

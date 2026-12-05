@@ -1,4 +1,5 @@
 import type { PieceKind } from '../events/game_events';
+import table from './kinds.json';
 
 // The `data-physics` kinds and their defaults: docs/architecture.md, "The physics hooks".
 export type Weight = 'light' | 'medium' | 'heavy';
@@ -18,33 +19,12 @@ export interface Overrides {
     weight?: string | null;
 }
 
-const defaults: Record<PieceKind, Traits> = {
-    letter: {
-        grabbable: true,
-        hangable: false,
-        breakable: false,
-        weight: 'light',
-    },
-    block: {
-        grabbable: true,
-        hangable: false,
-        breakable: false,
-        weight: 'heavy',
-    },
-    link: {
-        grabbable: true,
-        hangable: true,
-        breakable: false,
-        weight: 'medium',
-    },
-};
+// The defaults and the densities are data: HomeControllerTest reads the same file, and
+// kinds.test.ts checks the table of docs/architecture.md against it.
+const defaults = table.kinds as Record<PieceKind, Traits>;
 
 // Medium is the prototype's only density; the other two are the same ratio either side.
-const densities: Record<Weight, number> = {
-    light: 0.0009,
-    medium: 0.0014,
-    heavy: 0.0025,
-};
+const densities: Record<Weight, number> = table.densities;
 
 // A letter's line box is taller than its glyph: the body is trimmed to the glyph.
 const heightScales: Record<PieceKind, number> = {

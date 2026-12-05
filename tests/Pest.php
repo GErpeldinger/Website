@@ -13,6 +13,7 @@ if (is_dir(__DIR__ . '/../.git')) {
         ->locally()
         ->watch([
             '.env*' => 'tests',
+            'assets/game/physics/kinds.json' => 'tests',
             'composer.json' => 'tests',
             'composer.lock' => 'tests',
             'config/**' => 'tests',

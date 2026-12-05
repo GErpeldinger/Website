@@ -1,5 +1,6 @@
 {
     "private": true,
+    "license": "MIT",
     "description": "The front-end build (Vite) and its tooling. Only the built output ships to production.",
     "type": "module",
     "packageManager": "pnpm@12.26.0",

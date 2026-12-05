@@ -7,7 +7,7 @@ on:
       - main
   pull_request: ~
   workflow_dispatch: ~
-  # The full mutation run, also started by hand with workflow_dispatch.
+  # The full mutation run and the dependency audit, also started by hand with workflow_dispatch.
   schedule:
     - cron: '0 3 * * 1'
 
@@ -78,6 +78,36 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: make mutate-ts
+
+  # Its own job, and no job needs it: an advisory with no fix yet must not block a deploy, and
+  # a new one appears without any commit, so the weekly run catches it. A red run is the alert.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the two tool images: no services, no analysis caches.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the tool images
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          pull: true
+          load: true
+          source: .
+          files: |
+            compose.yaml
+            compose.override.yaml
+          targets: php,node
+          set: |
+            *.cache-from=type=gha,scope=${{github.ref}}
+            *.cache-from=type=gha,scope=refs/heads/main
+      - name: Audit the production dependencies
+        run: make audit
 
   image:
     name: Production image

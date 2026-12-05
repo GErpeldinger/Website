@@ -1,0 +1,3 @@
+# Advisories audit.sh ignores: tool (composer, pnpm or abandoned), ID, last day (YYYY-MM-DD), reason.
+# The ID is an advisory (PKSA-..., CVE-... or GHSA-... for composer, a GHSA for pnpm) or, for abandoned, vendor/package.
+# Each entry expires: from the day after, the advisory counts again and the entry fails the audit.

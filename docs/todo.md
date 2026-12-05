@@ -12,7 +12,6 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 ## Foundations
 
-- `composer audit` and `pnpm audit` in CI: `pnpm audit --prod` with an audit level, an ignore list whose entries expire, and an explicit Composer `audit.abandoned` policy, so one unfixable advisory can't block every deploy.
 - A `make check` guard for `NOTICE.md`: fail when a tracked image or a file under `design/` is missing from its list of illustrations, or when a listed path no longer exists.
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers set from the first real build.
 - End-to-end tests with Playwright (decided earlier: the official image, against the built assets), then accessibility checks in CI: axe-core on every page (zero violations), a keyboard-only test of every game action, and contrast checked for each time-of-day palette.

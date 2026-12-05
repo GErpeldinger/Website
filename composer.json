@@ -45,6 +45,9 @@
             "phpstan/extension-installer": true,
             "pestphp/pest-plugin": true
         },
+        "audit": {
+            "abandoned": "fail"
+        },
         "bump-after-update": true,
         "sort-packages": true
     },

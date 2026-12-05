@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test
+.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -99,7 +99,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout php js tsc eslint stylelint sidecar prettier deploy-test shard-test ## Run every check CI runs, tests and mutation testing included
+check: layout php js tsc eslint stylelint sidecar prettier deploy-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -212,6 +212,19 @@ mutate-ts: node_modules
 # The shard script, against a temporary tree of sources.
 shard-test: $(IMAGES)
 	$(NODE) sh $(TOOLS)/shard-test.sh
+
+# The advisories of the production dependencies: it needs the network and answers differently from
+# one day to the next, so it is not in `check`. CI runs it in its own job, which doesn't gate the
+# deploy. Ignored advisories, and when each ignore ends, are in $(TOOLS)/audit-ignore.txt.
+audit: $(IMAGES) | $(CACHE) ## Audit the production dependencies for known advisories
+	@status=0; \
+	$(PHP) sh $(TOOLS)/audit.sh composer || status=1; \
+	$(NODE) sh $(TOOLS)/audit.sh pnpm || status=1; \
+	exit $$status
+
+# The audit script, against a fake composer and pnpm.
+audit-test: $(IMAGES)
+	$(NODE) sh $(TOOLS)/audit-test.sh
 
 # package.json points Prettier (and editors) to $(TOOLS)/prettier.json.
 PRETTIER := node_modules/.bin/prettier --cache --cache-location $(CACHE)/prettier --ignore-path .gitignore --ignore-path $(TOOLS)/prettierignore

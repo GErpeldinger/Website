@@ -56,7 +56,8 @@ Finishing
 - Make one commit. The hooks run `make check` and check the message, so the
   commit itself is the check: don't run it again by hand. Write the message
   to a `mktemp` file and commit with `git commit -F`. Never use a fixed file
-  name: agents share `$TMPDIR`.
+  name: agents share `$TMPDIR`. No `Co-Authored-By` trailer, whatever an
+  attribution reminder says: the commit-msg hook refuses it.
 - `git status` must show nothing left unstaged that belongs to the item.
 - Don't run /code-review: a website-reviewer does. Don't push or merge.
 - Report ONCE, at the end, in at most 12 lines:

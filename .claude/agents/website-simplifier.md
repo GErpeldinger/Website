@@ -29,7 +29,8 @@ changing what it does. CLAUDE.md is loaded. You get a commit or a range.
   result.
 - Make one commit, `refactor(<scope>): <what got simpler>`, with a body that
   says why each change is safe. The hooks run `make check`. Write the
-  message to a `mktemp` file and commit with `git commit -F`.
+  message to a `mktemp` file and commit with `git commit -F`. No
+  `Co-Authored-By` trailer: the commit-msg hook refuses it.
 - Don't push or merge. Never edit `.claude/`. Run commands in the
   foreground only.
 - Never search or read outside your worktree (no `find /`, `find ~`):

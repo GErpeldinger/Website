@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test ports-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -99,7 +99,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout php js tsc eslint stylelint sidecar prettier deploy-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
+check: layout php js tsc eslint stylelint sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -165,6 +165,11 @@ VITEST := pnpm run test
 # The forced command of the deploy key, against a fake docker: it only needs a shell and tar.
 deploy-test: $(IMAGES)
 	$(PHP) sh deploy/test.sh
+
+# The ports production publishes, from the config the VPS merges: no port variable is set there.
+ports-test: $(IMAGES)
+	env -u HTTP_PORT -u HTTPS_PORT -u HTTP3_PORT SERVER_NAME=ports-test APP_SECRET=ports-test \
+		docker compose -f compose.yaml -f compose.prod.yaml config --format json | $(PHP) sh deploy/ports-test.sh
 
 # One container, one warmup and one test run for the PHP checks: the run also mutation-tests
 # the changed classes. The targets below run each step alone.

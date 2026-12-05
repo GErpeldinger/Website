@@ -19,6 +19,25 @@ install -m 755 -o root -g root deploy.sh /usr/local/sbin/website-deploy
 install -d -m 750 -o deploy -g deploy /srv/website
 ```
 
+Make Docker publish a port without `host_ip` on loopback only: `compose.yaml` publishes the site's ports on `0.0.0.0` explicitly, and `make ports-test` keeps it that way. Merge these keys into `/etc/docker/daemon.json` if it exists, then `systemctl restart docker`. `"ip"` covers the default bridge (a plain `docker run`), the other key the Compose networks created from then on:
+
+```json
+{
+  "ip": "127.0.0.1",
+  "default-network-opts": {
+    "bridge": { "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1" }
+  }
+}
+```
+
+On a VPS that already ran the site, its network predates the setting: once a deploy has put the explicit `host_ip` in place, recreate it: `docker compose -p website down` in `/srv/website` (the production file would need `deploy.env`'s values), then re-run the deploy job of the last `main` run in GitHub Actions. The site is down in between. This must print `127.0.0.1`:
+
+```sh
+docker network inspect website_default --format '{{index .Options "com.docker.network.bridge.host_binding_ipv4"}}'
+```
+
+Open 22/tcp, 80/tcp, 443/tcp and 443/udp in UFW as well. Docker's published ports bypass it, but its rules then list what is exposed.
+
 Write `/srv/website/deploy.env`, readable by the deploy user (`chown deploy:deploy`, `chmod 600`). The script sources it as shell and hands it to Compose, so single-quote every value (the shell expands `$` otherwise):
 
 ```sh

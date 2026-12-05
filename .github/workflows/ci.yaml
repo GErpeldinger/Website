@@ -52,6 +52,12 @@ jobs:
     name: Mutation testing (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # One run per shard at a time: a push waits for the previous one's saved results instead of
+    # redoing every mutant. Only the newest waiting run is kept: a superseded one shows as cancelled.
+    # Full runs have their own group, so that a later push can't replace one.
+    concurrency:
+      group: mutation-${{ github.ref }}-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'incremental' }}-${{ matrix.shard }}
+      cancel-in-progress: false
     strategy:
       # A shard that finishes green saves its results even when another one fails.
       fail-fast: false
@@ -62,11 +68,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Start the dev stack
+      - name: Build the tool images
         uses: ./.github/actions/dev-stack
         with:
-          # Stryker's incremental results don't see a change to the tools: a new one redoes every mutant.
-          results: mutation-results-${{ strategy.job-total }}-${{ matrix.shard }}-${{ hashFiles('config/tools/shard.sh', 'config/tools/stryker.config.json', 'config/tools/vitest.config.ts', 'config/tools/tsconfig*.json', 'pnpm-lock.yaml') }}
+          # Stryker's incremental results don't see a change to the tool configs: a new one redoes
+          # every mutant. A dependency update is left to the weekly and manual full runs.
+          results: mutation-results-${{ strategy.job-total }}-${{ matrix.shard }}-${{ hashFiles('config/tools/shard.sh', 'config/tools/stryker.config.json', 'config/tools/vitest.config.ts', 'config/tools/tsconfig*.json') }}
+          # The mutation commands run on the tool images with --no-deps, and the Tests job exports the cache.
+          services: 'false'
+          export-cache: 'false'
       - name: Run mutation testing on every class
         if: matrix.shard == 0
         run: make mutate-php

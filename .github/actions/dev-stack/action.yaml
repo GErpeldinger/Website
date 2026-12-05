@@ -1,11 +1,17 @@
 ---
 name: Start the dev stack
-description: Restores the tools' caches, builds the dev images and starts the services.
+description: Restores the tools' caches and builds the dev images. Starting the services and exporting the Docker cache are optional.
 
 inputs:
   results:
     description: The prefix of the analysis results' cache key, one per job, so that two jobs of a run never save under the same key.
     required: true
+  services:
+    description: Build every image and start the services. When false, only the php and node tool images are built.
+    default: 'true'
+  export-cache:
+    description: Save the Docker layers to the GitHub cache. One job per run is enough, the others only read it.
+    default: 'true'
 
 runs:
   using: composite
@@ -46,10 +52,12 @@ runs:
         files: |
           compose.yaml
           compose.override.yaml
+        targets: ${{ inputs.services == 'false' && 'php,node' || '' }}
         set: |
           *.cache-from=type=gha,scope=${{github.ref}}
           *.cache-from=type=gha,scope=refs/heads/main
-          *.cache-to=type=gha,scope=${{github.ref}},mode=max
+          ${{ inputs.export-cache == 'true' && format('*.cache-to=type=gha,scope={0},mode=max', github.ref) || '' }}
     - name: Start services
+      if: inputs.services != 'false'
       shell: bash
       run: docker compose up --wait --no-build

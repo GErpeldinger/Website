@@ -28,6 +28,7 @@ The monkey is a small vector character: an SVG drawn in a 56 × 72 frame and sho
 ## Decisions
 
 - **The prototype's minimal monkey, not a realistic one.** Three richer routes were tried on 2026-11-08 and dropped. Realistic Gemini art cut into a 2D rig drifted between edits and showed halos, wrong angles and a paper-puppet look. An image-to-3D model (Meshy) with a scripted Blender rig, three.js and a Matter ragdoll worked as a pipeline, but scripted animation stayed stiff and wrong (props not held, edges not gripped); doing it well takes an animator or motion capture. Four drawn-in-code 2D styles were judged too complex. The minimal style reads at 72 px, animates cleanly in CSS, weighs kilobytes, and maps one shape to one ragdoll body.
+- **The art is excluded from the MIT licence**: the code is open, the monkey and his props stay all rights reserved (see `NOTICE.md`).
 - **Generated source images and models are not kept**: the repository is public, and nothing in the current art derives from them.
 - **The special forms are tropes, not copies.** Super-monkey has a cape and a `>_` badge, never a franchise's shield or colours; the rage form borrows a golden great ape's colours (gold fur, tan face, red eyes) but keeps his shape. No franchise names appear on the site.
 - **A bitten pear on the laptop, never an apple.** A wink at the MacBook that stays a parody.

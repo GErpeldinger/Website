@@ -1,11 +1,11 @@
 # Deploy
 
-On a push to `main`, CI (`.github/workflows/ci.yaml`) builds the production image once, probes that same image with `make prod-test`, and pushes it to GHCR as `ghcr.io/<owner>/<repo>:<sha>`. It moves `:latest` too when the commit is still the head of `main`. A second job, in the `production` environment, then runs `deploy/deploy.sh` on the VPS over SSH. The setup steps and secrets are in [deploy/README.md](../deploy/README.md).
+On a push to `main`, CI (`.github/workflows/ci.yaml`) builds the production image once, in parallel with the tests, probes that same image with `make prod-test`, and pushes it to GHCR as `ghcr.io/<owner>/<repo>:<sha>`. A second job, in the `production` environment, waits for both the tests and the image, then runs `deploy/deploy.sh` on the VPS over SSH. The setup steps and secrets are in [deploy/README.md](../deploy/README.md).
 
 ## Flow
 
-1. The `image` job builds `frankenphp_prod`, starts it with `make prod-test` and pushes it.
-2. The `deploy` job skips itself when its commit is no longer the head of `main`: `concurrency: production` serialises runs but does not order them, so an older run could otherwise deploy after a newer one and roll back.
+1. The `image` job builds `frankenphp_prod`, starts it with `make prod-test` and pushes it. It does not wait for the tests: an image of a commit that fails them is never deployed.
+2. The `deploy` job needs the tests and the image, and skips itself when its commit is no longer the head of `main`: `concurrency: production` serialises runs but does not order them, so an older run could otherwise deploy after a newer one and roll back.
 3. It sends the commit SHA as the SSH command and a tar of `compose.yaml` and `compose.prod.yaml` on stdin.
 4. The key is restricted on the VPS to `deploy.sh`, which checks the SHA (40 hex digits) and the tar (exactly those two regular files), installs them, then runs `docker compose pull` and `up -d --wait --no-build` with `IMAGE` set to that SHA's tag, and prunes unused images.
 
@@ -34,7 +34,7 @@ The Caddyfile sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Option
 ## Decisions
 
 - **Forced command with the SHA as the command, compose files on stdin.** The job never chooses what runs, and the VPS needs no checkout. Rejected: a general SSH shell, and a webhook on the VPS, which needs another public endpoint.
-- **Image tagged by SHA, `latest` only moved forward.** A deploy is reproducible and a rollback is one tag. `docker image prune --all` runs after each deploy, as SHA tags are never dangling; a prune failure only warns.
+- **Image tagged by SHA only, built alongside the tests.** A deploy is reproducible and a rollback is one tag. There is no `:latest`: the VPS pulls the SHA and nothing else reads it, so moving it would cost a GHCR login and write access in `deploy` for nothing. Building alongside the tests shortens push-to-deploy. A SHA tag no longer means its tests passed: roll back only to a commit whose CI run is green. `docker image prune --all` runs after each deploy, as SHA tags are never dangling; a prune failure only warns.
 - **Skip a stale run instead of cancelling it.** Cancelling a deploy half-way is worse than skipping one that has not started.
 - **Allowlist in Caddy.** See above. Rejected: a firewall rule, which blocks ACME validation.
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.

@@ -53,8 +53,21 @@ set +a
 IMAGE=$IMAGE_REPOSITORY:$sha
 export IMAGE
 
-compose="docker compose -p website -f compose.yaml -f compose.prod.yaml"
+project=website
+compose="docker compose -p $project -f compose.yaml -f compose.prod.yaml"
 $compose pull
+
+# A port without host_ip must stay on loopback (README.md). A first deploy creates the network from
+# the daemon's defaults, so the check reads what it got, before anything starts.
+network=${project}_default
+networks=$(docker network ls --format '{{.Name}}')
+if ! printf '%s\n' "$networks" | grep -qx "$network"; then
+	$compose up --no-start --no-build
+fi
+binding=$(docker network inspect --format '{{index .Options "com.docker.network.bridge.host_binding_ipv4"}}' "$network")
+[ "$binding" = 127.0.0.1 ] ||
+	fail "$network publishes ports without host_ip on ${binding:-every address}, not loopback: see deploy/README.md (daemon.json, then recreate the network)"
+
 $compose up -d --wait --no-build
 
 # Images are tagged by SHA, so none is ever dangling: prune every image no container uses.

@@ -19,7 +19,7 @@ install -m 755 -o root -g root deploy.sh /usr/local/sbin/website-deploy
 install -d -m 750 -o deploy -g deploy /srv/website
 ```
 
-Make Docker publish a port without `host_ip` on loopback only: `compose.yaml` publishes the site's ports on `0.0.0.0` explicitly, and `make ports-test` keeps it that way. Merge these keys into `/etc/docker/daemon.json` if it exists, then `systemctl restart docker`. `"ip"` covers the default bridge (a plain `docker run`), the other key the Compose networks created from then on:
+Make Docker publish a port without `host_ip` on loopback only (`deploy.sh` refuses to deploy otherwise): `compose.yaml` publishes the site's ports on `0.0.0.0` explicitly, and `make ports-test` keeps it that way. Merge these keys into `/etc/docker/daemon.json` if it exists, then `systemctl restart docker`. `"ip"` covers the default bridge (a plain `docker run`), the other key the Compose networks created from then on:
 
 ```json
 {
@@ -30,7 +30,7 @@ Make Docker publish a port without `host_ip` on loopback only: `compose.yaml` pu
 }
 ```
 
-On a VPS that already ran the site, its network predates the setting: once a deploy has put the explicit `host_ip` in place, recreate it: `docker compose -p website down` in `/srv/website` (the production file would need `deploy.env`'s values), then re-run the deploy job of the last `main` run in GitHub Actions. The site is down in between. This must print `127.0.0.1`:
+On a VPS that already ran the site, its network predates the setting: once a deploy has put the explicit `host_ip` in place, recreate it (from this setting on, a deploy fails at its network check, after installing the compose files, until it is done): `docker compose -p website down` in `/srv/website` (the production file would need `deploy.env`'s values), then re-run the deploy job of the last `main` run in GitHub Actions. The site is down in between. This must print `127.0.0.1`:
 
 ```sh
 docker network inspect website_default --format '{{index .Options "com.docker.network.bridge.host_binding_ipv4"}}'

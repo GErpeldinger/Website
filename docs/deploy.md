@@ -23,7 +23,7 @@ Nothing host-specific is committed. The host, port, key and known hosts are secr
 
 It is in Caddy and not in the firewall because Let's Encrypt's validation must stay reachable, and Caddy answers it before any route.
 
-Without `enable_ipv6` on the Compose network, Docker's proxy hands IPv6 clients to Caddy as the bridge gateway's IPv4 address. The allowlist therefore only sees real client addresses over IPv4, which is why the site has no AAAA record for now. Never allowlist the bridge range: it is every IPv6 visitor.
+The site is published on IPv4 only (`host_ip: 0.0.0.0`) and has no AAAA record. Without `enable_ipv6` on the Compose network, Docker's proxy would hand IPv6 clients to Caddy as the bridge gateway's IPv4 address, so the allowlist would not see their real address. Publishing IPv6 means `host_ip: "::"` entries in `compose.yaml` and in `make ports-test`'s expected list, once that is solved. Never allowlist the bridge range.
 
 The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONFIG`, which carries a second site block set in `deploy.env`. Host names stay in the environment, as `SERVER_NAME` does.
 
@@ -40,4 +40,5 @@ The Caddyfile sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Option
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.
 - **Loopback always allowed, no separate health port.** The healthcheck goes through the real site (TLS, allowlist, PHP); published ports arrive from the bridge gateway, so loopback is unreachable from outside. Rejected: a second listener only for health.
 - **HSTS and immutable caching in `compose.prod.yaml`.** Dev on https://localhost is never pinned or cached. HSTS has no `includeSubDomains` because only the apex could pin the homelab's `*.home.erpeldinger.fr` names, and the apex sends no HSTS.
+- **Ports private unless written public.** Docker publishes ports ahead of the firewall: its NAT rule sends the packet through `FORWARD`, where its own accept comes before UFW's chains, so a published port is public whatever UFW says. The daemon therefore publishes a port without `host_ip` on loopback only (for networks created after that setting), `compose.yaml` gives the site's ports `0.0.0.0` explicitly, and `make ports-test` fails if production publishes anything else. Rejected: ufw-docker's rules in `DOCKER-USER`, a second place deciding what is open, and host networking, which removes the container's network isolation.
 - **Compose files from the caller.** Accepted for now, with the root-equivalent key above. The hardening is to read them from the image instead (see [todo.md](todo.md)).

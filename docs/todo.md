@@ -5,7 +5,8 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 ## Going live
 
 - Read the compose files from the pulled image instead of the SSH caller, so the deploy key stops being root-equivalent.
-- Preserve IPv6 client addresses (`enable_ipv6` on the Compose network), then publish an AAAA record.
+- Preserve IPv6 client addresses (`enable_ipv6` on the Compose network), then publish the ports on `::` too (`compose.yaml`, `make ports-test`) and an AAAA record.
+- Have `deploy.sh` refuse to deploy when the site's network doesn't default to loopback (`host_binding_ipv4`), so a reinstalled VPS that skipped the `daemon.json` step fails loudly.
 - Content-Security-Policy: it must account for the Vite dev client (HMR, inline preamble) and any future inline script or style, so it is its own item. The other security headers are in place; they are deferred, so they overwrite a CSP the app sets.
 - Remove the `claude` user and its sudo rule from the VPS once the deploy user exists.
 - The DNS zone says the domain sends no mail (SPF `-all`, DMARC `p=reject`); `contact@` only receives, through OVH's redirect. Before anything sends as `contact@erpeldinger.fr` (a contact form, Gmail's "send as"), add that sender to SPF and set up DKIM.

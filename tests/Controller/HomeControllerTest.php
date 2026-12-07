@@ -44,6 +44,23 @@ it('loads the app entry and hands the page to the game controller', function ():
         ->and($crawler->filter('main[data-controller="game"]')->count())->toBe(1);
 });
 
+it('renders the static tier\'s message in the HTML, for the bundle to hide', function (string $locale, string $message): void {
+    /** @var KernelBrowser $client */
+    $client = static::createClient();
+    $crawler = $client->request('GET', "/{$locale}/");
+    $notice = $crawler->filter('main[data-controller="game"] > p.notice[data-game-target="fallback"]');
+
+    expect($notice->count())->toBe(1)
+        ->and($notice->text())->toContain($message)
+        ->and($notice->attr('hidden'))->toBeNull()
+        ->and($notice->attr('style'))->toBeNull()
+        ->and($crawler->filter('script:not([src])')->count())->toBe(0)
+        ->and($crawler->filter('style')->count())->toBe(0);
+})->with([
+    'fr' => ['fr', 'sac de riz'],
+    'en' => ['en', 'bag of rice'],
+]);
+
 it('restricts the route to exactly the enabled locales', function (): void {
     /** @var KernelBrowser $client */
     $client = static::createClient();

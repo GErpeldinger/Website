@@ -33,7 +33,9 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - The first version ([interactions.md](interactions.md), Scope), in this order: the CSS foundation, the physics, the behaviour engine and the monkey's Motor, Look and Voice and his first behaviours (idle smoking, the line reactions, the flinch, fleeing a bomb) the rebuild (hurried, lazy, wrecked) and the dock are done; the `boardGrab` line waits for the board.
 - Counters and the network must ignore events whose origin is `director` (the bus passes it to listeners), when the live board lands.
 - Then port the prototype's other behaviours to the activity system described in [architecture.md](architecture.md): super-monkey (the cigarette arc's end), hanging and climbing.
-- Device tiers: feature checks, the frame-rate probe, and the static fallback, its message rendered by Twig and hidden by the bundle once the checks pass.
+- The director's tornado scenarios should report "the game is calm" instead of doing nothing.
+- Rename the `reducedMotion` option of `PhysicsWorld`, `Blasts`, `Bombs` and `LostCigarette` to `calm` (a refactor of its own), then keep only the `[data-calm]` rule hiding the dock's Tornado button, so it matches what the world does.
+- Device tiers, what is left: the downgrade during play when the frame rate collapses (the monkey says so), words instead of letters on the lite tier, and solo-only with multiplayer.
 - The live board: site-wide action counters in SQLite on a volume, pushed to the page through FrankenPHP's Mercure hub, which the trimmed template doesn't configure yet (the `mercure` directive in the Caddyfile, its JWT keys in deploy.env, a volume in compose.prod.yaml). Nothing personal is stored.
 - Lifecycle: the bed after long inactivity (the loop already stops on a hidden tab and once the scene is still).
 - WCAG 2.5.7: the dock already offers every tool and Rebuild as buttons, and Bomb and Tornado fire from the keyboard; what is missing is a way to move a piece without dragging it (the physics exposes `restore`, but nothing moves a piece elsewhere).

@@ -1,6 +1,10 @@
 import { Controller } from '@hotwired/stimulus';
+import { browserEnvironment } from '../game/frame/frame';
+import { probeFrameRate, type FrameProbe } from '../game/frame/probe';
 import type { Game } from '../game/game';
 import type { LineBook } from '../game/lines/speaker';
+import { browserHas, featuresPresent } from '../game/tier/features';
+import { tierFor } from '../game/tier/tier';
 
 // The content shows first: the game, and Matter.js with it, load after the first paint.
 const afterFirstPaint = (): Promise<void> =>
@@ -13,13 +17,24 @@ const afterFirstPaint = (): Promise<void> =>
 export default class extends Controller {
     // The lines of the page's language, rendered by Twig from the translation catalogue.
     static override values = { lines: Object };
+    // The static tier's message, rendered by Twig: it shows until the checks pass.
+    static override targets = ['fallback'];
     declare readonly linesValue: LineBook;
+    declare readonly fallbackTargets: HTMLElement[];
 
     #abort: AbortController | undefined;
+    #probe: FrameProbe | undefined;
     #game: Game | undefined;
     #unmountDirector: (() => void) | undefined;
 
     override connect(): void {
+        // Static tier: the page stays as the server rendered it, message included.
+        if (!featuresPresent(browserHas)) {
+            return;
+        }
+        for (const message of this.fallbackTargets) {
+            message.hidden = true;
+        }
         const abort = new AbortController();
         this.#abort = abort;
         void this.#start(abort.signal);
@@ -27,6 +42,7 @@ export default class extends Controller {
 
     override disconnect(): void {
         this.#abort?.abort();
+        this.#probe?.stop();
         this.#unmountDirector?.();
         this.#unmountDirector = undefined;
         if (this.#game) {
@@ -44,14 +60,20 @@ export default class extends Controller {
         if (left()) {
             return;
         }
+        // The chunk's download and evaluation overlap the probe (a slow phone may read as lite
+        // there); the first paint and the fonts' relayout come before it, not in it.
+        const probe = probeFrameRate(browserEnvironment);
+        this.#probe = probe;
         // A tab left open across a deploy asks for a chunk that is gone: the page stays as the
         // server rendered it, readable and static.
         const loaded = await import('../game/game').catch(() => undefined);
+        const fps = await probe.result;
         if (!loaded || left()) {
             return;
         }
         const game = loaded.startGame(this.element as HTMLElement, {
             lines: this.linesValue,
+            tier: tierFor(fps),
         });
         this.#game = game;
         // The dock is its own controller, outside the shaken root: it hears of the game here.

@@ -1,6 +1,16 @@
 import { Application } from '@hotwired/stimulus';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    onTestFinished,
+    vi,
+} from 'vitest';
 import GameController from '../../../assets/controllers/game_controller';
+import { select } from '../game/dom';
+import { REQUIRED_FEATURES } from '../../../assets/game/tier/features';
 
 // The game entry is imported dynamically, so the test decides when that import settles.
 const mocks = vi.hoisted(() => {
@@ -12,6 +22,15 @@ const mocks = vi.hoisted(() => {
     const imports = vi.fn();
     const directorImports = vi.fn();
     const chunk = { gone: false };
+    // What the frame-rate probe measures; the probe itself is tested on its own.
+    const fps: { value: number | undefined } = { value: 60 };
+    const stopProbe = vi.fn();
+    const probe = vi.fn<
+        (environment: unknown) => {
+            result: Promise<number | undefined>;
+            stop: () => void;
+        }
+    >(() => ({ result: Promise.resolve(fps.value), stop: stopProbe }));
     const gate = {
         promise: Promise.resolve(),
         release: (): void => undefined,
@@ -38,18 +57,38 @@ const mocks = vi.hoisted(() => {
         imports,
         directorImports,
         chunk,
+        fps,
+        probe,
+        stopProbe,
         gate,
         directorGate,
         arm,
     };
 });
 
+vi.mock('../../../assets/game/frame/probe', () => ({
+    probeFrameRate: mocks.probe,
+}));
+
 let application: Application | undefined;
+
+// happy-dom has none of the CSS rule classes the feature checks look for.
+const stubFeatures = (): void => {
+    for (const name of REQUIRED_FEATURES) {
+        if (!(name in globalThis)) {
+            vi.stubGlobal(name, vi.fn());
+        }
+    }
+};
 
 beforeEach(() => {
     vi.resetModules();
     mocks.arm();
     mocks.chunk.gone = false;
+    mocks.fps.value = 60;
+    mocks.probe.mockClear();
+    mocks.stopProbe.mockClear();
+    stubFeatures();
     // Not vi.mock: its factory would run once, and the gate only holds the first import.
     vi.doMock('../../../assets/game/game', async () => {
         mocks.imports();
@@ -84,6 +123,7 @@ afterEach(() => {
     document.body.innerHTML = '';
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     Reflect.deleteProperty(document, 'fonts');
 });
 
@@ -118,6 +158,7 @@ it('starts the game on its element once the page has painted and the game loaded
 
     expect(mocks.startGame).toHaveBeenCalledExactlyOnceWith(element, {
         lines: {},
+        tier: 'full',
     });
 });
 
@@ -133,6 +174,7 @@ it('gives the game the lines the server rendered', async () => {
 
     expect(mocks.startGame).toHaveBeenCalledExactlyOnceWith(element, {
         lines,
+        tier: 'full',
     });
 });
 
@@ -289,5 +331,126 @@ describe('the director panel', () => {
 
         expect(mocks.directorImports).not.toHaveBeenCalled();
         expect(mocks.mountDirector).not.toHaveBeenCalled();
+    });
+});
+
+describe('the static tier', () => {
+    const FALLBACK = '<p data-game-target="fallback">Old browser</p>';
+    const page = async (): Promise<HTMLElement> => {
+        document.body.innerHTML = `<main data-controller="game">${FALLBACK}</main>`;
+        application = Application.start();
+        application.register('game', GameController);
+        await Promise.resolve();
+        return select('[data-game-target="fallback"]');
+    };
+
+    it('hides the message once the feature checks pass', async () => {
+        const message = await page();
+
+        expect(message.hidden).toBe(true);
+    });
+
+    it.each(REQUIRED_FEATURES)(
+        'keeps the message and never loads the game when %s is missing',
+        async (missing) => {
+            const kept = Object.getOwnPropertyDescriptor(globalThis, missing);
+            Reflect.deleteProperty(globalThis, missing);
+            onTestFinished(() => {
+                if (kept) {
+                    Object.defineProperty(globalThis, missing, kept);
+                }
+            });
+            const message = await page();
+            mocks.gate.release();
+            await vi.advanceTimersByTimeAsync(1100);
+            await vi.dynamicImportSettled();
+
+            expect(message.hidden).toBe(false);
+            expect(mocks.imports).not.toHaveBeenCalled();
+            expect(mocks.probe).not.toHaveBeenCalled();
+            expect(mocks.startGame).not.toHaveBeenCalled();
+        },
+    );
+
+    it('hides every message the page carries', async () => {
+        document.body.innerHTML = `<main data-controller="game">${FALLBACK}${FALLBACK}</main>`;
+        application = Application.start();
+        application.register('game', GameController);
+        await Promise.resolve();
+
+        expect(
+            [
+                ...document.querySelectorAll<HTMLElement>('[data-game-target]'),
+            ].map((element) => element.hidden),
+        ).toStrictEqual([true, true]);
+    });
+
+    it('works on a page with no message', async () => {
+        await connect();
+        mocks.gate.release();
+        await vi.advanceTimersByTimeAsync(100);
+        await vi.dynamicImportSettled();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(mocks.startGame).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the frame-rate probe', () => {
+    it('starts the game on the lite tier when the frame rate collapses', async () => {
+        mocks.fps.value = 24;
+        await connect();
+        await arrive();
+
+        expect(mocks.startGame).toHaveBeenCalledWith(expect.anything(), {
+            lines: {},
+            tier: 'lite',
+        });
+    });
+
+    it('starts the game on the full tier when the probe measured nothing', async () => {
+        mocks.fps.value = undefined;
+        await connect();
+        await arrive();
+
+        expect(mocks.startGame).toHaveBeenCalledWith(expect.anything(), {
+            lines: {},
+            tier: 'full',
+        });
+    });
+
+    it('waits for the probe before starting the game', async () => {
+        let finish: (fps: number) => void = () => undefined;
+        mocks.probe.mockImplementationOnce(() => ({
+            result: new Promise<number>((resolve) => {
+                finish = resolve;
+            }),
+            stop: mocks.stopProbe,
+        }));
+        await connect();
+        await arrive();
+        expect(mocks.startGame).not.toHaveBeenCalled();
+
+        finish(60);
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(mocks.startGame).toHaveBeenCalledTimes(1);
+    });
+
+    it('is aborted with the element, and starts nothing', async () => {
+        const element = await connect();
+        expect(mocks.probe).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(mocks.probe).toHaveBeenCalledTimes(1);
+        expect(mocks.stopProbe).not.toHaveBeenCalled();
+
+        element.remove();
+        await vi.advanceTimersByTimeAsync(0);
+        mocks.gate.release();
+        await vi.dynamicImportSettled();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(mocks.stopProbe).toHaveBeenCalledTimes(1);
+        expect(mocks.startGame).not.toHaveBeenCalled();
     });
 });

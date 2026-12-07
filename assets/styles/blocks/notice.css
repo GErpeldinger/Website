@@ -1,0 +1,24 @@
+/* The static tier's message (docs/architecture.md, Device tiers): fixed, so hiding it moves nothing.
+   It stays invisible for 2 s: the bundle is deferred, and a browser that can run it hides the
+   message before it is ever seen. A browser that can't parse this file shows it at once. */
+.notice {
+    position: fixed;
+    inset-inline: var(--space-m);
+    bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    max-width: var(--panel-width);
+    margin-inline: auto;
+    padding: var(--space-s) var(--space-m);
+    font-size: var(--step-s);
+    line-height: 1.35;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    animation: notice-reveal 1ms 2s backwards;
+}
+
+@keyframes notice-reveal {
+    from {
+        visibility: hidden;
+    }
+}

@@ -297,6 +297,24 @@ describe('variants', () => {
         expect(s.log).toEqual(['+weak']);
     });
 
+    it('restarts a reflex that its trigger starts again while it runs', () => {
+        const s = setup([
+            behaviour('flinch', {
+                kind: 'reflex',
+                *run(): Run<Walk> {
+                    yield walk(1);
+                },
+            }),
+        ]);
+
+        fire(s);
+        fire(s);
+
+        expect(s.log).toEqual(['+flinch', '-flinch:interrupted', '+flinch']);
+        expect(s.motor.cancelled).toEqual([walk(1)]);
+        expect(s.brain.snapshot().overlays).toEqual(['flinch']);
+    });
+
     it('starts one behaviour of each kind for one event, an ambient one giving way to the activity', () => {
         const s = setup([
             behaviour('flinch', { kind: 'reflex' }),
@@ -821,16 +839,21 @@ describe('reflexes', () => {
         expect(s.log).toEqual(['+flinch', '+rebuild']);
     });
 
-    it('do not start again while they play, and can once they ended', () => {
+    it('start again when their trigger fires while they play, and once they ended', () => {
         const s = setup([behaviour('flinch', { kind: 'reflex' })]);
 
         fire(s);
         fire(s);
-        expect(s.log).toEqual(['+flinch']);
         s.motor.finish();
         fire(s);
 
-        expect(s.log).toEqual(['+flinch', '-flinch:done', '+flinch']);
+        expect(s.log).toEqual([
+            '+flinch',
+            '-flinch:interrupted',
+            '+flinch',
+            '-flinch:done',
+            '+flinch',
+        ]);
     });
 });
 
@@ -1130,6 +1153,17 @@ describe('start, for the director panel', () => {
             body: 'strong',
             waiting: ['weak'],
         });
+    });
+
+    it('says yes for a reflex or a line it started, and no for a reflex already playing', () => {
+        const s = setup([
+            behaviour('flinch', { kind: 'reflex' }),
+            behaviour('ouch', { kind: 'line' }),
+        ]);
+
+        expect(s.brain.start('flinch')).toBe(true);
+        expect(s.brain.start('ouch')).toBe(true);
+        expect(s.brain.start('flinch')).toBe(false);
     });
 
     it('says no for an unknown id, a behaviour that is already there, and an ambient one that gives way', () => {

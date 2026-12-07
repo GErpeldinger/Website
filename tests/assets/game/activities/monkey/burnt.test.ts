@@ -65,4 +65,36 @@ describe('the monkey caught in a blast', () => {
             { type: 'mood', mood: 'burnt', ms: 3500 },
         ]);
     });
+
+    it('starts again on a second blast while it lasts, so that the floor hit of that blast is still part of it', () => {
+        const context: LiveContext = {};
+        const { events, motor, log, advance } = stage(
+            { burnt, flinch },
+            { context },
+        );
+        // What the game's activity source reports from `behaviour.started` and `behaviour.ended`.
+        events.on('behaviour.started', ({ id }) => {
+            context.running = [id];
+        });
+        events.on('behaviour.ended', () => {
+            context.running = [];
+        });
+        events.emit('monkey.blasted', { bomb: 1 });
+        advance(2000);
+
+        events.emit('monkey.blasted', { bomb: 2 });
+        events.emit('monkey.hit', { speed: 9, against: 'floor' });
+
+        expect(log).toEqual([
+            '+monkey/burnt',
+            'burnt',
+            '-monkey/burnt:interrupted',
+            '+monkey/burnt',
+            'burnt',
+        ]);
+        expect(motor.cancelled).toEqual([
+            { type: 'mood', mood: 'burnt', ms: 3500 },
+        ]);
+        expect(motor.requests).toHaveLength(2);
+    });
 });

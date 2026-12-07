@@ -305,8 +305,21 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	page=$$(curl --insecure --silent --show-error --head https://localhost:8443/fr/) || { echo "HEAD on the page failed" >&2; exit 1; }; \
 	asset=$$(curl --insecure --silent --show-error --head "https://localhost:8443$$script") || { echo "HEAD on the built script failed" >&2; exit 1; }; \
 	for header in 'strict-transport-security: max-age=' 'x-content-type-options: nosniff' 'x-frame-options: DENY' \
-		'referrer-policy: strict-origin-when-cross-origin' "content-security-policy: frame-ancestors 'none'"; do \
+		'referrer-policy: strict-origin-when-cross-origin' 'content-security-policy: '; do \
 		echo "$$page" | grep -iqF "$$header" || { echo "missing header on the page: $$header" >&2; exit 1; }; \
+	done; \
+	policy=$$(echo "$$page" | grep -i '^content-security-policy:'); \
+	for directive in "default-src 'self'" "script-src 'self'" "style-src 'self'" "img-src 'self'" "font-src 'self'" \
+		"connect-src 'self'" "object-src 'none'" "base-uri 'none'" "form-action 'self'"; do \
+		echo "$$policy" | grep -qE "(: |; )$$directive;" || { echo "the policy lost: $$directive" >&2; exit 1; }; \
+	done; \
+	test "$$(echo "$$policy" | tr -d '\r' | tr ';' '\n' | grep -c .)" = 10 || { echo "the policy has more or fewer than ten directives: $$policy" >&2; exit 1; }; \
+	echo "$$policy" | grep -qE "; frame-ancestors 'none'[[:space:]]*$$" || { echo "the policy lost: frame-ancestors 'none'" >&2; exit 1; }; \
+	! echo "$$policy" | grep -q 'unsafe-' || { echo "the policy allows unsafe-*: $$policy" >&2; exit 1; }; \
+	for home in fr en; do \
+		html=$$(curl --fail --insecure --silent --show-error "https://localhost:8443/$$home/"); \
+		! echo "$$html" | grep -oiE '<script[^>]*>' | grep -qiv '[[:space:]]src=' || { echo "inline script on /$$home/" >&2; exit 1; }; \
+		! echo "$$html" | grep -qiE '<style|[[:space:]]style=|[[:space:]]on[a-z]+=' || { echo "inline style or event handler on /$$home/" >&2; exit 1; }; \
 	done; \
 	! echo "$$page" | grep -iq '^server:' || { echo "the page still sends a Server header" >&2; exit 1; }; \
 	echo "$$asset" | grep -iqF 'cache-control: public, max-age=31536000, immutable' || { echo "the built script is not immutable" >&2; exit 1; }; \

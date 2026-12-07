@@ -24,7 +24,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
-		Content-Security-Policy "frame-ancestors 'none'"
+		Content-Security-Policy "{$CONTENT_SECURITY_POLICY:frame-ancestors 'none'}"
 		-Server
 	}
 

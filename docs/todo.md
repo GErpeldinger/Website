@@ -6,7 +6,8 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 - Read the compose files from the pulled image instead of the SSH caller, so the deploy key stops being root-equivalent.
 - Preserve IPv6 client addresses (`enable_ipv6` on the Compose network), then publish the ports on `::` too (`compose.yaml`, `make ports-test`) and an AAAA record. `deploy.sh`'s network check then has to cover the IPv6 default binding too, and run after Compose recreates the changed network.
-- Content-Security-Policy: it must account for the Vite dev client (HMR, inline preamble) and any future inline script or style, so it is its own item. The other security headers are in place; they are deferred, so they overwrite a CSP the app sets.
+- Custom error templates (`templates/bundles/TwigBundle/Exception/`) in French and English that use the built stylesheet: Symfony's fallback page has an inline `<style>` the CSP blocks, and it is English only.
+- Guard the CSP against markup TypeScript injects: a Vitest test that the inlined SVG sources (`?raw`) hold no `style=` or `<style`, and an ESLint rule against `setAttribute('style', …)` and `cssText`.
 - Remove the `claude` user and its sudo rule from the VPS once the deploy user exists.
 - The DNS zone says the domain sends no mail (SPF `-all`, DMARC `p=reject`); `contact@` only receives, through OVH's redirect. Before anything sends as `contact@erpeldinger.fr` (a contact form, Gmail's "send as"), add that sender to SPF and set up DKIM.
 

@@ -6,6 +6,7 @@ import DockController from '../../../assets/controllers/dock_controller';
 const gravityListeners: ((payload: { zero: boolean }) => void)[] = [];
 const unsubscribe = vi.fn();
 const game = {
+    calm: false,
     events: {
         emit: vi.fn(),
         on: vi.fn(
@@ -100,6 +101,7 @@ const scrollTo = (x: number, y: number): void => {
 };
 
 beforeEach(() => {
+    game.calm = false;
     for (const mock of [
         game.events.emit,
         game.events.on,
@@ -552,4 +554,23 @@ it('ignores Escape when Grab is already the tool, and any other key', async () =
 
     expect(game.events.emit).not.toHaveBeenCalled();
     expect(pressed()).toEqual(['bomb']);
+});
+
+it('marks the dock calm when the game is, and unmarks it when the game stops', async () => {
+    game.calm = true;
+    await connect();
+    start();
+
+    expect(dock().hasAttribute('data-calm')).toBe(true);
+
+    window.dispatchEvent(new CustomEvent('game:stopped'));
+
+    expect(dock().hasAttribute('data-calm')).toBe(false);
+});
+
+it('leaves the dock as it is when the game is not calm', async () => {
+    await connect();
+    start();
+
+    expect(dock().hasAttribute('data-calm')).toBe(false);
 });

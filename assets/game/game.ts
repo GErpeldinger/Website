@@ -32,23 +32,28 @@ import type { Bounds } from './physics/bodies';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
 import { chance } from './ports/chance';
+import { deviceTier } from './ports/device_tier';
 import { monkeyActivity } from './ports/monkey_activity';
 import { monkeyCigarette } from './ports/monkey_cigarette';
 import { monkeyPieces } from './ports/monkey_pieces';
 import { monkeyWorld } from './ports/monkey_world';
 import { registered } from './registry/behaviours';
+import type { GameTier } from './tier/tier';
 
 // What the dock, the monkey and the Rebuild call. Positions are page coordinates.
 export interface Game {
     readonly events: EventBus<GameEvents>;
     // The actors' Brains: whoever builds an actor's Motor attaches it here.
     readonly engine: Engine;
+    // True when the tornado, the shake and the particles are off (reduced motion, or the lite
+    // tier): the dock then hides the tornado.
+    readonly calm: boolean;
     // Where a tool fired from the keyboard lands: the centre of the piece nearest the middle of
     // `view`, or that middle when none is in it.
     aim(view: View): Point;
     // A bomb falls from `at`, burns its fuse and blows.
     bomb(at: Point): void;
-    // A tornado over `at.x`, for a few seconds. None under reduced motion.
+    // A tornado over `at.x`, for a few seconds. None on a calm game (reduced motion or the lite tier).
     tornado(at: Point): void;
     setZeroGravity(on: boolean): void;
     // Moves a piece back to its home and pins it again.
@@ -69,6 +74,9 @@ export interface GameOptions {
     lines: LineBook;
     // What the registry found, unless a test brings its own.
     behaviours?: readonly Behaviour[];
+    // `lite` drops the tornado, the shake and the particles, as reduced motion does. Full when
+    // omitted.
+    tier?: GameTier;
     // Read from the browser when omitted.
     reducedMotion?: boolean;
     frameEnvironment?: FrameEnvironment;
@@ -95,7 +103,10 @@ interface Scene {
 export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const events = options.events ?? new EventBus<GameEvents>();
     const random = options.random ?? Math.random;
+    const tier = options.tier ?? 'full';
     const reducedMotion = options.reducedMotion ?? prefersReducedMotion();
+    // The effects a weak device can't afford are the ones reduced motion already turns off.
+    const calm = reducedMotion || tier === 'lite';
     const clock = new Clock();
     const activity = monkeyActivity(events, () => clock.now());
     const cigarette = monkeyCigarette(
@@ -116,6 +127,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         lines: options.lines,
         sources: [
             (): { reducedMotion: boolean } => ({ reducedMotion }),
+            deviceTier(tier),
             monkeyWorld(() => ({
                 pageWidth: scene.bounds.width,
                 monkeyX: scene.monkey.position.x,
@@ -145,14 +157,14 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         document.querySelector('[data-ground]')?.parentElement ?? document.body;
     const scorches = new Scorches(stage, MAX_SCORCHES);
     const shake = new Shake(root, random);
-    const bombs = new Bombs(stage, reducedMotion);
-    const lostCigarette = new LostCigarette(stage, reducedMotion);
+    const bombs = new Bombs(stage, calm);
+    const lostCigarette = new LostCigarette(stage, calm);
     const tornado = new Tornado(stage, clock, () => scene.bounds.floor);
     const blasts = new Blasts({
         parent: stage,
         clock,
         random,
-        reducedMotion,
+        reducedMotion: calm,
     });
     let resizing = false;
     let cancelResize: (() => void) | undefined;
@@ -166,7 +178,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             events,
             clock,
             random,
-            reducedMotion,
+            reducedMotion: calm,
         });
         const monkey = world.addMonkey(monkeyX);
         return { world, measured, bounds, monkey };
@@ -330,7 +342,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             bombs.remove(id);
             blasts.add(at, radius);
             scorches.add(at);
-            if (!reducedMotion) {
+            if (!calm) {
                 shake.trigger(SHAKE);
             }
         }),
@@ -390,6 +402,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     return {
         events,
         engine,
+        calm,
         aim: (view): Point => aimAt(view, scene.world.centres()),
         bomb: (at): void => {
             live(() => {

@@ -115,3 +115,5 @@ stolen:
 snatched:
     - 'Ha! Got it back.'
     - 'Too slow.'
+# Not said by the game: the static tier’s message, rendered in the HTML (docs/architecture.md, Device tiers).
+static: 'This browser can’t run my game, so you get the page without me. Try a newer one, or put your phone in a bag of rice.'

@@ -35,6 +35,8 @@ export default class extends Controller {
                 show(this.gravityTarget, zero);
             },
         );
+        // The tornado does nothing on a calm game (the CSS hides its button).
+        this.element.toggleAttribute('data-calm', detail.game.calm);
         this.element.setAttribute('data-ready', 'true');
     }
 
@@ -47,6 +49,7 @@ export default class extends Controller {
         this.#highlight('grab');
         show(this.gravityTarget, false);
         this.element.removeAttribute('data-ready');
+        this.element.removeAttribute('data-calm');
     }
 
     select(event: MouseEvent & { params: { tool: Tool } }): void {

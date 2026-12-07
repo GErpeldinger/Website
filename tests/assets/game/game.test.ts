@@ -74,6 +74,7 @@ interface Options {
     behaviours?: Behaviour[];
     lines?: LineBook;
     reducedMotion?: boolean;
+    tier?: 'full' | 'lite';
     random?: () => number;
     width?: number;
     // Lets the first frame, which every game runs once to arm the Brain's idle timer, go by.
@@ -107,6 +108,7 @@ const setup = ({
     behaviours = [],
     lines = { locale: 'en', pools: {} },
     reducedMotion = false,
+    tier,
     random,
     width = 1000,
     settle = true,
@@ -157,6 +159,7 @@ const setup = ({
         lines,
         random,
         reducedMotion,
+        tier,
         frameEnvironment: browser,
     });
     games.push(game);
@@ -418,6 +421,16 @@ describe('the bomb', () => {
         expect(root.style.translate).toBe('');
     });
 
+    it('does not shake on the lite tier, but still blows', () => {
+        const { game, names, root, run } = setup({ tier: 'lite' });
+
+        game.bomb({ x: 500, y: 330 });
+        run(100);
+
+        expect(names('bomb.exploded')).toHaveLength(1);
+        expect(root.style.translate).toBe('');
+    });
+
     it('does not shake under reduced motion, but still blows', () => {
         const { game, names, root, run } = setup({ reducedMotion: true });
 
@@ -629,6 +642,26 @@ describe('the tornado', () => {
         run(200);
 
         expect(get('link').dataset.state).toBe('loose');
+    });
+
+    it('does not blow on the lite tier, whatever the preference', () => {
+        const { game, names, get } = setup({
+            tier: 'lite',
+            reducedMotion: false,
+        });
+
+        game.tornado({ x: 500, y: 300 });
+
+        expect(names('tornado.started')).toEqual([]);
+        expect(get('block').dataset.state).toBe('pinned');
+    });
+
+    it('blows on the full tier', () => {
+        const { game, names } = setup({ tier: 'full' });
+
+        game.tornado({ x: 500, y: 300 });
+
+        expect(names('tornado.started')).toHaveLength(1);
     });
 
     it('does not blow under reduced motion', () => {
@@ -1100,6 +1133,29 @@ describe('the behaviour engine', () => {
                 expect.objectContaining({ reducedMotion }),
             );
         }
+    });
+
+    it('tells the behaviours the tier the game runs at, full by default', () => {
+        const seen: unknown[] = [];
+        for (const tier of ['lite', 'full', undefined] as const) {
+            const canStart = vi.fn(() => false);
+            const { game } = setup({
+                behaviours: [bombReaction({ canStart })],
+                tier,
+            });
+            game.engine.attach('drone', new FakeMotor());
+            canStart.mockClear();
+
+            game.events.emit('bomb.placed', { id: 1, at: { x: 0, y: 0 } });
+
+            seen.push(
+                (
+                    canStart.mock.calls as unknown as [{ deviceTier: string }][]
+                )[0]?.[0].deviceTier,
+            );
+        }
+
+        expect(seen).toStrictEqual(['lite', 'full', 'full']);
     });
 
     it('tells the behaviours the page’s width and where the monkey stands', () => {

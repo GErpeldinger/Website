@@ -93,11 +93,16 @@
     }
 }
 
-/* The tornado does nothing under reduced motion: its button is not offered. */
+/* The tornado does nothing under reduced motion or on the lite tier (the game says it is calm):
+   its button is not offered. */
 @media (prefers-reduced-motion: reduce) {
     .dock-tool[data-dock-tool-param='tornado'] {
         display: none;
     }
+}
+
+[data-calm] .dock-tool[data-dock-tool-param='tornado'] {
+    display: none;
 }
 
 /* Forced colors drop fills and tints and draw even transparent borders: selected = Highlight fill, switch on = 3px border, Rebuild = bold.

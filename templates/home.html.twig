@@ -2,6 +2,9 @@
 
 {% block body %}
     <main class="l-stage" data-controller="game" data-game-lines-value="{{ game_lines(app.locale) }}">
+        {# The static tier's message: the bundle hides it once the browser passes the feature checks. #}
+        <p class="notice" data-game-target="fallback">{{ 'static'|trans({}, 'lines') }}</p>
+
         <header class="l-stack">
             <p class="u-step-1 u-weight-medium u-text-muted" data-physics="block" data-weight="light">{{ 'home.greeting'|trans }}</p>
             <h1>{{ include('partials/letters.html.twig', {text: 'site.name'|trans}) }}</h1>

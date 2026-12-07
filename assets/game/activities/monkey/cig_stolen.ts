@@ -5,7 +5,7 @@ import type { MonkeyRequest } from '../../ports/monkey';
 const CROSS_MS = 2500;
 
 // A reflex of its own, not part of `cig_face`: the visitor often takes it while it falls, with the
-// fall's face still on, and a trigger is dropped while its behaviour runs. The words are forced.
+// fall's face still on, and restarting `cig_face` on `cig.grabbed` would cut that face. The words are forced.
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
     kind: 'reflex',

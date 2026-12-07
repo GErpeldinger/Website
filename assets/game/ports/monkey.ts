@@ -6,6 +6,15 @@ import type { CigaretteLoss, ExitSide } from '../events/game_events';
 export type Pose = 'stand' | 'smoke' | 'talk' | 'light' | 'carry' | 'tumble';
 export type ChosenPose = Extract<Pose, 'stand' | 'smoke' | 'talk' | 'light'>;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
+// Which overlay mood shows when several are up: the highest rank, and the last pushed among
+// equals. Burnt outranks the rest, since the soot is on him whatever else he feels.
+export const MOOD_RANK: Readonly<Record<Mood, number>> = {
+    calm: 0,
+    scared: 0,
+    cross: 0,
+    proud: 0,
+    burnt: 1,
+};
 export type Facing = 'left' | 'right';
 export type Pace = 'walk' | 'run' | 'chase';
 // How the cigarette in his mouth looks: lit (nothing to say), none while it lies on the page, or

@@ -218,10 +218,10 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
         }
     }
 
-    // Not already there, off cooldown, and willing.
+    // Not already there (a reflex may be: it restarts), off cooldown, and willing.
     #canBegin(behaviour: Behaviour<Request>, context: Context): boolean {
         return (
-            !this.#isActive(behaviour) &&
+            (behaviour.kind === 'reflex' || !this.#isActive(behaviour)) &&
             this.#options.clock.now() >=
                 (this.#readyAt.get(behaviour.id) ?? 0) &&
             this.#canStart(behaviour, context)
@@ -253,6 +253,10 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
         const body = this.#body;
         switch (behaviour.kind) {
             case 'reflex':
+                // A trigger that fires again restarts the reflex: its overlay is renewed.
+                this.#restart(behaviour);
+                this.#begin(behaviour, trigger);
+                return true;
             case 'line':
                 this.#begin(behaviour, trigger);
                 return true;
@@ -283,6 +287,14 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
                 }
                 this.#begin(behaviour, trigger);
                 return true;
+        }
+    }
+
+    #restart({ id }: Behaviour<Request>): void {
+        for (const run of this.#overlays) {
+            if (run.behaviour.id === id) {
+                this.#close(run, 'interrupted');
+            }
         }
     }
 

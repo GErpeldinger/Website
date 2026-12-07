@@ -10,6 +10,7 @@ import {
     type ChosenPose,
     type CigaretteLook,
     type Facing,
+    MOOD_RANK,
     type Mood,
     type MonkeyRequest,
     type Pace,
@@ -691,9 +692,14 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         const overlayPose = this.#overlays.findLast(
             (overlay) => overlay.pose !== undefined,
         )?.pose;
-        const overlayMood = this.#overlays.findLast(
-            (overlay) => overlay.mood !== undefined,
-        )?.mood;
+        const overlayMood = this.#overlays.reduce<Mood | undefined>(
+            (shown, { mood }) =>
+                mood !== undefined &&
+                (shown === undefined || MOOD_RANK[mood] >= MOOD_RANK[shown])
+                    ? mood
+                    : shown,
+            undefined,
+        );
         this.#options.look.show({
             // Both his hands are busy lighting the cigarette: a line does not make him gesture.
             pose:

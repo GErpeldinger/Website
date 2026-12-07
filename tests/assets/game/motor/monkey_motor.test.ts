@@ -453,6 +453,29 @@ describe('an overlay', () => {
         expect(last()).toMatchObject({ mood: 'scared', pose: 'stand' });
     });
 
+    it('keeps burnt on top of the moods pushed after it, and gives the others back when it ends', () => {
+        const { last, ask, wait } = setup();
+
+        ask({ type: 'mood', mood: 'burnt', ms: 500 }, 'overlay');
+        ask({ type: 'mood', mood: 'cross', ms: 1000 }, 'overlay');
+        ask({ type: 'mood', mood: 'scared', ms: 750 }, 'overlay');
+        expect(last().mood).toBe('burnt');
+
+        wait(500);
+        expect(last().mood).toBe('scared');
+        wait(250);
+        expect(last().mood).toBe('cross');
+    });
+
+    it('lets the last of equal rank show: scared over proud', () => {
+        const { last, ask, wait } = setup();
+        ask({ type: 'mood', mood: 'proud', ms: 500 }, 'overlay');
+        ask({ type: 'mood', mood: 'scared', ms: 250 }, 'overlay');
+        expect(last().mood).toBe('scared');
+        wait(250);
+        expect(last().mood).toBe('proud');
+    });
+
     it('wins over the body’s own pose: tumbling, carrying', () => {
         const { monkey, last, frame, ask } = setup();
         Body.setVelocity(monkey.body, { x: 8, y: -14 });

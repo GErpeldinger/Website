@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test deploy-test ports-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -333,3 +333,22 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 		esac; \
 	done; \
 	echo "no development panel in the production build"
+
+# The browser joins the php container's network, so the stack publishes no port (docs/testing.md).
+E2E_PROJECT := e2e-$(SLUG)
+PLAYWRIGHT_VERSION := 1.65.2
+PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
+
+# Not in `check`: it needs the production image, like prod-test. IMAGE and PROD_BUILD work as there.
+e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the production image
+	@set -e; \
+	installed=$$(sed -n 's/.*"version": "\(.*\)",/\1/p' node_modules/@playwright/test/package.json); \
+	test "$$installed" = "$(PLAYWRIGHT_VERSION)" || { echo "@playwright/test is $$installed: set PLAYWRIGHT_VERSION in the Makefile to match" >&2; exit 1; }; \
+	export SERVER_NAME=localhost APP_SECRET=local-e2e; \
+	compose='docker compose -p $(E2E_PROJECT) -f compose.yaml -f compose.prod.yaml -f $(TOOLS)/compose.e2e.yaml'; \
+	trap "$$compose down -v >/dev/null 2>&1" EXIT; \
+	trap 'exit 130' INT TERM; \
+	$$compose up $(PROD_BUILD) --wait; \
+	docker run --rm --init --ipc=host --network "container:$$($$compose ps -q php)" \
+		-v "$(CURDIR):/app" -w /app $(PLAYWRIGHT_IMAGE) \
+		node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts

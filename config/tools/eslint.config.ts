@@ -5,7 +5,11 @@ import tseslint from 'typescript-eslint';
 import { architecture } from './eslint.architecture.ts';
 
 // Type-aware rules read the same projects as `tsc`.
-const projects = ['./tsconfig.json', './tsconfig.node.json'];
+const projects = [
+    './tsconfig.json',
+    './tsconfig.node.json',
+    './tsconfig.e2e.json',
+];
 
 export default defineConfig(
     globalIgnores(['public/build/', 'tests/eslint/fixtures/']),

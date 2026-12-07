@@ -113,7 +113,7 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
     /** @var KernelBrowser $client */
     $client = static::createClient();
     $crawler = $client->request('GET', "/{$locale}/");
-    $dock = $crawler->filter('div.dock[role="group"]');
+    $dock = $crawler->filter('aside.dock');
     $buttons = $dock->filter('button');
     $pressed = $buttons->each(static fn (Crawler $button): ?string => $button->attr('aria-pressed'));
     $tools = $dock->filter('[data-dock-target="tool"]')->each(static fn (Crawler $button): ?string => $button->attr('data-dock-tool-param'));

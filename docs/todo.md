@@ -15,8 +15,7 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 - A `make check` guard for `NOTICE.md`: fail when a tracked image or a file under `design/` is missing from its list of illustrations, or when a listed path no longer exists.
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers set from the first real build.
-- End-to-end tests with Playwright (decided earlier: the official image, against the built assets), then accessibility checks in CI: axe-core on every page (zero violations), a keyboard-only test of every game action, and contrast checked for each time-of-day palette.
-- In those Playwright tests, a layout check at 320 px: the name never wraps inside a word or overflows the page.
+- In the Playwright tests ([testing.md](testing.md)): a keyboard-only test of every game action, and the contrast of each time-of-day palette.
 - Enforce "no user-facing literal in a template" with a twig-cs-fixer or TwigStan rule.
 - On the next Pest upgrade, check whether `--no-tia` now reaches the parallel workers. If it does, the Makefile can pass it in worktrees again instead of the `.git` guard in tests/Pest.php.
 - turbocov's PCOV mode is documented as temporary, and Dependabot doesn't track the pin in the Dockerfile. When the mode goes, switch to `shipmonk/turbocov-phpunit` or to a Pest that detects the driver itself.

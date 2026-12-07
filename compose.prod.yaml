@@ -10,6 +10,10 @@ services:
     environment:
       SERVER_NAME: ${SERVER_NAME:?SERVER_NAME is required}
       APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      # The strict policy (the Caddyfile only sends frame-ancestors without it: dev needs Vite's inline
+      # preamble, its injected styles and its websocket). The game moves pieces through CSSOM
+      # (element.style.x), which style-src does not cover: no inline style needs allowing.
+      CONTENT_SECURITY_POLICY: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
       # Dev leaves these out: HSTS would pin https://localhost in the browser. No includeSubDomains:
       # only the apex could pin the homelab's *.home.erpeldinger.fr, and it sends no HSTS. No preload.
       # Hashed assets never change under their name; the HTML keeps Symfony's no-cache.

@@ -11,6 +11,8 @@ export default defineConfig({
         // Where the plugin writes entrypoints.json and manifest.json for pentatrion/vite-bundle.
         outDir: 'public/build',
         emptyOutDir: true,
+        // Never a data: URI: the CSP's img-src and font-src allow only 'self'.
+        assetsInlineLimit: 0,
         rolldownOptions: { input: { app: './assets/app.ts' } },
     },
     server: {

@@ -7,8 +7,8 @@
     "scripts": {
         "dev": "vite --config config/tools/vite.config.ts",
         "build": "vite build --config config/tools/vite.config.ts",
-        "typecheck": "tsc --project config/tools/tsconfig.json && tsc --project config/tools/tsconfig.node.json && tsc --project config/tools/tsconfig.game.json",
-        "lint": "eslint --config config/tools/eslint.config.ts assets config/tools/*.ts tests/assets tests/eslint tests/stylelint tests/tools",
+        "typecheck": "tsc --project config/tools/tsconfig.json && tsc --project config/tools/tsconfig.node.json && tsc --project config/tools/tsconfig.e2e.json && tsc --project config/tools/tsconfig.game.json",
+        "lint": "eslint --config config/tools/eslint.config.ts assets config/tools/*.ts tests/assets tests/e2e tests/eslint tests/stylelint tests/tools",
         "lint:fix": "pnpm run lint --fix",
         "test": "vitest run --config config/tools/vitest.config.ts",
         "lint:architecture": "node tests/eslint/architecture.ts",
@@ -22,7 +22,9 @@
         "matter-js": "0.20.0"
     },
     "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
         "@eslint/js": "10.0.1",
+        "@playwright/test": "1.65.2",
         "@stryker-mutator/core": "10.1.1",
         "@stryker-mutator/typescript-checker": "10.1.1",
         "@stryker-mutator/vitest-runner": "10.1.1",

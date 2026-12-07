@@ -33,9 +33,8 @@
     </main>
 
     {# The visitor's remote. Outside the game's root, which shakes: a fixed box would follow its transform. #}
-    <div
+    <aside
         class="dock"
-        role="group"
         aria-label="{{ 'dock.label'|trans }}"
         data-controller="dock"
         data-action="game:started@window->dock#start game:stopped@window->dock#stop pointerdown@window->dock#place:capture click@window->dock#swallow:capture keydown@window->dock#escape"
@@ -48,5 +47,5 @@
             {{ include('partials/dock_tool.html.twig', {icon: 'gravity', label: 'dock.gravity'|trans, attributes: {'aria-pressed': 'false', 'data-pressed': 'false', 'data-emphasis': 'toggle', 'data-dock-target': 'gravity', 'data-action': 'dock#gravity'}}) }}
             {{ include('partials/dock_tool.html.twig', {icon: 'rebuild', label: 'dock.rebuild'|trans, attributes: {'data-emphasis': 'action', 'data-action': 'dock#rebuild'}}) }}
         </div>
-    </div>
+    </aside>
 {% endblock %}

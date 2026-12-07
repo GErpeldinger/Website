@@ -1,0 +1,29 @@
+# Testing
+
+Three layers, each run by `make check` or CI: Pest for PHP, Vitest for the TypeScript, and mutation testing over both (see the Quality gates in `CLAUDE.md`). This page covers the fourth, the browser tests.
+
+## End-to-end tests
+
+`make e2e` starts the production image in a stack of its own (project `e2e-<folder>`), then runs Playwright against it from the official image `mcr.microsoft.com/playwright`. Nothing is installed on the Mac. The browser container joins the php container's network (`--network container:…`) and reaches the site on `https://localhost`, so the stack publishes no port (`config/tools/compose.e2e.yaml` resets them): it clashes with neither the dev stack nor another worktree, and the LAN can't reach it.
+
+- The specs are in `tests/e2e/`, the config in `config/tools/playwright.config.ts`, the results in `.cache/playwright/`. `tests/e2e/pages.ts` lists the pages the app serves (`bin/console debug:router`): add a route there and both suites cover it.
+- `accessibility.spec.ts` runs axe-core (`@axe-core/playwright`) on every page, with every rule on and no exclusion: the expected violations are `[]`.
+- `layout.spec.ts` loads every page at 320 px. Nothing may overflow horizontally: the scene clips its overflow, so the test reads the scene's scroll width and the box of every element of the content, not only the document's width. And no word of the name may wrap between its letters.
+- The image's version is `PLAYWRIGHT_VERSION` in the Makefile, and must be `@playwright/test`'s in `package.json`: `make e2e` stops with a message when they differ. Dependabot bumps only `package.json`, so its PR to `@playwright/test` fails the `e2e` job until a commit on that PR sets `PLAYWRIGHT_VERSION` to the same version.
+- The specs open pages with `open()` (`tests/e2e/pages.ts`), which waits for the dock: it stays hidden until the game has started, and axe skips hidden elements.
+- `make e2e IMAGE=… PROD_BUILD=--no-build` tests an image already built, as CI does.
+
+In CI the `e2e` job runs on every push and pull request, in parallel with `tests` and `image`, and `deploy` waits for it.
+
+## What is left
+
+The keyboard-only test of every game action, the contrast of each time-of-day palette and the performance budget are in [todo.md](todo.md).
+
+## Decisions
+
+- **Against the production image, not the dev stack.** The tests see the built assets and the real headers, and they don't need the ports 80 and 443, which the main checkout's dev stack holds. Cost: a build of the image, which CI takes from the cache the `image` job fills.
+- **Not in `make check`.** It needs the production image and the Playwright image (about 2 GB), like `make prod-test`, which `check` doesn't run either. The pre-commit hook stays fast; CI is the gate.
+- **A separate CI job, required by `deploy`.** An accessibility regression is a reason not to ship, like a failing test. A separate job runs in parallel with the others, so it adds nothing to the deploy unless it is the slowest, and the pull of the Playwright image never delays the push of the production image. On failure the job uploads `.cache/playwright` (traces) as an artifact.
+- **A network namespace shared with the site, not published ports.** No port to choose or to expose, and the certificate Caddy issues for `localhost` matches.
+- **Chromium only.** The tests check markup and layout, which don't differ by engine; a second browser would double the time for no new signal. Revisit when a test depends on rendering or input.
+- **No rule exclusion for axe.** A violation is fixed or listed in [todo.md](todo.md) as blocked, and the test stays red until then.

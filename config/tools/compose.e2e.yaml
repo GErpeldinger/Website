@@ -1,0 +1,5 @@
+---
+# make e2e: the browser joins the php container's network, so the stack publishes nothing.
+services:
+    php:
+        ports: !reset []

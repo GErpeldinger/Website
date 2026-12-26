@@ -1,10 +1,18 @@
 import type { CigaretteLoss, ExitSide } from '../events/game_events';
 
-// How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`
-// and `tumble` follow the body; a behaviour chooses the others. Walking is not a pose: it is
+// How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
+// `tumble` and `fly` follow the body; a behaviour chooses the others. Walking is not a pose: it is
 // the legs, whatever the upper body does.
-export type Pose = 'stand' | 'smoke' | 'talk' | 'light' | 'carry' | 'tumble';
-export type ChosenPose = Extract<Pose, 'stand' | 'smoke' | 'talk' | 'light'>;
+export type Pose =
+    | 'stand'
+    | 'smoke'
+    | 'talk'
+    | 'light'
+    | 'transform'
+    | 'carry'
+    | 'tumble'
+    | 'fly';
+export type ChosenPose = Exclude<Pose, 'carry' | 'tumble' | 'fly'>;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
 // equals. Burnt outranks the rest, since the soot is on him whatever else he feels.

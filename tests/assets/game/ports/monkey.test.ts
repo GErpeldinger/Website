@@ -16,7 +16,14 @@ import {
 describe('the monkey requests', () => {
     it('name the poses, moods and directions the Look can show', () => {
         expectTypeOf<Pose>().toEqualTypeOf<
-            'stand' | 'smoke' | 'talk' | 'light' | 'carry' | 'tumble'
+            | 'stand'
+            | 'smoke'
+            | 'talk'
+            | 'light'
+            | 'transform'
+            | 'carry'
+            | 'tumble'
+            | 'fly'
         >();
         expectTypeOf<Mood>().toEqualTypeOf<
             'calm' | 'scared' | 'cross' | 'proud' | 'burnt'
@@ -27,7 +34,7 @@ describe('the monkey requests', () => {
 
     it('leave the poses that follow the body to the body', () => {
         expectTypeOf<ChosenPose>().toEqualTypeOf<
-            'stand' | 'smoke' | 'talk' | 'light'
+            'stand' | 'smoke' | 'talk' | 'light' | 'transform'
         >();
     });
 

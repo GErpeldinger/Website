@@ -29,6 +29,7 @@ const poses: Record<ChosenPose, string> = {
     smoke: 'Smoke',
     talk: 'Talk',
     light: 'Light',
+    transform: 'Transform',
 };
 const moods: Record<Mood, string> = {
     calm: 'Calm',

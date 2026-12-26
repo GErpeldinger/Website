@@ -75,7 +75,15 @@ describe('the art', () => {
             '.head > .smoulder .puff',
             '.breath > .smudge',
         ];
-        parts.push(...burnable);
+        // What super-monkey shows.
+        const heroic = [
+            '.breath > .cape',
+            '.breath > .badge',
+            '.breath > .print',
+            '.breath > .ring',
+            '.head > .brows-super',
+        ];
+        parts.push(...burnable, ...heroic);
 
         for (const part of parts) {
             expect(look.element.querySelector(part), part).not.toBeNull();

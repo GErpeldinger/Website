@@ -1890,6 +1890,19 @@ describe('finding the cigarette again', () => {
     });
 });
 
+describe('turning into super-monkey', () => {
+    it('is a pose a line’s gesture does not cover', () => {
+        const harness = setup();
+        harness.ask({ type: 'pose', pose: 'transform', ms: 1600 });
+
+        harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
+
+        expect(harness.last().pose).toBe('transform');
+        harness.wait(1600);
+        expect(harness.last().pose).toBe('stand');
+    });
+});
+
 describe('jumping', () => {
     it('leaves the ground at the speed asked and ends once he is back on it', () => {
         const harness = setup();

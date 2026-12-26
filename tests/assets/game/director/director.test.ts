@@ -1124,7 +1124,7 @@ describe('the poses tab', () => {
                 ],
             ),
         ).toEqual([
-            ['Poses', 4],
+            ['Poses', 5],
             ['Moods', 5],
             ['Walks', 6],
         ]);

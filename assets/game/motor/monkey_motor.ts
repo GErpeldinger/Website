@@ -45,6 +45,8 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
     lying: 'lost',
     unlit: 'unlit',
 };
+// Poses a line's gesture does not cover: both his hands are busy, or the gesture would undress him.
+const OWN_HANDS: ReadonlySet<ChosenPose> = new Set(['light', 'transform']);
 // A target that moves this far makes him turn to the new spot.
 const RETARGET = 8;
 
@@ -701,9 +703,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             undefined,
         );
         this.#options.look.show({
-            // Both his hands are busy lighting the cigarette: a line does not make him gesture.
             pose:
-                (this.#pose === 'light' ? this.#pose : overlayPose) ??
+                (OWN_HANDS.has(this.#pose) ? this.#pose : overlayPose) ??
                 (body.tumbling
                     ? 'tumble'
                     : this.#carried

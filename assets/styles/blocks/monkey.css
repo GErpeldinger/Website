@@ -75,11 +75,21 @@
         transform-origin: 28px 19px;
     }
 
+    .monkey .hair {
+        transform-origin: 28px 16px;
+    }
+
+    .monkey .cape {
+        transform-origin: 28px 40px;
+    }
+
     .monkey .ember,
     .monkey .puff,
     .monkey .exhale circle,
     .monkey .iris,
-    .monkey .mouth-talk {
+    .monkey .mouth-talk,
+    .monkey .badge,
+    .monkey .ring {
         transform-box: fill-box;
         transform-origin: center;
     }
@@ -100,7 +110,11 @@
     .monkey .smoulder,
     .monkey .smudge,
     .monkey .stub,
-    .monkey .lighter {
+    .monkey .lighter,
+    .monkey .cape,
+    .monkey .badge,
+    .monkey .ring,
+    .monkey .brows-super {
         display: none;
     }
 
@@ -520,6 +534,431 @@
 
         .monkey[data-mood='burnt'] .exhale {
             animation: monkey-cough-puff 3.2s linear infinite;
+        }
+    }
+
+    /* Super-monkey: a cape, a gold badge behind the print of his hoodie, furious brows and the
+       cross mouth, whatever the mood. These rules come after the moods' and the gait's. */
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .cape,
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .badge,
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .brows-super {
+        display: block;
+    }
+
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .print {
+        fill: var(--monkey-super-print);
+    }
+
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .mouth {
+        display: none;
+    }
+
+    .monkey:is([data-pose='transform'], [data-pose='fly']) .mouth-cross {
+        display: block;
+    }
+
+    /* Transformed: fists on his hips. */
+    .monkey[data-pose='transform'] .arm-r .upper {
+        transform: rotate(-38deg);
+    }
+
+    .monkey[data-pose='transform'] .arm-r .fore {
+        transform: rotate(105deg);
+    }
+
+    .monkey[data-pose='transform'] .arm-l .upper {
+        transform: rotate(38deg);
+    }
+
+    .monkey[data-pose='transform'] .arm-l .fore {
+        transform: rotate(-105deg);
+    }
+
+    /* Flying: laid out along the way he faces, a fist ahead. The body tilts him the rest of the
+       way, towards where he goes. */
+    .monkey[data-pose='fly'] .pose {
+        transform-origin: 28px 40px;
+        transform: rotate(78deg);
+    }
+
+    .monkey[data-pose='fly'] .arm-r .upper {
+        transform: rotate(-178deg);
+    }
+
+    .monkey[data-pose='fly'] .arm-l .upper {
+        transform: rotate(8deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        /* The transformation plays once, in 2 s (the pose is held for 1.6): a crouch, a spin as he
+           rises, then the landing that the ring, the cape and the badge punctuate. */
+        .monkey[data-pose='transform'] .pose {
+            animation: monkey-super-spin 2s ease-in-out;
+        }
+
+        .monkey[data-pose='transform'] .cape {
+            animation: monkey-cape-grow 2s ease-out;
+        }
+
+        .monkey[data-pose='transform'] .badge {
+            animation: monkey-badge 2s ease-out;
+        }
+
+        .monkey[data-pose='transform'] .ring {
+            display: block;
+            animation: monkey-ring 2s ease-out both;
+        }
+
+        .monkey[data-pose='transform'] .arm-r .upper {
+            animation: monkey-akimbo-ru 2s ease-in-out;
+        }
+
+        .monkey[data-pose='transform'] .arm-r .fore {
+            animation: monkey-akimbo-rf 2s ease-in-out;
+        }
+
+        .monkey[data-pose='transform'] .arm-l .upper {
+            animation: monkey-akimbo-lu 2s ease-in-out;
+        }
+
+        .monkey[data-pose='transform'] .arm-l .fore {
+            animation: monkey-akimbo-lf 2s ease-in-out;
+        }
+
+        .monkey[data-pose='fly'] .speed {
+            display: block;
+            animation: monkey-whoosh 0.3s linear infinite;
+        }
+
+        .monkey[data-pose='fly'] .pose {
+            animation: monkey-fly 1.2s ease-in-out infinite;
+        }
+
+        .monkey[data-pose='fly'] .cape {
+            animation: monkey-cape-flap 0.36s ease-in-out infinite;
+        }
+
+        .monkey[data-pose='fly'] .hair {
+            animation: monkey-hair-stream 0.18s ease-in-out infinite alternate;
+        }
+
+        .monkey[data-pose='fly'] .leg-a {
+            animation: monkey-fly-la 0.36s ease-in-out infinite alternate;
+        }
+
+        .monkey[data-pose='fly'] .leg-b {
+            animation: monkey-fly-lb 0.36s ease-in-out infinite
+                alternate-reverse;
+        }
+    }
+
+    @keyframes monkey-super-spin {
+        0% {
+            transform: translateY(0) scale(1, 1);
+        }
+
+        6% {
+            transform: translateY(0) scale(1.08, 0.9);
+            animation-timing-function: ease-in;
+        }
+
+        10% {
+            transform: translateY(-3px) scale(1, 1.04);
+        }
+
+        14% {
+            transform: translateY(-5px) scale(-1, 1);
+        }
+
+        17.5% {
+            transform: translateY(-6px) scale(1, 1);
+        }
+
+        20.5% {
+            transform: translateY(-6.5px) scale(-1, 1);
+        }
+
+        23.5% {
+            transform: translateY(-7px) scale(1, 1);
+        }
+
+        26.5% {
+            transform: translateY(-7px) scale(-1, 1);
+        }
+
+        30% {
+            transform: translateY(-6.5px) scale(1, 1);
+        }
+
+        34.5% {
+            transform: translateY(-4.5px) scale(-1, 1);
+            animation-timing-function: ease-in;
+        }
+
+        40% {
+            transform: translateY(0) scale(1, 1);
+            animation-timing-function: ease-out;
+        }
+
+        44% {
+            transform: translateY(0) scale(1.1, 0.88);
+        }
+
+        50% {
+            transform: translateY(-1px) scale(0.97, 1.04);
+        }
+
+        56% {
+            transform: translateY(0) scale(1, 1);
+        }
+
+        78% {
+            transform: translateY(-0.8px) scale(1, 1.01);
+        }
+
+        100% {
+            transform: translateY(0) scale(1, 1);
+        }
+    }
+
+    @keyframes monkey-cape-grow {
+        100% {
+            transform: scaleY(1) skewX(0);
+            opacity: 1;
+        }
+
+        0%,
+        40% {
+            transform: scaleY(0) skewX(0);
+            opacity: 0;
+        }
+
+        47% {
+            transform: scaleY(1.15) skewX(0);
+            opacity: 1;
+        }
+
+        53% {
+            transform: scaleY(0.94) skewX(0);
+        }
+
+        58% {
+            transform: scaleY(1.03) skewX(0);
+        }
+
+        64% {
+            transform: scaleY(1) skewX(0);
+        }
+
+        78% {
+            transform: scaleY(1) skewX(-3deg);
+        }
+
+        90% {
+            transform: scaleY(1) skewX(2deg);
+        }
+    }
+
+    @keyframes monkey-badge {
+        61%,
+        100% {
+            transform: scale(1);
+        }
+
+        0%,
+        44% {
+            transform: scale(0);
+        }
+
+        50% {
+            transform: scale(1.5);
+        }
+
+        56% {
+            transform: scale(0.9);
+        }
+    }
+
+    @keyframes monkey-ring {
+        0%,
+        39% {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        42% {
+            transform: scale(0.8);
+            opacity: 1;
+        }
+
+        62%,
+        100% {
+            transform: scale(3.4);
+            opacity: 0;
+        }
+    }
+
+    @keyframes monkey-akimbo-ru {
+        0% {
+            transform: rotate(0);
+        }
+
+        58%,
+        100% {
+            transform: rotate(-38deg);
+        }
+
+        6% {
+            transform: rotate(-10deg);
+        }
+
+        10%,
+        38% {
+            transform: rotate(-24deg);
+        }
+
+        44% {
+            transform: rotate(-56deg);
+        }
+
+        52% {
+            transform: rotate(-34deg);
+        }
+    }
+
+    @keyframes monkey-akimbo-rf {
+        0% {
+            transform: rotate(0);
+        }
+
+        58%,
+        100% {
+            transform: rotate(105deg);
+        }
+
+        6% {
+            transform: rotate(20deg);
+        }
+
+        10%,
+        38% {
+            transform: rotate(10deg);
+        }
+
+        44% {
+            transform: rotate(70deg);
+        }
+
+        52% {
+            transform: rotate(112deg);
+        }
+    }
+
+    @keyframes monkey-akimbo-lu {
+        0% {
+            transform: rotate(0);
+        }
+
+        58%,
+        100% {
+            transform: rotate(38deg);
+        }
+
+        6% {
+            transform: rotate(10deg);
+        }
+
+        10%,
+        38% {
+            transform: rotate(24deg);
+        }
+
+        44% {
+            transform: rotate(56deg);
+        }
+
+        52% {
+            transform: rotate(34deg);
+        }
+    }
+
+    @keyframes monkey-akimbo-lf {
+        0% {
+            transform: rotate(0);
+        }
+
+        58%,
+        100% {
+            transform: rotate(-105deg);
+        }
+
+        6% {
+            transform: rotate(-20deg);
+        }
+
+        10%,
+        38% {
+            transform: rotate(-10deg);
+        }
+
+        44% {
+            transform: rotate(-70deg);
+        }
+
+        52% {
+            transform: rotate(-112deg);
+        }
+    }
+
+    @keyframes monkey-fly {
+        0%,
+        100% {
+            transform: rotate(78deg) translateX(0);
+        }
+
+        50% {
+            transform: rotate(78deg) translateX(-2px);
+        }
+    }
+
+    @keyframes monkey-cape-flap {
+        0%,
+        100% {
+            transform: skewX(4deg) scaleY(1);
+        }
+
+        50% {
+            transform: skewX(-5deg) scaleY(1.06);
+        }
+    }
+
+    @keyframes monkey-hair-stream {
+        from {
+            transform: scaleY(0.82);
+        }
+
+        to {
+            transform: scaleY(0.92);
+        }
+    }
+
+    @keyframes monkey-fly-la {
+        from {
+            transform: rotate(4deg);
+        }
+
+        to {
+            transform: rotate(10deg);
+        }
+    }
+
+    @keyframes monkey-fly-lb {
+        from {
+            transform: rotate(-2deg) translateY(-1px);
+        }
+
+        to {
+            transform: rotate(-8deg) translateY(-1px);
         }
     }
 

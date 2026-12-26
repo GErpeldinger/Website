@@ -11,7 +11,7 @@ describe('the pose buttons', () => {
         expect(
             poseGroups.map(({ buttons }) => buttons.map(({ label }) => label)),
         ).toEqual([
-            ['Stand', 'Smoke', 'Talk', 'Light'],
+            ['Stand', 'Smoke', 'Talk', 'Light', 'Transform'],
             ['Calm', 'Scared', 'Cross', 'Proud', 'Burnt'],
             [
                 'Walk left',
@@ -37,6 +37,11 @@ describe('the pose buttons', () => {
         expect(requests).toContainEqual({
             type: 'pose',
             pose: 'light',
+            ms: 3000,
+        });
+        expect(requests).toContainEqual({
+            type: 'pose',
+            pose: 'transform',
             ms: 3000,
         });
         expect(requests).toContainEqual({

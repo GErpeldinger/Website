@@ -65,6 +65,7 @@ const monkeySamples: {
     enter: { type: 'enter', from: 'top' },
     lose: { type: 'lose', cause: 'hit' },
     jump: { type: 'jump', vx: 2, vy: -10 },
+    fly: { type: 'fly' },
     pickup: { type: 'pickup' },
     discard: { type: 'discard' },
     relight: { type: 'relight' },

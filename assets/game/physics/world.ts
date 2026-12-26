@@ -872,7 +872,8 @@ export class PhysicsWorld {
 
     #grabMonkey(at: Point): boolean {
         const monkey = this.#monkey;
-        if (!monkey || this.#held) {
+        // Flying, he is too fast for the hand.
+        if (!monkey || this.#held || monkey.flying) {
             return false;
         }
         this.#held = {

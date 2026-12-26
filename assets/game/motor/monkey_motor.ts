@@ -47,6 +47,9 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
 };
 // Poses a line's gesture does not cover: both his hands are busy, or the gesture would undress him.
 const OWN_HANDS: ReadonlySet<ChosenPose> = new Set(['light', 'transform']);
+// Flying, he has the cigarette once it is within this of his centre: a little more than half his
+// height, so one that lies on the floor is reached too.
+const CATCH = 40;
 // A target that moves this far makes him turn to the new spot.
 const RETARGET = 8;
 
@@ -305,6 +308,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                     halt,
                 );
                 break;
+            case 'fly':
+                this.#poll(task, this.#fly(), halt);
+                break;
             case 'pose':
                 this.#set(
                     task,
@@ -513,6 +519,27 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         }
     }
 
+    // Goes for the cigarette wherever it is taken, and stops dead once upon it. A page measured again
+    // gives him his cigarette back, which ends it too.
+    *#fly(): Steps {
+        for (let started = false; ; started = true) {
+            const body = this.#options.body();
+            const at = this.#options.world().cigarette();
+            // Grabbed while he transformed: taking off, the flight would overwrite the throw.
+            const held = this.#options.world().monkeyHeld;
+            if (!at || held || (started && !body.flying)) {
+                body.halt();
+                return 'failed';
+            }
+            if (withinReach(at, body.position, CATCH)) {
+                body.halt();
+                return 'done';
+            }
+            body.fly(at);
+            yield;
+        }
+    }
+
     // The cigarette in the visitor's hand is within `reach` of the top of his head.
     #holdsWithin(body: MonkeyBody, reach: number | undefined): boolean {
         const world = this.#options.world();
@@ -703,17 +730,18 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             undefined,
         );
         this.#options.look.show({
-            pose:
-                (OWN_HANDS.has(this.#pose) ? this.#pose : overlayPose) ??
-                (body.tumbling
-                    ? 'tumble'
-                    : this.#carried
-                      ? 'carry'
-                      : this.#pose),
+            pose: body.flying
+                ? 'fly'
+                : ((OWN_HANDS.has(this.#pose) ? this.#pose : overlayPose) ??
+                  (body.tumbling
+                      ? 'tumble'
+                      : this.#carried
+                        ? 'carry'
+                        : this.#pose)),
             mood: overlayMood ?? this.#mood,
             facing: this.#facing,
             gait:
-                !held && !body.tumbling && body.heading !== 0
+                !held && !body.tumbling && !body.flying && body.heading !== 0
                     ? this.#pace
                     : undefined,
             held,

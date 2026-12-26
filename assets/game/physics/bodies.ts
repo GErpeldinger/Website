@@ -61,6 +61,12 @@ export const monkeyPassingFilter = (walled = false): ICollisionFilter => ({
     mask: GROUND | BOMB | (walled ? SIDE : PINNED),
     group: 0,
 });
+// Flying, only the ground stops him: he passes in front of the page and knocks nothing loose.
+export const monkeyFlyingFilter = (): ICollisionFilter => ({
+    category: MONKEY,
+    mask: GROUND,
+    group: 0,
+});
 // The cigarette he drops lands on the floor and stays in the page, which he can leave.
 export const cigaretteFilter = (): ICollisionFilter => ({
     category: CIGARETTE,

@@ -11,6 +11,7 @@ import {
     looseFilter,
     monkeyBody,
     monkeyFilter,
+    monkeyFlyingFilter,
     monkeyPassingFilter,
     pieceBody,
     pinnedFilter,
@@ -126,6 +127,14 @@ describe('the filters', () => {
         expect(monkeyPassingFilter(true).mask).toBe(GROUND | SIDE | 32);
     });
 
+    it('make the flying monkey collide with the ground only', () => {
+        expect(monkeyFlyingFilter()).toEqual({
+            category: 16,
+            mask: GROUND,
+            group: 0,
+        });
+    });
+
     it('make a taken piece collide with nothing', () => {
         expect(takenFilter()).toEqual({ category: 64, mask: 0, group: 0 });
     });
@@ -136,6 +145,7 @@ describe('the filters', () => {
         expect(takenFilter()).not.toBe(takenFilter());
         expect(monkeyFilter()).not.toBe(monkeyFilter());
         expect(monkeyPassingFilter()).not.toBe(monkeyPassingFilter());
+        expect(monkeyFlyingFilter()).not.toBe(monkeyFlyingFilter());
     });
 });
 

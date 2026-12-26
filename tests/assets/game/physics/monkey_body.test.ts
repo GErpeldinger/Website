@@ -1157,3 +1157,225 @@ describe('being flung while he swims', () => {
         expect(monkey.body.velocity.y).toBe(-12);
     });
 });
+
+// Super-monkey: he goes for a point in the air, whatever the gravity.
+describe('flying', () => {
+    const at = (monkey: MonkeyBody, x: number, y: number): void => {
+        Body.setPosition(monkey.body, { x, y });
+    };
+    const mask = (monkey: MonkeyBody): number =>
+        monkey.body.collisionFilter.mask ?? 0;
+
+    it('takes off straight at the point at 5 px per step, 0.04 faster at each step', () => {
+        const monkey = standing();
+        // 300 across and 400 up from his centre: a slope of 3, 4 and 5.
+        monkey.fly({ x: 600, y: 265 });
+
+        monkey.beforeStep(false);
+        expect(monkey.body.velocity.x).toBeCloseTo(3);
+        expect(monkey.body.velocity.y).toBeCloseTo(-4);
+        monkey.beforeStep(false);
+        expect(monkey.speed).toBeCloseTo(5.04);
+        monkey.beforeStep(false);
+        expect(monkey.speed).toBeCloseTo(5.08);
+    });
+
+    it('turns to the point wherever it moves, keeping the speed he has gained', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 665 });
+        monkey.beforeStep(false);
+
+        monkey.fly({ x: 300, y: 100 });
+        monkey.beforeStep(false);
+
+        expect(monkey.body.velocity.x).toBeCloseTo(0);
+        expect(monkey.body.velocity.y).toBeCloseTo(-5.04);
+    });
+
+    it('never goes past the point, and stays on it', () => {
+        const monkey = standing();
+        at(monkey, 300, 300);
+        monkey.fly({ x: 302, y: 300 });
+        monkey.beforeStep(false);
+        expect(monkey.body.velocity.x).toBeCloseTo(2);
+
+        at(monkey, 302, 300);
+        monkey.beforeStep(false);
+        expect(monkey.speed).toBe(0);
+    });
+
+    it('aims no lower than where he stands, for a point on the floor', () => {
+        const monkey = standing();
+        at(monkey, 300, 663);
+        monkey.fly({ x: 300, y: 698 });
+
+        monkey.beforeStep(false);
+
+        expect(monkey.body.velocity.y).toBeCloseTo(2);
+    });
+
+    it('flies until told to stop, and then stops dead', () => {
+        const monkey = standing();
+        expect(monkey.flying).toBe(false);
+        monkey.fly({ x: 600, y: 265 });
+        monkey.beforeStep(false);
+        expect(monkey.flying).toBe(true);
+
+        monkey.halt();
+
+        expect(monkey.flying).toBe(false);
+        expect(monkey.body.velocity).toEqual({ x: 0, y: 0 });
+    });
+
+    it('stops flying, and leaping, when something throws him, at the speed it gave', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 265 });
+        monkey.beforeStep(false);
+
+        monkey.struck();
+        Body.setVelocity(monkey.body, { x: 9, y: -9 });
+        monkey.beforeStep(false);
+
+        expect(monkey.flying).toBe(false);
+        expect(monkey.leaping).toBe(false);
+        expect(monkey.body.velocity.x).toBeCloseTo(9);
+    });
+
+    it('starts again at 5 px per step the next time', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 665 });
+        monkey.beforeStep(false);
+        monkey.beforeStep(false);
+        monkey.halt();
+
+        monkey.fly({ x: 600, y: 665 });
+        monkey.beforeStep(false);
+
+        expect(monkey.speed).toBeCloseTo(5);
+    });
+
+    it('leaves where he was walking to, and any tumble', () => {
+        const monkey = standing();
+        monkey.goTo(100, 3);
+        lift(monkey, -12);
+        monkey.afterStep(false);
+        expect(monkey.tumbling).toBe(true);
+
+        monkey.fly({ x: 600, y: 265 });
+
+        expect(monkey.destination).toBeUndefined();
+        expect(monkey.tumbling).toBe(false);
+    });
+
+    it('is a leap, even begun on his feet: the drop after it is no tumble', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 665 });
+        monkey.beforeStep(false);
+        monkey.afterStep(false);
+        monkey.beforeStep(false);
+        expect(monkey.leaping).toBe(true);
+
+        monkey.halt();
+        lift(monkey, 14);
+        monkey.afterStep(false);
+
+        expect(monkey.tumbling).toBe(false);
+    });
+
+    it('faces the way he goes, and keeps facing it straight up', () => {
+        const monkey = standing();
+        monkey.fly({ x: 100, y: 265 });
+        monkey.beforeStep(false);
+        expect(monkey.heading).toBe(-1);
+
+        monkey.fly({ x: 305, y: 265 });
+        monkey.beforeStep(false);
+        expect(monkey.heading).toBe(-1);
+
+        monkey.fly({ x: 600, y: 265 });
+        monkey.beforeStep(false);
+        expect(monkey.heading).toBe(1);
+        monkey.halt();
+        expect(monkey.heading).toBe(0);
+    });
+
+    // How he leans once turned: the art flies level, the way he faces.
+    const lean = (x: number, y: number): number => {
+        const monkey = standing();
+        at(monkey, 300, 300);
+        for (let i = 0; i < 60; i++) {
+            monkey.fly({ x: 300 + x, y: 300 + y });
+            monkey.beforeStep(false);
+        }
+        return monkey.angle;
+    };
+
+    it('leans up to climb and down to dive, mirrored when he faces left', () => {
+        const eighth = Math.PI / 4;
+        expect(lean(200, 0)).toBeCloseTo(0);
+        expect(lean(200, -200)).toBeCloseTo(-eighth);
+        expect(lean(200, 200)).toBeCloseTo(eighth);
+        expect(lean(-200, -200)).toBeCloseTo(eighth);
+        expect(lean(-200, 200)).toBeCloseTo(-eighth);
+    });
+
+    it('turns to that lean by a fifth of the way at each step, with no spin of its own', () => {
+        const monkey = standing();
+        at(monkey, 300, 300);
+        Body.setAngularVelocity(monkey.body, 0.3);
+        monkey.fly({ x: 500, y: 100 });
+
+        monkey.beforeStep(false);
+
+        expect(monkey.angle).toBeCloseTo((-Math.PI / 4) * 0.2);
+        expect(monkey.angularSpeed).toBeCloseTo(0);
+    });
+
+    it('collides with the ground only, zero gravity or not', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 265 });
+        expect(mask(monkey)).toBe(1);
+
+        monkey.closeIn(true, true);
+        expect(mask(monkey)).toBe(1);
+    });
+
+    it('collides with the page again once on the floor and clear of every piece, the pinned ones too', () => {
+        const monkey = standing();
+        monkey.fly({ x: 600, y: 265 });
+        monkey.halt();
+        monkey.passThrough(false);
+        const asked: boolean[] = [];
+
+        monkey.rejoin((pinned) => {
+            asked.push(pinned);
+            return true;
+        });
+        expect(asked).toEqual([true]);
+        expect(mask(monkey)).toBe(1);
+
+        monkey.rejoin(() => false);
+        expect(monkey.body.collisionFilter).toEqual(
+            standing().body.collisionFilter,
+        );
+
+        // A carry after it passes the loose pieces only, as before.
+        monkey.passThrough(true);
+        expect(mask(monkey)).toBe(1 | 4 | 32);
+    });
+
+    it('stays in front of the page while he drops, but not in zero gravity, where he never lands', () => {
+        const monkey = standing();
+        at(monkey, 300, 300);
+        monkey.fly({ x: 600, y: 265 });
+        monkey.halt();
+        monkey.passThrough(false);
+
+        monkey.rejoin(() => false);
+        expect(mask(monkey)).toBe(1);
+
+        monkey.closeIn(true, true);
+        monkey.rejoin(() => false);
+        expect(mask(monkey)).toBe(1 | 2 | 4 | 8 | 32);
+    });
+});

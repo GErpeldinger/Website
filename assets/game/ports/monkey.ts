@@ -63,6 +63,9 @@ export type MonkeyRequest =
     // he is not on them to begin with. With a `reach`, it ends in the air as soon as the cigarette
     // the visitor holds is within that many pixels of the top of his head.
     | { type: 'jump'; vx: number; vy: number; reach?: number }
+    // Flies at the cigarette he dropped, in the visitor's hand or not, until he is upon it; `failed`
+    // if there is none (any more), or if a blast throws him.
+    | { type: 'fly' }
     // Takes the cigarette he dropped, which was where he stands: it is in his mouth, not lit.
     // `failed` if none lies.
     | { type: 'pickup' }

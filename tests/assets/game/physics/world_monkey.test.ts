@@ -173,6 +173,17 @@ describe('the hand taking him', () => {
         expect(none.world.holding).toBe(false);
     });
 
+    it('does not catch him while he flies', () => {
+        const { world, monkey, events } = setup();
+        monkey.fly({ x: 600, y: 100 });
+        expect(world.grab(MONKEY, { x: 300, y: 660 })).toBe(false);
+        expect(world.monkeyHeld).toBe(false);
+        expect(events('monkey.grabbed')).toEqual([]);
+
+        monkey.halt();
+        expect(world.grab(MONKEY, { x: 300, y: 660 })).toBe(true);
+    });
+
     it('is not what a piece being held means', () => {
         const { world } = setup({ specs: [spec(1, 600, 300)] });
         world.grab(1, { x: 600, y: 300 });

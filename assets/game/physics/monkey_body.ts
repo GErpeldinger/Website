@@ -4,6 +4,7 @@ import {
     MONKEY_HEIGHT,
     monkeyBody,
     monkeyFilter,
+    monkeyFlyingFilter,
     monkeyPassingFilter,
 } from './bodies';
 import { isGrounded } from './rules';
@@ -25,6 +26,12 @@ const TUMBLE_SPEED = 10;
 const SETTLE_STEPS = 10;
 // His soles are on the floor, for a jump he means, within this of it.
 const ON_FLOOR = 8;
+// He takes off at this speed, in pixels per step, and gains this much at each: the visitor can
+// dodge him for a while, and never outruns him.
+const TAKE_OFF = 5;
+const ACCELERATION = 0.04;
+// How much of the way to his new tilt he turns at each step.
+const TURN = 0.2;
 
 export interface Landing {
     // How fast he came down, in pixels per step.
@@ -35,6 +42,11 @@ interface Goal {
     x: number;
     // Only for a swim: without it he stays at his height.
     y?: number;
+    speed: number;
+}
+
+interface Flight {
+    to: Point;
     speed: number;
 }
 
@@ -64,6 +76,10 @@ export class MonkeyBody {
     // Thrown by his own jump: fast, but he is not tumbling and its landing is no fall.
     #leaping = false;
     #supported = false;
+    #flight: Flight | undefined;
+    // In front of the page, from his take-off until he is back on the floor and clear of the pieces:
+    // his drop from up there would knock a pinned one loose. In zero gravity, until he is clear.
+    #aloft = false;
     // Passing through the loose pieces, or told to stop and waiting to be clear of them.
     #through: 'off' | 'on' | 'ending' = 'off';
     // The ceiling and the side walls collide with him.
@@ -121,17 +137,19 @@ export class MonkeyBody {
         return this.#goal?.x;
     }
 
-    // -1 to the left, 1 to the right, 0 when he is not walking.
+    // -1 to the left, 1 to the right, 0 when he is neither walking nor flying.
     get heading(): -1 | 0 | 1 {
-        if (!this.#goal) {
-            return 0;
-        }
-        return this.#facing;
+        return this.#goal || this.#flight ? this.#facing : 0;
     }
 
     // Sent flying, and not on his feet again yet.
     get tumbling(): boolean {
         return this.#tumbling;
+    }
+
+    // Flying, as super-monkey, until he is told to stop or a blast throws him.
+    get flying(): boolean {
+        return this.#flight !== undefined;
     }
 
     // He hopped over and over without getting anywhere.
@@ -156,11 +174,16 @@ export class MonkeyBody {
     }
 
     // Before the engine's step: gives the loose pieces their collisions back (the pinned ones too,
-    // when he was passing through them), unless he overlaps one, which the solver would push out
+    // when he was passing through them, or flew), unless he overlaps one, which the solver would push out
     // of him in a single step. `overlaps` is told whether the pinned pieces count.
     rejoin(overlaps: (pinned: boolean) => boolean): void {
-        if (this.#through === 'ending' && !overlaps(this.#walled)) {
+        if (
+            this.#through === 'ending' &&
+            (!this.#aloft || this.#walled || this.grounded) &&
+            !overlaps(this.#walled || this.#aloft)
+        ) {
             this.#through = 'off';
+            this.#aloft = false;
             this.#filter();
         }
     }
@@ -176,10 +199,11 @@ export class MonkeyBody {
     }
 
     #filter(): void {
-        this.body.collisionFilter =
-            this.#through !== 'off'
-                ? monkeyPassingFilter(this.#walled)
-                : monkeyFilter(this.#walled);
+        this.body.collisionFilter = this.#aloft
+            ? monkeyFlyingFilter()
+            : this.#through !== 'off'
+              ? monkeyPassingFilter(this.#walled)
+              : monkeyFilter(this.#walled);
     }
 
     // Walks to `x` at `speed`, in pixels per step. In zero gravity he swims to the point
@@ -192,6 +216,20 @@ export class MonkeyBody {
         this.#reach = this.#direction * this.body.position.x;
         this.#stuck = 0;
         this.#hops = 0;
+    }
+
+    // Flies towards a point, faster and faster, wherever it moves to with each call. Nothing but the
+    // ground stops him, until he is back on it after `passThrough(false)`.
+    fly(to: Point): void {
+        if (this.#flight) {
+            this.#flight.to = to;
+            return;
+        }
+        this.#goal = undefined;
+        this.#tumbling = false;
+        this.#flight = { to, speed: TAKE_OFF };
+        this.#aloft = true;
+        this.passThrough(true);
     }
 
     // Puts him upright and still at a point, as if he had just arrived there.
@@ -214,20 +252,27 @@ export class MonkeyBody {
     // his, so he tumbles if it is fast and his landing is a fall.
     struck(): void {
         this.#leaping = false;
+        this.#flight = undefined;
     }
 
-    // Stops walking where he is.
+    // Stops walking, or flying, where he is.
     halt(): void {
+        const y = this.#flight ? 0 : this.body.velocity.y;
+        this.#flight = undefined;
         this.#goal = undefined;
         this.#stuck = 0;
         this.#hops = 0;
-        Body.setVelocity(this.body, { x: 0, y: this.body.velocity.y });
+        Body.setVelocity(this.body, { x: 0, y });
     }
 
     // Before the engine's step. Held by the visitor he is the spring's to move. `weightless`
     // is zero gravity, which the world says each step.
     beforeStep(held: boolean, weightless = false): void {
         if (held) {
+            return;
+        }
+        if (this.#flight) {
+            this.#soar(this.#flight);
             return;
         }
         const grounded = this.grounded;
@@ -288,6 +333,26 @@ export class MonkeyBody {
     #distance(goal: Goal): number {
         const { x, y } = this.body.position;
         return Math.hypot(goal.x - x, (goal.y ?? y) - y);
+    }
+
+    // Straight at the point, never past it. A flight is a leap of his: the drop that follows is
+    // neither a tumble nor a fall to be hurt by.
+    #soar(flight: Flight): void {
+        const { x, y } = this.body.position;
+        const dx = flight.to.x - x;
+        const dy = Math.min(flight.to.y, this.#floor - MONKEY_HEIGHT / 2) - y;
+        const part = Math.min(1, flight.speed / Math.hypot(dx, dy));
+        this.#leaping = true;
+        this.#face(dx);
+        Body.setVelocity(this.body, { x: dx * part, y: dy * part });
+        flight.speed += ACCELERATION;
+        // The art flies level, the way he faces: the body adds the climb or the dive.
+        const tilt = this.#facing * Math.atan2(dy, Math.abs(dx));
+        Body.setAngularVelocity(this.body, 0);
+        Body.setAngle(
+            this.body,
+            this.body.angle + (tilt - this.body.angle) * TURN,
+        );
     }
 
     #swim(goal: Goal): void {

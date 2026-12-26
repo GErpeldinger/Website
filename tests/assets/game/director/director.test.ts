@@ -1015,7 +1015,7 @@ describe('the scenarios tab', () => {
             item.querySelector('small')?.textContent,
         ]);
 
-        expect(items).toHaveLength(16);
+        expect(items).toHaveLength(17);
         expect(items[0]).toEqual(['Bomb on him', undefined]);
         expect(items[7]).toEqual([
             'Wreck the page',
@@ -1029,7 +1029,7 @@ describe('the scenarios tab', () => {
             document.querySelectorAll(
                 '[data-tab="scenarios"] button[type="button"]',
             ),
-        ).toHaveLength(16);
+        ).toHaveLength(17);
     });
 
     it('plays the scenario on the game', () => {

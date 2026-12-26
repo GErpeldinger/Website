@@ -41,6 +41,8 @@ import { MonkeyBody } from './monkey_body';
 import { capSpeed, kick } from './motion';
 import {
     LEFT_AFTER,
+    outOfJump,
+    WITHHELD_AFTER,
     Stillness,
     blastRadius,
     exitSide,
@@ -192,6 +194,8 @@ export class PhysicsWorld {
     #aim: number | undefined;
     // Cancels the wait that ends in `monkey.left`, while he is out of the page and not held.
     #leaving: (() => void) | undefined;
+    // Cancels the wait that ends in `cig.withheld`, while the visitor keeps it out of his reach.
+    #withholding: (() => void) | undefined;
     #zero = false;
     #bombCount = 0;
     #backlog = 0;
@@ -239,6 +243,16 @@ export class PhysicsWorld {
     // The visitor has the dropped cigarette in hand.
     get cigaretteHeld(): boolean {
         return this.#held?.cigarette === true;
+    }
+
+    // ... and higher than he can jump.
+    get cigaretteOutOfReach(): boolean {
+        const view = this.#cigarette.view();
+        return (
+            this.cigaretteHeld &&
+            view !== undefined &&
+            outOfJump(view.y, this.#bounds.floor)
+        );
     }
 
     // The monkey's body, once he is added.
@@ -648,6 +662,8 @@ export class PhysicsWorld {
         this.#bombs.clear();
         this.#leaving?.();
         this.#leaving = undefined;
+        this.#withholding?.();
+        this.#withholding = undefined;
         this.#vortex?.cancelEnd();
         this.#endTornado();
         this.setZeroGravity(false);
@@ -777,6 +793,7 @@ export class PhysicsWorld {
             events.emit('monkey.landed', landing);
         }
         this.#watchExit();
+        this.#watchCigarette();
     }
 
     // Starts the wait for `monkey.left` when he is out of the page and free, and drops it when he
@@ -793,6 +810,24 @@ export class PhysicsWorld {
         } else {
             this.#leaving?.();
             this.#leaving = undefined;
+        }
+    }
+
+    // The same wait for `cig.withheld`: within his reach for one step, or let go, it starts over.
+    #watchCigarette(): void {
+        if (this.cigaretteOutOfReach) {
+            this.#withholding ??= this.#options.clock.after(
+                WITHHELD_AFTER,
+                () => {
+                    this.#withholding = undefined;
+                    if (this.cigaretteOutOfReach) {
+                        this.#options.events.emit('cig.withheld', undefined);
+                    }
+                },
+            );
+        } else {
+            this.#withholding?.();
+            this.#withholding = undefined;
         }
     }
 

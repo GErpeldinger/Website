@@ -24,6 +24,7 @@ const setup = (draw = 0.5): Setup => {
         lit: true,
         lying: undefined,
         held: false,
+        outOfReach: false,
     };
     const cigarette = monkeyCigarette(
         events,
@@ -57,11 +58,21 @@ describe('his cigarette, as a context source', () => {
         expect(cigarette.source().cigaretteHeld).toBe(true);
     });
 
+    it('says whether he holds it out of reach', () => {
+        const { world, cigarette } = setup();
+        expect(cigarette.source().cigaretteOutOfReach).toBe(false);
+
+        world.outOfReach = true;
+
+        expect(cigarette.source().cigaretteOutOfReach).toBe(true);
+    });
+
     it('has no cigarette field when he has it in his mouth', () => {
         const { cigarette } = setup();
 
         expect(Object.keys(cigarette.source()).sort()).toEqual([
             'cigaretteHeld',
+            'cigaretteOutOfReach',
             'hasCigarette',
             'sneezeDue',
         ]);

@@ -22,6 +22,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'cig.lost': { cause: 'hit', at: { x: 500, y: 690 } },
     'cig.discarded': { at: { x: 500, y: 690 } },
     'cig.grabbed': { at: { x: 500, y: 690 } },
+    'cig.withheld': undefined,
     'cig.snatched': undefined,
     'cig.lit': undefined,
     'tool.selected': { tool: 'bomb' },

@@ -3,6 +3,8 @@ import {
     blastRadius,
     exitSide,
     LEFT_AFTER,
+    outOfJump,
+    WITHHELD_AFTER,
     isCalm,
     holdsUp,
     hurtsMonkey,
@@ -145,6 +147,17 @@ describe('blastRadius', () => {
         expect(blastRadius(1000)).toBe(300);
         expect(blastRadius(1134)).toBe(340);
         expect(blastRadius(3000)).toBe(340);
+    });
+});
+
+describe('the cigarette out of his reach', () => {
+    it('is more than 285 px over his head, standing 70 px tall on the floor', () => {
+        expect(outOfJump(345, 700)).toBe(false);
+        expect(outOfJump(344.9, 700)).toBe(true);
+    });
+
+    it('is withheld after 8 s of game time', () => {
+        expect(WITHHELD_AFTER).toBe(8000);
     });
 });
 

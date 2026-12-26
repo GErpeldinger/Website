@@ -1198,6 +1198,28 @@ describe('dropping a piece', () => {
         expect(harness.world.piece(1)?.pinned).toBe(false);
     });
 
+    it('falls past him without a blow, however large it is', () => {
+        const board = spec(1, 600, 600, { width: 360, height: 180 });
+        const harness = setup({ specs: [board], monkeyAt: 300 });
+        harness.loosen(1);
+        const carry = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => carry.outcomes.length > 0);
+        harness.frame(30);
+        const { y } = harness.monkey.position;
+
+        harness.ask({ type: 'drop' });
+        let moved = 0;
+        for (let i = 0; i < 95; i++) {
+            harness.frame();
+            moved = Math.max(moved, Math.abs(harness.monkey.position.y - y));
+        }
+
+        expect(carry.outcomes).toEqual(['done']);
+        expect(moved).toBeLessThan(2);
+        expect(harness.log.map(({ name }) => name)).not.toContain('monkey.hit');
+        expect(harness.world.piece(1)?.position.y).toBeGreaterThan(600);
+    });
+
     it('is nothing when he holds nothing', () => {
         const { ask, frame, last } = setup({ specs: pieces });
 

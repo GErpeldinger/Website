@@ -18,6 +18,7 @@ const names = [
     'cig.lit',
     'cig.grabbed',
     'cig.snatched',
+    'cig.withheld',
     'monkey.hit',
     'monkey.landed',
 ] as const satisfies readonly (keyof GameEvents)[];
@@ -539,5 +540,93 @@ describe('the visitor taking it', () => {
         world.pickUpCigarette(false);
 
         expect(world.monkeyHeld).toBe(true);
+    });
+});
+
+// 480 steps are 8 s of game time. The page is 700 px high: over y = 345 no jump of his reaches.
+describe('keeping it out of his reach', () => {
+    const high = { x: 600, y: 60 };
+    const low = { x: 600, y: 600 };
+    const inHand = (): Harness => {
+        const h = setup();
+        h.world.loseCigarette(1, 'hit');
+        h.advance(120);
+        const view = h.world.cigarette();
+        h.world.grab(CIGARETTE, { x: view?.x ?? 0, y: view?.y ?? 0 });
+        return h;
+    };
+    // The hand's spring takes a moment to bring it there.
+    const at = (h: Harness, point: { x: number; y: number }): void => {
+        h.world.drag(point);
+        h.advance(60);
+    };
+
+    it('is out of his reach only in the hand and up there', () => {
+        expect(setup().world.cigaretteOutOfReach).toBe(false);
+        const h = inHand();
+        expect(h.world.cigaretteOutOfReach).toBe(false);
+        at(h, high);
+        expect(h.world.cigaretteOutOfReach).toBe(true);
+
+        h.world.release({ x: 0, y: 0 });
+
+        expect(h.world.cigarette()?.y).toBeLessThan(345);
+        expect(h.world.cigaretteOutOfReach).toBe(false);
+    });
+
+    it('is said after 8 s of it, and every 8 s while it lasts', () => {
+        const h = inHand();
+        at(h, high);
+
+        h.advance(410);
+        expect(h.events('cig.withheld')).toEqual([]);
+        h.advance(70);
+        expect(h.events('cig.withheld')).toEqual([undefined]);
+
+        h.advance(410);
+        expect(h.events('cig.withheld')).toHaveLength(1);
+        h.advance(80);
+        expect(h.events('cig.withheld')).toHaveLength(2);
+    });
+
+    it('counts from zero again once it was within his reach', () => {
+        const h = inHand();
+        at(h, high);
+        h.advance(380);
+        at(h, low);
+        expect(h.clock.next()).toBeUndefined();
+        at(h, high);
+
+        h.advance(410);
+        expect(h.events('cig.withheld')).toEqual([]);
+        h.advance(70);
+        expect(h.events('cig.withheld')).toHaveLength(1);
+    });
+
+    it('is not said once he let go or it is gone, even before a step noticed', () => {
+        const free = inHand();
+        at(free, high);
+        free.world.release({ x: 0, y: 0 });
+        free.clock.tick(STEP);
+        for (let i = 0; i < 40; i++) {
+            free.clock.tick(250);
+        }
+        expect(free.events('cig.withheld')).toEqual([]);
+
+        const gone = inHand();
+        at(gone, high);
+        gone.world.pickUpCigarette(false);
+        gone.advance(1);
+        expect(gone.clock.next()).toBeUndefined();
+    });
+
+    it('drops the wait when the page is measured again', () => {
+        const h = inHand();
+        at(h, high);
+        expect(h.clock.next()).toBeDefined();
+
+        h.world.dispose();
+
+        expect(h.clock.next()).toBeUndefined();
     });
 });

@@ -21,6 +21,7 @@ import cigFace from '../../../assets/game/activities/monkey/cig_face';
 import flinch from '../../../assets/game/activities/monkey/flinch';
 import loseCig from '../../../assets/game/activities/monkey/lose_cig';
 import search from '../../../assets/game/activities/monkey/search';
+import superMonkey from '../../../assets/game/activities/monkey/super';
 import smoke from '../../../assets/game/activities/monkey/smoke';
 import { byId, rect, select } from './dom';
 import { FakeBrowser } from './frame/fake_environment';
@@ -67,6 +68,7 @@ const names = [
     'cig.lit',
     'cig.grabbed',
     'cig.snatched',
+    'cig.withheld',
 ] as const satisfies readonly (keyof GameEvents)[];
 
 interface Options {
@@ -1777,6 +1779,7 @@ describe('the cigarette', () => {
             giveUp: ['Forget it.'],
             stolen: ['Give that back!'],
             snatched: ['Got it back.'],
+            super: ['You asked for it.'],
             hurt: ['Ouch!'],
             back: ['Back.'],
             build: ['Building.'],
@@ -1790,6 +1793,7 @@ describe('the cigarette', () => {
                 { ...cigFace, id: 'monkey/cig_face' },
                 { ...cigTheft, id: 'monkey/cig_theft' },
                 { ...search, id: 'monkey/search' },
+                { ...superMonkey, id: 'monkey/super' },
                 { ...flinch, id: 'monkey/flinch' },
             ] as Behaviour[],
             lines,
@@ -1935,8 +1939,62 @@ describe('the cigarette', () => {
         expect(harness.browser.pending).toBe(false);
     });
 
-    it('is given up on after 12 s in a hand held out of his reach, which is free again', () => {
+    it('is taken back by super-monkey after 8 s in a hand held out of his reach, then lit', () => {
         const harness = arc();
+        knock(harness);
+        harness.run(60);
+        const { x, y } = lying();
+        harness.pointer(harness.get('block'), 'pointerdown', x, y, 0);
+        harness.pointer(window, 'pointermove', x + 20, y - 20, 8);
+        harness.pointer(window, 'pointermove', 900, 20, 16);
+
+        harness.run(470);
+        expect(harness.names('cig.withheld')).toEqual([]);
+        harness.run(60);
+        expect(harness.names('cig.withheld')).toHaveLength(1);
+        // In the middle of a jump, he lands first.
+        harness.run(60);
+        expect(monkeyArt().dataset.pose).toBe('transform');
+        harness.run(60);
+        expect(monkeyArt().dataset.pose).toBe('fly');
+        finish(harness);
+
+        expect(harness.names('cig.snatched')).toEqual([undefined]);
+        expect(harness.names('cig.discarded')).toEqual([]);
+        expect(harness.names('cig.lit')).toHaveLength(1);
+        expect(monkeyArt().hasAttribute('data-cigarette')).toBe(false);
+        expect(harness.browser.pending).toBe(false);
+    });
+
+    it('leaves the piece he holds overhead behind when super-monkey takes off', () => {
+        const harness = arc();
+        const { game, get, pointer, run } = harness;
+        pointer(get('block'), 'pointerdown', 500, 300, 0);
+        pointer(window, 'pointermove', 520, 300, 8);
+        pointer(window, 'pointerup', 520, 300, 400);
+        run();
+        const motor: Motor<MonkeyRequest> | undefined =
+            game.engine.motor('monkey');
+        motor?.perform({ type: 'carry', piece: 0 }, () => undefined, 'body');
+        run();
+        knock(harness);
+        run(60);
+        const { x, y } = lying();
+        pointer(get('plain'), 'pointerdown', x, y, 0);
+        pointer(window, 'pointermove', x + 20, y - 20, 8);
+        pointer(window, 'pointermove', 900, 20, 16);
+
+        // Into the flight, well above the floor.
+        run(690);
+
+        expect(monkeyArt().dataset.pose).toBe('fly');
+        // Its home is at y = 280: still overhead, it would be up with him.
+        const down = /px, ([-\d.]+)px\)/.exec(get('block').style.transform);
+        expect(Number(down?.[1])).toBeGreaterThan(300);
+    });
+
+    it('is given up on after 12 s in a hand held out of his reach on a weak device, which is free again', () => {
+        const harness = arc({ tier: 'lite' });
         knock(harness);
         harness.run(60);
         const { x, y } = lying();

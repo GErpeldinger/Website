@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Clock } from '../../../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../../../assets/game/events/event_bus';
+import { JUMP_REACH } from '../../../../../../assets/game/physics/rules';
 import {
     PhysicsWorld,
     STEP,
@@ -66,6 +67,14 @@ describe('the jump in the world', () => {
     it('lifts his head to a cigarette 120 px over it, and not 40 px past', () => {
         expect(rise(120)).toBeGreaterThanOrEqual(120);
         expect(rise(120)).toBeLessThan(160);
+    });
+
+    // The snatch takes a cigarette within 30 px of his head.
+    it('goes as high as the world counts him able to reach, at its highest', () => {
+        const reach = rise(1000) + 30;
+
+        expect(JUMP_REACH).toBeLessThanOrEqual(reach);
+        expect(JUMP_REACH).toBeGreaterThan(reach - 5);
     });
 
     it('does the same for the heights in between', () => {

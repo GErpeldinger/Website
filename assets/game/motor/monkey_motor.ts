@@ -274,6 +274,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 task.finish('done');
                 break;
             case 'drop':
+                // It is let go overlapping his head: solid at once, it would crush or throw him.
+                this.#passThrough();
                 this.#drop();
                 task.finish('done');
                 break;

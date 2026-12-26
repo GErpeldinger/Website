@@ -13,6 +13,8 @@ import {
 } from '../../ports/monkey';
 import { withinReach } from '../../ports/monkey_cigarette';
 import { jumpFor } from './search/jump';
+import { superAllowed } from './super/allowed';
+import { landed } from './super/landed';
 
 // The prototype's timings and distances. Times are in ms of game time, distances in px.
 const NOTICE = 700;
@@ -93,9 +95,33 @@ function* light(act: Act, taking: Taking): Run<MonkeyRequest> {
     } else if (taking === 'found') {
         act.say('found', undefined, { force: true });
     }
+    yield* strike();
+}
+
+function* strike(): Run<MonkeyRequest> {
     yield { type: 'pose', pose: 'light', ms: LIGHT_MS };
     yield { type: 'relight' };
 }
+
+// The cigarette is no longer on the page. Given back lit (measured again), there is nothing left to
+// do; taken by super-monkey, whose turn it interrupted, it waits for the lighter.
+function* finish(act: Act): Run<MonkeyRequest> {
+    if (act.context().hasCigarette !== false) {
+        return;
+    }
+    yield* landed(act);
+    yield* strike();
+}
+
+// Who has the cigarette. Withheld is super-monkey's to end: no giving up on it.
+type Hold = 'none' | 'visitor' | 'withheld';
+
+const holdOf = (context: Context): Hold =>
+    context.cigaretteHeld !== true
+        ? 'none'
+        : context.cigaretteOutOfReach === true && superAllowed(context)
+          ? 'withheld'
+          : 'visitor';
 
 // Priority 60 and it resumes: why is in docs/architecture.md, Decisions. A cigarette lying
 // against a wall is reached from the wall (WALL_MARGIN), the nearest he can stand.
@@ -105,15 +131,22 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 60,
     triggers: ['cig.lost'],
     resumes: true,
-    canStart: ({ trigger, cigarette }) =>
-        trigger?.name === 'cig.lost' && cigarette !== undefined,
+    // It may have waited for a flee, and super-monkey got the cigarette back first: it is still
+    // this behaviour that lights it.
+    canStart: ({ trigger, cigarette, hasCigarette }) =>
+        trigger?.name === 'cig.lost' &&
+        (cigarette !== undefined || hasCigarette === false),
     lines: ['search', 'jump', 'found', 'giveUp'],
     *run({ trigger }, act) {
         const sneezed =
             trigger?.name === 'cig.lost' && trigger.payload.cause === 'sneeze';
 
-        // The visitor taking the cigarette ends the notice and the look: he goes for it.
-        const taken = (): boolean => act.context().cigaretteHeld === true;
+        // The visitor taking the cigarette ends the notice and the look: he goes for it. So does
+        // super-monkey getting it back: there is nothing to look for.
+        const taken = (): boolean => {
+            const { cigarette, cigaretteHeld } = act.context();
+            return cigaretteHeld === true || cigarette === undefined;
+        };
 
         // Knocked over, he gets on his feet first, then notices, standing still.
         yield { type: 'stand' };
@@ -133,6 +166,9 @@ export default defineBehaviour<MonkeyRequest>({
         }
 
         // He looks the wrong way first.
+        if (!sight(act.context())) {
+            yield* finish(act);
+        }
         const first = sight(act.context());
         if (!first) {
             return;
@@ -140,7 +176,8 @@ export default defineBehaviour<MonkeyRequest>({
         const away = first.cigarette.x > first.monkeyX ? -1 : 1;
         const started = act.context();
         // The 12 s are counted from here, and again from each time the visitor takes the
-        // cigarette or lets it go; the time spent suspended (a flee) is not counted.
+        // cigarette, lets it go or brings it within his reach; the time spent suspended (a flee)
+        // is not counted.
         let since = started.now;
         let awayThen = started.away?.[SEARCH] ?? 0;
         if (!taken()) {
@@ -156,17 +193,23 @@ export default defineBehaviour<MonkeyRequest>({
         }
 
         let jumpedAt = -Infinity;
-        let wasHeld = false;
+        let hold: Hold = 'none';
         for (;;) {
             // The context read again at each step: the cigarette rolls, and so does he.
             const context = act.context();
             const seen = sight(context);
             if (!seen) {
+                yield* finish(act);
+                // Lost again while the lighting was suspended, he looks for it again.
+                if (sight(act.context())) {
+                    continue;
+                }
                 return;
             }
             const { now } = context;
-            if (seen.held !== wasHeld) {
-                wasHeld = seen.held;
+            const holdNow = holdOf(context);
+            if (holdNow !== hold) {
+                hold = holdNow;
                 since = now;
                 awayThen = context.away?.[SEARCH] ?? 0;
             }
@@ -201,8 +244,9 @@ export default defineBehaviour<MonkeyRequest>({
                 yield* light(act, 'found');
                 yield wait(WAIT_UNDER);
             } else if (
+                hold !== 'withheld' &&
                 now - since - ((context.away?.[SEARCH] ?? 0) - awayThen) >=
-                GIVE_UP_AFTER
+                    GIVE_UP_AFTER
             ) {
                 // Out of reach, after 12 s of searching (not of waiting for a flee) or of the
                 // visitor holding it: it is gone, a puff of smoke, and he lights another.

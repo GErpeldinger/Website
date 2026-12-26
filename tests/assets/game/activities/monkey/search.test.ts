@@ -1095,3 +1095,176 @@ describe('giving up on a held cigarette', () => {
         expect(asked()).toContain('discard');
     });
 });
+
+// He may turn super-monkey here: motion, and a full device.
+const able: LiveContext = { reducedMotion: false, deviceTier: 'full' };
+
+describe('the cigarette held out of his reach', () => {
+    const asked = (s: Stage): string[] =>
+        s.motor.requests.map(({ type }) => type);
+    // He waits under it, too low to matter here: only what the world says counts.
+    const waiting = (
+        over: LiveContext = {},
+    ): { s: Stage; context: LiveContext } => {
+        const context = world({
+            monkeyX: 600,
+            cigaretteHeld: true,
+            cigaretteOutOfReach: true,
+            cigarette: { x: 600, y: 690 },
+            ...able,
+            ...over,
+        });
+        const { s } = searching(context);
+        fall(s);
+        s.motor.finish();
+        return { s, context };
+    };
+
+    it('is never given up on where he can turn super-monkey', () => {
+        const { s } = waiting();
+
+        s.advance(60_000);
+
+        expect(asked(s)).not.toContain('discard');
+    });
+
+    it('is given up on after 12 s, as before, where he cannot', () => {
+        for (const over of [
+            { reducedMotion: true },
+            { deviceTier: 'lite' },
+        ] as const) {
+            const { s } = waiting(over);
+            s.advance(11_900);
+            expect(asked(s)).not.toContain('discard');
+            s.advance(100);
+            expect(asked(s)).toContain('discard');
+        }
+    });
+
+    it('is given up on 12 s after it came within his reach', () => {
+        const { s, context } = waiting();
+        s.advance(20_000);
+        context.cigaretteOutOfReach = false;
+        s.advance(100);
+
+        s.advance(11_900);
+        expect(asked(s)).not.toContain('discard');
+        s.advance(100);
+        expect(asked(s)).toContain('discard');
+    });
+
+    it('does not start the 12 s again as it goes in and out of reach where he cannot', () => {
+        const { s, context } = waiting({ reducedMotion: true });
+        s.advance(6000);
+        context.cigaretteOutOfReach = false;
+        s.advance(6000);
+
+        expect(asked(s)).toContain('discard');
+    });
+
+    it('is searched for 12 s once it lies again, whatever is said of its reach', () => {
+        const { s, context } = waiting({ onFloor: false });
+        s.advance(20_000);
+        context.cigaretteHeld = false;
+        s.advance(100);
+
+        s.advance(12_000);
+
+        expect(asked(s)).toContain('discard');
+    });
+});
+
+describe('the cigarette super-monkey took back', () => {
+    const light = { type: 'pose', pose: 'light', ms: 1900 };
+    // Taken while the search was on its way to it.
+    const back = (
+        over: LiveContext = {},
+    ): { s: Stage; context: LiveContext } => {
+        const context = world({ hasCigarette: false, grounded: true });
+        const { s } = searching(context);
+        fall(s);
+        looked(s);
+        wentAway(s, context);
+        delete context.cigarette;
+        Object.assign(context, over);
+        s.motor.finish();
+        return { s, context };
+    };
+
+    it('is lit at once when he stands', () => {
+        const { s, context } = back();
+
+        expect(s.motor.pending).toEqual([light]);
+        s.motor.finish();
+        expect(s.motor.pending).toEqual([{ type: 'relight' }]);
+        context.hasCigarette = true;
+        s.motor.finish();
+        expect(s.log.at(-1)).toBe('-monkey/search:done');
+    });
+
+    it('is lit once he has landed', () => {
+        const { s, context } = back({ grounded: false });
+        s.advance(500);
+        expect(s.motor.pending).toEqual([]);
+
+        context.grounded = true;
+        s.advance(100);
+
+        expect(s.motor.pending).toEqual([light]);
+    });
+
+    it('is lit after 2 s in the air, as he never lands in zero gravity', () => {
+        const { s } = back({ grounded: false });
+
+        for (let waited = 100; waited < 2000; waited += 100) {
+            s.advance(100);
+            expect(s.motor.pending).toEqual([]);
+        }
+        s.advance(100);
+
+        expect(s.motor.pending).toEqual([light]);
+    });
+
+    it('is not lit when the page gave it back lit', () => {
+        const { s } = back({ hasCigarette: true });
+
+        expect(s.motor.pending).toEqual([]);
+        expect(s.log.at(-1)).toBe('-monkey/search:done');
+    });
+
+    it('is looked for again when it was lost again before he lit it', () => {
+        const { s, context } = back();
+        context.cigarette = { x: 600, y: 690 };
+        s.motor.finish();
+
+        s.motor.finish('failed');
+
+        expect(s.motor.pending).toEqual([{ type: 'walk', x: 600 }]);
+    });
+
+    it('is lit without a notice or a look when the search only starts then', () => {
+        const context = world({ hasCigarette: false, grounded: true });
+        delete context.cigarette;
+        const { s } = searching(context);
+
+        fall(s);
+        s.motor.finish();
+
+        expect(s.motor.pending).toEqual([light]);
+        expect(s.log).toEqual(['+monkey/search']);
+    });
+
+    it('is looked for again when it was lost again during that lighting', () => {
+        const context = world({ hasCigarette: false, grounded: true });
+        delete context.cigarette;
+        const { s } = searching(context);
+        fall(s);
+        s.motor.finish();
+        s.motor.finish();
+        context.cigarette = { x: 600, y: 690 };
+
+        s.motor.finish('failed');
+
+        expect(s.motor.pending).toEqual([{ type: 'walk', x: 190 }]);
+    });
+});

@@ -6,6 +6,18 @@ import { MONKEY_HEIGHT, MONKEY_WIDTH } from './bodies';
 // How long, in ms of game time, the monkey stays out of the page before he is said to have left.
 export const LEFT_AFTER = 1500;
 
+// How long, in ms of game time, the visitor keeps his cigarette out of his reach before he is said
+// to be denied it.
+export const WITHHELD_AFTER = 8000;
+
+// How far over his standing head he can take the cigarette: his highest jump from the floor, plus
+// the snatch's 30 px. Measured in the world, in the test of `search/jump.ts`.
+export const JUMP_REACH = 285;
+
+// Held at `y`, the cigarette is higher than any jump of his from the floor.
+export const outOfJump = (y: number, floor: number): boolean =>
+    y < floor - MONKEY_HEIGHT - JUMP_REACH;
+
 // The side the monkey is out of the page by, or undefined while any of him is inside: one set
 // down on the edge is no exit. A side wins over the top, as he falls past the end of the floor.
 export const exitSide = (

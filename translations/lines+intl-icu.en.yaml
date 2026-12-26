@@ -115,6 +115,10 @@ stolen:
     - 'Hey! Give that back!'
     - 'That’s MY smoke!'
     - 'Since when do you smoke?'
+super:
+    - 'You asked for it.'
+    - 'Right. Playtime’s over.'
+    - 'Nobody touches my smokes. Nobody.'
 snatched:
     - 'Ha! Got it back.'
     - 'Too slow.'

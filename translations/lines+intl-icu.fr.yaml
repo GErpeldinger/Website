@@ -115,6 +115,10 @@ stolen:
     - 'Hé ! Rends-moi ça !'
     - 'C’est MA clope !'
     - 'Tu fumes, toi ?'
+super:
+    - 'Tu l’auras voulu.'
+    - 'Bon. Fini de rire.'
+    - 'On touche pas à mes clopes. Personne.'
 snatched:
     - 'Ha ! Récupérée.'
     - 'Trop lent.'

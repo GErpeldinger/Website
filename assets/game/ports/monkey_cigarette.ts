@@ -10,6 +10,8 @@ declare module '../brain/behaviour' {
         readonly cigarette: Point;
         // The visitor has the dropped cigarette in hand.
         readonly cigaretteHeld: boolean;
+        // ... and holds it higher than he can jump.
+        readonly cigaretteOutOfReach: boolean;
         // Time for the next sneeze (it never comes in the first interval).
         readonly sneezeDue: boolean;
     }
@@ -31,6 +33,7 @@ export interface MonkeyCigarette {
     lit: boolean;
     lying: Point | undefined;
     held: boolean;
+    outOfReach: boolean;
 }
 
 export interface CigaretteSource {
@@ -39,7 +42,7 @@ export interface CigaretteSource {
 }
 
 // What his behaviours need to know of his cigarette: whether he has it lit, where it lies,
-// whether the visitor holds it, and whether a sneeze is due. A sneeze is due once its interval
+// whether the visitor holds it (out of his reach or not), and whether a sneeze is due. A sneeze is due once its interval
 // has run out; every loss, a sneeze's included, starts a new one.
 export const monkeyCigarette = (
     events: EventBus<GameEvents>,
@@ -54,10 +57,11 @@ export const monkeyCigarette = (
     });
     return {
         source: (): ReturnType<ContextSource> => {
-            const { lit, lying, held } = read();
+            const { lit, lying, held, outOfReach } = read();
             return {
                 hasCigarette: lit,
                 cigaretteHeld: held,
+                cigaretteOutOfReach: outOfReach,
                 ...(lying === undefined ? {} : { cigarette: lying }),
                 sneezeDue: now() >= sneezeAt,
             };

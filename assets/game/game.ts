@@ -117,6 +117,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             lit: scene.world.cigaretteState === 'lit',
             lying: scene.world.cigarette(),
             held: scene.world.cigaretteHeld,
+            outOfReach: scene.world.cigaretteOutOfReach,
         }),
     );
     const engine = new Engine({

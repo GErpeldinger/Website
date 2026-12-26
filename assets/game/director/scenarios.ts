@@ -103,6 +103,8 @@ const HOLD_MS = 15_000;
 // How high above his head (30 px over his centre) the hand holds it, and how fast it rises and
 // moves away, in px per ms: 20 and 1 px per frame at 60 Hz, whatever the screen's rate.
 const HOLD_ABOVE = 120;
+// ... or from the top of the screen, where no jump of his goes.
+const HOLD_TOP = 40;
 const HEAD = 30;
 const RISE = 1.2;
 const DRIFT = 0.06;
@@ -115,8 +117,12 @@ const now = (): number => {
 
 // The visitor takes the cigarette he dropped, with the hand: knocked off, left to land, then
 // pressed on, raised above his head and held there, moving slowly away, until it is no longer on
-// the page (he snatched it, or gave up on it) or the hand tires.
-const stealCigarette = (game: ScenarioGame): string | undefined => {
+// the page (he took it back, or gave up on it) or the hand tires. `height` says where to hold it,
+// from where he is.
+const stealCigarette = (
+    game: ScenarioGame,
+    height: (him: Point) => number,
+): string | undefined => {
     if (!monkeyAt()) {
         return NOT_FOUND;
     }
@@ -132,7 +138,7 @@ const stealCigarette = (game: ScenarioGame): string | undefined => {
         }
         const at = centre(cigarette);
         const him = centre(monkey);
-        const aim = { x: at.x, y: him.y - HEAD - HOLD_ABOVE };
+        const aim = { x: at.x, y: height(him) };
         const away = at.x < him.x ? -DRIFT : DRIFT;
         fire(cigarette, 'pointerdown', at);
         const start = now();
@@ -316,7 +322,12 @@ export const scenarios: readonly Scenario[] = [
     {
         label: 'Steal his cigarette',
         note: 'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
-        run: stealCigarette,
+        run: (game) => stealCigarette(game, ({ y }) => y - HEAD - HOLD_ABOVE),
+    },
+    {
+        label: 'Keep his cigarette out of reach',
+        note: 'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
+        run: (game) => stealCigarette(game, () => HOLD_TOP),
     },
     {
         label: 'Piece hits him',

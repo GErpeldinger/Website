@@ -32,7 +32,7 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - Move to TypeScript 7 once typescript-eslint supports it (it needs the JavaScript API that 7 no longer ships): `tsc` is pinned to 6.0 until then.
 - The first version ([interactions.md](interactions.md), Scope), in this order: the CSS foundation, the physics, the behaviour engine and the monkey's Motor, Look and Voice and his first behaviours (idle smoking, the line reactions, the flinch, fleeing a bomb) the rebuild (hurried, lazy, wrecked) and the dock are done; the `boardGrab` line waits for the board.
 - Counters and the network must ignore events whose origin is `director` (the bus passes it to listeners), when the live board lands.
-- Then port the prototype's other behaviours to the activity system described in [architecture.md](architecture.md): super-monkey (the cigarette arc's end), hanging and climbing.
+- Then port the prototype's other behaviours to the activity system described in [architecture.md](architecture.md): hanging and climbing.
 - The director's tornado scenarios should report "the game is calm" instead of doing nothing.
 - Rename the `reducedMotion` option of `PhysicsWorld`, `Blasts`, `Bombs` and `LostCigarette` to `calm` (a refactor of its own), then keep only the `[data-calm]` rule hiding the dock's Tornado button, so it matches what the world does.
 - Device tiers, what is left: the downgrade during play when the frame rate collapses (the monkey says so), words instead of letters on the lite tier, and solo-only with multiplayer.

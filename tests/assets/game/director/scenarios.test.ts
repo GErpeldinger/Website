@@ -424,6 +424,7 @@ describe('stealing his cigarette', () => {
     const play = (
         game: ScenarioGame,
         frame = 20,
+        label = 'Steal his cigarette',
     ): {
         seen: [string, number, number][];
         cigarette: SVGElement;
@@ -459,7 +460,7 @@ describe('stealing his cigarette', () => {
                 { signal: stop.signal },
             );
         }
-        expect(run('Steal his cigarette', game)).toBeUndefined();
+        expect(run(label, game)).toBeUndefined();
         return {
             seen,
             cigarette,
@@ -550,6 +551,20 @@ describe('stealing his cigarette', () => {
         ]);
     });
 
+    it('raises it to 40 px from the top of the screen to keep it out of his reach', () => {
+        const { game } = setup();
+        const hand = play(game, 20, 'Keep his cigarette out of reach');
+        lands(hand);
+        hand.step(35);
+
+        // 650 px at 24 a frame.
+        hand.step(27);
+        expect(hand.seen.at(-1)?.[2]).toBe(42);
+        hand.step(2);
+
+        expect(hand.seen.at(-1)?.[2]).toBe(40);
+    });
+
     it('moves as fast in time on a faster screen: 10 ms frames, half the rise per frame', () => {
         const { game } = setup();
         const hand = play(game, 10);
@@ -637,6 +652,7 @@ describe('the list', () => {
             ['Sneeze now', true],
             ['Cigarette up high', true],
             ['Steal his cigarette', true],
+            ['Keep his cigarette out of reach', true],
             ['Piece hits him', true],
         ]);
         expect(scenarios.flatMap(({ note }) => (note ? [note] : []))).toEqual([
@@ -648,6 +664,7 @@ describe('the list', () => {
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',
             'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
             'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
+            'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
             'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',
         ]);
     });

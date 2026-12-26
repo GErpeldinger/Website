@@ -568,6 +568,20 @@ describe('a piece he takes', () => {
         expect(world.loose()).toEqual([]);
     });
 
+    it('says when the visitor has a piece in hand, and only a piece', () => {
+        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        expect(world.pieceHeld).toBe(false);
+
+        world.grab(1, { x: 600, y: 300 });
+        expect(world.pieceHeld).toBe(true);
+        world.release({ x: 0, y: 0 });
+        expect(world.pieceHeld).toBe(false);
+
+        world.grab(MONKEY, { x: 300, y: 650 });
+        expect(world.monkeyHeld).toBe(true);
+        expect(world.pieceHeld).toBe(false);
+    });
+
     it('has every piece home only when none is loose, held or in his hands', () => {
         const { world } = setup({ specs: [spec(1, 600, 300)] });
         expect(world.allHome()).toBe(true);

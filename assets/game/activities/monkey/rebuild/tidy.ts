@@ -12,7 +12,15 @@ export interface Pause {
 export interface Tidying {
     pace: Pace;
     pause: (placed: number) => Pause | undefined;
+    // What he says once every piece is home.
+    done: string;
 }
+
+// A piece he failed to carry or place this many times is left where it is.
+const MAX_STRIKES = 3;
+// The visitor holds the last piece: he waits this long for it, looking again this often.
+const PATIENCE_MS = 6000;
+const LOOK_MS = 100;
 
 const nearest = (
     pieces: readonly LoosePiece[],
@@ -26,42 +34,60 @@ const nearest = (
         undefined,
     );
 
-// Carries the broken pieces home, the nearest first, until none is left. A piece already in his
-// hands (a carry cut short) goes first. The pieces are read again before each, so one the visitor
-// took or broke meanwhile is seen. A piece he cannot carry, or place, is left where it is and not
-// tried again: the loop always ends. No rest or word after the last one: there is nothing to wait
-// for.
+// Carries the broken pieces home, the nearest first, until none is left, then says so. A piece in
+// his hands (a carry cut short) goes first, one he failed at goes last, and all are read again each
+// time. It always ends: strikes are capped, and so is the wait for a piece in the visitor's hand.
 export function* tidy(
     act: Act,
-    { pace, pause }: Tidying,
+    { pace, pause, done }: Tidying,
 ): Generator<Step<MonkeyRequest>, void, Outcome> {
-    const skipped = new Set<number>();
-    const remaining = (): readonly LoosePiece[] =>
-        (act.context().loosePieces ?? []).filter(({ id }) => !skipped.has(id));
+    const strikes = new Map<number, number>();
+    const strikesOf = (id: number): number => strikes.get(id) ?? 0;
+    const strike = (id: number): void => {
+        strikes.set(id, strikesOf(id) + 1);
+    };
+    // The pieces he failed at least often.
+    const remaining = (): readonly LoosePiece[] => {
+        const pieces = act.context().loosePieces ?? [];
+        const least = Math.min(...pieces.map(({ id }) => strikesOf(id)));
+        return least < MAX_STRIKES
+            ? pieces.filter(({ id }) => strikesOf(id) === least)
+            : [];
+    };
     let placed = 0;
+    let waited = 0;
     for (;;) {
-        const { carrying, monkeyX = 0 } = act.context();
+        const { carrying, monkeyX = 0, pieceHeld } = act.context();
         let id = carrying;
         if (id === undefined) {
             const piece = nearest(remaining(), monkeyX);
             if (piece === undefined) {
+                if (pieceHeld === true && waited < PATIENCE_MS) {
+                    yield wait(LOOK_MS);
+                    waited += LOOK_MS;
+                    continue;
+                }
+                act.say(pieceHeld === true ? 'oneMissing' : done, undefined, {
+                    force: true,
+                });
                 return;
             }
+            waited = 0;
             id = piece.id;
             if ((yield { type: 'carry', piece: id, pace }) === 'failed') {
-                skipped.add(id);
+                strike(id);
                 continue;
             }
         }
         if ((yield { type: 'place', piece: id, pace }) === 'failed') {
-            skipped.add(id);
+            strike(id);
             // Still in his hands: let it fall rather than walk about with it.
             yield { type: 'drop' };
             continue;
         }
         placed++;
         if (remaining().length === 0) {
-            return;
+            continue;
         }
         const { line, ms } = pause(placed) ?? {};
         if (line !== undefined) {

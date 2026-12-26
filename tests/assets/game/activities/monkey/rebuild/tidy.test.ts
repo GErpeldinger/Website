@@ -18,7 +18,11 @@ describe('tidying the broken pieces', () => {
         const { act } = actWith({});
 
         expect(
-            tidy(act, { pace: 'walk', pause: () => undefined }).next().done,
+            tidy(act, {
+                pace: 'walk',
+                done: 'done',
+                pause: () => undefined,
+            }).next().done,
         ).toBe(true);
     });
 
@@ -32,6 +36,7 @@ describe('tidying the broken pieces', () => {
 
         const first = tidy(act, {
             pace: 'walk',
+            done: 'done',
             pause: () => undefined,
         }).next();
 
@@ -49,6 +54,7 @@ describe('tidying the broken pieces', () => {
 
         const first = tidy(act, {
             pace: 'walk',
+            done: 'done',
             pause: () => undefined,
         }).next();
 
@@ -59,6 +65,7 @@ describe('tidying the broken pieces', () => {
         const { act, say } = actWith({ loosePieces: [{ id: 0, x: 10 }] });
         const steps = tidy(act, {
             pace: 'run',
+            done: 'done',
             pause: (placed) => (placed === 1 ? { line: 'build' } : { ms: 500 }),
         });
         steps.next();
@@ -71,11 +78,81 @@ describe('tidying the broken pieces', () => {
 
     it('rests for the pause’s duration', () => {
         const { act, say } = actWith({ loosePieces: [{ id: 0, x: 10 }] });
-        const steps = tidy(act, { pace: 'run', pause: () => ({ ms: 500 }) });
+        const steps = tidy(act, {
+            pace: 'run',
+            done: 'done',
+            pause: () => ({ ms: 500 }),
+        });
         steps.next();
         steps.next('done');
 
         expect(steps.next('done').value).toEqual({ type: 'wait', ms: 500 });
         expect(say).not.toHaveBeenCalled();
+    });
+
+    it('waits up to 6 s for the piece in the visitor’s hand, then says who has it', () => {
+        const { act, say } = actWith({ loosePieces: [], pieceHeld: true });
+        const steps = tidy(act, {
+            pace: 'run',
+            done: 'done',
+            pause: () => undefined,
+        });
+
+        for (let look = 0; look < 60; look++) {
+            expect(steps.next('done').value).toEqual({ type: 'wait', ms: 100 });
+        }
+        expect(say).not.toHaveBeenCalled();
+        expect(steps.next('done').done).toBe(true);
+        expect(say.mock.calls).toEqual([
+            ['oneMissing', undefined, { force: true }],
+        ]);
+    });
+
+    it('takes the piece the visitor lets go of, and waits as long for the next', () => {
+        const fields: { -readonly [Key in keyof Context]?: Context[Key] } = {
+            loosePieces: [],
+            pieceHeld: true,
+        };
+        const say = vi.fn();
+        const steps = tidy(
+            {
+                say,
+                context: () => ({ actor: 'monkey', now: 0, ...fields }),
+            },
+            { pace: 'run', done: 'done', pause: () => undefined },
+        );
+        for (let look = 0; look < 60; look++) {
+            steps.next('done');
+        }
+        fields.pieceHeld = false;
+        fields.loosePieces = [{ id: 3, x: 10 }];
+
+        expect(steps.next('done').value).toMatchObject({
+            type: 'carry',
+            piece: 3,
+        });
+
+        // Taken again before he got to it.
+        fields.pieceHeld = true;
+        fields.loosePieces = [];
+        expect(steps.next('failed').value).toEqual({ type: 'wait', ms: 100 });
+        fields.pieceHeld = false;
+        expect(steps.next('done').done).toBe(true);
+        expect(say.mock.calls).toEqual([['done', undefined, { force: true }]]);
+    });
+
+    it('goes on with the other pieces while the visitor holds one', () => {
+        const { act } = actWith({
+            loosePieces: [{ id: 0, x: 10 }],
+            pieceHeld: true,
+        });
+
+        expect(
+            tidy(act, {
+                pace: 'run',
+                done: 'done',
+                pause: () => undefined,
+            }).next().value,
+        ).toMatchObject({ type: 'carry', piece: 0 });
     });
 });

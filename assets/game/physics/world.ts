@@ -488,6 +488,11 @@ export class PhysicsWorld {
             .map((piece) => ({ id: piece.id, x: piece.body.position.x }));
     }
 
+    // The visitor has a piece in hand.
+    get pieceHeld(): boolean {
+        return this.#held?.piece !== undefined;
+    }
+
     // Every piece is back at home and pinned: none loose, held or carried.
     allHome(): boolean {
         return [...this.#pieces.values()].every((piece) => piece.pinned);

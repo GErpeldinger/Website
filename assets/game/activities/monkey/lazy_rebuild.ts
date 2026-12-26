@@ -16,16 +16,16 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 40,
     triggers: ['visitor.idle'],
     canStart: (context) => hasWork(context) && context.reducedMotion !== true,
-    lines: ['lazyBack', 'lazy', 'lazyDone'],
+    lines: ['lazyBack', 'lazy', 'lazyDone', 'oneMissing'],
     *run(_context, act) {
         act.say('lazyBack', undefined, { force: true });
         yield* tidy(act, {
             pace: 'walk',
+            done: 'lazyDone',
             pause: (placed) =>
                 placed % REST_EVERY === 0
                     ? { line: 'lazy', ms: REST_MS }
                     : undefined,
         });
-        act.say('lazyDone', undefined, { force: true });
     },
 });

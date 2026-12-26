@@ -64,6 +64,9 @@ done:
     - 'Tu sais que je repars de zéro à chaque fois ?'
     - 'Terminé. Et le site n’est jamais tombé.'
     - 'Prêt pour la prochaine bêtise.'
+oneMissing:
+    - 'Il en manque une. Je sais qui l’a.'
+    - 'J’attends la dernière. Prends ton temps, surtout.'
 cancel:
     - 'Sérieusement ?! Je venais de finir ça !'
     - 'Mais je TRAVAILLE, là !'

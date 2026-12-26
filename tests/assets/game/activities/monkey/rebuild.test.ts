@@ -170,26 +170,28 @@ describe('the monkey rebuilding', () => {
         expect(said).toEqual([3, 10]);
     });
 
-    it('leaves a piece he cannot carry, and does not try it again', () => {
+    it('tries a piece he cannot carry again after the others, three times in all', () => {
         const { events, motor, log } = stage(
             { rebuild },
             { context: { monkeyX: 0, loosePieces: pieces(100, 900) } },
         );
         events.emit('rebuild.requested', undefined);
 
-        motor.finish('failed');
+        for (let attempt = 0; attempt < 6; attempt++) {
+            motor.finish('failed');
+        }
 
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'carry',
-            piece: 1,
-            pace: 'run',
-        });
-        motor.finish('failed');
+        expect(motor.requests).toEqual(
+            [0, 1, 0, 1, 0, 1].map((piece) => ({
+                type: 'carry',
+                piece,
+                pace: 'run',
+            })),
+        );
         expect(log.slice(-2)).toEqual(['done', '-monkey/rebuild:done']);
-        expect(motor.requests).toHaveLength(2);
     });
 
-    it('lets a piece he cannot place fall, and goes on without it', () => {
+    it('lets a piece he cannot place fall, and goes on with the others first', () => {
         const { events, motor } = stage(
             { rebuild },
             { context: { monkeyX: 0, loosePieces: pieces(100, 900) } },

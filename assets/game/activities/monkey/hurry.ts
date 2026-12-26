@@ -13,10 +13,13 @@ export default defineBehaviour<MonkeyRequest>({
     triggers: ['rebuild.requested'],
     resumes: true,
     canStart: isLazy,
-    lines: ['hurry', 'done'],
+    lines: ['hurry', 'done', 'oneMissing'],
     *run(_context, act) {
         act.say('hurry', undefined, { force: true });
-        yield* tidy(act, { pace: 'run', pause: () => undefined });
-        act.say('done', undefined, { force: true });
+        yield* tidy(act, {
+            pace: 'run',
+            done: 'done',
+            pause: () => undefined,
+        });
     },
 });

@@ -64,6 +64,9 @@ done:
     - 'You know I start from scratch every time?'
     - 'Done. And the site never went down.'
     - 'Ready for your next bad idea.'
+oneMissing:
+    - 'One’s missing. I know who has it.'
+    - 'Still waiting on the last one. Take your time, really.'
 cancel:
     - 'Seriously?! I just finished that!'
     - 'I’m WORKING here!'

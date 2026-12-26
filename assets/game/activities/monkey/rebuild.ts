@@ -18,16 +18,16 @@ export default defineBehaviour<MonkeyRequest>({
     // it would only say `back` and `done`.
     canStart: (context) =>
         hasWork(context) && !isLazy(context) && !isHurrying(context),
-    lines: ['back', 'build', 'done'],
+    lines: ['back', 'build', 'done', 'oneMissing'],
     *run(_context, act) {
         act.say('back', undefined, { force: true });
         yield* tidy(act, {
             pace: 'run',
+            done: 'done',
             pause: (placed) =>
                 placed % SAYS_BUILD_EVERY === SAYS_BUILD_AT
                     ? { line: 'build' }
                     : undefined,
         });
-        act.say('done', undefined, { force: true });
     },
 });

@@ -9,6 +9,8 @@ export interface LoosePiece {
 declare module '../brain/behaviour' {
     interface ContextFields {
         readonly loosePieces: readonly LoosePiece[];
+        // The visitor has one in hand: it is not among the loose ones.
+        readonly pieceHeld: boolean;
         // The piece in his hands: a carry cut short leaves it there.
         readonly carrying: number;
     }
@@ -16,6 +18,7 @@ declare module '../brain/behaviour' {
 
 export interface MonkeyPieces {
     loose: readonly LoosePiece[];
+    held: boolean;
     carrying: number | undefined;
 }
 
@@ -23,9 +26,10 @@ export interface MonkeyPieces {
 export const monkeyPieces =
     (read: () => MonkeyPieces): ContextSource =>
     () => {
-        const { loose, carrying } = read();
+        const { loose, held, carrying } = read();
         return {
             loosePieces: loose,
+            pieceHeld: held,
             ...(carrying === undefined ? {} : { carrying }),
         };
     };

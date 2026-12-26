@@ -74,11 +74,11 @@ SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
 ENV APP_ENV=dev
 
-# turbocov 0.1.3 gives Pest the coverage its mutation testing and impact analysis need. Built in its
+# turbocov 0.2.0 gives Pest the coverage its mutation testing and impact analysis need. Built in its
 # PCOV mode (Pest only detects pcov or Xdebug), so php --ri pcov must report it. Pinned by commit
 # and by the SHA-256 of its archive, which is the code that gets compiled.
-ARG TURBOCOV_COMMIT=3ebc1ec0ac19ece166f7f112a1df0adc39a89099
-ARG TURBOCOV_SHA256=cec631aafd8557897e1d6f8c20ff495d949197e7895de81742eab7583c830632
+ARG TURBOCOV_COMMIT=9c55c459f7808aaa935b3f3057f3265de9a63bdf
+ARG TURBOCOV_SHA256=38f5edbf099fe8071cf7f72c496e0d3709721b04ebe4aa48d9a4e8f3369eb580
 
 # dev dependencies
 RUN <<-EOF

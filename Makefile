@@ -336,7 +336,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 
 # The browser joins the php container's network, so the stack publishes no port (docs/testing.md).
 E2E_PROJECT := e2e-$(SLUG)
-PLAYWRIGHT_VERSION := 1.65.2
+PLAYWRIGHT_VERSION := 1.66.1
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
 
 # Not in `check`: it needs the production image, like prod-test. IMAGE and PROD_BUILD work as there.

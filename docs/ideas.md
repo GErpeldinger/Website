@@ -10,7 +10,7 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
 - Page navigation with Turbo, where the group follows the host between pages.
 - What future pages hold: notes or articles, a page about the old site, a "now" page.
 - A link to the public EVS front office.
-- Phones: a composition that fits one screen. With a real intro the page scrolls, the fixed dock covers the board on first view, and the monkey is below the fold.
+- Phones: a composition that fits one screen. With the placeholders the page fits from about 770 px of height; on a shorter screen (a phone with its browser's bars shown) or with a longer intro it scrolls, the fixed dock covers the board on first view, and the monkey is below the fold.
 
 ## The monkey
 

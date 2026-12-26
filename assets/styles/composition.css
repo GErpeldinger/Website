@@ -34,3 +34,24 @@
     flex-wrap: wrap;
     gap: var(--space-s);
 }
+
+/* A picture and its text: one above the other, and side by side below 860px, where height is scarce. */
+.l-aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+    align-items: flex-start;
+    width: 100%;
+}
+
+@media (width <= 860px) {
+    .l-aside {
+        flex-direction: row;
+        align-items: center;
+        max-width: var(--panel-width);
+    }
+
+    .l-aside > :first-child {
+        flex-shrink: 0;
+    }
+}

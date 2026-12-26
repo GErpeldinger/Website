@@ -1,0 +1,29 @@
+import { defineBehaviour } from '../../brain/behaviour';
+import type { MonkeyRequest } from '../../ports/monkey';
+
+// From the prototype: cross for 2.5 s when the visitor takes the cigarette, proud for 1.8 s when
+// he snatches it back.
+const CROSS_MS = 2500;
+const PROUD_MS = 1800;
+
+// One reflex for both, so that the snatch restarts it and takes the cross face off: he often
+// snatches within 2.5 s. Apart from `cig_face`, since the visitor often takes the cigarette while
+// it falls, and that would cut the fall's face. The words are forced.
+export default defineBehaviour<MonkeyRequest>({
+    actor: 'monkey',
+    kind: 'reflex',
+    priority: 20,
+    triggers: ['cig.grabbed', 'cig.snatched'],
+    canStart: ({ trigger }) =>
+        trigger?.name === 'cig.grabbed' || trigger?.name === 'cig.snatched',
+    lines: ['stolen', 'snatched'],
+    *run({ trigger }, act) {
+        if (trigger?.name === 'cig.snatched') {
+            act.say('snatched', undefined, { force: true });
+            yield { type: 'mood', mood: 'proud', ms: PROUD_MS };
+        } else {
+            act.say('stolen', undefined, { force: true });
+            yield { type: 'mood', mood: 'cross', ms: CROSS_MS };
+        }
+    },
+});

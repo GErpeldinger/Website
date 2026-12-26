@@ -16,8 +16,7 @@ import hurry from '../../../assets/game/activities/monkey/hurry';
 import lazyStop from '../../../assets/game/activities/monkey/lazy_stop';
 import lazyRebuild from '../../../assets/game/activities/monkey/lazy_rebuild';
 import rebuild from '../../../assets/game/activities/monkey/rebuild';
-import cigSnatched from '../../../assets/game/activities/monkey/cig_snatched';
-import cigStolen from '../../../assets/game/activities/monkey/cig_stolen';
+import cigTheft from '../../../assets/game/activities/monkey/cig_theft';
 import cigFace from '../../../assets/game/activities/monkey/cig_face';
 import flinch from '../../../assets/game/activities/monkey/flinch';
 import loseCig from '../../../assets/game/activities/monkey/lose_cig';
@@ -1789,8 +1788,7 @@ describe('the cigarette', () => {
             behaviours: [
                 { ...loseCig, id: 'monkey/lose_cig' },
                 { ...cigFace, id: 'monkey/cig_face' },
-                { ...cigStolen, id: 'monkey/cig_stolen' },
-                { ...cigSnatched, id: 'monkey/cig_snatched' },
+                { ...cigTheft, id: 'monkey/cig_theft' },
                 { ...search, id: 'monkey/search' },
                 { ...flinch, id: 'monkey/flinch' },
             ] as Behaviour[],

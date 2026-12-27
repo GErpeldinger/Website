@@ -2,6 +2,18 @@
 
 Three layers, each run by `make check` or CI: Pest for PHP, Vitest for the TypeScript, and mutation testing over both (see the Quality gates in `CLAUDE.md`). This page covers the fourth, the browser tests.
 
+## Shared code of the TypeScript tests
+
+Setup that two test files need lives in `tests/assets/`, in a file without `.test`, next to the tests of what it stands for:
+
+- `game/dom.ts`: finding elements, their boxes, and the pointer (`press`, `move`, `lift`, `click`).
+- `game/clock/pass.ts`: letting game time go by.
+- `game/brain/brain_fixture.ts`: a Brain with behaviours made for the test (`behaviour`, `steps`, `saying`, `fire`).
+- `game/activities/monkey/stage.ts`: the monkey's Brain with his real behaviours, on a `FakeMotor`.
+- `game/voice/bubble.ts` and `game/frame/fake_environment.ts`: the measured bubble, the browser's frames.
+
+A helper has one job and hides only what no assertion depends on: a value a test expects is written in that test. One that a single file needs stays in that file.
+
 ## End-to-end tests
 
 `make e2e` starts the production image in a stack of its own (project `e2e-<folder>`), then runs Playwright against it from the official image `mcr.microsoft.com/playwright`. Nothing is installed on the Mac. The browser container joins the php container's network (`--network container:…`) and reaches the site on `https://localhost`, so the stack publishes no port (`config/tools/compose.e2e.yaml` resets them): it clashes with neither the dev stack nor another worktree, and the LAN can't reach it.

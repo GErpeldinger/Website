@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type {
@@ -7,8 +7,8 @@ import type {
     Point,
 } from '../../../../assets/game/events/game_events';
 import { LINE_TIME, Voice } from '../../../../assets/game/voice/voice';
-
-const hosts: HTMLElement[] = [];
+import { pass } from '../clock/pass';
+import { bubbleIn } from './bubble';
 
 interface Setup {
     voice: Voice;
@@ -22,11 +22,8 @@ interface Setup {
     wait: (ms: number) => void;
 }
 
-// The bubble is 100 px wide and 30 px high: happy-dom lays nothing out.
 const setup = (): Setup => {
     const host = document.createElement('div');
-    document.body.append(host);
-    hosts.push(host);
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
     const anchor = { x: 500, y: 665 };
@@ -39,23 +36,7 @@ const setup = (): Setup => {
         anchor: (): Point => anchor,
         viewport: (): Box => viewport,
     });
-    const bubble = (): HTMLElement => {
-        const found = host.querySelector<HTMLElement>('.bubble');
-        if (!found) {
-            throw new Error('No bubble.');
-        }
-        Object.defineProperty(found, 'offsetWidth', {
-            value: 100,
-            configurable: true,
-        });
-        Object.defineProperty(found, 'offsetHeight', {
-            value: 30,
-            configurable: true,
-        });
-        return found;
-    };
-    // The measures are in place before the first line arrives.
-    bubble();
+    bubbleIn(host);
     return {
         voice,
         host,
@@ -63,23 +44,15 @@ const setup = (): Setup => {
         clock,
         anchor,
         viewport,
-        bubble,
+        bubble: () => bubbleIn(host),
         say: (text, actor = 'monkey'): void => {
             events.emit('line.said', { actor, key: 'k', text });
         },
         wait: (ms): void => {
-            for (let left = ms; left > 0; left -= 250) {
-                clock.tick(Math.min(250, left));
-            }
+            pass(clock, ms);
         },
     };
 };
-
-afterEach(() => {
-    for (const host of hosts.splice(0)) {
-        host.remove();
-    }
-});
 
 describe('the bubble', () => {
     it('is in the page from the start, empty and hidden, for a screen reader to listen to', () => {
@@ -162,55 +135,49 @@ describe('placing it', () => {
         expect(bubble().style.transform).toBe('translate(250.3px, 312.7px)');
     });
 
-    it('stays 8 px inside the left and right edges of what is seen', () => {
-        const { bubble, say, anchor, voice } = setup();
-        say('Salut');
+    it.each([
+        { x: 57, left: '8.0' },
+        { x: 58, left: '8.0' },
+        { x: 59, left: '9.0' },
+        { x: 941, left: '891.0' },
+        { x: 942, left: '892.0' },
+        { x: 943, left: '892.0' },
+    ])(
+        'stays 8 px inside the left and right edges of what is seen: at $left for $x',
+        ({ x, left }) => {
+            const { bubble, say, anchor, voice } = setup();
+            say('Salut');
 
-        anchor.x = 58;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(8.0px, 577.0px)');
-        anchor.x = 57;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(8.0px, 577.0px)');
-        anchor.x = 59;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(9.0px, 577.0px)');
+            anchor.x = x;
+            voice.place();
 
-        anchor.x = 942;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(892.0px, 577.0px)');
-        anchor.x = 943;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(892.0px, 577.0px)');
-        anchor.x = 941;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(891.0px, 577.0px)');
-    });
+            expect(bubble().style.transform).toBe(
+                `translate(${left}px, 577.0px)`,
+            );
+        },
+    );
 
-    it('stays 8 px inside the top and bottom edges of what is seen', () => {
-        const { bubble, say, anchor, voice } = setup();
-        say('Salut');
+    it.each([
+        { y: 20, top: '8.0' },
+        { y: 96, top: '8.0' },
+        { y: 97, top: '9.0' },
+        { y: 849, top: '761.0' },
+        { y: 850, top: '762.0' },
+        { y: 2000, top: '762.0' },
+    ])(
+        'stays 8 px inside the top and bottom edges of what is seen: at $top for $y',
+        ({ y, top }) => {
+            const { bubble, say, anchor, voice } = setup();
+            say('Salut');
 
-        anchor.y = 96;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 8.0px)');
-        anchor.y = 20;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 8.0px)');
-        anchor.y = 97;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 9.0px)');
+            anchor.y = y;
+            voice.place();
 
-        anchor.y = 850;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 762.0px)');
-        anchor.y = 2000;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 762.0px)');
-        anchor.y = 849;
-        voice.place();
-        expect(bubble().style.transform).toBe('translate(450.0px, 761.0px)');
-    });
+            expect(bubble().style.transform).toBe(
+                `translate(450.0px, ${top}px)`,
+            );
+        },
+    );
 
     it('keeps inside the part of the page that is scrolled into view', () => {
         const { bubble, say, anchor, viewport, voice } = setup();

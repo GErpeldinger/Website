@@ -1,21 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Look, type Appearance } from '../../../../assets/game/look/look';
 import type { Mood } from '../../../../assets/game/ports/monkey';
 
-const hosts: HTMLElement[] = [];
-
 const mount = (source?: string): { look: Look; host: HTMLElement } => {
     const host = document.createElement('div');
-    document.body.append(host);
-    hosts.push(host);
     return { look: new Look(host, source), host };
 };
-
-afterEach(() => {
-    for (const host of hosts.splice(0)) {
-        host.remove();
-    }
-});
 
 const calm: Appearance = {
     pose: 'stand',

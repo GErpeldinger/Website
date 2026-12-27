@@ -15,8 +15,11 @@ export const rect = (
         bottom: top + height,
     }) as DOMRect;
 
-export const select = (selector: string): HTMLElement => {
-    const element = document.querySelector<HTMLElement>(selector);
+export const select = (
+    selector: string,
+    root: ParentNode = document,
+): HTMLElement => {
+    const element = root.querySelector<HTMLElement>(selector);
     if (!element) {
         throw new Error(`No element matches ${selector}.`);
     }
@@ -24,3 +27,69 @@ export const select = (selector: string): HTMLElement => {
 };
 
 export const byId = (id: string): HTMLElement => select(`#${id}`);
+
+// `time` is the event's own timestamp, in the game's ms.
+interface At {
+    x?: number;
+    y?: number;
+    time?: number;
+}
+
+const send = <Sent extends Event>(
+    target: EventTarget,
+    event: Sent,
+    time: number,
+): Sent => {
+    Object.defineProperty(event, 'timeStamp', { value: time });
+    target.dispatchEvent(event);
+    return event;
+};
+
+// An event of the mouse, the only pointer, with its main button, unless told otherwise.
+export const pointer = (
+    target: EventTarget,
+    type: string,
+    { x = 0, y = 0, time = 0, ...init }: At & PointerEventInit = {},
+): PointerEvent =>
+    send(
+        target,
+        new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            pointerId: 1,
+            pointerType: 'mouse',
+            button: 0,
+            ...init,
+        }),
+        time,
+    );
+
+export const press = (
+    target: EventTarget,
+    init?: At & PointerEventInit,
+): PointerEvent => pointer(target, 'pointerdown', init);
+
+// Once pressed, the game follows the pointer on the window.
+export const move = (init?: At & PointerEventInit): PointerEvent =>
+    pointer(window, 'pointermove', init);
+
+export const lift = (init?: At & PointerEventInit): PointerEvent =>
+    pointer(window, 'pointerup', init);
+
+export const click = (
+    target: EventTarget,
+    { x = 0, y = 0, time = 0, ...init }: At & MouseEventInit = {},
+): MouseEvent =>
+    send(
+        target,
+        new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            ...init,
+        }),
+        time,
+    );

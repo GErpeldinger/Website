@@ -1,5 +1,5 @@
 import { Body } from 'matter-js';
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type {
@@ -10,18 +10,9 @@ import type {
 import { Monkey } from '../../../../assets/game/monkey/monkey';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import { PhysicsWorld, STEP } from '../../../../assets/game/physics/world';
-
-const hosts: HTMLElement[] = [];
-const aborts: AbortController[] = [];
-
-afterEach(() => {
-    for (const abort of aborts.splice(0)) {
-        abort.abort();
-    }
-    for (const host of hosts.splice(0)) {
-        host.remove();
-    }
-});
+import { pass } from '../clock/pass';
+import { move } from '../dom';
+import { bubbleIn } from '../voice/bubble';
 
 interface Options {
     reducedMotion?: boolean;
@@ -40,18 +31,17 @@ interface Harness {
     bubble: () => HTMLElement;
     say: (text: string, actor?: string) => void;
     wait: (ms: number) => void;
-    pointer: (x: number, y: number) => void;
     pupils: () => (string | null)[];
 }
 
 const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
     const host = document.createElement('div');
-    document.body.append(host);
-    hosts.push(host);
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
     const abort = new AbortController();
-    aborts.push(abort);
+    onTestFinished(() => {
+        abort.abort();
+    });
     const world = new PhysicsWorld({ width: 1000, floor: 700 }, [], {
         events,
         clock,
@@ -73,35 +63,10 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
         wake,
         scroll,
     });
-    const bubble = (): HTMLElement => {
-        const found = host.querySelector<HTMLElement>('.bubble');
-        if (!found) {
-            throw new Error('No bubble.');
-        }
-        Object.defineProperty(found, 'offsetWidth', {
-            value: 100,
-            configurable: true,
-        });
-        Object.defineProperty(found, 'offsetHeight', {
-            value: 30,
-            configurable: true,
-        });
-        return found;
-    };
-    // The bubble's measures are in place before the first line arrives: nothing is laid out.
+    const bubble = (): HTMLElement => bubbleIn(host);
     bubble();
     const say = (text: string, actor = 'monkey'): void => {
         events.emit('line.said', { actor, key: 'k', text });
-    };
-    const wait = (ms: number): void => {
-        for (let left = ms; left > 0; left -= 250) {
-            clock.tick(Math.min(250, left));
-        }
-    };
-    const pointer = (x: number, y: number): void => {
-        window.dispatchEvent(
-            new PointerEvent('pointermove', { clientX: x, clientY: y }),
-        );
     };
     const pupils = (): (string | null)[] =>
         [...host.querySelectorAll('.pupil')].map((pupil) =>
@@ -118,8 +83,9 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
         wake,
         bubble,
         say,
-        wait,
-        pointer,
+        wait: (ms): void => {
+            pass(clock, ms);
+        },
         pupils,
     };
 };
@@ -255,51 +221,51 @@ describe('what he says', () => {
 
 describe('his eyes', () => {
     it('follow the pointer, on the page', () => {
-        const { monkey, pointer, pupils } = setup();
+        const { monkey, pupils } = setup();
         monkey.step(0);
 
-        pointer(900, 665);
+        move({ x: 900, y: 665 });
 
         expect(pupils()).toEqual(['translate(3.0 0.0)', 'translate(3.0 0.0)']);
     });
 
     it('count the scroll, so that the pointer is where it is on the page', () => {
-        const { monkey, pointer, pupils } = setup({
+        const { monkey, pupils } = setup({
             scroll: () => ({ x: 0, y: 1000 }),
         });
         monkey.step(0);
 
-        pointer(300, 0);
+        move({ x: 300, y: 0 });
 
         expect(pupils()).toEqual(['translate(0.0 3.0)', 'translate(0.0 3.0)']);
     });
 
     it('read the real scroll of the window by default', () => {
-        const { monkey, pointer, pupils } = setup();
+        const { monkey, pupils } = setup();
         monkey.step(0);
         vi.spyOn(window, 'scrollX', 'get').mockReturnValue(600);
         vi.spyOn(window, 'scrollY', 'get').mockReturnValue(0);
 
-        pointer(300, 661);
+        move({ x: 300, y: 661 });
 
         expect(pupils()).toEqual(['translate(3.0 0.0)', 'translate(3.0 0.0)']);
     });
 
     it('stay still under reduced motion', () => {
-        const { monkey, pointer, pupils } = setup({ reducedMotion: true });
+        const { monkey, pupils } = setup({ reducedMotion: true });
         monkey.step(0);
 
-        pointer(900, 665);
+        move({ x: 900, y: 665 });
 
         expect(pupils()).toEqual([null, null]);
     });
 
     it('stop following when the game stops', () => {
-        const { monkey, abort, pointer, pupils } = setup();
+        const { monkey, abort, pupils } = setup();
         monkey.step(0);
         abort.abort();
 
-        pointer(900, 665);
+        move({ x: 900, y: 665 });
 
         expect(pupils()).toEqual([null, null]);
     });

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
     monkeyAt,
     scenarios,
@@ -37,11 +37,12 @@ const setup = (
 };
 
 // His picture, 56 by 72, with its centre at the page point given (the page not scrolled).
-const monkeyAtCentre = (x: number, y: number): void => {
+const monkeyAtCentre = (x: number, y: number): SVGElement => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.dataset.pose = 'stand';
     svg.getBoundingClientRect = (): DOMRect => rect(x - 28, y - 36, 56, 72);
     document.body.append(svg);
+    return svg;
 };
 
 const run = (label: string, game: ScenarioGame): string | undefined => {
@@ -50,6 +51,49 @@ const run = (label: string, game: ScenarioGame): string | undefined => {
         throw new Error(`No scenario ${label}.`);
     }
     return scenario.run(game);
+};
+
+// The browser's frames, run by hand, `ms` apart on a clock of their own.
+const framesEvery = (
+    ms: number,
+): { pending: () => number; step: (count: number) => void } => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
+        callbacks.push(callback),
+    );
+    let time = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => time);
+    return {
+        pending: () => callbacks.length,
+        step: (count): void => {
+            for (let i = 0; i < count; i++) {
+                time += ms;
+                callbacks.shift()?.();
+            }
+        },
+    };
+};
+
+type Seen = [type: string, clientX: number, clientY: number][];
+
+// What the window hears from the pointer until the end of the test.
+const pointerLog = (...types: string[]): Seen => {
+    const seen: Seen = [];
+    const stop = new AbortController();
+    onTestFinished(() => {
+        stop.abort();
+    });
+    for (const type of types) {
+        window.addEventListener(
+            type,
+            (event) => {
+                const { clientX, clientY } = event as PointerEvent;
+                seen.push([type, clientX, clientY]);
+            },
+            { signal: stop.signal },
+        );
+    }
+    return seen;
 };
 
 const pageWidth = (width: number): void => {
@@ -120,49 +164,28 @@ describe('the scenarios that place something by him', () => {
         });
     });
 
-    // Plays the scenario with the frames run by hand: the press on his picture, then what the
-    // window gets, as [type, clientX, clientY].
+    // Plays the scenario to its end: the press on his picture, then what the window gets.
     const thrown = (
         label: string,
-    ): { press: [number, number][]; rest: [string, number, number][] } => {
+    ): { press: [number, number][]; rest: Seen } => {
         const { game } = setup();
-        const frames: (() => void)[] = [];
-        vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-            frames.push(callback),
-        );
-        const stop = new AbortController();
+        const frames = framesEvery(20);
         const press: [number, number][] = [];
-        const rest: [string, number, number][] = [];
-        document.querySelector('svg')?.addEventListener(
-            'pointerdown',
-            (event) => {
+        document
+            .querySelector('svg')
+            ?.addEventListener('pointerdown', (event) => {
                 expect(event.bubbles).toBe(true);
                 // A touch would wait for a long press: the hand has to see a mouse.
                 expect(event.pointerType).toBe('mouse');
                 press.push([event.clientX, event.clientY]);
-            },
-            { signal: stop.signal },
-        );
-        for (const type of ['pointermove', 'pointerup']) {
-            window.addEventListener(
-                type,
-                (event) => {
-                    rest.push([
-                        type,
-                        (event as PointerEvent).clientX,
-                        (event as PointerEvent).clientY,
-                    ]);
-                },
-                { signal: stop.signal },
-            );
-        }
+            });
+        const rest = pointerLog('pointermove', 'pointerup');
 
         expect(run(label, game)).toBeUndefined();
         expect(rest).toEqual([]);
-        while (frames.length > 0) {
-            frames.shift()?.();
+        while (frames.pending() > 0) {
+            frames.step(1);
         }
-        stop.abort();
         return { press, rest };
     };
 
@@ -245,35 +268,19 @@ describe('the scenarios that act on the world', () => {
         expect(game.rebuild).toHaveBeenCalledOnce();
     });
 
-    describe('rebuilding in zero gravity', () => {
-        const play = (game: ScenarioGame): ((count: number) => void) => {
-            const callbacks: (() => void)[] = [];
-            vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-                callbacks.push(callback),
-            );
-            let time = 1000;
-            vi.spyOn(performance, 'now').mockImplementation(() => time);
-            expect(run('Rebuild in zero gravity', game)).toBeUndefined();
-            return (count): void => {
-                for (let i = 0; i < count; i++) {
-                    time += 100;
-                    callbacks.shift()?.();
-                }
-            };
-        };
+    it('rebuilds in zero gravity: switches it on at once, and lets things float for 1.5 s before', () => {
+        const { game } = setup();
+        const frames = framesEvery(100);
 
-        it('switches it on at once, and lets things float for 1.5 s before the rebuild', () => {
-            const { game } = setup();
-            const step = play(game);
+        expect(run('Rebuild in zero gravity', game)).toBeUndefined();
 
-            expect(game.setZeroGravity).toHaveBeenCalledExactlyOnceWith(true);
-            step(14);
-            expect(game.rebuild).not.toHaveBeenCalled();
-            step(1);
-            expect(game.rebuild).toHaveBeenCalledOnce();
-            step(3);
-            expect(game.rebuild).toHaveBeenCalledOnce();
-        });
+        expect(game.setZeroGravity).toHaveBeenCalledExactlyOnceWith(true);
+        frames.step(14);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(game.rebuild).toHaveBeenCalledOnce();
+        frames.step(3);
+        expect(game.rebuild).toHaveBeenCalledOnce();
     });
 });
 
@@ -334,10 +341,7 @@ describe('the cigarette scenarios', () => {
     it('says he has no lit cigarette to lose, and starts nothing, when his picture says so', () => {
         for (const state of ['lost', 'unlit']) {
             const { game, start } = setup();
-            monkeyAtCentre(300, 650);
-            document
-                .querySelector('svg')
-                ?.setAttribute('data-cigarette', state);
+            monkeyAtCentre(300, 650).dataset.cigarette = state;
 
             expect(run('Knock his cigarette off', game)).toBe(
                 'He has no lit cigarette to lose.',
@@ -350,8 +354,7 @@ describe('the cigarette scenarios', () => {
 
     it('raises no tornado for the cigarette up high when he has none to lose', () => {
         const { game } = setup();
-        monkeyAtCentre(300, 650);
-        document.querySelector('svg')?.setAttribute('data-cigarette', 'lost');
+        monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
 
         expect(run('Cigarette up high', game)).toBe(
             'He has no lit cigarette to lose.',
@@ -415,28 +418,17 @@ describe('the cigarette scenarios', () => {
 describe('stealing his cigarette', () => {
     // His picture centred at (300, 650); the cigarette is drawn at (330, 690) once it has fallen.
     // The frames come every 20 ms of a clock the test sets, as on a 50 Hz screen.
-    const aborts: AbortController[] = [];
-    afterEach(() => {
-        for (const abort of aborts.splice(0)) {
-            abort.abort();
-        }
-    });
     const play = (
         game: ScenarioGame,
         frame = 20,
         label = 'Steal his cigarette',
     ): {
-        seen: [string, number, number][];
+        seen: Seen;
         cigarette: SVGElement;
         step: (count: number) => void;
-        frames: () => number;
+        pending: () => number;
     } => {
-        const callbacks: (() => void)[] = [];
-        vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-            callbacks.push(callback),
-        );
-        let time = 1000;
-        vi.spyOn(performance, 'now').mockImplementation(() => time);
+        const frames = framesEvery(frame);
         monkeyAtCentre(300, 650);
         const cigarette = document.createElementNS(
             'http://www.w3.org/2000/svg',
@@ -444,34 +436,9 @@ describe('stealing his cigarette', () => {
         );
         cigarette.classList.add('lost-cigarette');
         cigarette.getBoundingClientRect = (): DOMRect => rect(310, 670, 40, 40);
-        const seen: [string, number, number][] = [];
-        const stop = new AbortController();
-        aborts.push(stop);
-        for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
-            window.addEventListener(
-                type,
-                (event) => {
-                    seen.push([
-                        type,
-                        (event as PointerEvent).clientX,
-                        (event as PointerEvent).clientY,
-                    ]);
-                },
-                { signal: stop.signal },
-            );
-        }
+        const seen = pointerLog('pointerdown', 'pointermove', 'pointerup');
         expect(run(label, game)).toBeUndefined();
-        return {
-            seen,
-            cigarette,
-            frames: () => callbacks.length,
-            step: (count): void => {
-                for (let i = 0; i < count; i++) {
-                    time += frame;
-                    callbacks.shift()?.();
-                }
-            },
-        };
+        return { seen, cigarette, ...frames };
     };
     const lands = (hand: ReturnType<typeof play>): void => {
         document.body.append(hand.cigarette);
@@ -489,13 +456,13 @@ describe('stealing his cigarette', () => {
         );
         expect(none.start).not.toHaveBeenCalled();
 
-        monkeyAtCentre(300, 650);
-        document.querySelector('svg')?.setAttribute('data-cigarette', 'lost');
+        const monkey = monkeyAtCentre(300, 650);
+        monkey.dataset.cigarette = 'lost';
         expect(run('Steal his cigarette', none.game)).toBe(
             'He has no lit cigarette to lose.',
         );
         const refused = setup(false);
-        document.querySelector('svg')?.removeAttribute('data-cigarette');
+        delete monkey.dataset.cigarette;
         expect(run('Steal his cigarette', refused.game)).toBe(
             'He has no Brain, or the reflex is already running.',
         );
@@ -520,7 +487,7 @@ describe('stealing his cigarette', () => {
         hand.step(35);
 
         expect(hand.seen).toEqual([]);
-        expect(hand.frames()).toBe(0);
+        expect(hand.pending()).toBe(0);
     });
 
     it('raises it 1.2 px per ms to 120 px above his head, then moves it away 0.06 px per ms', () => {
@@ -613,7 +580,7 @@ describe('stealing his cigarette', () => {
         hand.step(1);
 
         expect(hand.seen.at(-1)?.[0]).toBe('pointerup');
-        expect(hand.frames()).toBe(0);
+        expect(hand.pending()).toBe(0);
     });
 
     it('lets go after 15 s of holding it', () => {
@@ -628,7 +595,7 @@ describe('stealing his cigarette', () => {
         hand.step(1);
 
         expect(hand.seen.at(-1)?.[0]).toBe('pointerup');
-        expect(hand.frames()).toBe(0);
+        expect(hand.pending()).toBe(0);
     });
 });
 

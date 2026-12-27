@@ -3,11 +3,7 @@ import flee from '../../../../../assets/game/activities/monkey/flee';
 import hurry from '../../../../../assets/game/activities/monkey/hurry';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
-import type { ContextFields } from '../../../../../assets/game/brain/behaviour';
-import { stage, type LiveContext } from './stage';
-
-const pieces = (...xs: number[]): ContextFields['loosePieces'] =>
-    xs.map((x, id) => ({ id, x }));
+import { piece, pieces, stage, type LiveContext } from './stage';
 
 const LAZY = 'monkey/lazy_rebuild';
 // The stage names a behaviour by its key, as the registry does by its file.
@@ -49,6 +45,27 @@ describe('the monkey hurrying', () => {
         context.loosePieces = [];
         motor.finish();
         expect(log.slice(-2)).toEqual(['done', '-monkey/hurry:done']);
+    });
+
+    it('makes him stomp, which he does not bother to do on his own', () => {
+        const context: LiveContext = {
+            monkeyX: 100,
+            grounded: true,
+            reducedMotion: false,
+            loosePieces: [0, 1, 2, 3].map((id) =>
+                piece(id, 100 + id, { light: true }),
+            ),
+        };
+        const { events, motor } = stage({ ...lazy, hurry }, { context });
+        events.emit('visitor.idle', undefined);
+        expect(motor.requests).toEqual([
+            { type: 'carry', piece: 0, pace: 'walk' },
+        ]);
+
+        context.running = [LAZY];
+        events.emit('rebuild.requested', undefined);
+
+        expect(motor.requests.at(-1)).toEqual({ type: 'jump', vx: 0, vy: -6 });
     });
 
     it('goes on after a bomb, from the request he was in', () => {
@@ -107,7 +124,7 @@ describe('the lazy rebuild and the rebuild', () => {
                 actor: 'monkey',
                 now: 0,
                 running: [],
-                loosePieces: [{ id: 0, x: 1 }],
+                loosePieces: [piece(0, 1)],
             }),
         ).toBe(true);
         expect(

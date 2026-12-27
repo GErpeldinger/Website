@@ -21,6 +21,7 @@ import type {
     Point,
 } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
+import type { LoosePiece } from '../ports/monkey_pieces';
 import {
     GROUND,
     MONKEY_WIDTH,
@@ -508,9 +509,9 @@ export class PhysicsWorld {
         }));
     }
 
-    // The loose pieces he could carry home now, with where each lies: not held by the visitor,
-    // not already in his hands.
-    loose(): { id: number; x: number }[] {
+    // The loose pieces he could bring home now, with where each lies and belongs: not held by the
+    // visitor, in his hands or on its way.
+    loose(): LoosePiece[] {
         return [...this.#pieces.values()]
             .filter(
                 (piece) =>
@@ -518,7 +519,17 @@ export class PhysicsWorld {
                     !piece.taken &&
                     this.#held?.piece !== piece,
             )
-            .map((piece) => ({ id: piece.id, x: piece.body.position.x }));
+            .map(({ id, body, home, traits }) => ({
+                id,
+                x: body.position.x,
+                homeX: home.x,
+                light: traits.weight === 'light',
+            }));
+    }
+
+    // The pieces on their way home by themselves.
+    get flying(): number[] {
+        return this.#deliveries.running;
     }
 
     // The visitor has a piece in hand.

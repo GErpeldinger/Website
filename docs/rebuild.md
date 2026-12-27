@@ -47,7 +47,7 @@ Weights, caps, distances and budgets are data (`rebuild/repertoire.json`).
 
 - **A delivery** (`physics/delivery.ts`, pure): from a start, a home and a path (`arc`, `disc`, `roll`, `hop`, `straight`), the position and angle at a time, ending exactly at home, upright. The world owns the running ones, so they outlive a flee; the gap between two pieces is counted by the Motor, so one that waits its turn is an ordinary loose piece. A hand, a blast or a tornado turns the piece loose again.
 - **The `send` request:** the wind-up, the release, `done` once the last piece has left, not landed.
-- **The loop:** while there is work, choose a number that fits and run it. A piece that failed gets a strike; at 3 it is sent from where it lies, which cannot fail. Then wait for the flights, then for a piece in the visitor's hand (6 s at most), then the finale. So every piece gets home and the loop ends. The one exception is a piece the visitor keeps, and he says so.
+- **The loop:** while there is work, choose a number that fits and run it. Every attempt counts as a try until the piece is home; after 3 it is sent from where it lies, and after 6 he leaves it. Then wait for the flights, then for a piece in the visitor's hand (6 s at most), then the finale. So every piece gets home and the loop ends. The exceptions are a piece the visitor keeps and one he gave up on, and he says so.
 - **Interruptions:** a bomb makes him flee and the rebuild resumes; a blast that catches him spills the stack; a page measured again pins everything, and the loop finds nothing left.
 - **Zero gravity:** he swims to a piece and pushes it home in a straight line, drifting back. No stomp, roll or armful.
 - **Reduced motion:** stacks placed by hand; no spin, squash, stomp or struggle.

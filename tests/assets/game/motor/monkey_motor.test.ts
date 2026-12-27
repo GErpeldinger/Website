@@ -2216,6 +2216,19 @@ describe('jumping', () => {
         );
     });
 
+    it('fails when gravity goes on the way: he would never land', () => {
+        const { world, monkey, ask, frame } = setup();
+        const { outcomes } = ask({ type: 'jump', vx: 0, vy: -6 });
+        frame(5);
+        expect(outcomes).toEqual([]);
+
+        world.setZeroGravity(true);
+        frame();
+
+        expect(outcomes).toEqual(['failed']);
+        expect(monkey.grounded).toBe(false);
+    });
+
     it('fails when he is not on his feet', () => {
         const harness = setup();
         harness.frame(30);

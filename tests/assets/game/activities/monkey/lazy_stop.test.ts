@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
 import lazyStop from '../../../../../assets/game/activities/monkey/lazy_stop';
-import type { ContextFields } from '../../../../../assets/game/brain/behaviour';
-import { stage, type LiveContext } from './stage';
-
-const pieces = (...xs: number[]): ContextFields['loosePieces'] =>
-    xs.map((x, id) => ({ id, x }));
+import { pieces, stage, type LiveContext } from './stage';
 
 const LAZY = 'monkey/lazy_rebuild';
 // The stage names a behaviour by its key, as the registry does by its file.

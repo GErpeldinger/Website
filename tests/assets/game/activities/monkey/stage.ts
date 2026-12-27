@@ -9,6 +9,7 @@ import type { GameEvents } from '../../../../../assets/game/events/game_events';
 import { Speaker } from '../../../../../assets/game/lines/speaker';
 import { FakeMotor } from '../../../../../assets/game/ports/fake_motor';
 import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
+import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
 import { discover } from '../../../../../assets/game/registry/discover';
 
 export interface Stage {
@@ -20,6 +21,16 @@ export interface Stage {
     log: string[];
     advance: (ms: number) => void;
 }
+
+// A loose piece lying at `x`: a heavy one from straight above, unless told otherwise.
+export const piece = (
+    id: number,
+    x: number,
+    over: Partial<LoosePiece> = {},
+): LoosePiece => ({ id, x, homeX: x, light: false, ...over });
+
+export const pieces = (...xs: number[]): LoosePiece[] =>
+    xs.map((x, id) => piece(id, x));
 
 // A context a test changes between two requests, as the world does.
 export type LiveContext = {

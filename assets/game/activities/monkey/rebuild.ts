@@ -23,6 +23,7 @@ export default defineBehaviour<MonkeyRequest>({
         act.say('back', undefined, { force: true });
         yield* tidy(act, {
             pace: 'run',
+            showy: true,
             done: 'done',
             pause: (placed) =>
                 placed % SAYS_BUILD_EVERY === SAYS_BUILD_AT

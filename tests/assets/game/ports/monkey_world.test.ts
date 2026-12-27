@@ -12,6 +12,7 @@ const world = (): MonkeyWorld => ({
     grounded: true,
     free: true,
     facing: 'right',
+    zeroGravity: false,
 });
 
 describe('the monkey’s world as a context source', () => {
@@ -43,6 +44,7 @@ describe('the monkey’s world as a context source', () => {
             'grounded',
             'free',
             'facing',
+            'zeroGravity',
         ]);
     });
 });

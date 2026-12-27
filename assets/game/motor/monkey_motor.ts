@@ -538,6 +538,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             if (now.grounded || this.#holdsWithin(now, reach)) {
                 return 'done';
             }
+            // Nothing brings him down any more.
+            if (this.#options.world().zeroGravity) {
+                return 'failed';
+            }
         }
     }
 

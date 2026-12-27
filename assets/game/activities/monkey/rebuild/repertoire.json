@@ -1,0 +1,4 @@
+{
+    "stomp": { "least": 4, "most": 9, "reach": 250, "speed": 6, "gap": 60 },
+    "throw": { "across": 180, "rest": 100 }
+}

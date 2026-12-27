@@ -15,6 +15,8 @@ declare module '../brain/behaviour' {
         // In the page and not in the visitor's hand.
         readonly free: boolean;
         readonly facing: Facing;
+        // Nothing weighs anything: he swims.
+        readonly zeroGravity: boolean;
     }
 }
 
@@ -26,6 +28,7 @@ export interface MonkeyWorld {
     grounded: boolean;
     free: boolean;
     facing: Facing;
+    zeroGravity: boolean;
 }
 
 // A context source reading the world when the Brain decides, not when the game starts.
@@ -40,6 +43,7 @@ export const monkeyWorld =
             grounded,
             free,
             facing,
+            zeroGravity,
         } = read();
         return {
             pageWidth,
@@ -49,5 +53,6 @@ export const monkeyWorld =
             grounded,
             free,
             facing,
+            zeroGravity,
         };
     };

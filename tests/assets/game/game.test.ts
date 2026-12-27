@@ -1589,6 +1589,34 @@ describe('the rebuild', () => {
         expect(get('link').dataset.state).toBe('pinned');
     });
 
+    it('has him push the pieces home in zero gravity, and says so once they are all there', () => {
+        const { game, get, log, names, run, browser } = setup({
+            behaviours,
+            lines,
+        });
+        const said: string[] = [];
+        game.events.on('line.said', ({ key }) => {
+            said.push(key);
+            log.push({ name: 'line.said', payload: key });
+        });
+        game.setZeroGravity(true);
+        run(60);
+
+        game.rebuild();
+        for (let i = 0; i < 4000 && !said.includes('done'); i++) {
+            // Once the last flight has landed, all may be at rest while he waits: a timer wakes him.
+            if (!browser.pending) {
+                browser.fireTimeout();
+            }
+            run(1);
+        }
+
+        expect(names('item.restored')).toHaveLength(3);
+        expect(log.at(-1)).toEqual({ name: 'line.said', payload: 'done' });
+        expect(get('block').dataset.state).toBe('pinned');
+        expect(get('locked').dataset.state).toBe('pinned');
+    });
+
     it('does nothing once the game has stopped', () => {
         const { game, names } = setup({ behaviours, lines });
         game.stop();

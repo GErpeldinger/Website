@@ -73,8 +73,8 @@ export type MonkeyRequest =
     // instant, with nothing to end, so a reflex may ask it.
     | { type: 'lose'; cause: CigaretteLoss }
     // Jumps, at this speed in pixels per step, and ends once he is back on his feet; `failed` if
-    // he is not on them to begin with. With a `reach`, it ends in the air as soon as the cigarette
-    // the visitor holds is within that many pixels of the top of his head.
+    // he is not on them to begin with, or if gravity goes on the way. With a `reach`, it ends in the
+    // air as soon as the cigarette the visitor holds is within that many px of the top of his head.
     | { type: 'jump'; vx: number; vy: number; reach?: number }
     // Flies at the cigarette he dropped, in the visitor's hand or not, until he is upon it; `failed`
     // if there is none (any more), or if a blast throws him.

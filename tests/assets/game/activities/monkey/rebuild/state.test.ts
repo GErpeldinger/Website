@@ -8,6 +8,7 @@ import {
     isRebuilding,
     REBUILD,
 } from '../../../../../../assets/game/activities/monkey/rebuild/state';
+import { piece } from '../stage';
 
 const now = { actor: 'monkey', now: 0 };
 
@@ -28,7 +29,7 @@ it('says neither when it is not told what runs', () => {
 it('has work when a piece lies about or is in his hands, and not otherwise', () => {
     expect(hasWork(now)).toBe(false);
     expect(hasWork({ ...now, loosePieces: [] })).toBe(false);
-    expect(hasWork({ ...now, loosePieces: [{ id: 0, x: 1 }] })).toBe(true);
+    expect(hasWork({ ...now, loosePieces: [piece(0, 1)] })).toBe(true);
     expect(hasWork({ ...now, carrying: 0 })).toBe(true);
 });
 

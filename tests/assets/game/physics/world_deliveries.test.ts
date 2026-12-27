@@ -103,6 +103,7 @@ describe('a piece sent home', () => {
 
         world.send(1, 'straight');
 
+        expect(world.flying).toEqual([1]);
         expect(world.resting).toBe(false);
         expect(world.loose()).toEqual([]);
         expect(world.take(1)).toBe(false);
@@ -111,6 +112,7 @@ describe('a piece sent home', () => {
         expect(world.resting).toBe(false);
         advance(60);
         expect(world.piece(1)?.pinned).toBe(true);
+        expect(world.flying).toEqual([]);
         expect(world.resting).toBe(true);
         expect(freed).toEqual([]);
     });

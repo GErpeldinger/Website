@@ -561,7 +561,14 @@ describe('a piece he takes', () => {
 
     it('lists the loose pieces he could carry, not those pinned, held or in his hands', () => {
         const { world } = setup({
-            specs: [spec(1, 600, 300), spec(2, 200, 300), spec(3, 800, 300)],
+            specs: [
+                spec(1, 600, 300),
+                spec(2, 200, 300, {
+                    kind: 'letter',
+                    traits: traitsOf('letter', {}),
+                }),
+                spec(3, 800, 300),
+            ],
         });
         expect(world.loose()).toEqual([]);
 
@@ -572,7 +579,13 @@ describe('a piece he takes', () => {
         world.release({ x: 0, y: 0 });
         world.grab(3, { x: 800, y: 300 });
         expect(world.loose().map(({ id }) => id)).toEqual([1, 2]);
-        expect(world.loose()[1]?.x).toBeCloseTo(200, 0);
+        world.take(2);
+        world.carry(2, { x: 250, y: 300 });
+        world.letGo(2);
+        expect(world.loose()).toEqual([
+            { id: 1, x: 600, homeX: 600, light: false },
+            { id: 2, x: 250, homeX: 200, light: true },
+        ]);
 
         world.take(2);
         expect(world.loose().map(({ id }) => id)).toEqual([1]);

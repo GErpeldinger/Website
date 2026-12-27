@@ -18,6 +18,7 @@ export default defineBehaviour<MonkeyRequest>({
         act.say('hurry', undefined, { force: true });
         yield* tidy(act, {
             pace: 'run',
+            showy: true,
             done: 'done',
             pause: () => undefined,
         });

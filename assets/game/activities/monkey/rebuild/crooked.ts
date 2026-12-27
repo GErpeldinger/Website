@@ -38,8 +38,7 @@ function* tilt(act: Act, pieces: readonly LoosePiece[]): Steps<number> {
             pace: 'run',
             through: true,
         };
-        // He leans as he runs, and would leave the ground so. `stand` would wait for ever for the
-        // ground if gravity went off.
+        // He leans as he runs, and would leave the ground so.
         yield wait(upright);
         yield { type: 'jump', vx: 0, vy: -speed, top: true };
     });

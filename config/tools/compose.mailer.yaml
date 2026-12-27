@@ -1,0 +1,5 @@
+---
+# A mail server that keeps what it is sent, for the dev stack, make prod-test and make e2e.
+services:
+    mailer:
+        image: axllent/mailpit:v1.33.0

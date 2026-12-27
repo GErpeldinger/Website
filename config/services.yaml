@@ -14,6 +14,8 @@ parameters:
     app.locales_pattern: fr|en
     # On a volume in production (compose.prod.yaml).
     app.database_file: '%kernel.project_dir%/var/data/app.sqlite'
+    # In seconds, for a whole mail: PHP kills a page at 30, and it has few threads (docs/deploy.md).
+    app.mail_deadline: 10
 
 services:
     # default configuration for services in *this* file
@@ -25,6 +27,11 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+
+    # Before Symfony's own transport for smtp:// and smtps://.
+    App\Contact\Service\SmtpTransportFactory:
+        tags:
+            - { name: mailer.transport_factory, priority: 1 }
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

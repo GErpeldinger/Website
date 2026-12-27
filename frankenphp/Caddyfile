@@ -60,9 +60,14 @@
 	@board path /counts /.well-known/mercure
 	log_skip @board
 
-	# On every path: PHP reads a whole body in memory, and the board's report, the only one the site
-	# takes, is under 100 bytes.
-	request_body {
+	# On every path: PHP reads a whole body in memory. The board's report is under 100 bytes; the
+	# longest message the contact form takes is 64 KB, when each character is sent as twelve.
+	@contactForm path /fr/contact /en/contact
+	@otherBody not path /fr/contact /en/contact
+	request_body @contactForm {
+		max_size 72KB
+	}
+	request_body @otherBody {
 		max_size 1KB
 	}
 

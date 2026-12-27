@@ -4,7 +4,9 @@ import type { Page } from '@playwright/test';
 // them, and the error preview exists in dev only.
 export const homes = ['/fr/', '/en/'] as const;
 export const legals = ['/fr/legal', '/en/legal'] as const;
-export const pages = [...homes, ...legals] as const;
+export const contacts = ['/fr/contact', '/en/contact'] as const;
+export const sents = ['/fr/contact/sent', '/en/contact/sent'] as const;
+export const pages = [...homes, ...legals, ...contacts, ...sents] as const;
 
 // The tests' browser draws without a graphics card: it counts as a weak device, which goes without
 // the hologram. Frames from a timer make it a strong one, however slowly it paints.

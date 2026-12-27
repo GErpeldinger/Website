@@ -1,0 +1,52 @@
+/* The paper plane the monkey made of a visitor's message. */
+.flight {
+    display: grid;
+    grid-template-columns: var(--monkey-width) minmax(0, 1fr);
+    gap: var(--space-xs);
+    align-items: end;
+    margin-top: var(--space-xl);
+}
+
+.flight .monkey {
+    position: static;
+    cursor: auto;
+}
+
+/* The arm that threw it is still up. */
+.flight .arms-up {
+    display: block;
+}
+
+.flight .up-l,
+.flight .arm-r {
+    display: none;
+}
+
+.flight-plane {
+    width: 100%;
+    max-width: var(--flight-width);
+}
+
+.flight-trail {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1 7;
+}
+
+.flight-wing {
+    fill: var(--fg);
+}
+
+.flight-fold {
+    fill: var(--muted);
+}
+
+.flight > p {
+    grid-column: 1 / -1;
+    margin-top: var(--space-s);
+    color: var(--muted);
+    font-size: var(--step-s);
+    font-weight: var(--weight-semibold);
+}

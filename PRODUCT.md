@@ -19,7 +19,7 @@ It is read two ways at once, and both must work:
 
 Guillaume Erpeldinger's personal website: a calling card and a playground. It is a real, readable web page that doubles as a playable 2D scene, where every element can be grabbed, thrown, bombed or blown away, and a monkey, the owner's avatar, comments, flees and rebuilds the page.
 
-Success is that the visitor remembers the site and the name. Nothing is asked of them afterwards: no contact, sign-up or conversion action is pushed. LinkedIn and GitHub are links on the page, not a call to action.
+Success is that the visitor remembers the site and the name. Nothing is asked of them afterwards: no contact, sign-up or conversion action is pushed. LinkedIn and GitHub are links on the page, not a call to action, and the contact form is one link away, on the legal page.
 
 ## Positioning
 

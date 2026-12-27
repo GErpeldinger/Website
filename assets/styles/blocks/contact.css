@@ -1,0 +1,64 @@
+/* The contact form: its fields, one under the other, and what is wrong with them. */
+.contact-form {
+    display: grid;
+    gap: var(--space-m);
+    justify-items: start;
+}
+
+.contact-form > div {
+    width: 100%;
+}
+
+.contact-form label {
+    display: block;
+    font-weight: var(--weight-semibold);
+}
+
+.contact-form input,
+.contact-form textarea {
+    display: block;
+    width: 100%;
+    min-height: var(--touch-size);
+    margin-top: var(--space-2xs);
+    padding: var(--space-xs) var(--space-s);
+    background: var(--ground);
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius-s);
+}
+
+.contact-form textarea {
+    /* It can be pulled larger, not wider than the page. */
+    max-width: 100%;
+}
+
+.contact-form .help-text {
+    color: var(--muted);
+    font-size: var(--step-s);
+}
+
+/* A mistake is said in words and in a mark; the colour only helps. */
+.contact-form ul {
+    padding: 0;
+    color: var(--wrong);
+    font-weight: var(--weight-semibold);
+    list-style: none;
+}
+
+.contact-form li::before {
+    content: '! ';
+}
+
+.contact-form button {
+    cursor: pointer;
+}
+
+.contact-alert {
+    padding: var(--space-s) var(--space-m);
+    border: 2px solid var(--wrong);
+    border-radius: var(--radius-s);
+}
+
+/* For robots: nobody sees it, nor hears it. */
+.contact-form > .contact-trap {
+    display: none;
+}

@@ -37,7 +37,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 
 # Every class but the Kernel sits in src/<Domain>/<Role>/. A new role goes here on purpose.
 # No domain takes the name of a role, or src/Controller/Service/ would pass.
-ROLES := Controller|Enum|Exception|Repository|Service|Twig
+ROLES := Controller|Enum|Exception|Form|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
 .PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test audit audit-test
@@ -326,7 +326,7 @@ BROKEN_CONTAINER := $(PROD_PROJECT)-broken
 prod-test: ## Build and probe the production image on https://localhost:8443
 	@set -e; \
 	export SERVER_NAME=localhost APP_SECRET=local-prod-test HTTP_PORT=8080 HTTPS_PORT=8443 HTTP3_PORT=8443; \
-	compose='docker compose -p $(PROD_PROJECT) -f compose.yaml -f compose.prod.yaml'; \
+	compose='docker compose -p $(PROD_PROJECT) -f compose.yaml -f compose.prod.yaml -f $(TOOLS)/compose.mailer.yaml'; \
 	trap "$$compose down -v >/dev/null 2>&1" EXIT; \
 	trap 'exit 130' INT TERM; \
 	$$compose up $(PROD_BUILD) --wait; \
@@ -382,6 +382,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	echo "no development panel in the production build"; \
 	site=https://localhost:8443; hub="$$site/.well-known/mercure?match=board"; \
 	sh deploy/error-pages-test.sh $$site open; \
+	sh deploy/contact-test.sh $$site closed "$$compose"; \
 	curl --fail --insecure --silent --show-error --output /dev/null --header "Origin: $$site" --json '{"bombs":3}' "$$site/counts"; \
 	: 'A length that is not announced, then one that is.'; \
 	for body in '--upload-file - /counts' '--data-binary @- /index.php/counts'; do \
@@ -404,7 +405,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	status=$$(docker inspect --format '{{.State.ExitCode}}' "$$($$compose ps --all --quiet php)"); \
 	test "$$status" = 0 || { echo "an open event stream kept the server from stopping (exit $$status)" >&2; exit 1; }; \
 	SITE_ALLOWLIST=192.0.2.0/24 $$compose up --no-build --wait; \
-	for url in "$$site/fr/" "$$site/counts" "$$hub"; do \
+	for url in "$$site/fr/" "$$site/fr/contact" "$$site/counts" "$$hub"; do \
 		status=$$(curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "$$url") || :; \
 		test "$$status" = 403 || { echo "the allowlist lets $$url through: HTTP $$status" >&2; exit 1; }; \
 	done; \
@@ -414,7 +415,9 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
 		| grep -qx 3 || { echo "the counts did not outlive the container" >&2; exit 1; }; \
 	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"; \
-	$$compose up --no-build --force-recreate --wait; \
+	MAILER_DSN=smtp://mailer:1025 CONTACT_SENDER=site@example.com CONTACT_RECIPIENT=owner@example.com \
+		$$compose up --no-build --force-recreate --wait; \
+	sh deploy/contact-test.sh $$site open "$$compose"; \
 	$$compose exec -T php touch /tmp/repair; \
 	sh deploy/error-pages-test.sh $$site repair; \
 	$$compose stop; \
@@ -455,7 +458,7 @@ e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the p
 	installed=$$(sed -n 's/.*"version": "\(.*\)",/\1/p' node_modules/@playwright/test/package.json); \
 	test "$$installed" = "$(PLAYWRIGHT_VERSION)" || { echo "@playwright/test is $$installed: set PLAYWRIGHT_VERSION in the Makefile to match" >&2; exit 1; }; \
 	export SERVER_NAME=localhost APP_SECRET=local-e2e; \
-	compose='docker compose -p $(E2E_PROJECT) -f compose.yaml -f compose.prod.yaml -f $(TOOLS)/compose.e2e.yaml'; \
+	compose='docker compose -p $(E2E_PROJECT) -f compose.yaml -f compose.prod.yaml -f $(TOOLS)/compose.mailer.yaml -f $(TOOLS)/compose.e2e.yaml'; \
 	trap "$$compose down -v >/dev/null 2>&1" EXIT; \
 	trap 'exit 130' INT TERM; \
 	$$compose up $(PROD_BUILD) --wait; \

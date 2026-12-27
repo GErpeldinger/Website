@@ -89,3 +89,11 @@ services:
     <<: *node
     environment: *node_environment
     profiles: [tools]
+
+  # Catches the mail of the contact form: read it on http://localhost:8026.
+  mailer:
+    extends:
+      file: config/tools/compose.mailer.yaml
+      service: mailer
+    ports:
+      - 127.0.0.1:${MAILPIT_PORT:-8026}:8025

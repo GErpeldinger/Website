@@ -20,6 +20,8 @@ export default defineConfig({
                 app: './assets/app.ts',
                 // The error pages' stylesheet: they have no script.
                 errors: './assets/errors.css',
+                // What the page of a sent message adds: the monkey, without the game.
+                sent: './assets/sent.css',
             },
         },
     },

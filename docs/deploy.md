@@ -9,7 +9,7 @@ On a push to `main`, CI (`.github/workflows/ci.yaml`) builds the production imag
 3. It sends the commit SHA as the SSH command and a tar of `compose.yaml` and `compose.prod.yaml` on stdin.
 4. The key is restricted on the VPS to `deploy.sh`, which checks the SHA (40 hex digits) and the tar (exactly those two regular files), installs them, then runs `docker compose pull`, checks that the site's network publishes a port without `host_ip` on loopback only (creating the network first on a first deploy), runs `up -d --wait --no-build` with `IMAGE` set to that SHA's tag, and prunes unused images.
 
-Nothing host-specific is committed. The host, port, key and known hosts are secrets of the `production` environment, because ssh's own errors print the host into public logs. The user name is its variable `DEPLOY_USER`. The image name, `SERVER_NAME`, `APP_SECRET`, the allowlist and the apex redirect live in `deploy.env`, a file that only exists on the VPS.
+Nothing host-specific is committed. The host, port, key and known hosts are secrets of the `production` environment, because ssh's own errors print the host into public logs. The user name is its variable `DEPLOY_USER`. The image name, `SERVER_NAME`, `APP_SECRET`, the allowlist, the apex redirect and the settings of the contact form live in `deploy.env`, a file that only exists on the VPS.
 
 ## Trust model
 
@@ -32,7 +32,7 @@ The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONF
 The 403, 404, 500, 502 and 503 have a page each, in French and in English: a spot of a night road where the monkey has had his way. They have no script, no inline style and no request to PHP.
 
 - **The build** renders them with `bin/console error:dump` into `/app/errors/<language>/<status>.html`, out of the public folder. The templates are `templates/bundles/TwigBundle/Exception/error<status>.html.twig`, on `templates/errors/page.html.twig`. The drawings are in `templates/errors/art/`, twice for each spot (a wide window, a phone); what both show is drawn once. The monkey is the game's own file. The words he painted come from the translations, letter by letter (`config/handwriting.yaml`). The stylesheet is a Vite entry of its own, `assets/errors.css`.
-- **Caddy** serves them (`frankenphp/error-pages.caddy`), with the error's own status, the security headers and `no-store`. `intercept` takes the place of PHP's errors, `handle_errors` covers Caddy's: the allowlist, a PHP that doesn't answer, the site under repair. The other statuses (405, 408, 413) keep their bare answer.
+- **Caddy** serves them (`frankenphp/error-pages.caddy`), with the error's own status, the security headers and `no-store`. `intercept` takes the place of PHP's 403, 404 and 500, `handle_errors` covers Caddy's own errors: the allowlist, a PHP that doesn't answer, the site under repair. PHP's 502 and 503 pass as they are: only the contact form answers them, on a page that keeps what the visitor wrote. The other statuses (405, 408, 413) keep their bare answer.
 - **The language** is the one of the address (`/fr/`, `/en/`), else the first of the two in `Accept-Language`, else French.
 - **What a script asks for** keeps its own answer: `/counts`, the hub, `/build/`.
 - **The 403** shows LinkedIn and GitHub, as every page of the site is refused too. It has no icon, which the allowlist refuses with the rest; the other pages have the site's.
@@ -58,7 +58,7 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 - **Open streams** hold a server that stops. `drain_timeout 2s` closes them; without it, one open tab makes the container wait for Docker's stop timeout and be killed. The browsers connect again by themselves.
 - **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has.
 - **Client addresses:** the rate limit reads the address Caddy sees, the one the allowlist matches. No proxy is trusted, so `X-Forwarded-For` changes nothing. An IPv6 client is limited by its /64.
-- **Bodies:** the site refuses more than 1 KB with a 413, on every path, whether or not the length is announced. PHP reads the whole body in memory: one of 160 MB was a fatal error in a worker.
+- **Bodies:** the site refuses more than 1 KB with a 413, on every path but the contact form's (72 KB), whether or not the length is announced. PHP reads the whole body in memory: one of 160 MB was a fatal error in a worker.
 - **One address per page:** Symfony would answer `/index.php/counts` as `/counts`, past every rule on the path. Caddy hands it nothing under `/index.php/`: those are 404s.
 - **Logs:** `log_skip` keeps `/counts` and the hub out of the access log, and the hub's own logger only writes warnings and errors, as it names the address of each subscriber at the info level.
 
@@ -71,8 +71,65 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 - **The access log** has a line for each request but those of the live board: the visitor's address, the date, the address asked for and the headers his browser sends (its name, version and system, its languages, the page he came from). Caddy leaves the value of a cookie out.
 - **How long:** it is the container's own log, which Docker deletes with the container. A deploy of another version makes a new one, so no line outlives it. A rotation set in the VPS's Docker (`log-opts` in `daemon.json`) can only shorten that: it bounds a size, not a time.
 - **The address in memory:** the rate limit of `/counts` keeps it in APCu when the visitor plays, and stops using it after two minutes at most; APCu frees the entry later, when it needs the room or restarts. The hub counts the open streams of each address, so it holds the visitor's for as long as his page follows the board: until he leaves, or 30 s after he hides the tab. Neither is written to the disk or the log, a refusal included. The counters are four totals.
+- **A message:** see The contact form, below. Its text and its addresses are in no file and no log of the server. The limit on the messages of one address keeps that address in APCu, and stops using it after two hours at most.
 - **In the browser:** no cookie, nothing stored, no request to another site. `tests/e2e/legal.spec.ts` checks it.
 - **The host:** its name and address are those of the legal notice of ovhcloud.com. Its telephone isn't there: it is the one OVH SAS gives as a member of the RIPE NCC, and the one of its support.
+
+## The contact form
+
+`/<language>/contact` sends a message to the owner by email, and shows no address. It works without a script. `/<language>/contact/sent` is where a message that left leads.
+
+- **What leaves:** a plain text mail, from the site's own address (`CONTACT_SENDER`) to the owner's (`CONTACT_RECIPIENT`), with the visitor's in `Reply-To`. Its subject is the visitor's after `[Site] `, in both languages, so that a mail filter can find the site's messages.
+- **Nothing is stored.** The mail leaves during the request. When it doesn't, the visitor is told and keeps his text, and the log gets one line: the type of the error and a code: the mail server's from 400 up, else curl's (28 is the deadline). The server's own words stay out of it, as they may quote the addresses or the message.
+- **Statuses:** 422 for a form to correct, 429 past a limit, 502 when the mail server didn't confirm the message, 503 while a setting is missing, for the page as well.
+- **Time:** a mail has 10 s in all, however slowly the server answers (`app.mail_deadline`, `config/services.yaml`). `SmtpTransport` hands it to curl, whose limit covers the name lookup, the encryption and every answer. It is the only path for `smtp://` and `smtps://`, `mailer:test` included. `smtps://` encrypts from the first byte; `smtp://` never does and is for the mail catcher: with a user name, it is refused, as the password would leave in clear.
+- **A mail that is late may have left:** the server can take it and be too slow to say so. The page then says that it may not have left, not that it didn't.
+
+**Against robots**, without a captcha nor another site:
+
+- A field that people and screen readers don't get (`empty`). Filled, the message is refused, and the page says why and comes back with the field empty: a password manager may have filled it, and the next try then passes.
+- The time the page was opened, signed with `APP_SECRET`. A form sent within 3 s is refused, and so is one older than a day. The visitor is told and keeps his text.
+- The site's own page only, from the headers the browser sends (Symfony's stateless CSRF check): no session, no cookie.
+- 5 tries an hour from an address (a /64 in IPv6), whether the mail server takes them or not, and 40 messages a day for the whole site, only those it took (`config/packages/rate_limiter.yaml`). Both are in memory: a new version starts them again from zero.
+- 150 characters for the subject, 5,000 for the message, 100 for the name. A line break in the subject or in the name is refused: both go into a header of the mail.
+
+A person who pastes adverts by hand gets through, and so does a robot that drives a real browser, waits and leaves the hidden field alone: the limits then cap what arrives. Someone with eight addresses can use up the day's 40 messages, and nobody else can write until the next day.
+
+### Turning it on
+
+1. **DNS.** The sender's domain must allow OVH to send for it: `include:mx.ovh.com` in its single SPF record, and DKIM turned on for the domain in OVH's control panel. Wait until the panel shows DKIM active. Both are done for the site's own domain, whose DMARC policy is `p=reject`: a mail that passes neither SPF nor DKIM for the domain is refused. DKIM matters even with SPF right: a mailbox that forwards its mail breaks SPF.
+2. **The settings**, in `/srv/website/deploy.env` on the VPS, as the user who owns the file. `read` asks for the password without showing it, and it never appears in a command, so it is neither in the shell's history nor in the list of processes. OVH takes the mail at `ssl0.ovh.net`, port 465, in TLS. The user name is the whole address, with `%40` for its `@`.
+
+   ```sh
+   cd /srv/website
+   read -rs PASSWORD
+   ENCODED=$(printf %s "$PASSWORD" | docker compose -p website exec -T php php -r 'echo rawurlencode(stream_get_contents(STDIN));')
+   [ -z "$(tail -c 1 deploy.env)" ] || echo >> deploy.env
+   [ -n "$ENCODED" ] && printf "MAILER_DSN='smtps://%s:%s@ssl0.ovh.net:465'\n" 'site%40example.com' "$ENCODED" >> deploy.env
+   unset PASSWORD ENCODED
+   ```
+
+   The fourth line ends the file with a new line if it has none. The fifth writes nothing when the password could not be encoded, for example because the site is stopped: check that `grep -c MAILER_DSN deploy.env` says 1.
+
+   Then add these two with an editor:
+
+   ```sh
+   CONTACT_SENDER='site@example.com'
+   CONTACT_RECIPIENT='owner@example.com'
+   ```
+
+   `CONTACT_SENDER` is the mailbox that `MAILER_DSN` signs in to: OVH refuses another one. To change the password, delete the `MAILER_DSN` line first.
+
+3. **Run the last deploy job again.** It makes a new container with these settings.
+4. **Test it once.** This one says what is wrong, on the terminal only:
+
+   ```sh
+   docker compose -p website exec php bin/console mailer:test --from=site@example.com owner@example.com
+   ```
+
+   Then send a message from the page and answer it. In the mail's source, `Authentication-Results` must say `spf=pass`, `dkim=pass` and `dmarc=pass`.
+
+In dev, Mailpit catches everything: http://localhost:8026 (`MAILPIT_PORT` changes the port). `make prod-test` checks the form on the production image (`deploy/contact-test.sh`): settings missing, a message that arrives, a filled hidden field, a mail server that says nothing, one that answers slowly, one that is dead, a name lookup that hangs, and nothing typed in the log.
 
 ## Database migrations
 
@@ -117,8 +174,11 @@ The image's `HEALTHCHECK` requests the home route over loopback, which the allow
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.
 - **Loopback always allowed, no separate health port.** The healthcheck goes through the real site (TLS, allowlist, PHP); published ports arrive from the bridge gateway, so loopback is unreachable from outside. Rejected: a second listener only for health.
 - **The legal page gives no duration for the log, but the event that ends it.** Nothing in the site measures a time, and a number would be a promise nobody keeps. Rejected: removing the address from the log, which is what tells one visitor who breaks something from many.
+- **The contact form sends during the request, and stores nothing.** A queue would answer faster and try again by itself, but it needs a worker process on a server with 2 GB, and it would keep the messages on the disk, which the legal page says the site doesn't. The visitor is the one who tries again, with his text still there. Rejected: a captcha or a mail service's API, which send the visitor's data to a third party, and an address on the page.
+- **A filled hidden field is refused out loud.** Telling robots that they succeeded keeps them from learning, but a password manager or a form filler can fill the field for a person, who would then believe that a message left. A robot written for this one site gets through anyway.
+- **curl sends the mail, not Symfony's SMTP transport.** That one limits each read, not the whole: a server that answered every 4 s was measured to hold the page until PHP killed it at 30 s, and the text was lost. Rejected: raising PHP's limit, which holds one of a few threads for longer; checking the time between two commands, which misses an answer that comes line by line. The rest of Symfony Mailer stays: the message, its headers, the DSN.
 - **Migrations run when the container starts, and a failed one makes it unhealthy instead of stopping it.** The image carries its migrations, so production, dev, `make prod-test` and `make e2e` all run them the same way, and the VPS has nothing to install. By then the old container is gone: stopping would take the site down in a restart loop until somebody rolls back, for four numbers on the page. Rejected: a step in `deploy.sh` before `up`, which would keep the old version running when a migration fails, but covers production only and has to be installed by hand on the VPS. It becomes the better choice once a page can't do without the database.
-- **A hard limit on the time a body takes, not an idle timeout.** FrankenPHP's `request_body_timeout` starts when a thread takes the request, so stalled requests that wait for a thread are cut off one wave after the other. An idle timeout alone also lets a byte now and then hold a thread. 5 s suits what the site receives, under 1 KB: a lost packet can be sent again twice. A form with an upload would need a longer limit. It doesn't stop a client that keeps opening such requests.
+- **A hard limit on the time a body takes, not an idle timeout.** FrankenPHP's `request_body_timeout` starts when a thread takes the request, so stalled requests that wait for a thread are cut off one wave after the other. An idle timeout alone also lets a byte now and then hold a thread. 5 s suits what the site receives, under 1 KB but for a long message of the contact form: a lost packet can be sent again twice. A form with an upload would need a longer limit. It doesn't stop a client that keeps opening such requests.
 - **HSTS and immutable caching in `compose.prod.yaml`.** Dev on https://localhost is never pinned or cached. HSTS has no `includeSubDomains` because only the apex could pin the homelab's `*.home.erpeldinger.fr` names, and the apex sends no HSTS.
 - **Ports private unless written public.** Docker publishes ports ahead of the firewall: its NAT rule sends the packet through `FORWARD`, where its own accept comes before UFW's chains, so a published port is public whatever UFW says. The daemon therefore publishes a port without `host_ip` on loopback only (for networks created after that setting), `compose.yaml` gives the site's ports `0.0.0.0` explicitly, `make ports-test` fails if production publishes anything else, and `deploy.sh` refuses to start the site on a network that doesn't default to loopback, as on a reinstalled VPS that skipped the setting. Rejected: ufw-docker's rules in `DOCKER-USER`, a second place deciding what is open, and host networking, which removes the container's network isolation.
 - **Compose files from the caller.** Accepted for now, with the root-equivalent key above. The hardening is to read them from the image instead (see [todo.md](todo.md)).

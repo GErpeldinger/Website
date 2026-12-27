@@ -56,6 +56,16 @@ it('leads back to the home page, and is one link away from it', function (string
         ->and($client->request('GET', "/{$locale}/")->filter("main nav a[href=\"/{$locale}/legal\"]")->count())->toBe(1);
 })->with(['fr', 'en']);
 
+it('leads first to the form to write to the owner, and says what becomes of a message', function (string $locale, string $kept): void {
+    $page = legalPage(static::createClient(), $locale);
+
+    expect($page->filter('main p > a')->first()->attr('href'))->toBe("/{$locale}/contact")
+        ->and($page->filter('main')->text())->toContain($kept);
+})->with([
+    'fr' => ['fr', 'Le sujet, votre message, votre adresse e-mail et votre nom me sont envoyés par e-mail et restent dans ma boîte de réception, pas sur le serveur'],
+    'en' => ['en', 'The subject, your message, your email address and your name are sent to me by email and stay in my mailbox, not on the server'],
+]);
+
 it('has no game, and asks another site for nothing', function (): void {
     $page = legalPage(static::createClient(), 'en');
     $loaded = $page->filter('[src], link[rel="stylesheet"], link[rel="icon"]')

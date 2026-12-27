@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema.json
+# The contact form comes from the site's own page: the browser says so in its headers, so the check
+# needs neither a session nor a cookie.
+framework:
+    form:
+        csrf_protection:
+            token_id: submit
+
+    csrf_protection:
+        stateless_token_ids:
+            - submit

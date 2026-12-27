@@ -42,6 +42,7 @@ legal:
         log: 'Le journal du serveur. Chaque page ou fichier demandé y laisse une ligne : votre adresse IP, la date et l’heure, l’adresse demandée, et ce que votre navigateur dit de lui (son nom, sa version, votre système, sa langue, la page d’où vous venez). Il me sert à repérer les pannes et les abus.'
         log_end: 'Ce journal n’a pas de durée fixe : il est effacé au plus tard quand je mets en ligne une nouvelle version du site.'
         counters: Les compteurs de la page d’accueil. Ils disent combien de bombes, de tornades, de lancers et de réparations il y a eu en tout, jamais par qui. Pour éviter les abus, votre adresse IP reste aussi en mémoire pendant que la page d’accueil est ouverte et quand vous jouez. Cette copie ne sert plus quelques minutes après votre départ, n’est jamais enregistrée sur le disque, et disparaît au plus tard au redémarrage du serveur.
+        messages: Ce que vous m’écrivez. Le sujet, votre message, votre adresse e-mail et votre nom me sont envoyés par e-mail et restent dans ma boîte de réception, pas sur le serveur. Pour éviter les abus, votre adresse IP sert encore pendant deux heures au plus, en mémoire seulement.
         nothing: Rien d’autre. Pas de cookie, pas de mesure d’audience, pas de publicité, et votre navigateur ne contacte aucun autre site.
     rights:
         title: Vos droits
@@ -53,6 +54,47 @@ legal:
         text: Tous droits réservés, pour les textes, les dessins et le code. Le code est public pour être lu, pas pour être réutilisé sans mon accord. Ce qui vient d’autres auteurs garde sa propre licence, et ils sont cités sur
         notice: la page des crédits
     signature: 'Lu et approuvé. Enfin, approuvé.'
+contact:
+    link: le formulaire de contact
+    title: M’écrire
+    description: Un formulaire pour écrire à Guillaume Erpeldinger.
+    intro: Votre message m’arrive par e-mail, et je vous réponds par e-mail.
+    subject: Sujet
+    message: Votre message
+    email: Votre adresse e-mail
+    email_help: Elle me sert à vous répondre.
+    name: Votre nom (facultatif)
+    trap: Ne remplissez pas ce champ
+    send: Envoyer
+    closed: 'Le site ne peut pas envoyer de message pour l’instant. En attendant, vous pouvez m’écrire sur'
+    error:
+        # Before the title of the page, for those who only hear it.
+        title: 'Erreur :'
+        trap: 'Le site vous a pris pour un robot : un champ caché était rempli. Le voilà vidé, et votre message est toujours là : envoyez-le de nouveau.'
+        subject: Donnez un sujet à votre message.
+        subject_length: 'Ce sujet est trop long : {{ limit }} caractères au plus.'
+        message: Écrivez votre message.
+        message_length: 'Votre message est trop long : {{ limit }} caractères au plus.'
+        email: 'Donnez une adresse e-mail complète, comme nom@example.com.'
+        name_length: 'Ce nom est trop long : {{ limit }} caractères au plus.'
+        unreadable: Le site n’a pas pu lire ce qu’il a reçu ici.
+        origin: 'Le site n’a pas reconnu sa propre page. Votre message est toujours là : envoyez-le de nouveau, ou écrivez-moi sur LinkedIn si cela recommence.'
+        expired: 'Cette page est ouverte depuis trop longtemps. Votre message est toujours là : envoyez-le de nouveau.'
+        too_quick: 'C’est allé si vite que le site vous a pris pour un robot. Votre message est toujours là : attendez quelques secondes et envoyez-le de nouveau.'
+        too_many: 'Trop d’essais depuis votre connexion. Votre message est toujours là : réessayez dans une heure.'
+        full: 'Le site a envoyé tous les messages qu’il peut en un jour. Le vôtre est toujours là : réessayez demain, ou écrivez-moi sur LinkedIn.'
+        not_sent: 'La messagerie n’a pas confirmé l’envoi : votre message n’est peut-être pas parti. Il est toujours là : réessayez plus tard, ou écrivez-moi sur LinkedIn.'
+    sent:
+        title: Message envoyé
+        text: Il arrive dans ma boîte de réception. Je vous réponds par e-mail.
+        line: J’ai plié l’avion moi-même. Il vole presque droit.
+    # What the owner receives, in the language of the page it was written on.
+    mail:
+        text: |-
+            Nom : %name%
+            Adresse : %email%
+
+            %message%
 # The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
 # in lines+intl-icu.fr.yaml, which the home page carries whole. `sign` is what he painted: one line a
 # row, only with the characters of config/handwriting.yaml.

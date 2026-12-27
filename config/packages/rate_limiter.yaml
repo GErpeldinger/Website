@@ -5,6 +5,8 @@ framework:
             # In memory, shared by the workers: the addresses it is keyed by never reach the disk.
             counts.limits:
                 adapter: cache.adapter.apcu
+            contact.limits:
+                adapter: cache.adapter.apcu
 
 rate_limiter:
     # A page sends at most one request every 3 s: this is three visitors behind one address.
@@ -15,13 +17,32 @@ rate_limiter:
         cache_pool: counts.limits
         # Two requests at the same instant may count as one: good enough for a joke's counters.
         lock_factory: null
+    # The tries that reach the mail server, whether it takes the message or not. Nobody writes six
+    # times in an hour; the legal page says how long the address is used (docs/deploy.md).
+    contact_address:
+        policy: sliding_window
+        limit: 5
+        interval: 1 hour
+        cache_pool: contact.limits
+        lock_factory: null
+    # All visitors together, only what the mail server took: what robots with many addresses can put in the owner's mailbox.
+    contact_site:
+        policy: sliding_window
+        limit: 40
+        interval: 1 day
+        cache_pool: contact.limits
+        lock_factory: null
 
 when@test:
     services:
-        counts.test_storage:
+        # The console has no APCu, and a pool in memory is emptied after each request.
+        limits.test_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
 
     rate_limiter:
         counts:
-            # The console has no APCu, and a pool in memory is emptied after each request.
-            storage_service: counts.test_storage
+            storage_service: limits.test_storage
+        contact_address:
+            storage_service: limits.test_storage
+        contact_site:
+            storage_service: limits.test_storage

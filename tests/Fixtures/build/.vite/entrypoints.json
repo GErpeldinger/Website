@@ -14,6 +14,13 @@
             "js": [],
             "legacy": false,
             "preload": []
+        },
+        "sent": {
+            "css": ["/build/assets/sent-5d1c9a36.css"],
+            "dynamic": [],
+            "js": [],
+            "legacy": false,
+            "preload": []
         }
     },
     "legacy": false,

@@ -42,6 +42,7 @@ legal:
         log: 'The server’s log. Each page or file you ask for leaves a line in it: your IP address, the date and time, the address you asked for, and what your browser says about itself (its name, its version, your system, its language, the page you came from). I use it to spot failures and abuse.'
         log_end: 'This log has no fixed duration: it is erased, at the latest, when I put a new version of the site online.'
         counters: The counters of the home page. They say how many bombs, tornadoes, throws and repairs there have been in all, never by whom. To prevent abuse, your IP address also stays in memory while the home page is open and when you play. This copy is no longer used a few minutes after you leave, is never saved to the disk, and disappears at the latest when the server restarts.
+        messages: What you write to me. The subject, your message, your email address and your name are sent to me by email and stay in my mailbox, not on the server. To prevent abuse, your IP address is still used for two hours at most, in memory only.
         nothing: Nothing else. No cookie, no audience measurement, no advertising, and your browser contacts no other site.
     rights:
         title: Your rights
@@ -53,6 +54,47 @@ legal:
         text: All rights reserved, for the texts, the drawings and the code. The code is public so that it can be read, not reused without my permission. What comes from other authors keeps its own licence, and they are named on
         notice: the credits page
     signature: 'Read and approved. Well, approved.'
+contact:
+    link: the contact form
+    title: Write to me
+    description: A form to write to Guillaume Erpeldinger.
+    intro: Your message reaches me by email, and I answer by email.
+    subject: Subject
+    message: Your message
+    email: Your email address
+    email_help: I use it to answer you.
+    name: Your name (optional)
+    trap: Leave this field empty
+    send: Send
+    closed: The site can’t send messages for now. In the meantime, you can write to me on
+    error:
+        # Before the title of the page, for those who only hear it.
+        title: 'Error:'
+        trap: 'The site took you for a robot: a hidden field was filled. It is empty again, and your message is still here: send it again.'
+        subject: Give your message a subject.
+        subject_length: 'This subject is too long: {{ limit }} characters at most.'
+        message: Write your message.
+        message_length: 'Your message is too long: {{ limit }} characters at most.'
+        email: 'Give a complete email address, like name@example.com.'
+        name_length: 'This name is too long: {{ limit }} characters at most.'
+        unreadable: The site couldn’t read what it received here.
+        origin: 'The site didn’t recognise its own page. Your message is still here: send it again, or write to me on LinkedIn if it happens again.'
+        expired: 'This page has been open for too long. Your message is still here: send it again.'
+        too_quick: 'That was so quick that the site took you for a robot. Your message is still here: wait a few seconds and send it again.'
+        too_many: 'Too many tries from your connection. Your message is still here: try again in an hour.'
+        full: 'The site has sent all the messages it can in a day. Yours is still here: try again tomorrow, or write to me on LinkedIn.'
+        not_sent: 'The mail server didn’t confirm: your message may not have left. It is still here: try again later, or write to me on LinkedIn.'
+    sent:
+        title: Message sent
+        text: It is on its way to my inbox. I answer by email.
+        line: I folded the plane myself. It flies almost straight.
+    # What the owner receives, in the language of the page it was written on.
+    mail:
+        text: |-
+            Name: %name%
+            Address: %email%
+
+            %message%
 # The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
 # in lines+intl-icu.en.yaml, which the home page carries whole. `sign` is what he painted: one line a
 # row, only with the characters of config/handwriting.yaml.

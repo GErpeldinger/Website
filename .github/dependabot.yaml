@@ -30,22 +30,37 @@ updates:
         update-types: ['version-update:semver-major']
       # A Symfony minor moves by hand: these packages and extra.symfony.require together. Listed, not
       # symfony/*, so flex (versioned on its own) still updates; a new component joins the list.
+      - dependency-name: symfony/clock
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/console
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/dotenv
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/form
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/framework-bundle
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/mailer
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/runtime
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/security-csrf
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/translation
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/twig-bundle
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/validator
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/yaml
@@ -55,6 +70,9 @@ updates:
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
       - dependency-name: symfony/css-selector
+        update-types:
+          ['version-update:semver-minor', 'version-update:semver-major']
+      - dependency-name: symfony/process
         update-types:
           ['version-update:semver-minor', 'version-update:semver-major']
     # `make check` runs `composer bump --dry-run`: a lock-only bump (the default here) fails CI.

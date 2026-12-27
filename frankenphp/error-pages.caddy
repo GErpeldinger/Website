@@ -28,9 +28,10 @@ handle @repair {
 	error 503
 }
 
-# PHP's errors.
+# PHP's errors. Not a 502 nor a 503: only the contact form answers them, when the mail can't leave,
+# on a page that still holds what the visitor wrote.
 intercept @hasPage {
-	@failed status 403 404 500 502 503
+	@failed status 403 404 500
 	handle_response @failed {
 		import error_page {resp.status_code}
 	}

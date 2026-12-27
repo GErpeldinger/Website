@@ -10,6 +10,7 @@ It ends with the site open to everyone. Everything below this section comes afte
 
 ### Missing
 
+- The contact form's mail: the three settings on the VPS, then a test ([deploy.md](deploy.md), The contact form, Turning it on). SPF and DKIM are set. Until then the page says that the site can't send. By the owner. **S**
 - A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A long press on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a swipe still scrolls, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
 
 ### Opening
@@ -17,7 +18,7 @@ It ends with the site open to everyone. Everything below this section comes afte
 1. Go back to an older version once, for practice, while the site is closed: CI only deploys the head of `main`, and [deploy.md](deploy.md) doesn't say how to do it by hand.
 2. Copy the database out of the `counts` volume, then set the counters to zero (`DELETE FROM counter`). A page left open keeps its old numbers until it is reloaded.
 3. Take `SITE_ALLOWLIST` out of `deploy.env` and run the last deploy job again.
-4. From another network: `/`, `/fr/`, `/en/`, an address that doesn't exist, a bomb that counts.
+4. From another network: `/`, `/fr/`, `/en/`, an address that doesn't exist, a bomb that counts, a message from the contact form.
 5. The first day, watch the container's health, the errors in its log, the memory, the number of open streams and the counters. Nothing warns when the site is down.
 6. If it goes wrong: put `SITE_ALLOWLIST` back and run the job again, or go back to the older version (step 1).
 
@@ -103,7 +104,6 @@ Each touches few files the sections above need.
 - Remove the `claude` user and its sudo rule from the VPS: the deploy user it waited for exists. **S**
 - Read the compose files from the pulled image instead of the SSH caller, so the deploy key stops being root-equivalent. **M**
 - Preserve IPv6 client addresses (`enable_ipv6` on the Compose network), then publish the ports on `::` too (`compose.yaml`, `make ports-test`) and an AAAA record. `deploy.sh`'s network check then has to cover the IPv6 default binding too, and run after Compose recreates the changed network. **M**
-- Before anything sends as `contact@erpeldinger.fr` (a contact form, Gmail's "send as"): add that sender to SPF and set up DKIM. The DNS zone says the domain sends no mail (SPF `-all`, DMARC `p=reject`), and `contact@` only receives, through OVH's redirect. **S**
 
 ## Waiting for someone else's release
 

@@ -36,6 +36,7 @@
         {% endif %}
         {{ include('partials/tab_icon.html.twig') }}
         {{ vite_entry_link_tags('app') }}
+        {% block head %}{% endblock %}
         {{ vite_entry_script_tags('app') }}
     </head>
     <body>

@@ -14,6 +14,10 @@ services:
     environment:
       SERVER_NAME: ${SERVER_NAME:?SERVER_NAME is required}
       APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
+      # The contact form. While one is missing, its page says that the site can't send.
+      MAILER_DSN: ${MAILER_DSN:-}
+      CONTACT_SENDER: ${CONTACT_SENDER:-}
+      CONTACT_RECIPIENT: ${CONTACT_RECIPIENT:-}
       # The strict policy (the Caddyfile only sends frame-ancestors without it: dev needs Vite's inline
       # preamble, its injected styles and its websocket). The game moves pieces through CSSOM
       # (element.style.x), which style-src does not cover: no inline style needs allowing.

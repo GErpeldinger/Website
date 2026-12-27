@@ -20,10 +20,24 @@
     border-color: var(--accent);
 }
 
+/* What a page is for, when that is one thing to do: in gold, like Rebuild. */
+.pill[data-emphasis='action'] {
+    color: var(--on-hat);
+    font-weight: var(--weight-bold);
+    background: var(--hat);
+    border-color: var(--hat);
+}
+
 /* Only where hovering exists: on touch, :hover sticks after a tap. */
 @media (hover: hover) {
     .pill:hover {
         color: var(--accent);
         border-color: var(--accent);
+    }
+
+    .pill[data-emphasis='action']:hover {
+        color: var(--on-hat);
+        background: var(--fg);
+        border-color: var(--fg);
     }
 }

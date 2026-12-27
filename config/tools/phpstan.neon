@@ -28,6 +28,10 @@ parameters:
         -
             identifier: outOfClass.static
             path: ../../tests/*/Controller/*
+        # A form fills its object one property at a time.
+        -
+            identifier: shipmonk.publicPropertyNotReadonly
+            path: ../../src/*/Form/*
     symfony:
         containerXmlPath: ../../var/cache/dev/App_KernelDevDebugContainer.xml
     # A method that only a test calls is dead.

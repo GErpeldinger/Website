@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    validation:
+        # What a visitor is told lives with the other texts.
+        translation_domain: messages

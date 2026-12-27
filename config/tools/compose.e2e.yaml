@@ -3,3 +3,7 @@
 services:
     php:
         ports: !reset []
+        environment:
+            MAILER_DSN: smtp://mailer:1025
+            CONTACT_SENDER: site@example.com
+            CONTACT_RECIPIENT: owner@example.com

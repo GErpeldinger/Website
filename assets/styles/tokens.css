@@ -21,6 +21,8 @@
     --blast-ring: #ffe1aa;
     --blast-ember: #ffc35a;
     --tornado: #c3cddc;
+    --field-line: #848b98;
+    --wrong: #ff9b8a;
 
     /* What the time of day changes (the blocks below), here at night. */
     --name: var(--accent);
@@ -111,6 +113,7 @@
     --panel-width: 360px;
     --document-width: 720px;
     --small-print-width: 5em;
+    --flight-width: 220px;
     --photo-size: 124px;
     --ground-size: 92px;
     --touch-size: 44px;

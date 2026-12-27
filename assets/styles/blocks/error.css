@@ -75,25 +75,6 @@
     margin-top: var(--space-s);
 }
 
-.error .pill[data-emphasis='action'] {
-    color: var(--on-hat);
-    font-weight: var(--weight-bold);
-    background: var(--hat);
-    border-color: var(--hat);
-}
-
-.error .pill[data-emphasis='action']:focus-visible {
-    color: var(--on-hat);
-}
-
-@media (hover: hover) {
-    .error .pill[data-emphasis='action']:hover {
-        color: var(--on-hat);
-        background: var(--fg);
-        border-color: var(--fg);
-    }
-}
-
 /* What he says. The tail starts at the bubble's corner, then moves along its side. */
 .error-line {
     max-width: 55cqw;

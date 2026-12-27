@@ -20,6 +20,8 @@ colors:
   blast-ring: '#ffe1aa'
   blast-ember: '#ffc35a'
   tornado: '#c3cddc'
+  field-line: '#848b98'
+  wrong: '#ff9b8a'
 typography:
   display:
     fontFamily: "'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -145,7 +147,7 @@ Behind the content, a drone projects a hologram: a house and its garden, drawn i
 
 - Night-dark, flat, tonal: no shadows anywhere.
 - One typeface, Baloo 2, from 13 px captions to a 118 px name in weight 800.
-- Two solid fills only: cyan for the visitor's selected tool, gold for the monkey's Rebuild.
+- Two solid fills only: cyan for the visitor's selected tool, gold for the monkey's Rebuild. A page without the game may give the gold to its one action.
 - Thin 1 px steel borders on panels; a 2–4 px coloured border marks the two signature pieces (the photo and the board).
 - Content always legible; effects live under it or around it, never across it.
 
@@ -193,7 +195,7 @@ They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `r
 
 **The Clear-Text Rule.** No cloud, sun or bright patch of sky may pass behind the text that sits on it: the deep part of each sky is at the top, where the text is, and the end-to-end tests measure it.
 
-**The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold). Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text. A switch that is on (Zero gravity) is lit by the Cyan Glow tint inside a cyan border, never the solid fill.
+**The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold), or a page's one action where there is no game. A page without the game has neither, and may give the gold to the one thing it is for: the way out of an error page, Send on the contact form. Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text. A switch that is on (Zero gravity) is lit by the Cyan Glow tint inside a cyan border, never the solid fill.
 
 **The Warm-Is-Real Rule.** The monkey and what he holds stay warm (fur, ember, gold lighter) against the cyan hologram. He never takes cyan, except the rage beam, which is the hologram's own light. Content keeps its own palette and is neither.
 
@@ -270,6 +272,15 @@ The link to the legal page, at the end of the row of pills: a 13 px underlined l
 ### Document
 
 A page of text (the legal page): one Bench Slate panel with a 1 px Steel Seam border and 12px corners, at most 720 px wide, so that no sky passes behind the words. A pill leads back to the home page, the title is a Headline in the colour of the name, the sections are a Title and Body paragraphs. No game and no hologram; the monkey only signs at the bottom, with the icon of the tab.
+
+### Contact form
+
+On a Document. One field under the other, each with its label above in semibold.
+
+- **Field:** Floor Black inside, 10px corners, at least 44 px high, a 1 px border light enough to be seen on the panel (`field-line`, 3:1).
+- **Mistake:** in words under the label, after a `!`, in a soft red (`wrong`) that nothing else uses. One that concerns the whole form is above the fields, in a 2 px frame of that red. The first of them has the focus when the page shows.
+- **Button:** a pill in Zippo Gold with Umber Ink, 8.9:1: sending is what the page is for, and the way back stays a slate pill.
+- **Sent:** the monkey has folded the message into a paper plane, Chalk and Ash, on a dotted trail. It doesn't move.
 
 ### Card
 

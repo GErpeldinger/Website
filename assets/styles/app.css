@@ -14,6 +14,7 @@
 @import url('./blocks/pill.css') layer(blocks);
 @import url('./blocks/small_print.css') layer(blocks);
 @import url('./blocks/document.css') layer(blocks);
+@import url('./blocks/contact.css') layer(blocks);
 @import url('./blocks/photo.css') layer(blocks);
 @import url('./blocks/card.css') layer(blocks);
 @import url('./blocks/board.css') layer(blocks);

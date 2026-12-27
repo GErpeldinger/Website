@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{# The form works without a script: the server checks it, and gives back what was typed. No form when
+   the site has no mail server to send with. #}
+{% block title %}{% if form is not null and not form.vars.valid %}{{ 'contact.error.title'|trans }} {% endif %}{{ 'contact.title'|trans }} – {{ 'site.name'|trans }}{% endblock %}
+{% block heading %}{{ 'contact.title'|trans }}{% endblock %}
+{% block description %}{{ 'contact.description'|trans }}{% endblock %}
+
+{% block body %}
+    <main class="document">
+        <a class="pill" href="{{ path('home') }}">{{ 'legal.home'|trans }}</a>
+        <h1>{{ 'contact.title'|trans }}</h1>
+
+        {% if form %}
+            <p>{{ 'contact.intro'|trans }}</p>
+
+            {# novalidate: one set of messages, in the language of the page. #}
+            {{ form_start(form, {attr: {class: 'contact-form', novalidate: true}}) }}
+                {% if form.vars.errors|length %}
+                    <div class="contact-alert" role="alert" tabindex="-1" autofocus>{{ form_errors(form) }}</div>
+                {% endif %}
+                {{ form_row(form.subject) }}
+                {{ form_row(form.message) }}
+                {{ form_row(form.email) }}
+                {{ form_row(form.name) }}
+                {{ form_row(form.empty, {row_attr: {class: 'contact-trap'}}) }}
+                <button class="pill" type="submit" data-emphasis="action">{{ 'contact.send'|trans }}</button>
+            {{ form_end(form) }}
+        {% else %}
+            <p>
+                {{ 'contact.closed'|trans }}
+                <a href="https://www.linkedin.com/in/guillaumeerpeldinger/">LinkedIn</a>.
+            </p>
+        {% endif %}
+    </main>
+{% endblock %}

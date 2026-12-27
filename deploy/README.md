@@ -53,6 +53,8 @@ CADDY_EXTRA_CONFIG='erpeldinger.fr {
 }'
 ```
 
+The contact form needs three more: `MAILER_DSN`, `CONTACT_SENDER` and `CONTACT_RECIPIENT`. [docs/deploy.md](../docs/deploy.md), "Turning it on", says how to write the password there. Without them the site runs, and the form says that it can't send.
+
 Create a key pair on your machine (`ssh-keygen -t ed25519 -f deploy_key -N ''`) and add the public key to `~deploy/.ssh/authorized_keys` on one line:
 
 ```

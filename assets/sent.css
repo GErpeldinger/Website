@@ -1,0 +1,6 @@
+/* What the page of a sent message adds to styles/app.css: the monkey, whom only the game loads
+   elsewhere, and his paper plane. */
+@layer reset, tokens, composition, utilities, blocks, exceptions;
+
+@import url('./styles/blocks/monkey.css');
+@import url('./styles/blocks/flight.css') layer(blocks);

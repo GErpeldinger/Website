@@ -238,10 +238,11 @@ Four counters (bombs, tornadoes, throws, repairs) add up what every visitor did,
 `src/` is organised by domain, then by Symfony role: `src/<Domain>/<Role>/`, and the Kernel alone at the root. Tests mirror it.
 
 - **`Board`** is the live board's server side (`Controller`, `Enum`, `Exception`, `Repository`, `Service`, `Twig`).
+- **`Contact`** is the form to write to the owner: what is checked, what limits it, and the mail (`Controller`, `Enum`, `Form`, `Service`).
 - **`Game`** is what the server hands the game: its lines (`Service`, `Twig`).
 - **`Page`** holds the pages, and is the only domain that uses another one.
 
-The roles are a closed list, `ROLES` in the Makefile: `Controller`, `Enum`, `Exception`, `Repository`, `Service`, `Twig`. `make layout` refuses a class at a domain's root or under another role, and a domain named after a role; `make layout-test` proves it. A Pest architecture test (`tests/ArchTest.php`) refuses a domain that uses another one, `Page` excepted; a class name written only in a string or a comment passes. A new domain needs no change to either rule.
+The roles are a closed list, `ROLES` in the Makefile: `Controller`, `Enum`, `Exception`, `Form`, `Repository`, `Service`, `Twig`. `Form` holds a form's type and the object it fills, which are neither a service nor stored. `make layout` refuses a class at a domain's root or under another role, and a domain named after a role; `make layout-test` proves it. A Pest architecture test (`tests/ArchTest.php`) refuses a domain that uses another one, `Page` excepted; a class name written only in a string or a comment passes. A new domain needs no change to either rule.
 
 ## Decisions
 

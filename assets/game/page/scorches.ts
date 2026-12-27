@@ -25,11 +25,8 @@ export class Scorches {
         mark.style.height = `${String(SIZE)}px`;
         this.#parent.append(mark);
         this.#marks.push(mark);
-        for (const old of this.#marks.splice(
-            0,
-            this.#marks.length - this.#limit,
-        )) {
-            old.remove();
+        if (this.#marks.length > this.#limit) {
+            this.#marks.shift()?.remove();
         }
     }
 

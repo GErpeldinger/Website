@@ -31,7 +31,8 @@ export interface BlastOptions {
 // transforms and opacity move. Under reduced motion the blast is one glow that fades.
 export class Blasts {
     readonly #options: BlastOptions;
-    #blasts: { element: HTMLElement; cancel: () => void }[] = [];
+    // What ends each blast that shows, the oldest first.
+    #blasts: (() => void)[] = [];
     #flashedAt = -Infinity;
 
     constructor(options: BlastOptions) {
@@ -40,41 +41,32 @@ export class Blasts {
 
     add(at: Point, radius: number): void {
         const { clock, reducedMotion } = this.#options;
-        const parts: HTMLElement[] = [];
         if (reducedMotion) {
-            parts.push(this.#round('fade', radius));
-        } else {
-            if (clock.now() - this.#flashedAt >= FLASH_GAP) {
-                this.#flashedAt = clock.now();
-                parts.push(this.#part('i', 'flash'));
-            }
-            parts.push(this.#ring(radius));
-            for (let i = 0; i < EMBERS; i++) {
-                parts.push(this.#particle('ember'));
-            }
-            for (let i = 0; i < SMOKE; i++) {
-                parts.push(this.#particle('smoke'));
-            }
-        }
-        this.#show(at, parts, reducedMotion ? GLOW : LASTS);
-    }
-
-    // A small puff of grey smoke where something went out. None under reduced motion.
-    puff(at: Point): void {
-        if (this.#options.reducedMotion) {
+            this.#show(at, [this.#round('fade', radius)], GLOW);
             return;
         }
-        const parts: HTMLElement[] = [];
-        for (let i = 0; i < PUFF; i++) {
-            parts.push(this.#particle('smoke'));
+        const parts = [
+            this.#ring(radius),
+            ...this.#particles('ember', EMBERS),
+            ...this.#particles('smoke', SMOKE),
+        ];
+        if (clock.now() - this.#flashedAt >= FLASH_GAP) {
+            this.#flashedAt = clock.now();
+            parts.unshift(this.#part('flash'));
         }
         this.#show(at, parts, LASTS);
     }
 
+    // A small puff of grey smoke where something went out. None under reduced motion.
+    puff(at: Point): void {
+        if (!this.#options.reducedMotion) {
+            this.#show(at, this.#particles('smoke', PUFF), LASTS);
+        }
+    }
+
     clear(): void {
-        for (const { element, cancel } of this.#blasts) {
-            cancel();
-            element.remove();
+        for (const end of this.#blasts) {
+            end();
         }
         this.#blasts = [];
     }
@@ -89,32 +81,29 @@ export class Blasts {
         element.style.top = `${String(at.y)}px`;
         element.append(...parts);
         parent.append(element);
-        const entry = {
-            element,
-            cancel: clock.after(lasts, () => {
-                element.remove();
-                this.#blasts = this.#blasts.filter((other) => other !== entry);
-            }),
+        const cancel = clock.after(lasts, () => {
+            element.remove();
+            this.#blasts = this.#blasts.filter((other) => other !== end);
+        });
+        const end = (): void => {
+            cancel();
+            element.remove();
         };
-        this.#blasts.push(entry);
-        for (const old of this.#blasts.splice(
-            0,
-            this.#blasts.length - MAX_BLASTS,
-        )) {
-            old.cancel();
-            old.element.remove();
+        this.#blasts.push(end);
+        if (this.#blasts.length > MAX_BLASTS) {
+            this.#blasts.shift()?.();
         }
     }
 
-    #part(tag: string, name: string): HTMLElement {
-        const element = document.createElement(tag);
+    #part(name: string): HTMLElement {
+        const element = document.createElement('i');
         element.dataset.part = name;
         return element;
     }
 
     // A circle of the blast's radius, centred on the point.
     #round(name: string, radius: number): HTMLElement {
-        const element = this.#part('i', name);
+        const element = this.#part(name);
         element.style.left = `${String(-radius)}px`;
         element.style.top = `${String(-radius)}px`;
         element.style.width = `${String(2 * radius)}px`;
@@ -128,6 +117,10 @@ export class Blasts {
         return ring;
     }
 
+    #particles(kind: keyof typeof SPEED, count: number): HTMLElement[] {
+        return Array.from({ length: count }, () => this.#particle(kind));
+    }
+
     // Thrown at a random angle, then drawn down: the end of its path is all the CSS needs.
     #particle(kind: keyof typeof SPEED): HTMLElement {
         const { random } = this.#options;
@@ -137,7 +130,7 @@ export class Blasts {
         const size = 1.6 + 3 * random();
         const reach = (speed * life) / 22;
         const fall = (life * life) / 3500;
-        const element = this.#part('i', kind);
+        const element = this.#part(kind);
         element.style.setProperty(
             '--dx',
             `${(Math.cos(angle) * reach).toFixed(1)}px`,

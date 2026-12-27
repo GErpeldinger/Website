@@ -1,3 +1,5 @@
+import type { Point } from '../../../assets/game/events/game_events';
+
 // Helpers the DOM tests of the game share. happy-dom lays nothing out, so a test says what box
 // an element has.
 export const rect = (
@@ -25,6 +27,10 @@ export const select = (
     }
     return element;
 };
+
+export const selectAll = (selector: string): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>(selector),
+];
 
 export const byId = (id: string): HTMLElement => select(`#${id}`);
 
@@ -77,6 +83,18 @@ export const move = (init?: At & PointerEventInit): PointerEvent =>
 
 export const lift = (init?: At & PointerEventInit): PointerEvent =>
     pointer(window, 'pointerup', init);
+
+// Takes hold of `target` at `from` and brings it to `to`, where it stays in hand.
+export const take = (target: EventTarget, from: Point, to: Point): void => {
+    press(target, from);
+    move({ ...to, time: 8 });
+};
+
+// ... or lets go of it there after a rest: it falls, it is not thrown.
+export const drop = (target: EventTarget, from: Point, to: Point): void => {
+    take(target, from, to);
+    lift({ ...to, time: 400 });
+};
 
 export const click = (
     target: EventTarget,

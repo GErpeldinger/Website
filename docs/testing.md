@@ -6,7 +6,8 @@ Three layers, each run by `make check` or CI: Pest for PHP, Vitest for the TypeS
 
 Setup that two test files need lives in `tests/assets/`, in a file without `.test`, next to the tests of what it stands for:
 
-- `game/dom.ts`: finding elements, their boxes, and the pointer (`press`, `move`, `lift`, `click`).
+- `game/dom.ts`: finding elements, their boxes, and the pointer (`press`, `move`, `lift`, `click`, and `take` or `drop` for a whole gesture).
+- `game/game_fixture.ts`: the whole game on a small page (`play`), frame by frame, with what its bus said (`heard`). `game.test.ts` tests how it starts, resizes and stops; the `game_*.test.ts` next to it, one per part of the game, what the parts do together.
 - `game/clock/pass.ts`: letting game time go by.
 - `game/brain/brain_fixture.ts`: a Brain with behaviours made for the test (`behaviour`, `steps`, `saying`, `fire`).
 - `game/physics/world_fixture.ts`: a page and its physics world, with the monkey or his cigarette when asked, and what the visitor or a move does to a piece (`loosen`, `lay`).

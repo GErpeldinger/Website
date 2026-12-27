@@ -1,0 +1,291 @@
+import { describe, expect, it } from 'vitest';
+import cigFace from '../../../assets/game/activities/monkey/cig_face';
+import cigTheft from '../../../assets/game/activities/monkey/cig_theft';
+import flinch from '../../../assets/game/activities/monkey/flinch';
+import loseCig from '../../../assets/game/activities/monkey/lose_cig';
+import rebuild from '../../../assets/game/activities/monkey/rebuild';
+import search from '../../../assets/game/activities/monkey/search';
+import superMonkey from '../../../assets/game/activities/monkey/super';
+import type {
+    GameEvents,
+    Point,
+} from '../../../assets/game/events/game_events';
+import type { GameOptions } from '../../../assets/game/game';
+import { byId, lift, press, select, selectAll, take } from './dom';
+import {
+    dropBlock,
+    monkey,
+    monkeys,
+    moved,
+    play,
+    type Playing,
+} from './game_fixture';
+
+// Everything he does about his cigarette, with the least of every draw.
+const playSmoker = (options: Partial<GameOptions> = {}): Playing =>
+    play({
+        behaviours: monkeys({
+            lose_cig: loseCig,
+            cig_face: cigFace,
+            cig_theft: cigTheft,
+            search,
+            super: superMonkey,
+            flinch,
+        }),
+        random: (): number => 0,
+        ...options,
+    });
+
+const knock = ({ game }: Playing): void => {
+    game.events.emit('monkey.hit', { speed: 9, against: 'piece' });
+};
+
+const dropped = (): HTMLElement[] => selectAll('svg.lost-cigarette');
+
+// Where the drawn cigarette lies: its art is placed 8 px left of and 20 px above its centre.
+const lying = (): Point => {
+    const { x, y } = moved(dropped()[0]);
+    return { x: x + 8, y: y + 20 };
+};
+
+// Knocks it out of his mouth, and gives where it is a second later, on the floor.
+const fallen = (playing: Playing): Point => {
+    knock(playing);
+    playing.run(60);
+    return lying();
+};
+
+describe('the cigarette', () => {
+    it('falls on a hit: gone from his mouth, drawn on the floor, and he cries out', () => {
+        const playing = playSmoker();
+
+        knock(playing);
+        playing.run(5);
+
+        expect(playing.heard('cig.lost')).toHaveLength(1);
+        expect(monkey().dataset.cigarette).toBe('lost');
+        expect(dropped()).toHaveLength(1);
+        expect(select('[role="status"]').textContent).toBe('lostCig');
+    });
+
+    it('is lost once: a second hit while it lies is a flinch, not another fall', () => {
+        const playing = playSmoker();
+        knock(playing);
+        playing.log.length = 0;
+
+        knock(playing);
+
+        const started = (
+            playing.heard(
+                'behaviour.started',
+            ) as GameEvents['behaviour.started'][]
+        ).map(({ id }) => id);
+        expect(started).toContain('monkey/flinch');
+        expect(started).not.toContain('monkey/lose_cig');
+    });
+
+    it('is searched for, found, and lit again, with nothing left on the floor', () => {
+        const playing = playSmoker();
+
+        knock(playing);
+        playing.finish();
+
+        expect(playing.heard('cig.lost')).toHaveLength(1);
+        expect(playing.heard('cig.lit')).toEqual([undefined]);
+        expect(dropped()).toHaveLength(0);
+        expect(monkey().hasAttribute('data-cigarette')).toBe(false);
+        expect(monkey().dataset.pose).toBe('stand');
+    });
+
+    it('is the world’s own cigarette again when the page is measured again, with none left over', () => {
+        const playing = playSmoker();
+        knock(playing);
+        playing.run(5);
+        expect(dropped()).toHaveLength(1);
+
+        playing.resize({ width: 700 });
+        playing.finish();
+
+        expect(dropped()).toHaveLength(0);
+        expect(monkey().hasAttribute('data-cigarette')).toBe(false);
+    });
+
+    it('is taken by a press within 22 px of it, over the piece under the pointer', () => {
+        const playing = playSmoker();
+        const { x, y } = fallen(playing);
+
+        // 20 px off, and in the middle of the page where the block sits.
+        take(byId('block'), { x: x + 20, y }, { x: x + 60, y: y - 80 });
+
+        expect(playing.heard('cig.grabbed')).toEqual([
+            { at: { x: x + 20, y } },
+        ]);
+        expect(playing.heard('item.grabbed')).toEqual([]);
+    });
+
+    it('is not taken by a press 23 px from it', () => {
+        const playing = playSmoker();
+        const { x, y } = fallen(playing);
+
+        take(byId('block'), { x: x + 23, y }, { x: x + 60, y: y - 80 });
+
+        expect(playing.heard('cig.grabbed')).toEqual([]);
+    });
+
+    it('is thrown when let go', () => {
+        // Alone, or he would snatch it.
+        const playing = playSmoker({
+            behaviours: monkeys({ lose_cig: loseCig }),
+        });
+        const { x, y } = fallen(playing);
+        take(byId('block'), { x, y }, { x: x + 40, y: y - 120 });
+        playing.run(10);
+        const held = lying();
+
+        lift({ x: x + 40, y: y - 120, time: 8 });
+        playing.run(30);
+
+        expect(held.y).toBeLessThan(y);
+        expect(dropped()).toHaveLength(1);
+    });
+
+    it('is snatched from the hand within reach of his head, and the hand is free again', () => {
+        const playing = playSmoker();
+        const at = fallen(playing);
+
+        // He stands at x = 64 with his head at about y = 730: the cigarette is brought there.
+        take(byId('block'), at, { x: 64, y: 735 });
+        playing.finish();
+
+        expect(playing.heard('cig.snatched')).toEqual([undefined]);
+        expect(dropped()).toHaveLength(0);
+        // The press ended with the snatch: the loop is not kept awake by a hand that holds nothing.
+        expect(playing.browser.pending).toBe(false);
+    });
+
+    it('is taken back by super-monkey after 8 s in a hand held out of his reach, then lit', () => {
+        const playing = playSmoker();
+        const { heard, run, finish } = playing;
+        take(byId('block'), fallen(playing), { x: 900, y: 20 });
+
+        run(470);
+        expect(heard('cig.withheld')).toEqual([]);
+        run(60);
+        expect(heard('cig.withheld')).toHaveLength(1);
+        // In the middle of a jump, he lands first.
+        run(60);
+        expect(monkey().dataset.pose).toBe('transform');
+        run(60);
+        expect(monkey().dataset.pose).toBe('fly');
+        finish();
+
+        expect(heard('cig.snatched')).toEqual([undefined]);
+        expect(heard('cig.discarded')).toEqual([]);
+        expect(heard('cig.lit')).toHaveLength(1);
+        expect(monkey().hasAttribute('data-cigarette')).toBe(false);
+        expect(playing.browser.pending).toBe(false);
+    });
+
+    it('leaves the piece he holds overhead behind when super-monkey takes off', () => {
+        const playing = playSmoker();
+        const { run, ask } = playing;
+        dropBlock();
+        run();
+        ask({ type: 'carry', piece: 0 });
+        run();
+        take(byId('plain'), fallen(playing), { x: 900, y: 20 });
+
+        // Into the flight, well above the floor.
+        run(690);
+
+        expect(monkey().dataset.pose).toBe('fly');
+        // Its home is at y = 280: still overhead, it would be up with him.
+        expect(moved(byId('block')).y).toBeGreaterThan(300);
+    });
+
+    it('is given up on after 12 s in a hand held out of his reach on a weak device, which is free again', () => {
+        const playing = playSmoker({ tier: 'lite' });
+        const { heard, run, finish } = playing;
+        take(byId('block'), fallen(playing), { x: 900, y: 20 });
+
+        run(600);
+        expect(heard('cig.discarded')).toEqual([]);
+        run(300);
+
+        expect(heard('cig.discarded')).toHaveLength(1);
+        expect(heard('cig.snatched')).toEqual([]);
+        finish();
+        expect(playing.browser.pending).toBe(false);
+    });
+
+    it('leaves a press that has not taken hold alone when he gives up on a cigarette', () => {
+        const { game, heard, run } = playSmoker();
+        press(byId('block'), { x: 500, y: 300, pointerType: 'touch' });
+
+        game.events.emit('cig.discarded', { at: { x: 300, y: 700 } });
+        run(60);
+
+        expect(heard('item.grabbed')).toHaveLength(1);
+    });
+
+    it('leaves a piece in hand alone when he gives up on a cigarette', () => {
+        const { game, heard } = playSmoker();
+        take(byId('block'), { x: 500, y: 300 }, { x: 540, y: 300 });
+
+        game.events.emit('cig.snatched', undefined);
+        lift({ x: 540, y: 300, time: 16 });
+
+        expect([
+            ...heard('item.dropped'),
+            ...heard('item.thrown'),
+        ]).toHaveLength(1);
+    });
+
+    it.each([
+        ['goes up in a puff of smoke', { reducedMotion: false }, 1],
+        [
+            'goes up in no puff under reduced motion,',
+            { reducedMotion: true },
+            0,
+        ],
+    ])('%s when he gives up on it', (_what, options, puffs) => {
+        const { game } = playSmoker(options);
+
+        game.events.emit('cig.discarded', { at: { x: 300, y: 700 } });
+
+        expect(selectAll('[data-blast]')).toHaveLength(puffs);
+    });
+
+    it('is drawn without its smoke under reduced motion', () => {
+        const playing = playSmoker({ reducedMotion: true });
+
+        knock(playing);
+        playing.run(5);
+
+        expect(dropped()[0]?.hasAttribute('data-still')).toBe(true);
+    });
+
+    it('is no longer on the page once the game stops', () => {
+        const playing = playSmoker();
+        knock(playing);
+        playing.run(5);
+
+        playing.game.stop();
+
+        expect(dropped()).toHaveLength(0);
+    });
+
+    it('does not fall to a hit while the Rebuild has him tidying', () => {
+        const playing = playSmoker({
+            behaviours: monkeys({ lose_cig: loseCig, rebuild }),
+        });
+        playing.game.setZeroGravity(true);
+        playing.game.setZeroGravity(false);
+        playing.game.rebuild();
+        playing.run(5);
+
+        knock(playing);
+
+        expect(playing.heard('cig.lost')).toEqual([]);
+    });
+});

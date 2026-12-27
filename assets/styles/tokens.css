@@ -109,10 +109,6 @@
     --radius-round: 50%;
 
     /* Sizes */
-
-    /* The screen with the browser's bars shown. svh is never above dvh, but in some iPhone browsers,
-       which count the status bar in it. */
-    --screen-height: min(100svh, 100dvh);
     --page-width: 1180px;
     --panel-width: 360px;
     --document-width: 720px;

@@ -5,7 +5,7 @@
 .error {
     display: grid;
     place-items: end center;
-    min-height: var(--screen-height);
+    min-height: 100svh;
     overflow: hidden;
     background: var(--bg);
 }
@@ -17,7 +17,7 @@
 .error-stage {
     position: relative;
     container-type: size;
-    width: min(100%, max(336px, var(--screen-height) * 0.4618));
+    width: min(100%, max(340px, 46.18svh));
     aspect-ratio: 375 / 812;
 }
 
@@ -158,7 +158,7 @@
 
 @media (width >= 900px) and (aspect-ratio >= 1/1) {
     .error-stage {
-        width: min(100%, max(896px, var(--screen-height) * 1.6));
+        width: min(100%, max(896px, 160svh));
         aspect-ratio: 1280 / 800;
     }
 

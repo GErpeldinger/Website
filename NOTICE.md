@@ -16,10 +16,15 @@ The same holds for every copy of them, such as the built bundles.
 
 - `.claude/skills/impeccable/` and `.claude/agents/impeccable-*.md`: [Impeccable](https://github.com/pbakaus/impeccable), under the Apache License 2.0 (its own copyright). The licence text is in [.claude/skills/impeccable/LICENSE](.claude/skills/impeccable/LICENSE).
 - `.claude/skills/impeccable/scripts/modern-screenshot.umd.js`: [modern-screenshot](https://github.com/qq15725/modern-screenshot), a bundled build, under the MIT licence. Copyright (c) 2021-present wxm.
-- `Dockerfile`, `compose*.yaml` and `frankenphp/`: adapted from [symfony-docker](https://github.com/dunglas/symfony-docker), under the MIT licence. Copyright (c) Kévin Dunglas.
-- `bin/console`, `public/index.php` and the default files of `config/`: from the [Symfony recipes](https://github.com/symfony/recipes), under the MIT licence. Copyright (c) 2017-present Fabien Potencier.
+- `Dockerfile`, `compose*.yaml`, `frankenphp/`, `.dockerignore`, `.editorconfig` and `.gitattributes`: adapted from [symfony-docker](https://github.com/dunglas/symfony-docker), under the MIT licence. Copyright (c) Kévin Dunglas.
+- `bin/console`, `public/index.php`, `src/Kernel.php`, `.env` and the default files of `config/`: from the [Symfony recipes](https://github.com/symfony/recipes), under the MIT licence. Copyright (c) 2017-present Fabien Potencier.
 - `templates/partials/icons/grab.html.twig`: Lucide's `hand`, under the ISC licence below.
 - `templates/partials/icons/rebuild.html.twig`: adapted from Lucide's `hammer` (the handle is Lucide's, the head is ours), under the ISC licence below.
+
+The built site also ships:
+
+- [Matter.js](https://github.com/liabru/matter-js) (Copyright (c) Liam Brummitt and contributors) and [Stimulus](https://github.com/hotwired/stimulus) (Copyright © 2021 Basecamp, LLC), under the MIT licence. The build writes the notices of every bundled package in `public/build/licenses.md`.
+- [Baloo 2](https://github.com/EkType/Baloo2) (Copyright 2019 The Baloo 2 Project Authors), under the SIL Open Font License 1.1: [public/licenses/baloo-2.txt](public/licenses/baloo-2.txt).
 
 ### MIT licence
 

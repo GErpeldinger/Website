@@ -13,6 +13,8 @@ export default defineConfig({
         emptyOutDir: true,
         // Never a data: URI: the CSP's img-src and font-src allow only 'self'.
         assetsInlineLimit: 0,
+        // The notices of the bundled packages; the default path is under .vite/, which Caddy hides.
+        license: { fileName: 'licenses.md' },
         rolldownOptions: { input: { app: './assets/app.ts' } },
     },
     server: {

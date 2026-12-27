@@ -51,6 +51,8 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 
 The design and its decisions are in [docs/architecture.md](../docs/architecture.md). Read it before touching the game layer.
 
+`src/` is `src/<Domain>/<Role>/`: the roles are `ROLES` in the Makefile (`make layout`), and only `Page` uses another domain (`tests/ArchTest.php`). See "The PHP code" on the same page.
+
 ## Prototype
 
 The playable single-file prototype is the private artifact https://claude.ai/artifact/2Pod5PTi4ZiAVZbSWj2a5y. Use it as a reference for the feel and the behaviors (timings, lines, physics settings), not for its structure: it is the flag-based code that docs/architecture.md replaces.

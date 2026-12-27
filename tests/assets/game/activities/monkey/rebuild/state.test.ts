@@ -4,6 +4,8 @@ import {
     HURRY,
     LAZY,
     gone,
+    catchesIn,
+    isAskedFor,
     hasWork,
     isHurrying,
     isLazy,
@@ -52,6 +54,22 @@ it('is rebuilding while any of the three rebuilds runs', () => {
     expect(isRebuilding({ ...now, running: ['monkey/flee'] })).toBe(false);
     expect(isRebuilding({ ...now, running: [] })).toBe(false);
     expect(isRebuilding(now)).toBe(false);
+});
+
+it('knows a rebuild the visitor asked for from his own', () => {
+    expect(isAskedFor({ ...now, running: [REBUILD] })).toBe(true);
+    expect(isAskedFor({ ...now, running: ['monkey/flee', HURRY] })).toBe(true);
+    expect(isAskedFor({ ...now, running: [LAZY, FINALE] })).toBe(false);
+    expect(isAskedFor(now)).toBe(false);
+});
+
+it('counts the catches from the last rebuild the visitor asked for', () => {
+    expect(
+        catchesIn({ ...now, caughtSince: { [REBUILD]: 5, [HURRY]: 2 } }),
+    ).toBe(2);
+    expect(catchesIn({ ...now, caughtSince: { [REBUILD]: 1 } })).toBe(1);
+    expect(catchesIn({ ...now, caughtSince: { [HURRY]: 0 } })).toBe(0);
+    expect(catchesIn(now)).toBe(Infinity);
 });
 
 it('counts every piece away from home, in the air and in a hand included', () => {

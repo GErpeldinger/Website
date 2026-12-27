@@ -102,6 +102,16 @@ oneMissing:
 cancel:
     - 'Seriously?! I just finished that!'
     - 'I’m WORKING here!'
+caught:
+    - 'Hey! It was on its way home!'
+    - 'That was a direct flight.'
+    - 'Nice catch. Now give it back.'
+caughtAgain:
+    - 'Again?! This isn’t baseball.'
+    - 'That’s twice. I’m counting.'
+caughtEnough:
+    - 'Fine. Play with it. I’ve got work to do.'
+    - 'I’m done talking. Catch them all.'
 oops:
     - 'Oops. Nobody saw that.'
     - 'It was like that already.'

@@ -8,6 +8,7 @@ import type { MotorRequest } from '../ports/motor';
 export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'item.freed': { id: 0, kind: 'block', by: 'impact' },
     'item.grabbed': { id: 0, kind: 'block', at: { x: 500, y: 300 } },
+    'item.caught': { id: 0, kind: 'letter' },
     'item.dropped': { id: 0, kind: 'block' },
     'item.thrown': { id: 0, kind: 'block', speed: 12 },
     'item.hit': { id: 0, kind: 'block', speed: 9, against: 'floor' },

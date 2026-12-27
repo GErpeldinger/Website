@@ -3,9 +3,11 @@ import {
     after,
     centre,
     fire,
+    letGo,
     moveBy,
     nextFrame,
     now,
+    take,
 } from '../../../../assets/game/director/hand';
 import { rect } from '../dom';
 import { framesEvery, pointerLog } from './hand_fixture';
@@ -66,6 +68,20 @@ describe('the director’s hand', () => {
             ['pointerup', 160, 64],
         ]);
         expect(frames.pending()).toBe(0);
+    });
+
+    it('closes on an element, far enough for the press to take hold, and opens where it is', () => {
+        const seen = pointerLog(...MOVES);
+
+        const at = take(target());
+        letGo(at);
+
+        expect(at).toEqual({ x: 150, y: 58 });
+        expect(seen).toEqual([
+            ['pointerdown', 150, 70],
+            ['pointermove', 150, 58],
+            ['pointerup', 150, 58],
+        ]);
     });
 
     it('waits by the browser’s clock, however many frames it takes', () => {

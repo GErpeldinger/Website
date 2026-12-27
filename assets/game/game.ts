@@ -32,6 +32,7 @@ import { Tornado } from './page/tornado';
 import type { Bounds } from './physics/bodies';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
+import { catches } from './ports/catches';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
 import { mischief } from './ports/mischief';
@@ -120,6 +121,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         now: () => clock.now(),
         away: () => scene.world.placements().length,
     });
+    const caught = catches(events);
     const breakage = mischief(events, () => clock.now());
     const cigarette = monkeyCigarette(
         events,
@@ -162,6 +164,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             visitor.source,
             wrecks.source,
             breakage.source,
+            caught.source,
             cigarette.source,
             chance(random),
         ],
@@ -330,6 +333,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         visitor.stop,
         wrecks.stop,
         breakage.stop,
+        caught.stop,
         cigarette.stop,
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.

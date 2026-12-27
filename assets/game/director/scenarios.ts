@@ -1,5 +1,6 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
+import { catchFlying } from './catch';
 import { after, centre, fire, moveBy, nextFrame, now } from './hand';
 import { EDGE } from './poses';
 import { shows } from './shows';
@@ -358,6 +359,18 @@ export const scenarios: readonly Scenario[] = [
                 });
             }
             return refusal;
+        },
+    },
+    {
+        label: 'Catch pieces in the air',
+        note: 'Wrecks the page, asks for the rebuild, then the hand catches four pieces on their way home: he answers three times, then lets it go.',
+        run: (game): undefined => {
+            wreck(game);
+            after(FALL_MS, () => {
+                game.rebuild();
+                catchFlying(game.events, 4);
+            });
+            return undefined;
         },
     },
     ...(Object.keys(gags) as Gag[]).map((gag) => ({

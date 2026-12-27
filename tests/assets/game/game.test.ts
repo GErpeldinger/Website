@@ -1883,6 +1883,32 @@ describe('the rebuild', () => {
         expect(blamed.at(-1)).toBe(false);
     });
 
+    it('tells his behaviours how often the visitor caught a piece since each began', () => {
+        const seen: unknown[] = [];
+        const catcher: Behaviour = {
+            id: 'monkey/catcher',
+            actor: 'monkey',
+            kind: 'line',
+            priority: 1,
+            triggers: ['item.caught'],
+            canStart: ({ caughtSince }) => {
+                seen.push(caughtSince);
+                return true;
+            },
+            // eslint-disable-next-line require-yield -- it only looks
+            *run(): Run<MonkeyRequest> {
+                return;
+            },
+        };
+        const { game } = setup({ behaviours: [catcher] });
+
+        game.events.emit('item.caught', { id: 0, kind: 'block' });
+        game.events.emit('item.caught', { id: 0, kind: 'block' });
+
+        // The first starts it, so it is the second that counts.
+        expect(seen).toEqual([{}, { 'monkey/catcher': 1 }]);
+    });
+
     it('counts a press, even one the page stops from bubbling', () => {
         const { game, get, names, browser, run, pointer } = setup();
         get('plain').addEventListener('pointerdown', (event) => {

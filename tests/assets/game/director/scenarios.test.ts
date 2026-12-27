@@ -414,6 +414,45 @@ describe('the rehearsals', () => {
     });
 });
 
+describe('the hand among his rebuild', () => {
+    // A letter that rises for as long as it is not in the hand, as one flying home does.
+    const letter = (events: EventBus<GameEvents>): void => {
+        const element = document.createElement('i');
+        element.dataset.state = 'loose';
+        let y = 500;
+        element.getBoundingClientRect = (): DOMRect =>
+            rect(100, (y -= 5), 20, 20);
+        element.addEventListener('pointerdown', () => {
+            events.emit('item.caught', { id: 0, kind: 'letter' });
+        });
+        document.body.append(element);
+    };
+
+    it('catches four pieces in the air, once he has started on a wrecked page', () => {
+        const { game, events } = setup();
+        const frames = framesEvery(100);
+        letter(events);
+        const seen = pointerLog('pointerdown', 'pointerup');
+
+        expect(run('Catch pieces in the air', game)).toBeUndefined();
+
+        expect(game.setZeroGravity).toHaveBeenCalledTimes(3);
+        frames.step(11);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(game.rebuild).toHaveBeenCalledOnce();
+        expect(seen).toEqual([]);
+        frames.step(100);
+        expect(seen.map(([type]) => type)).toEqual(
+            Array.from({ length: 4 }, () => [
+                'pointerdown',
+                'pointerup',
+            ]).flat(),
+        );
+        expect(frames.pending()).toBe(0);
+    });
+});
+
 describe('the scenarios that fire an event', () => {
     it('fires visitor.idle, as the director’s, for the lazy rebuild', () => {
         const { game, events } = setup();
@@ -785,6 +824,7 @@ describe('the list', () => {
             ['Rebuild in zero gravity', false],
             ...shows.map(({ label }) => [label, true]),
             ['Rebuild while he looks for his cigarette', true],
+            ['Catch pieces in the air', true],
             ['The board: he drags it', true],
             ['The board: he heaves it and fails', true],
             ['The board: he counts to three', true],
@@ -808,6 +848,7 @@ describe('the list', () => {
             'Wrecks the page, then wishes for {"opener":"stomp"} once it has settled.',
             ...shows.slice(1).map(() => expect.any(String) as string),
             'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
+            'Wrecks the page, asks for the rebuild, then the hand catches four pieces on their way home: he answers three times, then lets it go.',
             ...Array.from(
                 { length: 3 },
                 () =>

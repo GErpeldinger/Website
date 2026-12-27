@@ -71,3 +71,20 @@ export const after = (ms: number, then: () => void): void => {
     };
     nextFrame(wait);
 };
+
+// How far a mouse goes before its press takes hold.
+const PULL = 12;
+
+// The hand closes on an element, pulling it up a little, and gives back where it is.
+export const take = (element: Element): Point => {
+    const at = centre(element);
+    fire(element, 'pointerdown', at);
+    at.y -= PULL;
+    fire(window, 'pointermove', at);
+    return at;
+};
+
+// ... and opens there, without a throw.
+export const letGo = (at: Point): void => {
+    fire(window, 'pointerup', at);
+};

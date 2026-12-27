@@ -20,6 +20,14 @@ export const hasWork = ({
 export const isHurrying = ({ running }: Context): boolean =>
     running?.includes(HURRY) === true;
 
+// He is at a rebuild the visitor asked for.
+export const isAskedFor = ({ running }: Context): boolean =>
+    running?.some((id) => [REBUILD, HURRY].includes(id)) === true;
+
+// How many pieces the visitor caught in the air since he last asked for a rebuild.
+export const catchesIn = ({ caughtSince = {} }: Context): number =>
+    Math.min(caughtSince[REBUILD] ?? Infinity, caughtSince[HURRY] ?? Infinity);
+
 // He is tidying up, hurried or not, or taking his bow: whatever else happens, he does not lose his cigarette now.
 export const isRebuilding = ({ running }: Context): boolean =>
     running?.some((id) => [REBUILD, LAZY, HURRY, FINALE].includes(id)) === true;

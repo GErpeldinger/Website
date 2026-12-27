@@ -216,6 +216,7 @@ export class Pieces {
         }
         const { kind, body } = piece;
         const { events, hand } = this.#options;
+        const caught = this.#deliveries.has(id);
         this.loosen(piece, 'grab');
         hand.take(
             {
@@ -232,6 +233,9 @@ export class Pieces {
             },
             at,
         );
+        if (caught) {
+            events.emit('item.caught', { id, kind });
+        }
         events.emit('item.grabbed', { id, kind, at: { x: at.x, y: at.y } });
         return true;
     }

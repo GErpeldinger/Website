@@ -102,6 +102,16 @@ oneMissing:
 cancel:
     - 'Sérieusement ?! Je venais de finir ça !'
     - 'Mais je TRAVAILLE, là !'
+caught:
+    - 'Hé ! Elle rentrait toute seule !'
+    - 'C’était un vol direct, ça.'
+    - 'Joli réflexe. Maintenant, rends-la.'
+caughtAgain:
+    - 'Encore ?! On n’est pas au baseball.'
+    - 'Deux fois. Je compte.'
+caughtEnough:
+    - 'D’accord. Joue avec. Moi, je bosse.'
+    - 'Je ne dis plus rien. Attrape-les toutes.'
 oops:
     - 'Oups. Personne n’a vu.'
     - 'C’était déjà comme ça.'

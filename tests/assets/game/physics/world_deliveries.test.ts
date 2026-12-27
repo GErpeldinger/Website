@@ -112,6 +112,33 @@ describe('a piece sent home', () => {
         expect(world.send(1, 'arc')).toBe(false);
     });
 
+    it('is said to be caught when the hand takes it on the way, and only then', () => {
+        const { world, advance, bus } = withLoose();
+        const heard: unknown[] = [];
+        bus.onAny((name, payload) => {
+            if (name.startsWith('item.')) {
+                heard.push([name, payload]);
+            }
+        });
+        const lying = world.piece(1)?.position ?? { x: 0, y: 0 };
+        world.grab(1, lying);
+        expect(heard).toEqual([
+            ['item.grabbed', { id: 1, kind: 'block', at: lying }],
+        ]);
+        world.release({ x: 0, y: 0 });
+        world.send(1, 'arc');
+        advance(5);
+        heard.length = 0;
+        const flying = world.piece(1)?.position ?? { x: 0, y: 0 };
+
+        world.grab(1, flying);
+
+        expect(heard).toEqual([
+            ['item.caught', { id: 1, kind: 'block' }],
+            ['item.grabbed', { id: 1, kind: 'block', at: flying }],
+        ]);
+    });
+
     it('is home at once when it is restored on the way', () => {
         const { world, advance, restored } = withLoose();
         world.send(1, 'arc');

@@ -2,17 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { variety } from '../../../../assets/game/ports/variety';
-
-const started = (
-    id: string,
-    over: Partial<GameEvents['behaviour.started']> = {},
-): GameEvents['behaviour.started'] => ({
-    actor: 'monkey',
-    id,
-    kind: 'activity',
-    resumed: false,
-    ...over,
-});
+import { started } from './started';
 
 it('draws the seed once, whatever happens on the page', () => {
     const random = vi.fn(() => 0.4);

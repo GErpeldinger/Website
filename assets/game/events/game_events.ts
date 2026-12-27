@@ -61,6 +61,8 @@ export interface GameEvents {
     // A pinned piece came loose.
     'item.freed': { id: number; kind: PieceKind; by: FreedBy };
     'item.grabbed': { id: number; kind: PieceKind; at: Point };
+    // ... and it was flying home: the visitor caught it in the air. Said just before `item.grabbed`.
+    'item.caught': { id: number; kind: PieceKind };
     // Let go slowly: put down rather than thrown.
     'item.dropped': { id: number; kind: PieceKind };
     // Let go fast; `speed` is the release speed in pixels per 60 Hz step.

@@ -6,7 +6,7 @@ import { lose } from './cigarette';
 import { enter } from './enter';
 import { drag, strain } from './hauling';
 import { kick } from './kick';
-import type { Move, MoveContext } from './move';
+import type { Move, MoveContext, SteppedMove } from './move';
 import { scoop } from './scoop';
 import { send } from './send';
 import { stand, walkTo } from './walking';
@@ -34,6 +34,13 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
     // about and follow it. A page measured again fails the request, and its body starts solid.
     const passThrough = (): void => {
         body().passThrough(true);
+    };
+    const passingThrough = (
+        steps: SteppedMove['steps'],
+        cut = settle,
+    ): SteppedMove => {
+        passThrough();
+        return { steps, cut };
     };
     switch (request.type) {
         case 'face':
@@ -70,49 +77,22 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
             enter(context, request.from);
             return 'done';
         case 'carry':
-            passThrough();
-            return {
-                steps: carry(context, request.piece, request.pace),
-                cut: settle,
-            };
+            return passingThrough(carry(context, request.piece, request.pace));
         case 'scoop':
-            passThrough();
-            return {
-                steps: scoop(context, request.pieces, request.pace),
-                cut: settle,
-            };
-        case 'kick':
-            passThrough();
-            return {
-                steps: kick(
-                    context,
-                    request.pieces,
-                    request.path,
-                    request.pace,
-                ),
-                cut: (): void => {
-                    halt();
-                    stance.pose = 'stand';
-                },
-            };
+            return passingThrough(scoop(context, request.pieces, request.pace));
+        case 'kick': {
+            const { pieces, path, pace } = request;
+            return passingThrough(kick(context, pieces, path, pace), () => {
+                halt();
+                stance.pose = 'stand';
+            });
+        }
         case 'place':
-            passThrough();
-            return {
-                steps: place(context, request.piece, request.pace),
-                cut: settle,
-            };
+            return passingThrough(place(context, request.piece, request.pace));
         case 'strain':
-            passThrough();
-            return {
-                steps: strain(context, request.piece, request),
-                cut: settle,
-            };
+            return passingThrough(strain(context, request.piece, request));
         case 'drag':
-            passThrough();
-            return {
-                steps: drag(context, request.piece, request.pace),
-                cut: settle,
-            };
+            return passingThrough(drag(context, request.piece, request.pace));
         case 'send': {
             const { pieces, path, gap, held } = request;
             const may = (id: number): boolean =>

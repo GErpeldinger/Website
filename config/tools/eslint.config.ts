@@ -58,13 +58,17 @@ export default defineConfig(
         rules: { complexity: ['error', 15] },
     },
     {
-        // Still to split. The limit is the worst function of the three: it only goes down.
+        // Still to split. The limit is the worst function of the two: it only goes down.
         files: [
             'assets/game/activities/monkey/search.ts',
             'assets/game/activities/monkey/rebuild/tidy.ts',
-            'assets/game/motor/moves.ts',
         ],
         rules: { complexity: ['error', 39] },
+    },
+    {
+        // One case per request the Motor knows: the whole switch counts as one branch.
+        files: ['assets/game/motor/moves.ts'],
+        rules: { complexity: ['error', { max: 15, variant: 'modified' }] },
     },
     architecture,
     // Last: switches off every rule that would fight Prettier.

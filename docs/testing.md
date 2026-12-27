@@ -13,6 +13,7 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 - `game/motor/motor_fixture.ts`: the Motor driving the monkey in that world, frame by frame (`ask`, `carryOut`, `until`), and the scenes its moves start from (`carrying`, `lifting`, `throwing`).
 - `game/activities/monkey/stage.ts`: the monkey's Brain with his real behaviours, on a `FakeMotor`.
 - `game/activities/monkey/acting.ts`: the same without a Brain, for the steps a behaviour is made of: what the world says (`knowing`), what they act on (`acting`), and what they ask for to the end (`play`).
+- `game/activities/monkey/search/searching.ts`: the search on that stage, brought to the step a test starts from (`fallen`, `looked`, `searching`, `held`).
 - `game/director/hand_fixture.ts`: the director's hand: elements on the page (`place`), the browser's frames (`framesEvery`), what the window hears (`pointerLog`), and the clean-up (`cleanUpAfterEach`).
 - `game/voice/bubble.ts` and `game/frame/fake_environment.ts`: the measured bubble, the browser's frames.
 

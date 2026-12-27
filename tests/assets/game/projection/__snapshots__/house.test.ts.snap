@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the house > keeps the picture settled 1`] = `
+[
+  "77910 5412 278 b7ac07b8",
+  "35742 3812 278 b2dbe705",
+]
+`;

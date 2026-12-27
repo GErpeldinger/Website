@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawHedge > fills a bank between its two ends 1`] = `"2400 0 2 40d590d9"`;
+
+exports[`drawIvy > keeps the picture settled 1`] = `
+[
+  "7296 183 0 a542c6e1",
+  "2448 84 0 f2155fd1",
+]
+`;
+
+exports[`drawPine > keeps the picture settled 1`] = `
+[
+  "480 14 0 a3aea61d",
+  "252 8 0 5422e565",
+  "180 10 0 cc1b0134",
+]
+`;
+
+exports[`drawPoplar and drawBare > keeps the picture settled 1`] = `
+[
+  "1416 1 0 8deeaf71",
+  "696 15 0 5454c0ca",
+]
+`;

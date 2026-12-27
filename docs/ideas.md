@@ -33,7 +33,7 @@ After "The drone can be caught and broken" and the bedtime of "He has a life and
 - The dock, reworked: it was drawn for five tools and will have more to offer. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button. After the drone, and before the first-visit tutorial, which would otherwise be written twice.
   - A button that shows and hides the projected counters.
   - Candidates: the time of day, the scene the drone projects, the monkey's own tools.
-- Several scenes the drone switches between: a scene is data (its shapes, and the spots where the monkey can stand), the projector is shared. After "The cigarette becomes a climb", which defines those spots.
+- Several scenes the drone switches between: a scene is already data and its projector shared ([hologram.md](hologram.md)); what is missing is a second one, and the spots where the monkey can stand. After "The cigarette becomes a climb", which defines those spots.
 
 ## Physics
 

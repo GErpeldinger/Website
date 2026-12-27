@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawGrille > runs across its middle, with its ends in line 1`] = `"0 34 0 c81e0077"`;
+
+exports[`drawRake > steps the tiles from one end to the other 1`] = `"247 13 8 d02dda52"`;

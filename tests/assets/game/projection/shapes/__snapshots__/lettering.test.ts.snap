@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawSign > fits 6 in its plate, in front of it 1`] = `"0 14 2 8dd47106"`;
+
+exports[`drawSign > fits 666 in its plate, in front of it 1`] = `"0 34 2 3f08064c"`;

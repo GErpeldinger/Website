@@ -9,4 +9,5 @@ export const pureModules = [
     'clock',
     'events',
     'tier',
+    'projection',
 ] as const;

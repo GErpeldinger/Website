@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawGround > keeps the picture settled 1`] = `
+[
+  "13187 1849 0 dfc0d86",
+  "5195 796 0 2acfcaf",
+]
+`;

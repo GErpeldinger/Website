@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawFace > keeps the picture settled for curtain 1`] = `"460 0 2 9a4c5942"`;
+
+exports[`drawFace > keeps the picture settled for door 1`] = `"0 0 2 ed87e85c"`;
+
+exports[`drawFace > keeps the picture settled for none 1`] = `"0 0 2 d14a20d0"`;
+
+exports[`drawFace > keeps the picture settled for render 1`] = `"694 0 2 c6bcd5fa"`;
+
+exports[`drawFace > keeps the picture settled for shade 1`] = `"217 0 2 4f69e84a"`;
+
+exports[`drawFace > keeps the picture settled for tile 1`] = `"0 278 2 b1b4801f"`;

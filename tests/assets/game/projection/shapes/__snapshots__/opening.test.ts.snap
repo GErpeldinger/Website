@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`drawOpening > keeps the picture settled 1`] = `"456 232 20 d2062fcd"`;

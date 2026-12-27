@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`project > draws a bare 1`] = `"1680 30 0 b01b61d7"`;
+
+exports[`project > draws a box 1`] = `"0 8 4 f5720efb"`;
+
+exports[`project > draws a grille 1`] = `"0 16 0 c785b6d2"`;
+
+exports[`project > draws a ground 1`] = `"1192 206 0 a4be013c"`;
+
+exports[`project > draws a hedge 1`] = `"240 0 2 4e93d7a7"`;
+
+exports[`project > draws a ivy 1`] = `"1140 56 0 22666bfe"`;
+
+exports[`project > draws a opening 1`] = `"0 14 10 a562da7d"`;
+
+exports[`project > draws a pine 1`] = `"80 2 0 c6889a8"`;
+
+exports[`project > draws a pipe 1`] = `"0 2 2 16b889c6"`;
+
+exports[`project > draws a poplar 1`] = `"2868 2 0 f618c873"`;
+
+exports[`project > draws a rake 1`] = `"0 7 4 88ed1576"`;
+
+exports[`project > draws a ring 1`] = `"0 14 0 5311c93"`;
+
+exports[`project > draws a sign 1`] = `"0 14 2 65558230"`;
+
+exports[`project > draws a text 1`] = `"0 10 0 46a4cb8b"`;

@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { HOUSE } from '../../../../assets/game/projection/house';
+import { materials } from '../../../../assets/game/projection/materials';
+import type { Scene, Shape } from '../../../../assets/game/projection/scene';
+
+// A scene is a file, and its type is only claimed: this reads every value the shapes will use.
+const scenes: [string, Scene][] = [['the house', HOUSE]];
+
+// The numbers each list of points is made of.
+const sizes: Partial<Record<string, number>> = {
+    points: 3,
+    corners: 3,
+    center: 3,
+    from: 3,
+    to: 3,
+    at: 3,
+};
+
+const required: Record<Shape['kind'], string[]> = {
+    line: ['points', 'role'],
+    face: ['corners', 'material'],
+    opening: ['frame', 'z', 'panes', 'material', 'pane'],
+    box: ['corners', 'role', 'material'],
+    rake: ['from', 'to', 'count', 'height'],
+    ring: ['center', 'radius', 'role'],
+    pipe: ['points', 'radius'],
+    grille: ['rows', 'z'],
+    text: ['text', 'at', 'height'],
+    sign: ['text', 'box', 'z'],
+    pine: ['places', 'light'],
+    poplar: ['places', 'light'],
+    bare: ['places', 'light'],
+    ivy: ['places', 'leaf', 'light'],
+    hedge: ['from', 'to', 'height', 'light'],
+    ground: ['sides', 'drive'],
+};
+
+describe.each(scenes)('the scene of %s', (_name, scene) => {
+    const shapes = scene.objects.flatMap((object) =>
+        object.shapes.map(
+            (shape) =>
+                [object, shape as unknown as Record<string, unknown>] as const,
+        ),
+    );
+
+    it('gives each shape what it needs', () => {
+        for (const [, shape] of shapes) {
+            const kind = shape.kind as Shape['kind'];
+            expect(Object.keys(shape)).toEqual(
+                expect.arrayContaining(required[kind]),
+            );
+        }
+    });
+
+    it('writes its points with three numbers', () => {
+        for (const [, shape] of shapes) {
+            // A hedge stands on the floor, and a box has its two corners in one list.
+            const flat = ['hedge', 'box'].includes(String(shape.kind));
+            for (const [key, value] of flat ? [] : Object.entries(shape)) {
+                const size = sizes[key];
+                const list = value as number[] | number[][];
+                if (size !== undefined) {
+                    const points = Array.isArray(list[0]) ? list : [list];
+                    for (const point of points) {
+                        expect(point).toHaveLength(size);
+                    }
+                }
+            }
+        }
+    });
+
+    it('only names colors it has, and materials there are', () => {
+        for (const [object, shape] of shapes) {
+            for (const key of ['color', 'leaf', 'pane', 'bars', 'drive']) {
+                expect(Object.keys(scene.colors)).toContain(
+                    shape[key] ?? object.color,
+                );
+            }
+            expect(Object.keys(materials)).toContain(shape.material ?? 'none');
+        }
+        for (const { light, strength } of Object.values(scene.colors)) {
+            expect(light).toMatch(/^#[0-9a-f]{6}$/);
+            expect(strength).toBeGreaterThanOrEqual(0);
+            expect(strength).toBeLessThanOrEqual(1);
+        }
+    });
+});

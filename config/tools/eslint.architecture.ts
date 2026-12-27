@@ -232,6 +232,30 @@ export const architecture: Linter.Config[] = [
         }),
     },
     {
+        name: 'architecture/projection',
+        files: [`${GAME}/projection/${TS}`],
+        rules: imports({
+            patterns: [
+                {
+                    regex: '^\\.\\./(?!(dice|house(\\.json)?|looks|materials|pen|project|scene|vector|view)$|\\.\\./)|^(\\.\\./){2}(?!sky/schedule$)|/game/|^@hotwired/',
+                    message:
+                        'The projection turns a scene into light and knows nothing else of the game.',
+                },
+                {
+                    regex: '^\\.{1,2}/house(\\.json)?$',
+                    message:
+                        'The projection is shared by every scene: it is handed one.',
+                },
+            ],
+        }),
+    },
+    {
+        // The scene itself: the one module that reads its file.
+        name: 'architecture/scene',
+        files: [`${GAME}/projection/house.ts`],
+        rules: imports({ patterns: [toTheController, toTheDirector] }),
+    },
+    {
         name: 'architecture/brain',
         files: [`${GAME}/{brain,activities,ports,lines}/${TS}`],
         rules: imports({

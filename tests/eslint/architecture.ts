@@ -309,6 +309,26 @@ const cases: Case[] = [
         "export const physics = await import('../game/physics/world');",
     ),
 
+    // The projection knows neither the rest of the game nor the scene it draws.
+    imported('assets/game/projection/project.ts', './pen'),
+    imported('assets/game/projection/shapes/face.ts', '../pen'),
+    imported('assets/game/projection/house.ts', './house.json'),
+    imported('assets/game/projection/looks.ts', '../../sky/schedule'),
+    imported('assets/game/projection/view.ts', '../clock/clock', importRule),
+    imported('assets/game/projection/view.ts', '../game', importRule),
+    imported(
+        'assets/game/projection/shapes/face.ts',
+        '../../physics/world',
+        importRule,
+    ),
+    imported('assets/game/projection/view.ts', './house', importRule),
+    imported(
+        'assets/game/projection/shapes/face.ts',
+        '../house.json',
+        importRule,
+    ),
+    imported('assets/game/projection/view.ts', '../../board/tally', importRule),
+
     // The clock and the events bus import no other game module.
     imported('assets/game/clock/clock.ts', '../events/bus', importRule),
     imported('assets/game/clock/clock.ts', '../game', importRule),

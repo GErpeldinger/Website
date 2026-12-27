@@ -13,12 +13,14 @@
         "../../assets/game/clock",
         "../../assets/game/events",
         "../../assets/game/tier",
+        "../../assets/game/projection",
         "../../tests/assets/game/brain",
         "../../tests/assets/game/activities",
         "../../tests/assets/game/ports",
         "../../tests/assets/game/lines",
         "../../tests/assets/game/clock",
         "../../tests/assets/game/events",
-        "../../tests/assets/game/tier"
+        "../../tests/assets/game/tier",
+        "../../tests/assets/game/projection"
     ]
 }

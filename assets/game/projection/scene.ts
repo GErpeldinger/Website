@@ -1,0 +1,108 @@
+import type { Material } from './materials';
+import type { Role } from './pen';
+import type { Point, Polygon } from './vector';
+
+// What a scene is made of: data, that says what is where. How it is drawn (dots, lines, glow) is
+// the business of the shapes, and no code knows one scene from another. docs/hologram.md.
+export interface Scene {
+    camera: Camera;
+    // The height of the floor, and how far from the eye the scene stops: the page's road is there.
+    floor: number;
+    road: number;
+    colors: Record<string, Color>;
+    objects: SceneObject[];
+}
+
+export interface Camera {
+    eye: Point;
+    yaw: number;
+    // How far away is what stays put when the eye moves.
+    focus: number;
+}
+
+export interface Color {
+    light: string;
+    // From 0, only a hint of it on the blue of the light, to 1, always in full.
+    strength: number;
+    // By day, foliage is drawn in matt color instead of light.
+    plant?: boolean;
+}
+
+export interface SceneObject {
+    name: string;
+    color: string;
+    at?: Point;
+    // How far it slides sideways in a narrow frame, to stay in it.
+    narrow?: number;
+    shapes: Shape[];
+}
+
+export type Shape = { color?: string } & (
+    | { kind: 'line'; points: Point[]; role: Role; mirror?: boolean }
+    | ({ kind: 'face'; mirror?: boolean } & Face)
+    | ({ kind: 'opening' } & Opening)
+    | { kind: 'box'; corners: Box; role: Role; material: Material }
+    | { kind: 'rake'; from: Point; to: Point; count: number; height: number }
+    | { kind: 'ring'; center: Point; radius: number; role: Role }
+    | { kind: 'pipe'; points: Point[]; radius: number }
+    | { kind: 'grille'; rows: Pair[]; z: number }
+    | { kind: 'text'; text: string; at: Point; height: number }
+    | { kind: 'sign'; text: string; box: Rectangle; z: number }
+    | ({ kind: 'pine' } & Wood)
+    | ({ kind: 'poplar' } & Wood)
+    | ({ kind: 'bare' } & Wood)
+    | { kind: 'ivy'; places: Clump[]; leaf: string; light: number }
+    | ({ kind: 'hedge' } & Hedge)
+    | { kind: 'ground'; sides: [Side, Side]; drive: string }
+);
+
+export type Pair = readonly [number, number];
+export type Rectangle = readonly [
+    left: number,
+    bottom: number,
+    right: number,
+    top: number,
+];
+export type Box = readonly [number, number, number, number, number, number];
+export type Tree = readonly [x: number, z: number, height: number];
+
+// A flat surface, and what is cut out of it.
+export interface Face {
+    corners: Polygon;
+    material: Material;
+    holes?: Rectangle[];
+    tone?: number;
+}
+
+// A window or a glazed door. Curtains have a pattern (`leaf`), and a window may have `bars`.
+export interface Opening {
+    frame: Rectangle;
+    z: number;
+    panes: number;
+    material: Material;
+    pane: string;
+    leaf?: string;
+    bars?: string;
+}
+
+// Trees of one kind.
+interface Wood {
+    places: Tree[];
+    light: number;
+}
+
+// A side of the drive, from the back to the front.
+export type Side = readonly [Pair, ...Pair[]];
+
+// Several stems from one foot, each leaning to its own top.
+export interface Clump {
+    foot: Pair;
+    stems: Pair[];
+}
+
+export interface Hedge {
+    from: Pair;
+    to: Pair;
+    height: number;
+    light: number;
+}

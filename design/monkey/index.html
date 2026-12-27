@@ -380,6 +380,10 @@
     .m .wind-lines,
     .m .stars,
     .m .sparkles,
+    .m .up-l,
+    .m .up-r,
+    .m .fingers,
+    .m .dust,
     .m .zzz,
     .m .qmark,
     .m .ledge,
@@ -1167,6 +1171,264 @@
     }
     .m.celebrate .arm-l .fore {
         transform: rotate(10deg);
+    }
+
+    /* ================= the end of a rebuild ================= */
+    /* The poses a rebuild ends with: pleased with himself, whatever the mood. */
+    .m:is(.flick, .frame, .dust, .bow) .mouth {
+        display: none;
+    }
+    .m:is(.flick, .frame, .dust, .bow) .m-proud {
+        display: block;
+    }
+    /* Flicking a letter over his shoulder: the arm behind him has just let it go, the other hand is on
+       his hip. */
+    .m.flick .up-l {
+        display: block;
+    }
+    .m.flick .arm-l {
+        display: none;
+    }
+    .m.flick .up-l {
+        transform-origin: 10px 26px;
+        transform: rotate(-48deg);
+    }
+    .m.flick .arm-r .upper {
+        transform: rotate(-38deg);
+    }
+    .m.flick .arm-r .fore {
+        transform: rotate(105deg);
+    }
+    /* Framing the page like a film director: a corner of the frame in each hand, one arm bent, the
+       other reaching up. */
+    .m.frame .up-r,
+    .m.frame .fingers {
+        display: block;
+    }
+    .m.frame .arm-r {
+        display: none;
+    }
+    .m.frame .up-r {
+        transform: translate(2px, 8px);
+    }
+    .m.frame .arm-l .upper {
+        transform: rotate(150deg);
+    }
+    .m.frame .arm-l .fore {
+        transform: rotate(40deg);
+    }
+    /* Dusting his hands: palms together in front of him. The cigarette went out while he worked. */
+    .m.dust .ember,
+    .m.dust .cig-smoke {
+        display: none;
+    }
+    .m.dust .arm-r .upper {
+        transform: rotate(42deg);
+    }
+    .m.dust .arm-r .fore {
+        transform: rotate(56deg);
+    }
+    .m.dust .arm-l .upper {
+        transform: rotate(-42deg);
+    }
+    .m.dust .arm-l .fore {
+        transform: rotate(-56deg);
+    }
+    /* A bow: he bends at the hips, over legs that stay straight, a hand on his heart and the other
+       arm thrown back. */
+    .m.bow .pose {
+        transform-origin: 28px 58px;
+        transform: rotate(38deg);
+    }
+    .m.bow .leg-a,
+    .m.bow .leg-b {
+        transform-origin: 28px 58px;
+        transform: rotate(-38deg);
+    }
+    .m.bow .head {
+        transform: rotate(12deg);
+    }
+    .m.bow .arm-r .upper {
+        transform: rotate(40deg);
+    }
+    .m.bow .arm-r .fore {
+        transform: rotate(75deg);
+    }
+    .m.bow .arm-l .upper {
+        transform: rotate(62deg);
+    }
+    /* The flick is wound up in 200 ms, which is when the letter leaves. */
+    .m.flick .up-l {
+        animation: flick 600ms ease-out infinite;
+    }
+    .m.flick .head {
+        animation: flick-head 600ms ease-out infinite;
+    }
+    /* Framing: the frame looks for its shot, his head behind it, then settles. */
+    .m.frame :is(.fingers, .arm-l, .head) {
+        animation: pan 1800ms ease-in-out infinite;
+    }
+    .m.frame .up-r {
+        animation: pan-arm 1800ms ease-in-out infinite;
+    }
+    /* Dusting: one palm brushes the other, twice each way. */
+    .m.dust .dust {
+        display: block;
+    }
+    .m.dust .dust .puff {
+        animation-duration: 550ms;
+        animation-delay: 0ms;
+    }
+    .m.dust .dust .puff:nth-child(2) {
+        animation-delay: 140ms;
+    }
+    .m.dust .arm-r .upper {
+        animation: brush-r 275ms ease-in-out infinite;
+    }
+    .m.dust .arm-l .upper {
+        animation: brush-l 275ms ease-in-out infinite;
+    }
+    /* A bow, once: down, held, and up again. */
+    .m.bow .pose {
+        animation: bow 1600ms ease-in-out infinite;
+    }
+    .m.bow :is(.leg-a, .leg-b) {
+        animation: bow-legs 1600ms ease-in-out infinite;
+    }
+    .m.bow .head {
+        animation: bow-head 1600ms ease-in-out infinite;
+    }
+    .m.bow .arm-l .upper {
+        animation: bow-arm 1600ms ease-in-out infinite;
+    }
+    @keyframes flick {
+        0% {
+            transform: rotate(0);
+        }
+        22% {
+            transform: rotate(16deg);
+            animation-timing-function: ease-in;
+        }
+        38% {
+            transform: rotate(-66deg);
+        }
+        60% {
+            transform: rotate(-42deg);
+        }
+        100% {
+            transform: rotate(-48deg);
+        }
+    }
+    @keyframes flick-head {
+        0%,
+        100% {
+            transform: none;
+        }
+        22% {
+            transform: rotate(4deg);
+        }
+        40% {
+            transform: rotate(-3deg);
+        }
+    }
+    @keyframes pan {
+        0%,
+        70%,
+        100% {
+            transform: none;
+        }
+        20% {
+            transform: translateX(-2.5px);
+        }
+        50% {
+            transform: translate(3px, -1px);
+        }
+        80% {
+            transform: translateY(1px);
+        }
+    }
+    @keyframes pan-arm {
+        0%,
+        70%,
+        100% {
+            transform: translate(2px, 8px);
+        }
+        20% {
+            transform: translate(-0.5px, 8px);
+        }
+        50% {
+            transform: translate(5px, 7px);
+        }
+        80% {
+            transform: translate(2px, 9px);
+        }
+    }
+    @keyframes brush-r {
+        0%,
+        100% {
+            transform: rotate(56deg);
+        }
+        50% {
+            transform: rotate(28deg);
+        }
+    }
+    @keyframes brush-l {
+        0%,
+        100% {
+            transform: rotate(-28deg);
+        }
+        50% {
+            transform: rotate(-56deg);
+        }
+    }
+    @keyframes bow {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+        10% {
+            transform: rotate(-5deg);
+        }
+        32%,
+        72% {
+            transform: rotate(38deg);
+        }
+    }
+    @keyframes bow-legs {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+        10% {
+            transform: rotate(5deg);
+        }
+        32%,
+        72% {
+            transform: rotate(-38deg);
+        }
+    }
+    @keyframes bow-head {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+        38%,
+        72% {
+            transform: rotate(12deg);
+        }
+    }
+    @keyframes bow-arm {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+        10% {
+            transform: rotate(20deg);
+        }
+        32%,
+        72% {
+            transform: rotate(62deg);
+        }
     }
 
     /* ================= super-monkey: you won't give his cigarette back ================= */
@@ -4323,6 +4585,8 @@
 <path class="tail" d="M39 55q12 1 11-9t-6-9" fill="none" stroke="${C.furDark}" stroke-width="3.2" stroke-linecap="round"/>
 <rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="${C.leg}"/>
 <rect class="leg-b" x="30" y="56" width="8" height="15" rx="3" fill="${C.legBack}"/>
+<g class="up-l"><rect x="6" y="3" width="8" height="23" rx="4" fill="${C.hood}"/><circle cx="10" cy="3" r="3.4" fill="${C.skin}"/></g>
+<g class="up-r"><rect x="42" y="3" width="8" height="23" rx="4" fill="${C.hood}"/><circle cx="46" cy="3" r="3.4" fill="${C.skin}"/></g>
 <ellipse cx="28" cy="39.5" rx="11.5" ry="4.5" fill="${C.hoodDark}"/>
 <rect x="14" y="38" width="28" height="22" rx="8" fill="${C.hood}" stroke="${C.hoodEdge}" stroke-width="1.2"/>
 <path d="M20.5 51.5h15l-1.4 5.5h-12.2z" fill="${C.hoodDark}"/>
@@ -4376,6 +4640,8 @@
 </g>
 <g class="cig-smoke"><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#puffG)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#puffG)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#puffG)"/></g>
 ${arm('l')}${arm('r')}
+<g class="fingers" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V30H24M48 29V11H32" stroke="${C.ink}" stroke-width="5"/><path d="M8 12V30H24M48 29V11H32" stroke="${C.skin}" stroke-width="3.4"/></g>
+<g class="dust"><circle class="puff" cx="21" cy="48" r="4" fill="url(#puffG)"/><circle class="puff" cx="35" cy="48" r="4" fill="url(#puffG)"/></g>
 <g class="laptop">
   <rect x="17" y="43.5" width="22" height="15" rx="2" fill="#c9ced5" stroke="#9aa1a9" stroke-width=".6"/>
   <circle cx="28" cy="52.2" r="2.2" fill="#eef1f4"/><circle cx="28" cy="49.8" r="1.5" fill="#eef1f4"/><path d="M28 48.3l.6-1.6" stroke="#eef1f4" stroke-width=".7" stroke-linecap="round"/>
@@ -4773,6 +5039,27 @@ ${arm('l')}${arm('r')}
                 ['Coding', 'On a card with his laptop.', 'sit code', 'calm'],
                 ['Napping', 'A long idle.', 'sit nap', 'calm'],
                 ['Celebrating', 'The rebuild is done.', 'celebrate', 'proud'],
+            ],
+        ],
+        [
+            'The end of a rebuild',
+            'The page is whole again: one of these, never the same twice running.',
+            false,
+            [
+                [
+                    'Framing the page',
+                    'Like a film director: looks for the shot, then settles.',
+                    'frame',
+                    'proud',
+                ],
+                [
+                    'The forgotten letter',
+                    'Flicked in over his shoulder, without looking.',
+                    'flick',
+                    'proud',
+                ],
+                ['Dusting his hands', 'Then he lights up.', 'dust', 'proud'],
+                ['A bow', 'Down, held, and up again.', 'bow', 'proud'],
             ],
         ],
         [

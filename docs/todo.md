@@ -42,8 +42,8 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - The page's side of the physics (see [architecture.md](architecture.md), Decisions, "Hooks the page provides"): check on a real touch device that a long press on a piece, or on the monkey, neither selects text nor opens the callout.
 - Measure the page again when a layout shift moves the pieces without changing the width (a late font, a loaded image): today only a new width does.
 
-- The rebuild as a show ([rebuild.md](rebuild.md)), in this order, each step shipping alone (`send`, the stomp, the frisbees, the push in zero gravity and the landings are in): the finale; armfuls; the kick, the photo's roll and the board's struggle; the programme (bags, styles, lines by cause); catching, the held last piece and the second press; mishaps and rare numbers.
-- The rebuild is missing what needs other work: the ghost outline of each piece's home, his coming back when he is away (the tornado, hanging), and the proud mood at the end (a timed mood on the body would hold it and drop a second press).
+- The rebuild as a show ([rebuild.md](rebuild.md)), in this order, each step shipping alone (`send`, the stomp, the frisbees, the push in zero gravity, the landings and the finale are in): armfuls; the kick, the photo's roll and the board's struggle; the programme (bags, styles, lines by cause); catching, the held last piece and the second press; mishaps and rare numbers.
+- The rebuild is missing what needs other work: the ghost outline of each piece's home, and his coming back when he is away (the tornado, hanging).
 - The patience meter a held cigarette feeds.
 - Jump and climb behaviours: measure whether a running hop that lands on a pinned piece exceeds the 9 px per step that frees it (and the 10 that counts as a hit).
 - The tornado does not take the monkey yet, and he does not flee it: add both with the tornado's behaviour.

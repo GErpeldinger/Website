@@ -28,6 +28,15 @@ export type ExitSide = 'top' | 'left' | 'right';
 // Why his cigarette left his mouth: something hit him, or he sneezed.
 export type CigaretteLoss = 'hit' | 'sneeze';
 
+// How a hurried rebuild ends: he frames the page with his hands, flicks in a letter he had
+// forgotten, dusts his hands and lights up, or takes a bow.
+export type Finale = 'frame' | 'letter' | 'light' | 'bow';
+
+// What a rebuild is asked to be, by the director panel: otherwise its turn decides.
+export interface RebuildWish {
+    finale?: Finale;
+}
+
 export type BehaviourKind = 'reflex' | 'activity' | 'ambient' | 'line';
 
 // How a behaviour ended: it finished, a stronger one took its place, it threw, or the Brain stopped.
@@ -90,7 +99,11 @@ export interface GameEvents {
     'tornado.ended': undefined;
     'gravity.changed': { zero: boolean };
     // The visitor pressed Rebuild (the dock, the director panel): the monkey tidies up in a hurry.
-    'rebuild.requested': undefined;
+    // Only the panel wishes for anything.
+    'rebuild.requested': RebuildWish | undefined;
+    // A hurried rebuild brought every piece home, and there were enough of them to end on a show: this
+    // one.
+    'rebuild.finished': { finale: Finale };
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.
@@ -109,3 +122,6 @@ export interface GameEvents {
     // An actor says a line, already in the page's language. The Voice draws it.
     'line.said': { actor: string; key: string; text: string };
 }
+
+// What a behaviour may put on the bus itself. The rest is for the world, the visitor and the Brain.
+export type Announcement = 'rebuild.finished';

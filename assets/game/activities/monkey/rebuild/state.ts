@@ -1,9 +1,11 @@
 import type { Context } from '../../../brain/behaviour';
+import type { RebuildWish } from '../../../events/game_events';
 
 // The ids of the behaviours that rebuild (a behaviour's id is its path).
 export const REBUILD = 'monkey/rebuild';
 export const LAZY = 'monkey/lazy_rebuild';
 export const HURRY = 'monkey/hurry';
+export const FINALE = 'monkey/finale';
 
 export const isLazy = ({ running }: Context): boolean =>
     running?.includes(LAZY) === true;
@@ -16,6 +18,26 @@ export const hasWork = ({ loosePieces = [], carrying }: Context): boolean =>
 export const isHurrying = ({ running }: Context): boolean =>
     running?.includes(HURRY) === true;
 
-// He is tidying up, hurried or not: whatever else happens, he does not lose his cigarette now.
+// He is tidying up, hurried or not, or taking his bow: whatever else happens, he does not lose his cigarette now.
 export const isRebuilding = ({ running }: Context): boolean =>
-    running?.some((id) => [REBUILD, LAZY, HURRY].includes(id)) === true;
+    running?.some((id) => [REBUILD, LAZY, HURRY, FINALE].includes(id)) === true;
+
+// How many pieces are away from home, wherever they are.
+export const piecesOut = ({
+    loosePieces = [],
+    flyingPieces = [],
+    carrying,
+    pieceHeld,
+}: Context): number =>
+    loosePieces.length +
+    flyingPieces.length +
+    (carrying === undefined ? 0 : 1) +
+    (pieceHeld === true ? 1 : 0);
+
+// How many hurried rebuilds came before this one, which has started.
+export const turnOf = ({ starts = {} }: Context): number =>
+    Math.max(0, (starts[REBUILD] ?? 0) + (starts[HURRY] ?? 0) - 1);
+
+// What the director asked of this rebuild.
+export const wishOf = ({ trigger }: Context): RebuildWish | undefined =>
+    trigger?.name === 'rebuild.requested' ? trigger.payload : undefined;

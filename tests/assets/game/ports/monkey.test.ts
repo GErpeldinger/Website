@@ -22,6 +22,10 @@ describe('the monkey requests', () => {
             | 'talk'
             | 'light'
             | 'transform'
+            | 'flick'
+            | 'frame'
+            | 'dust'
+            | 'bow'
             | 'carry'
             | 'tumble'
             | 'fly'
@@ -35,7 +39,15 @@ describe('the monkey requests', () => {
 
     it('leave the poses that follow the body to the body', () => {
         expectTypeOf<ChosenPose>().toEqualTypeOf<
-            'stand' | 'smoke' | 'talk' | 'light' | 'transform'
+            | 'stand'
+            | 'smoke'
+            | 'talk'
+            | 'light'
+            | 'transform'
+            | 'flick'
+            | 'frame'
+            | 'dust'
+            | 'bow'
         >();
     });
 

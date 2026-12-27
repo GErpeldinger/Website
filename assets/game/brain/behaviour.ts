@@ -1,4 +1,8 @@
-import type { BehaviourKind, GameEvents } from '../events/game_events';
+import type {
+    Announcement,
+    BehaviourKind,
+    GameEvents,
+} from '../events/game_events';
 import type { LineParams } from '../lines/format';
 import type { SayOptions } from '../lines/speaker';
 import type { MotorRequest, Outcome } from '../ports/motor';
@@ -54,6 +58,11 @@ export const isWait = (step: Step): step is Wait => step.type === 'wait';
 export interface Act {
     // Says a line of a declared key; false when the speech cooldown held it back.
     say(key: string, params?: LineParams, options?: SayOptions): boolean;
+    // Puts on the bus what it has just done, for another behaviour to start on.
+    emit<Name extends Announcement>(
+        name: Name,
+        payload: GameEvents[Name],
+    ): void;
     // The world now, with the trigger the behaviour started on: `run`'s own context is a snapshot.
     context(): Context;
 }

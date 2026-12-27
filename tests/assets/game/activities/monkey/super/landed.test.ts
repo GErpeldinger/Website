@@ -5,6 +5,7 @@ import type { Act } from '../../../../../../assets/game/brain/behaviour';
 const waits = (grounded: () => boolean | undefined): unknown[] => {
     const act: Act = {
         say: () => true,
+        emit: () => undefined,
         context: () => {
             const on = grounded();
             return {

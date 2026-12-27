@@ -2,7 +2,7 @@ import type { Behaviour } from './brain/behaviour';
 import { Engine } from './brain/engine';
 import { Clock } from './clock/clock';
 import { EventBus } from './events/event_bus';
-import type { GameEvents, Point } from './events/game_events';
+import type { GameEvents, Point, RebuildWish } from './events/game_events';
 import { Frame, type FrameEnvironment } from './frame/frame';
 import { aimAt, type View } from './input/aim';
 import { Input } from './input/input';
@@ -38,6 +38,8 @@ import { monkeyActivity } from './ports/monkey_activity';
 import { monkeyCigarette } from './ports/monkey_cigarette';
 import { monkeyPieces } from './ports/monkey_pieces';
 import { monkeyWorld } from './ports/monkey_world';
+import { variety } from './ports/variety';
+import { visitorPresence } from './ports/visitor';
 import { registered } from './registry/behaviours';
 import type { GameTier } from './tier/tier';
 
@@ -62,8 +64,8 @@ export interface Game {
     // Wipes the marks bombs left, as the Rebuild does.
     clearScorches(): void;
     // Asks the monkey to carry every broken piece home (`rebuild.requested`), or, if he is
-    // already tidying slowly, to hurry.
-    rebuild(): void;
+    // already tidying slowly, to hurry. `wish` is the director's: how it should go.
+    rebuild(wish?: RebuildWish): void;
     stop(): void;
 }
 
@@ -110,6 +112,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const calm = reducedMotion || tier === 'lite';
     const clock = new Clock();
     const activity = monkeyActivity(events, () => clock.now());
+    const turns = variety(events, random);
+    const visitor = visitorPresence(events);
     const cigarette = monkeyCigarette(
         events,
         () => clock.now(),
@@ -147,6 +151,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 carrying: monkey.motor.carrying,
             })),
             activity.source,
+            turns.source,
+            visitor.source,
             cigarette.source,
             chance(random),
         ],
@@ -247,6 +253,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 // The game clock stands still while the loop sleeps: catch it up first, or the
                 // silence would be measured from a stale time.
                 wake();
+                visitor.touch();
                 quiet.touch();
             },
             { capture: true, signal: abort.signal },
@@ -309,6 +316,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     };
     const unsubscribe = [
         activity.stop,
+        turns.stop,
+        visitor.stop,
         cigarette.stop,
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.
@@ -442,9 +451,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         clearScorches: (): void => {
             scorches.clear();
         },
-        rebuild: (): void => {
+        rebuild: (wish): void => {
             live(() => {
-                events.emit('rebuild.requested', undefined);
+                events.emit('rebuild.requested', wish);
             });
         },
         // Safe to call twice: each step is.

@@ -15,8 +15,15 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
     lying: 'lost',
     unlit: 'unlit',
 };
-// Poses a line's gesture does not cover: both his hands are busy, or the gesture would undress him.
-const OWN_HANDS: ReadonlySet<ChosenPose> = new Set(['light', 'transform']);
+// Poses a line's gesture does not cover: his hands are busy, or the gesture would undress him.
+const OWN_HANDS: ReadonlySet<ChosenPose> = new Set([
+    'light',
+    'transform',
+    'flick',
+    'frame',
+    'dust',
+    'bow',
+]);
 
 // How he holds himself, kept until a request changes it. The pace is that of the walk he drives,
 // which says how his legs step while he moves.

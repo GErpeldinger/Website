@@ -6,6 +6,7 @@ import type {
     GameEvents,
     PieceKind,
     Point,
+    RebuildWish,
 } from '../../../../assets/game/events/game_events';
 
 // The events have no code: these are their payloads, checked by the compiler.
@@ -18,7 +19,10 @@ it('gives a payload to the events that have something to say, and none to the ot
     expectTypeOf<GameEvents['monkey.left']>().toEqualTypeOf<{
         side: ExitSide;
     }>();
-    expectTypeOf<GameEvents['rebuild.requested']>().toEqualTypeOf<undefined>();
+    expectTypeOf<GameEvents['rebuild.requested']>().toEqualTypeOf<
+        RebuildWish | undefined
+    >();
+    expectTypeOf<GameEvents['visitor.idle']>().toEqualTypeOf<undefined>();
 });
 
 it('knows no other event', () => {

@@ -165,3 +165,25 @@ describe('lines', () => {
         expect(String(s.errors[0]?.error)).toContain('monkey has no voice');
     });
 });
+
+it('lets a behaviour emit what it did, for another to start once it is over', () => {
+    const s = setup([
+        behaviour('worker', {
+            *run(_, act): Run<Walk> {
+                yield walk(1);
+                act.emit('rebuild.finished', { finale: 'bow' });
+            },
+        }),
+        behaviour('dancer', {
+            triggers: ['rebuild.finished'],
+            canStart: ({ trigger }) =>
+                trigger?.name === 'rebuild.finished' &&
+                trigger.payload.finale === 'bow',
+        }),
+    ]);
+
+    fire(s);
+    s.motor.finish();
+
+    expect(s.log).toEqual(['+worker', '-worker:done', '+dancer']);
+});

@@ -15,7 +15,12 @@ export default defineBehaviour<MonkeyRequest>({
     kind: 'activity',
     priority: 40,
     triggers: ['visitor.idle'],
-    canStart: (context) => hasWork(context) && context.reducedMotion !== true,
+    // Asked again when its turn comes, after a hurried rebuild and its finale, say: the visitor may be
+    // back since, and what he broke is his to have rebuilt.
+    canStart: (context) =>
+        context.visitorIdle === true &&
+        hasWork(context) &&
+        context.reducedMotion !== true,
     lines: ['lazyBack', 'lazy', 'lazyDone', 'oneMissing'],
     *run(_context, act) {
         act.say('lazyBack', undefined, { force: true });

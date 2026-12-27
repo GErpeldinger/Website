@@ -86,7 +86,9 @@ describe('the monkey fleeing a bomb', () => {
         const say = vi.fn();
         const context = { actor: 'monkey', now: 0, ...world };
 
-        const first = flee.run(context, { say, context: () => context }).next();
+        const first = flee
+            .run(context, { say, emit: vi.fn(), context: () => context })
+            .next();
 
         expect(first.done).toBe(true);
         expect(say).not.toHaveBeenCalled();

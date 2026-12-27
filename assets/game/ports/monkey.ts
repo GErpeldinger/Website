@@ -9,6 +9,10 @@ export type Pose =
     | 'talk'
     | 'light'
     | 'transform'
+    | 'flick'
+    | 'frame'
+    | 'dust'
+    | 'bow'
     | 'carry'
     | 'tumble'
     | 'fly';

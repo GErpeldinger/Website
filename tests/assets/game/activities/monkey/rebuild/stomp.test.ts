@@ -65,6 +65,7 @@ describe('a crowd worth a stomp', () => {
 describe('a stomp', () => {
     const acting = (now: () => Context): Act => ({
         say: () => true,
+        emit: () => undefined,
         context: now,
     });
 

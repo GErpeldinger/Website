@@ -121,3 +121,17 @@ describe('turning into super-monkey', () => {
         expect(harness.last().pose).toBe('stand');
     });
 });
+
+describe('the poses of a finale', () => {
+    it.each(['flick', 'frame', 'dust', 'bow'] as const)(
+        'does not give up %s for a line’s gesture',
+        (pose) => {
+            const harness = setup();
+            harness.ask({ type: 'pose', pose, ms: 1000 });
+
+            harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
+
+            expect(harness.last().pose).toBe(pose);
+        },
+    );
+});

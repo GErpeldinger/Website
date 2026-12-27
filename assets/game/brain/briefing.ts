@@ -1,5 +1,5 @@
 import type { ClockView } from '../clock/clock';
-import type { GameEvents } from '../events/game_events';
+import type { Announcement, GameEvents } from '../events/game_events';
 import type { Speaker } from '../lines/speaker';
 import type { MotorRequest } from '../ports/motor';
 import type {
@@ -17,6 +17,10 @@ export interface BriefingOptions {
     speaker?: Speaker;
     // A line was said, not held back.
     said: (line: GameEvents['line.said']) => void;
+    emit: <Name extends Announcement>(
+        name: Name,
+        payload: GameEvents[Name],
+    ) => void;
 }
 
 // What a behaviour is given: the world as it reads it, and what it can do besides asking the Motor.
@@ -40,7 +44,7 @@ export class Briefing {
         behaviour: Behaviour<Request>,
         trigger: Trigger | undefined,
     ): Act {
-        const { actor, speaker, said } = this.#options;
+        const { actor, speaker, said, emit } = this.#options;
         return {
             say: (key, params, options): boolean => {
                 if (behaviour.lines?.includes(key) !== true) {
@@ -58,6 +62,7 @@ export class Briefing {
                 said({ actor, key, text });
                 return true;
             },
+            emit,
             context: () => this.context(trigger),
         };
     }

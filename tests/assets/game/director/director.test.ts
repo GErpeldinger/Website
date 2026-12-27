@@ -60,6 +60,7 @@ const directed = (
             bomb: vi.fn(),
             tornado: vi.fn(),
             setZeroGravity: vi.fn(),
+            restore: vi.fn(),
             rebuild: vi.fn(),
         },
     };
@@ -961,13 +962,13 @@ describe('the scenarios tab', () => {
             item.querySelector('small')?.textContent,
         ]);
 
-        expect(items).toHaveLength(17);
+        expect(items).toHaveLength(21);
         expect(items[0]).toEqual(['Bomb on him', undefined]);
         expect(items[7]).toEqual([
             'Wreck the page',
             'Zero gravity off, on, then off: every piece is freed and falls.',
         ]);
-        expect(items[10]).toEqual([
+        expect(items[14]).toEqual([
             'Lazy rebuild now',
             'Fires visitor.idle instead of waiting 15 s.',
         ]);
@@ -975,7 +976,7 @@ describe('the scenarios tab', () => {
             document.querySelectorAll(
                 '[data-tab="scenarios"] button[type="button"]',
             ),
-        ).toHaveLength(17);
+        ).toHaveLength(21);
     });
 
     it('plays the scenario on the game', () => {
@@ -1037,7 +1038,7 @@ describe('the poses tab', () => {
                 ],
             ),
         ).toEqual([
-            ['Poses', 5],
+            ['Poses', 9],
             ['Moods', 5],
             ['Walks', 6],
         ]);

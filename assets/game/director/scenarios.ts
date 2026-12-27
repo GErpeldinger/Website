@@ -1,4 +1,4 @@
-import type { Point } from '../events/game_events';
+import type { Finale, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { EDGE } from './poses';
 
@@ -6,7 +6,13 @@ import { EDGE } from './poses';
 // Brain, look).
 export type ScenarioGame = Pick<
     Game,
-    'events' | 'engine' | 'bomb' | 'tornado' | 'setZeroGravity' | 'rebuild'
+    | 'events'
+    | 'engine'
+    | 'bomb'
+    | 'tornado'
+    | 'setZeroGravity'
+    | 'restore'
+    | 'rebuild'
 >;
 
 export interface Scenario {
@@ -115,6 +121,18 @@ const now = (): number => {
     return performance.now();
 };
 
+const after = (ms: number, then: () => void): void => {
+    const since = now();
+    const wait = (): void => {
+        if (now() - since >= ms) {
+            then();
+            return;
+        }
+        nextFrame(wait);
+    };
+    nextFrame(wait);
+};
+
 // The visitor takes the cigarette he dropped, with the hand: knocked off, left to land, then
 // pressed on, raised above his head and held there, moving slowly away, until it is no longer on
 // the page (he took it back, or gave up on it) or the hand tires. `height` says where to hold it,
@@ -159,15 +177,7 @@ const stealCigarette = (
         };
         nextFrame(step);
     };
-    const since = now();
-    const wait = (): void => {
-        if (now() - since >= SETTLE_MS) {
-            grab();
-            return;
-        }
-        nextFrame(wait);
-    };
-    nextFrame(wait);
+    after(SETTLE_MS, grab);
     return undefined;
 };
 
@@ -195,6 +205,43 @@ const knockOff = (game: ScenarioGame): string | undefined =>
 const FLOAT_MS = 1500;
 const UP: Point = { x: 0, y: -70 };
 const SIDEWAYS = 140;
+
+// How long the pieces of a rehearsal are given to fall.
+const FALL_MS = 1200;
+
+// `true` does nothing when it is already on: start from off.
+const wreck = (game: ScenarioGame): void => {
+    game.setZeroGravity(false);
+    game.setZeroGravity(true);
+    game.setZeroGravity(false);
+};
+
+// A rebuild short enough to wait for, with the ending asked for: a piece's id is its place among the
+// physics elements of the page, and only those `loose` keeps stay broken.
+const rehearse =
+    (wish: RebuildWish, loose: (id: number, count: number) => boolean) =>
+    (game: ScenarioGame): undefined => {
+        wreck(game);
+        const { length } = document.querySelectorAll('[data-physics]');
+        for (let id = 0; id < length; id++) {
+            if (!loose(id, length)) {
+                game.restore(id);
+            }
+        }
+        after(FALL_MS, () => {
+            game.rebuild(wish);
+        });
+        return undefined;
+    };
+
+const finales: Record<Finale, string> = {
+    frame: 'he frames the page',
+    letter: 'the forgotten letter',
+    light: 'he dusts his hands and lights up',
+    bow: 'a bow',
+};
+// The greeting and the first letters of the name.
+const FEW = 6;
 
 export const scenarios: readonly Scenario[] = [
     {
@@ -253,10 +300,7 @@ export const scenarios: readonly Scenario[] = [
         label: 'Wreck the page',
         note: 'Zero gravity off, on, then off: every piece is freed and falls.',
         run: (game): undefined => {
-            // `true` does nothing when it is already on: start from off.
-            game.setZeroGravity(false);
-            game.setZeroGravity(true);
-            game.setZeroGravity(false);
+            wreck(game);
             return undefined;
         },
     },
@@ -271,18 +315,17 @@ export const scenarios: readonly Scenario[] = [
         label: 'Rebuild in zero gravity',
         run: (game): undefined => {
             game.setZeroGravity(true);
-            const since = now();
-            const wait = (): void => {
-                if (now() - since >= FLOAT_MS) {
-                    game.rebuild();
-                    return;
-                }
-                nextFrame(wait);
-            };
-            nextFrame(wait);
+            after(FLOAT_MS, () => {
+                game.rebuild();
+            });
             return undefined;
         },
     },
+    ...(Object.keys(finales) as Finale[]).map((finale) => ({
+        label: `Finale: ${finales[finale]}`,
+        note: 'Breaks six pieces, and plays it once he has put them back.',
+        run: rehearse({ finale }, (id) => id < FEW),
+    })),
     {
         label: 'Lazy rebuild now',
         note: 'Fires visitor.idle instead of waiting 15 s.',

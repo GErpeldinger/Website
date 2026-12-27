@@ -1702,6 +1702,39 @@ describe('the rebuild', () => {
         expect(get('locked').dataset.state).toBe('pinned');
     });
 
+    it('passes on what the director wishes for, with the page’s seed and how many came before', () => {
+        const seen: unknown[] = [];
+        const probe: Behaviour = {
+            id: 'monkey/probe',
+            actor: 'monkey',
+            kind: 'line',
+            priority: 0,
+            triggers: ['rebuild.requested'],
+            canStart: () => true,
+            // eslint-disable-next-line require-yield -- it only looks
+            *run(_snapshot, act) {
+                const { trigger, seed, starts } = act.context();
+                seen.push([trigger?.payload, seed, starts?.['monkey/probe']]);
+            },
+        };
+        const { game, names } = setup({
+            behaviours: [probe],
+            random: () => 0.25,
+        });
+
+        game.rebuild({ finale: 'bow' });
+        game.rebuild();
+
+        expect(names('rebuild.requested')).toEqual([
+            { finale: 'bow' },
+            undefined,
+        ]);
+        expect(seen).toEqual([
+            [{ finale: 'bow' }, 0.25, 1],
+            [undefined, 0.25, 2],
+        ]);
+    });
+
     it('does nothing once the game has stopped', () => {
         const { game, names } = setup({ behaviours, lines });
         game.stop();
@@ -1743,6 +1776,32 @@ describe('the rebuild', () => {
         expect(names('visitor.idle')).toEqual([undefined]);
         expect(game.engine.clock.now()).toBeGreaterThanOrEqual(15_000);
         expect(game.engine.clock.now()).toBeLessThan(15_100);
+    });
+
+    it('tells his behaviours whether the silence lasts, until the next press', () => {
+        const idle: unknown[] = [];
+        const curious: Behaviour = {
+            id: 'monkey/curious',
+            actor: 'monkey',
+            kind: 'line',
+            priority: 1,
+            triggers: ['visitor.idle', 'tool.selected'],
+            canStart: ({ visitorIdle }) => {
+                idle.push(visitorIdle);
+                return false;
+            },
+            *run(): Run<MonkeyRequest> {
+                yield wait(1);
+            },
+        };
+        const { game, get, pointer } = setup({ behaviours: [curious] });
+
+        game.events.emit('visitor.idle', undefined);
+        game.events.emit('tool.selected', { tool: 'grab' });
+        pointer(get('plain'), 'pointerdown', 10, 10);
+        game.events.emit('tool.selected', { tool: 'grab' });
+
+        expect(idle).toEqual([true, true, false]);
     });
 
     it('counts a press, even one the page stops from bubbling', () => {

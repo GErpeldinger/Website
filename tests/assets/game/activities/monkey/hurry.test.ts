@@ -12,6 +12,7 @@ const lazy = { lazy_rebuild: lazyRebuild };
 describe('the monkey hurrying', () => {
     it('is hurried by a pressed Rebuild, which says so and goes on at a run', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100, 200),
         };
@@ -49,6 +50,7 @@ describe('the monkey hurrying', () => {
 
     it('makes him stomp, which he does not bother to do on his own', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             monkeyX: 100,
             grounded: true,
             reducedMotion: false,
@@ -70,6 +72,7 @@ describe('the monkey hurrying', () => {
 
     it('goes on after a bomb, from the request he was in', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             pageWidth: 1000,
             monkeyX: 0,
             loosePieces: pieces(100),

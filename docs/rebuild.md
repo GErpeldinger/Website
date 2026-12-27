@@ -28,7 +28,7 @@ After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in a
 - **Kick run:** three letters booted home from the floor without stopping.
 - **Whistle:** the letters stand up and hop home in reading order. Also the safety net (below).
 - **Landings:** each piece squashes for 180 ms and nudges its neighbours.
-- **Finales:** he frames the page with his hands; the forgotten letter, flicked in without looking; dusts his hands and lights up; a bow.
+- **Finales,** from 6 pieces on: he frames the page with his hands (1.8 s, and always the first of a page); the forgotten letter, flicked in over his shoulder without looking; dusts his hands and lights up (2 s); a bow (1.6 s). Each has its line. In zero gravity, always the frame.
 - **Mishaps,** one at most, once half the page is home: the typo (two letters of the name swapped, noticed, fixed), a crooked letter slapped straight, the stack topples.
 
 The show scales to the job: one piece gets a look and one neat move; 2 to 5 get no opener and no struggle; 6 to 14 an opener if 4 light pieces are close, and a short board; 15 or more the full show.
@@ -75,4 +75,6 @@ Until the page is whole, medians in s, from the real world, body and Motor stepp
 - **He may misspell the owner's name,** rarely, never in the first two rebuilds, and not under reduced motion. Accepted: a screenshot can catch it.
 - **The visitor may catch a piece in the air, not take it from his hands.** The second would block him rather than play with him, and suits the patience meter.
 - **Rebuild pressed again speeds him up,** with a line: everything left leaves as fast numbers.
+- **The forgotten letter is the farthest one from him.** It is chosen again at each turn until everything else is home, so he ends near it: 1.1 to 1.4 s between the last ordinary piece and the page being whole, against 3.9 s when it was the nearest. That finale costs its time before the page is whole, not after.
+- **A fresh mess ends the finale, it does not restart it.** The page was whole, and he said so: what breaks next is another rebuild. So the finale is an activity of its own, which does not resume: as the last steps of the rebuild, a bomb left them waiting for the end of his flight, and a press on Rebuild in the meantime was refused as one already on.
 - **A style, not a mood.** `Mood` is his face. A careful style was dropped: the unprompted rebuild already is that.

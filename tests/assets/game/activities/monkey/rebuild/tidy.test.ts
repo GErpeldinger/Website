@@ -7,6 +7,7 @@ import type {
     Act,
     Context,
 } from '../../../../../../assets/game/brain/behaviour';
+import type { Finale } from '../../../../../../assets/game/events/game_events';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
 import { piece } from '../stage';
@@ -18,7 +19,10 @@ const actWith = (
 ): { act: Act; say: ReturnType<typeof vi.fn> } => {
     const say = vi.fn();
     const context = { actor: 'monkey', now: 0, ...fields } as Context;
-    return { act: { say, context: () => context }, say };
+    return {
+        act: { say, emit: vi.fn(), context: () => context },
+        say,
+    };
 };
 
 describe('tidying the broken pieces', () => {
@@ -119,6 +123,7 @@ describe('tidying the broken pieces', () => {
         const steps = tidy(
             {
                 say,
+                emit: vi.fn(),
                 context: () => ({ actor: 'monkey', now: 0, ...fields }),
             },
             { pace: 'run', done: 'done', pause: () => undefined },
@@ -167,8 +172,10 @@ const script = (
 ): {
     next: (after?: Fields, outcome?: Outcome) => unknown;
     say: ReturnType<typeof vi.fn>;
+    emit: ReturnType<typeof vi.fn>;
 } => {
     const say = vi.fn();
+    const emit = vi.fn();
     const world: Fields = {
         monkeyX: 0,
         grounded: true,
@@ -180,7 +187,11 @@ const script = (
         ...fields,
     };
     const steps = tidy(
-        { say, context: () => ({ actor: 'monkey', now: 0, ...world }) },
+        {
+            say,
+            emit,
+            context: () => ({ actor: 'monkey', now: 0, ...world }),
+        },
         {
             pace: 'run',
             showy: true,
@@ -196,8 +207,16 @@ const script = (
             return step.done ? 'end' : step.value;
         },
         say,
+        emit,
     };
 };
+// The finales he leaves the page to.
+const finales = ({ emit }: { emit: ReturnType<typeof vi.fn> }): unknown[] =>
+    emit.mock.calls;
+const finaleOf = (finale: Finale): unknown[] => [
+    'rebuild.finished',
+    { finale },
+];
 const said = ({ say }: { say: ReturnType<typeof vi.fn> }): unknown[] =>
     say.mock.calls.map(([key]) => key as unknown);
 const light = (id: number, x: number, homeX = x): LoosePiece =>
@@ -453,5 +472,204 @@ describe('the end of a tidy', () => {
                 piece: 1,
             });
         }
+    });
+});
+
+describe('the finale of a hurried tidy', () => {
+    const ask = (finale: Finale): Pick<Fields, 'trigger' | 'now'> => ({
+        now: 0,
+        trigger: { name: 'rebuild.requested', payload: { finale } },
+    });
+    const six = [1, 2, 3, 4, 5, 6].map((id) => piece(id, id * 100));
+
+    it('comes in place of the usual word once six pieces or more are home', () => {
+        const run = script({ ...ask('bow'), loosePieces: six });
+        run.next();
+
+        expect(run.next({ loosePieces: [], flyingPieces: [6] })).toMatchObject({
+            type: 'place',
+        });
+        expect(run.next()).toMatchObject({ type: 'wait' });
+        expect(said(run)).toEqual([]);
+        expect(finales(run)).toEqual([]);
+        expect(run.next({ flyingPieces: [] })).toBe('end');
+        expect(said(run)).toEqual([]);
+        expect(finales(run)).toEqual([finaleOf('bow')]);
+    });
+
+    it('is worth it for the most pieces that were out at once', () => {
+        const run = script({ ...ask('bow'), loosePieces: six.slice(1) });
+        run.next();
+        run.next({ loosePieces: six });
+        run.next();
+        run.next({ loosePieces: [] });
+        run.next();
+
+        expect(finales(run)).toEqual([finaleOf('bow')]);
+    });
+
+    it.each<[string, Fields, Partial<Tidying>, string]>([
+        ['fewer pieces', { loosePieces: six.slice(1) }, {}, 'done'],
+        [
+            'a rebuild of his own accord',
+            { loosePieces: six },
+            { showy: false, done: 'lazyDone' },
+            'lazyDone',
+        ],
+    ])('is not for %s', (_what, fields, options, line) => {
+        const run = script({ ...ask('bow'), ...fields }, options);
+        run.next();
+        run.next();
+
+        expect(run.next({ loosePieces: [] })).toBe('end');
+        expect(said(run)).toEqual([line]);
+        expect(finales(run)).toEqual([]);
+    });
+
+    it('is not played over a missing piece', () => {
+        const run = script({ ...ask('bow'), loosePieces: six });
+        run.next();
+        run.next();
+        run.next({ loosePieces: [], pieceHeld: true });
+        for (let look = 1; look < 60; look++) {
+            run.next();
+        }
+
+        expect(run.next()).toBe('end');
+        expect(said(run)).toEqual(['oneMissing']);
+        expect(finales(run)).toEqual([]);
+    });
+
+    describe('the forgotten letter', () => {
+        const letters = [1, 2, 3, 4, 5].map((id) => light(id, id));
+        const kept = light(6, 200, 600);
+
+        it('is left out of the stomp, and flicked in after everything else', () => {
+            const run = script({
+                ...ask('letter'),
+                loosePieces: [...letters, kept, piece(9, 900)],
+            });
+
+            expect(run.next()).toMatchObject({ type: 'jump' });
+            expect(run.next()).toMatchObject({ pieces: [1, 2, 3, 4, 5] });
+            expect(
+                run.next({ loosePieces: [kept, piece(9, 900)] }),
+            ).toMatchObject({ type: 'carry', piece: 9 });
+            run.next({ loosePieces: [kept] });
+            expect(run.next()).toMatchObject({ type: 'carry', piece: 6 });
+            run.next({ loosePieces: [] });
+            expect(run.next()).toMatchObject({ pose: 'flick' });
+            expect(run.next()).toMatchObject({ type: 'send', pieces: [6] });
+            expect(run.next({ flyingPieces: [6] })).toMatchObject({
+                pose: 'flick',
+            });
+            expect(said(run)).toEqual([]);
+            expect(run.next({ flyingPieces: [] })).toBe('end');
+            expect(finales(run)).toEqual([finaleOf('letter')]);
+        });
+
+        // The letter was flicked in, then piece 9 broke, or came back from the visitor's hand.
+        it.each<[string, Fields]>([
+            ['lying about', { loosePieces: [piece(9, 900)] }],
+            ['left in his hands', { carrying: 9 }],
+        ])(
+            'gives way to the frame when another piece came last, %s',
+            (_where, broken) => {
+                const run = script({ ...ask('letter'), loosePieces: six });
+                run.next();
+                run.next();
+                run.next({ loosePieces: [kept] });
+                run.next();
+                run.next();
+                expect(run.next()).toMatchObject({ type: 'send', pieces: [6] });
+
+                run.next({ loosePieces: [], ...broken });
+                run.next();
+                run.next({ loosePieces: [], carrying: undefined });
+
+                expect(finales(run)).toEqual([finaleOf('frame')]);
+            },
+        );
+
+        it('makes no word about the work wait: it is the last piece', () => {
+            const run = script(
+                { ...ask('letter'), loosePieces: [...six.slice(1), kept] },
+                { pause: () => ({ line: 'build', ms: 500 }) },
+            );
+            run.next();
+            run.next();
+
+            expect(run.next({ loosePieces: [kept] })).toMatchObject({
+                type: 'carry',
+                piece: 6,
+            });
+            expect(said(run)).toEqual([]);
+        });
+
+        it('is sent from where it lies after three failures, and he then frames the page', () => {
+            const run = script({ ...ask('letter'), loosePieces: six });
+            run.next();
+            run.next({ loosePieces: [kept] });
+            run.next();
+            for (let time = 1; time < 3; time++) {
+                expect(run.next({}, 'failed')).toMatchObject({ type: 'carry' });
+            }
+
+            expect(run.next({}, 'failed')).toEqual({
+                type: 'send',
+                pieces: [6],
+                path: 'arc',
+                gap: 60,
+            });
+            expect(run.next({ loosePieces: [] })).toBe('end');
+            expect(finales(run)).toEqual([finaleOf('frame')]);
+        });
+
+        it('gives way to the frame when no piece was light enough to forget', () => {
+            const run = script({ ...ask('letter'), loosePieces: six });
+            run.next();
+            run.next();
+
+            expect(run.next({ loosePieces: [] })).toBe('end');
+            expect(finales(run)).toEqual([finaleOf('frame')]);
+        });
+
+        it('gives way to the frame when it got home without him', () => {
+            const run = script({ ...ask('letter'), loosePieces: six });
+            run.next();
+            run.next();
+            run.next({ loosePieces: [kept] });
+
+            expect(run.next({ loosePieces: [] }, 'failed')).toBe('end');
+            expect(finales(run)).toEqual([finaleOf('frame')]);
+        });
+
+        it('is given up like any other in the end, and he says who has it', () => {
+            const run = script({ ...ask('letter'), loosePieces: six });
+            run.next();
+            run.next({ loosePieces: [kept] });
+            run.next();
+            for (let time = 1; time < 6; time++) {
+                run.next({}, 'failed');
+            }
+
+            expect(run.next({}, 'failed')).toBe('end');
+            expect(said(run)).toEqual(['oneMissing']);
+        });
+
+        it('lets him wait as long for the next piece in the visitor’s hand', () => {
+            const run = script({ ...ask('letter'), loosePieces: six });
+            run.next();
+            run.next();
+            run.next({ loosePieces: [], pieceHeld: true });
+            for (let look = 1; look < 60; look++) {
+                run.next();
+            }
+            run.next({ loosePieces: [kept], pieceHeld: false });
+
+            expect(
+                run.next({ loosePieces: [], pieceHeld: true }, 'failed'),
+            ).toMatchObject({ type: 'wait' });
+        });
     });
 });

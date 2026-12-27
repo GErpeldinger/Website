@@ -11,6 +11,7 @@ const stop = { lazy_stop: lazyStop };
 describe('the monkey stopped by the visitor', () => {
     it('is stopped by the visitor taking a piece, and sulks', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100),
         };

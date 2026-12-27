@@ -9,7 +9,11 @@ const lazy = { lazy_rebuild: lazyRebuild };
 describe('the monkey tidying up on his own', () => {
     it('starts when the visitor has been quiet and a piece is broken, and walks', () => {
         const { events, motor, log } = stage(lazy, {
-            context: { monkeyX: 0, loosePieces: pieces(100) },
+            context: {
+                visitorIdle: true,
+                monkeyX: 0,
+                loosePieces: pieces(100),
+            },
         });
 
         events.emit('visitor.idle', undefined);
@@ -21,7 +25,11 @@ describe('the monkey tidying up on his own', () => {
     });
 
     it('says so even right after another line, at the start and at the end', () => {
-        const context: LiveContext = { monkeyX: 0, loosePieces: pieces(100) };
+        const context: LiveContext = {
+            visitorIdle: true,
+            monkeyX: 0,
+            loosePieces: pieces(100),
+        };
         const { events, motor, log } = stage(
             { ...lazy, comments },
             { context },
@@ -42,7 +50,10 @@ describe('the monkey tidying up on his own', () => {
     });
 
     it('does nothing when nothing is broken, or without the pieces being known', () => {
-        for (const context of [{ loosePieces: [] }, {}]) {
+        for (const context of [
+            { visitorIdle: true, loosePieces: [] },
+            { visitorIdle: true },
+        ]) {
             const { events, motor, log } = stage(lazy, { context });
 
             events.emit('visitor.idle', undefined);
@@ -52,13 +63,29 @@ describe('the monkey tidying up on his own', () => {
         }
     });
 
+    it('does not start once the visitor is back, or when nobody says he is quiet', () => {
+        for (const visitorIdle of [false, undefined]) {
+            const { events, log } = stage(lazy, {
+                context: { visitorIdle, loosePieces: pieces(100) },
+            });
+
+            events.emit('visitor.idle', undefined);
+
+            expect(log).toEqual([]);
+        }
+    });
+
     it('does not start under reduced motion, and starts when it is explicitly off', () => {
         for (const [reducedMotion, started] of [
             [true, false],
             [false, true],
         ] as const) {
             const { events, motor } = stage(lazy, {
-                context: { loosePieces: pieces(100), reducedMotion },
+                context: {
+                    visitorIdle: true,
+                    loosePieces: pieces(100),
+                    reducedMotion,
+                },
             });
 
             events.emit('visitor.idle', undefined);
@@ -69,6 +96,7 @@ describe('the monkey tidying up on his own', () => {
 
     it('rests and grumbles after every second piece, and says so when done', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100, 200, 300),
         };
@@ -112,6 +140,7 @@ describe('the monkey tidying up on his own', () => {
 describe('the lazy rebuild’s rest', () => {
     it('is skipped after the last piece, even the second', () => {
         const context: LiveContext = {
+            visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100, 200),
         };

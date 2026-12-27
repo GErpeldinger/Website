@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import comments from '../../../../../assets/game/activities/monkey/comments';
+import finale from '../../../../../assets/game/activities/monkey/finale';
 import flee from '../../../../../assets/game/activities/monkey/flee';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import { piece, pieces, stage, type LiveContext } from './stage';
@@ -276,5 +277,23 @@ describe('the monkey rebuilding', () => {
         events.emit('rebuild.requested', undefined);
 
         expect(motor.requests).toHaveLength(1);
+    });
+
+    it('leaves the end of a big one to the finale, which starts as he is done', () => {
+        const context: LiveContext = { loosePieces: pieces(1, 2, 3, 4, 5, 6) };
+        const { events, motor, log } = stage({ rebuild, finale }, { context });
+        events.emit('rebuild.requested', { finale: 'bow' });
+        motor.finish();
+        context.loosePieces = [];
+
+        motor.finish();
+
+        expect(log).toEqual([
+            '+monkey/rebuild',
+            'back',
+            '-monkey/rebuild:done',
+            '+monkey/finale',
+            'doneBow',
+        ]);
     });
 });

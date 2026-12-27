@@ -9,8 +9,8 @@
 <rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="#6a645d"/>
 <rect class="leg-b" x="30" y="56" width="8" height="15" rx="3" fill="#57524c"/>
 <g class="arms-up">
-  <rect x="6" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="10" cy="3" r="3.4" fill="#ddd2c3"/>
-  <rect x="42" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="46" cy="3" r="3.4" fill="#ddd2c3"/>
+  <g class="up-l"><rect x="6" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="10" cy="3" r="3.4" fill="#ddd2c3"/></g>
+  <g class="up-r"><rect x="42" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="46" cy="3" r="3.4" fill="#ddd2c3"/></g>
 </g>
 <ellipse cx="28" cy="39.5" rx="11.5" ry="4.5" fill="#1d2025"/>
 <rect x="14" y="38" width="28" height="22" rx="8" fill="#2a2e35" stroke="#474c56" stroke-width="1.2"/>
@@ -82,5 +82,7 @@
     </g>
     <circle cx="44" cy="57.5" r="3.4" fill="#ddd2c3"/>
   </g></g></g>
+<g class="fingers" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V30H24M48 29V11H32" stroke="#3b3834" stroke-width="5"/><path d="M8 12V30H24M48 29V11H32" stroke="#ddd2c3" stroke-width="3.4"/></g>
+<g class="dust"><circle class="puff" cx="21" cy="48" r="4" fill="url(#monkey-smoke)"/><circle class="puff" cx="35" cy="48" r="4" fill="url(#monkey-smoke)"/></g>
 <path class="ring" d="M28 30m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0" fill="none" stroke="#f4b547" stroke-width="1.6"/>
 </g></g></g></svg>

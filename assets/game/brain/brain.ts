@@ -1,6 +1,11 @@
 import type { ClockView } from '../clock/clock';
 import type { EventBus } from '../events/event_bus';
-import type { BehaviourKind, EndedBy, GameEvents } from '../events/game_events';
+import type {
+    Announcement,
+    BehaviourKind,
+    EndedBy,
+    GameEvents,
+} from '../events/game_events';
 import type { Speaker } from '../lines/speaker';
 import type { Motor, MotorRequest } from '../ports/motor';
 import { Backlog } from './backlog';
@@ -78,6 +83,9 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
             ...options,
             said: (line): void => {
                 this.#emit('line.said', line);
+            },
+            emit: (name, payload): void => {
+                this.#emit(name, payload);
             },
         });
         this.#playback = {
@@ -401,10 +409,13 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
     }
 
     // An event is the world's business: a listener that throws must not break the Brain.
-    #emit<Name extends 'behaviour.started' | 'behaviour.ended' | 'line.said'>(
-        name: Name,
-        payload: GameEvents[Name],
-    ): void {
+    #emit<
+        Name extends
+            | 'behaviour.started'
+            | 'behaviour.ended'
+            | 'line.said'
+            | Announcement,
+    >(name: Name, payload: GameEvents[Name]): void {
         try {
             this.#options.events.emit(name, payload);
         } catch (error) {

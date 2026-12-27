@@ -40,7 +40,7 @@ const run = (
     ctx: Context,
 ): { say: ReturnType<typeof vi.fn>; steps: unknown[] } => {
     const say = vi.fn(() => true);
-    const act = { say, context: () => ctx } as Act;
+    const act = { say, emit: vi.fn(), context: () => ctx } as Act;
     const generator = behaviour(reaction).run(ctx, act);
     const steps: unknown[] = [];
     for (let next = generator.next('done'); next.done !== true;) {

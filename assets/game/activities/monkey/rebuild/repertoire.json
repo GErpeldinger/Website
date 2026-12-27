@@ -1,4 +1,12 @@
 {
     "stomp": { "least": 4, "most": 9, "reach": 250, "speed": 6, "gap": 60 },
-    "throw": { "across": 180, "rest": 100 }
+    "throw": { "across": 180, "rest": 100 },
+    "flick": { "windup": 200, "watch": 1000 },
+    "finale": {
+        "least": 6,
+        "frame": 1800,
+        "dust": 550,
+        "light": 1400,
+        "bow": 1600
+    }
 }

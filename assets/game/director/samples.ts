@@ -33,6 +33,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'tornado.ended': undefined,
     'gravity.changed': { zero: true },
     'rebuild.requested': undefined,
+    'rebuild.finished': { finale: 'bow' },
     'visitor.idle': undefined,
     'behaviour.started': {
         actor: 'monkey',

@@ -50,7 +50,11 @@ describe('discover', () => {
         expect(behaviour?.canStart(context)).toBe(true);
         expect(
             behaviour
-                ?.run(context, { say: () => true, context: () => context })
+                ?.run(context, {
+                    say: () => true,
+                    emit: () => undefined,
+                    context: () => context,
+                })
                 .next(),
         ).toEqual({ done: false, value: wait(1) });
     });

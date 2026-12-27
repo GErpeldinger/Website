@@ -30,6 +30,10 @@ const poses: Record<ChosenPose, string> = {
     talk: 'Talk',
     light: 'Light',
     transform: 'Transform',
+    flick: 'Flick',
+    frame: 'Frame the page',
+    dust: 'Dust his hands',
+    bow: 'Bow',
 };
 const moods: Record<Mood, string> = {
     calm: 'Calm',

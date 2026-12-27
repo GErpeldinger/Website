@@ -1,12 +1,16 @@
 import { expect, it } from 'vitest';
 import {
+    FINALE,
     HURRY,
     LAZY,
     hasWork,
     isHurrying,
     isLazy,
     isRebuilding,
+    piecesOut,
     REBUILD,
+    turnOf,
+    wishOf,
 } from '../../../../../../assets/game/activities/monkey/rebuild/state';
 import { piece } from '../stage';
 
@@ -38,7 +42,51 @@ it('is rebuilding while any of the three rebuilds runs', () => {
     expect(isRebuilding({ ...now, running: [REBUILD] })).toBe(true);
     expect(isRebuilding({ ...now, running: ['monkey/flee', LAZY] })).toBe(true);
     expect(isRebuilding({ ...now, running: [HURRY] })).toBe(true);
+    expect(FINALE).toBe('monkey/finale');
+    expect(isRebuilding({ ...now, running: [FINALE] })).toBe(true);
     expect(isRebuilding({ ...now, running: ['monkey/flee'] })).toBe(false);
     expect(isRebuilding({ ...now, running: [] })).toBe(false);
     expect(isRebuilding(now)).toBe(false);
+});
+
+it('counts every piece away from home, in the air and in a hand included', () => {
+    expect(piecesOut(now)).toBe(0);
+    expect(piecesOut({ ...now, pieceHeld: false })).toBe(0);
+    expect(
+        piecesOut({
+            ...now,
+            loosePieces: [piece(1, 1), piece(2, 1)],
+            flyingPieces: [3, 4, 5],
+            carrying: 0,
+            pieceHeld: true,
+        }),
+    ).toBe(7);
+});
+
+it('takes the turn of the hurried rebuilds together, the first being 0', () => {
+    const turn = (starts: Record<string, number>): number =>
+        turnOf({ ...now, starts });
+
+    expect(turnOf(now)).toBe(0);
+    expect(turn({ [REBUILD]: 1, [LAZY]: 5 })).toBe(0);
+    expect(turn({ [HURRY]: 2 })).toBe(1);
+    expect(turn({ [REBUILD]: 3, [HURRY]: 2 })).toBe(4);
+});
+
+it('reads what the director asked for in the request, and in nothing else', () => {
+    const wish = { finale: 'bow' } as const;
+
+    expect(
+        wishOf({
+            ...now,
+            trigger: { name: 'rebuild.requested', payload: wish },
+        }),
+    ).toBe(wish);
+    expect(
+        wishOf({
+            ...now,
+            trigger: { name: 'monkey.landed', payload: { speed: 1 } },
+        }),
+    ).toBeUndefined();
+    expect(wishOf(now)).toBeUndefined();
 });

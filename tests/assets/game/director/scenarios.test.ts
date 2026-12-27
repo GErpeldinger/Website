@@ -31,6 +31,7 @@ const setup = (
             bomb: vi.fn(),
             tornado: vi.fn(),
             setZeroGravity: vi.fn(),
+            restore: vi.fn(),
             rebuild: vi.fn(),
         },
     };
@@ -282,6 +283,49 @@ describe('the scenarios that act on the world', () => {
         frames.step(3);
         expect(game.rebuild).toHaveBeenCalledOnce();
     });
+});
+
+describe('the rehearsals', () => {
+    // A page of `count` pieces, the scenario played, and the ids put back at once.
+    const rehearse = (
+        label: string,
+        count: number,
+    ): { game: ScenarioGame; back: number[] } => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+        for (let id = 0; id < count; id++) {
+            const element = document.createElement('i');
+            element.dataset.physics = 'letter';
+            document.body.append(element);
+        }
+        const back: number[] = [];
+        vi.mocked(game.restore).mockImplementation((id) => {
+            expect(game.setZeroGravity).toHaveBeenCalledTimes(3);
+            back.push(id);
+        });
+
+        expect(run(label, game)).toBeUndefined();
+
+        frames.step(11);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        return { game, back };
+    };
+
+    it.each([
+        ['Finale: he frames the page', 'frame'],
+        ['Finale: the forgotten letter', 'letter'],
+        ['Finale: he dusts his hands and lights up', 'light'],
+        ['Finale: a bow', 'bow'],
+    ])(
+        '%s: breaks the page, puts all but six pieces back, and asks for it once they fell',
+        (label, finale) => {
+            const { game, back } = rehearse(label, 9);
+
+            expect(back).toEqual([6, 7, 8]);
+            expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ finale });
+        },
+    );
 });
 
 describe('the scenarios that fire an event', () => {
@@ -614,6 +658,10 @@ describe('the list', () => {
             ['Wreck the page', true],
             ['Rebuild', false],
             ['Rebuild in zero gravity', false],
+            ['Finale: he frames the page', true],
+            ['Finale: the forgotten letter', true],
+            ['Finale: he dusts his hands and lights up', true],
+            ['Finale: a bow', true],
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
             ['Sneeze now', true],
@@ -626,6 +674,11 @@ describe('the list', () => {
             'Real throw with the hand: eight moves up, then a release.',
             'Real throw with the hand towards the nearer edge: ten moves, then a release.',
             'Zero gravity off, on, then off: every piece is freed and falls.',
+            ...Array.from(
+                { length: 4 },
+                () =>
+                    'Breaks six pieces, and plays it once he has put them back.',
+            ),
             'Fires visitor.idle instead of waiting 15 s.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',

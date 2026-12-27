@@ -11,7 +11,17 @@ describe('the pose buttons', () => {
         expect(
             poseGroups.map(({ buttons }) => buttons.map(({ label }) => label)),
         ).toEqual([
-            ['Stand', 'Smoke', 'Talk', 'Light', 'Transform'],
+            [
+                'Stand',
+                'Smoke',
+                'Talk',
+                'Light',
+                'Transform',
+                'Flick',
+                'Frame the page',
+                'Dust his hands',
+                'Bow',
+            ],
             ['Calm', 'Scared', 'Cross', 'Proud', 'Burnt'],
             [
                 'Walk left',

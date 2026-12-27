@@ -6,6 +6,18 @@ import { mischief } from '../../../../assets/game/ports/mischief';
 const block = { id: 0, kind: 'block' } as const;
 const at = { x: 0, y: 0 };
 
+type Told = (events: EventBus<GameEvents>) => void;
+
+// What the bus says at one point of a test.
+const told =
+    <Name extends keyof GameEvents>(
+        name: Name,
+        payload: GameEvents[Name],
+    ): Told =>
+    (events) => {
+        events.emit(name, payload);
+    };
+
 // The source, on a clock of its own.
 const watch = (): {
     events: EventBus<GameEvents>;
@@ -29,19 +41,9 @@ it('blames nobody on a page nobody touched', () => {
     expect(watch().after(0)).toBe(false);
 });
 
-it.each<[string, (events: EventBus<GameEvents>) => void]>([
-    [
-        'a blast',
-        (events): void => {
-            events.emit('bomb.exploded', { id: 1, at, radius: 1, freed: [] });
-        },
-    ],
-    [
-        'gravity',
-        (events): void => {
-            events.emit('gravity.changed', { zero: false });
-        },
-    ],
+it.each<[string, Told]>([
+    ['a blast', told('bomb.exploded', { id: 1, at, radius: 1, freed: [] })],
+    ['gravity', told('gravity.changed', { zero: false })],
 ])('blames the visitor for 3 s after %s', (_what, act) => {
     const { events, after } = watch();
     after(500);
@@ -52,57 +54,31 @@ it.each<[string, (events: EventBus<GameEvents>) => void]>([
     expect(after(1)).toBe(false);
 });
 
-it.each<
-    [
-        string,
-        (events: EventBus<GameEvents>) => void,
-        (events: EventBus<GameEvents>) => void,
-    ]
->([
+it.each<[string, Told, Told]>([
     [
         'he holds a piece, and once he drops it',
-        (events): void => {
-            events.emit('item.grabbed', { ...block, at });
-        },
-        (events): void => {
-            events.emit('item.dropped', block);
-        },
+        told('item.grabbed', { ...block, at }),
+        told('item.dropped', block),
     ],
     [
         'he holds a piece, and once he throws it',
-        (events): void => {
-            events.emit('item.grabbed', { ...block, at });
-        },
-        (events): void => {
-            events.emit('item.thrown', { ...block, speed: 20 });
-        },
+        told('item.grabbed', { ...block, at }),
+        told('item.thrown', { ...block, speed: 20 }),
     ],
     [
         'he holds the monkey, and once he drops him',
-        (events): void => {
-            events.emit('monkey.grabbed', { at });
-        },
-        (events): void => {
-            events.emit('monkey.dropped', undefined);
-        },
+        told('monkey.grabbed', { at }),
+        told('monkey.dropped', undefined),
     ],
     [
         'he holds the monkey, and once he throws him',
-        (events): void => {
-            events.emit('monkey.grabbed', { at });
-        },
-        (events): void => {
-            events.emit('monkey.thrown', { speed: 20 });
-        },
+        told('monkey.grabbed', { at }),
+        told('monkey.thrown', { speed: 20 }),
     ],
     [
         'his tornado blows, and once it is over',
-        (events): void => {
-            events.emit('tornado.started', { x: 0 });
-        },
-        (events): void => {
-            events.emit('tornado.ended', undefined);
-        },
+        told('tornado.started', { x: 0 }),
+        told('tornado.ended', undefined),
     ],
 ])('blames the visitor as long as %s', (_when, begin, end) => {
     const { events, after } = watch();

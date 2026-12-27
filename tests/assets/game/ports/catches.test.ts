@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { catches } from '../../../../assets/game/ports/catches';
-import { started } from './started';
+import { started } from './behaviour_events';
 
 const letter = { id: 0, kind: 'letter' } as const;
 

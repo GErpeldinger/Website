@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { variety } from '../../../../assets/game/ports/variety';
-import { started } from './started';
+import { started } from './behaviour_events';
 
 it('draws the seed once, whatever happens on the page', () => {
     const random = vi.fn(() => 0.4);

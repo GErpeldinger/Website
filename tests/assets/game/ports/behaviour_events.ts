@@ -11,3 +11,15 @@ export const started = (
     resumed: false,
     ...over,
 });
+
+// ... and one of them ends, its work done unless told otherwise.
+export const ended = (
+    id: string,
+    over: Partial<GameEvents['behaviour.ended']> = {},
+): GameEvents['behaviour.ended'] => ({
+    actor: 'monkey',
+    id,
+    kind: 'activity',
+    by: 'done',
+    ...over,
+});

@@ -13,26 +13,38 @@ import type {
 import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
 import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../assets/game/ports/motor';
-import { piece, pieces, stage, type LiveContext } from './stage';
+import { piece, pieces, stage, type LiveContext, type Stage } from './stage';
+
+// Rebuild pressed, on a world a test may change. The director's `wish` says how it goes.
+const rebuilding = (
+    context: LiveContext,
+    wish?: RebuildWish,
+    others: Record<string, unknown> = {},
+): Stage => {
+    const played = stage({ rebuild, ...others }, { context });
+    played.events.emit('rebuild.requested', wish);
+    return played;
+};
+const carry = (piece: number): MonkeyRequest => ({
+    type: 'carry',
+    piece,
+    pace: 'run',
+});
+const place = (piece: number): MonkeyRequest => ({
+    type: 'place',
+    piece,
+    pace: 'run',
+});
 
 describe('the monkey rebuilding', () => {
     it('says he is back, carries the nearest piece home first, and says he is done', () => {
-        const { events, motor, log } = stage(
-            { rebuild },
-            {
-                context: {
-                    monkeyX: 450,
-                    loosePieces: pieces(100, 500, 900),
-                },
-            },
-        );
-
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding({
+            monkeyX: 450,
+            loosePieces: pieces(100, 500, 900),
+        });
 
         expect(log).toEqual(['+monkey/rebuild', 'back']);
-        expect(motor.requests).toEqual([
-            { type: 'carry', piece: 1, pace: 'run' },
-        ]);
+        expect(motor.requests).toEqual([carry(1)]);
         expect(motor.layers).toEqual(['body']);
     });
 
@@ -57,31 +69,18 @@ describe('the monkey rebuilding', () => {
             monkeyX: 450,
             loosePieces: pieces(100, 500, 900),
         };
-        const { events, motor, log } = stage({ rebuild }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding(context);
 
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'place',
-            piece: 1,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(place(1));
         // The piece is home, he stands by its home, and the visitor broke another meanwhile.
         context.monkeyX = 500;
         context.loosePieces = [piece(0, 100), piece(2, 900), piece(3, 520)];
         motor.finish();
 
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'carry',
-            piece: 3,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(carry(3));
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'place',
-            piece: 3,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(place(3));
         expect(log).toEqual(['+monkey/rebuild', 'back']);
     });
 
@@ -90,8 +89,7 @@ describe('the monkey rebuilding', () => {
             monkeyX: 0,
             loosePieces: pieces(100),
         };
-        const { events, motor, log } = stage({ rebuild }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding(context);
         motor.finish();
         context.loosePieces = [];
 
@@ -106,12 +104,7 @@ describe('the monkey rebuilding', () => {
     });
 
     it('asks for the only broken piece, in the visitor’s hand', () => {
-        const { events, motor, log } = stage(
-            { rebuild },
-            { context: { loosePieces: [], pieceHeld: true } },
-        );
-
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding({ loosePieces: [], pieceHeld: true });
 
         expect(log).toEqual(['+monkey/rebuild', 'rebuildOne', 'give']);
         expect(motor.requests).toEqual([
@@ -120,12 +113,7 @@ describe('the monkey rebuilding', () => {
     });
 
     it('does not start when nothing is away from home', () => {
-        const { events, log } = stage(
-            { rebuild },
-            { context: { loosePieces: [] } },
-        );
-
-        events.emit('rebuild.requested', undefined);
+        const { log } = rebuilding({ loosePieces: [] });
 
         expect(log).toEqual([]);
     });
@@ -136,26 +124,17 @@ describe('the monkey rebuilding', () => {
             loosePieces: pieces(100),
             carrying: [7],
         };
-        const { events, motor } = stage({ rebuild }, { context });
+        const { motor } = rebuilding(context);
 
-        events.emit('rebuild.requested', undefined);
-
-        expect(motor.requests).toEqual([
-            { type: 'place', piece: 7, pace: 'run' },
-        ]);
+        expect(motor.requests).toEqual([place(7)]);
         delete context.carrying;
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'carry',
-            piece: 0,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(carry(0));
     });
 
     it('does not wait or speak after the last piece', () => {
         const context: LiveContext = { monkeyX: 0, loosePieces: pieces(100) };
-        const { events, motor, log } = stage({ rebuild }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding(context);
         motor.finish();
         context.loosePieces = [];
 
@@ -169,8 +148,7 @@ describe('the monkey rebuilding', () => {
             monkeyX: 0,
             loosePieces: pieces(...Array.from({ length: 12 }, (_, i) => i)),
         };
-        const { events, motor, log, advance } = stage({ rebuild }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { motor, log, advance } = rebuilding(context);
         // The style on his face first.
         motor.finish();
         const said: number[] = [];
@@ -194,8 +172,7 @@ describe('the monkey rebuilding', () => {
             monkeyX: 0,
             loosePieces: pieces(100, 900),
         };
-        const { events, motor, log } = stage({ rebuild }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { motor, log } = rebuilding(context);
 
         for (let attempt = 0; attempt < 6; attempt++) {
             motor.finish('failed');
@@ -221,25 +198,17 @@ describe('the monkey rebuilding', () => {
     });
 
     it('lets a piece he cannot place fall, and goes on with the others first', () => {
-        const { events, motor } = stage(
-            { rebuild },
-            { context: { monkeyX: 0, loosePieces: pieces(100, 900) } },
-        );
-        events.emit('rebuild.requested', undefined);
+        const { motor } = rebuilding({
+            monkeyX: 0,
+            loosePieces: pieces(100, 900),
+        });
         motor.finish();
 
         motor.finish('failed');
 
-        expect(motor.requests.slice(1)).toEqual([
-            { type: 'place', piece: 0, pace: 'run' },
-            { type: 'drop' },
-        ]);
+        expect(motor.requests.slice(1)).toEqual([place(0), { type: 'drop' }]);
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'carry',
-            piece: 1,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(carry(1));
     });
 
     it('is interrupted by a bomb, and goes on with the piece in his hands afterwards', () => {
@@ -248,8 +217,7 @@ describe('the monkey rebuilding', () => {
             monkeyX: 0,
             loosePieces: pieces(100, 900),
         };
-        const { events, motor, log } = stage({ rebuild, flee }, { context });
-        events.emit('rebuild.requested', undefined);
+        const { events, motor, log } = rebuilding(context, undefined, { flee });
         motor.finish();
         context.carrying = [0];
 
@@ -263,11 +231,7 @@ describe('the monkey rebuilding', () => {
         motor.finish();
         expect(log.at(-2)).toBe('-monkey/flee:done');
         expect(log.at(-1)).toBe('+monkey/rebuild');
-        expect(motor.requests.at(-1)).toEqual({
-            type: 'place',
-            piece: 0,
-            pace: 'run',
-        });
+        expect(motor.requests.at(-1)).toEqual(place(0));
     });
 
     // The rebuild alone and hurried from a lazy one: both choose again.
@@ -325,11 +289,7 @@ describe('the monkey rebuilding', () => {
                 reducedMotion: false,
                 loosePieces,
             };
-            const { events, motor, log } = stage(
-                { rebuild, flee },
-                { context },
-            );
-            events.emit('rebuild.requested', wish);
+            const { events, motor, log } = rebuilding(context, wish, { flee });
             while (motor.requests.at(-1)?.type === 'mood') {
                 motor.finish();
             }
@@ -339,11 +299,7 @@ describe('the monkey rebuilding', () => {
             motor.finish();
 
             expect(log.at(-1)).toBe('+monkey/rebuild');
-            expect(motor.requests.at(-1)).toEqual({
-                type: 'carry',
-                piece: 0,
-                pace: 'run',
-            });
+            expect(motor.requests.at(-1)).toEqual(carry(0));
         },
     );
 
@@ -353,18 +309,12 @@ describe('the monkey rebuilding', () => {
         );
         // His face for the show comes first, where there is one.
         const first = (reducedMotion: boolean): unknown => {
-            const { events, motor } = stage(
-                { rebuild },
-                {
-                    context: {
-                        monkeyX: 100,
-                        grounded: true,
-                        reducedMotion,
-                        loosePieces: letters,
-                    },
-                },
-            );
-            events.emit('rebuild.requested', undefined);
+            const { motor } = rebuilding({
+                monkeyX: 100,
+                grounded: true,
+                reducedMotion,
+                loosePieces: letters,
+            });
             if (!reducedMotion) {
                 motor.finish();
             }
@@ -376,12 +326,10 @@ describe('the monkey rebuilding', () => {
     });
 
     it('has a word about what broke the page', () => {
-        const { events, log } = stage(
-            { rebuild },
-            { context: { wreckedBy: 'bomb', loosePieces: pieces(100, 200) } },
-        );
-
-        events.emit('rebuild.requested', undefined);
+        const { log } = rebuilding({
+            wreckedBy: 'bomb',
+            loosePieces: pieces(100, 200),
+        });
 
         expect(log).toEqual(['+monkey/rebuild', 'rebuildBomb']);
     });
@@ -411,59 +359,50 @@ describe('the monkey rebuilding', () => {
     ] as const)(
         'has a word about what broke the page, %s',
         (_when, surprise, over, said, finale: Finale = 'frame') => {
-            const { events, log } = stage(
-                { rebuild },
+            const { log } = rebuilding(
                 {
-                    context: {
-                        wreckedBy: 'bomb',
-                        monkeyX: 100,
-                        grounded: true,
-                        reducedMotion: false,
-                        ...over,
-                        loosePieces: Array.from({ length: 8 }, (_, id) =>
-                            piece(id, 100 + id, { letter: true, light: true }),
-                        ),
-                    },
+                    wreckedBy: 'bomb',
+                    monkeyX: 100,
+                    grounded: true,
+                    reducedMotion: false,
+                    ...over,
+                    loosePieces: Array.from({ length: 8 }, (_, id) =>
+                        piece(id, 100 + id, { letter: true, light: true }),
+                    ),
                 },
+                { surprise, finale },
             );
-
-            events.emit('rebuild.requested', { surprise, finale });
 
             expect(log).toEqual(['+monkey/rebuild', ...said]);
         },
     );
 
     it('is played in the style and with the opener that were ordered', () => {
-        const { events, motor } = stage(
-            { rebuild },
+        const { motor } = rebuilding(
             {
-                context: {
-                    monkeyX: 100,
-                    grounded: true,
-                    zeroGravity: false,
-                    reducedMotion: false,
-                    loosePieces: [0, 1, 2, 3, 4, 5].map((id) =>
-                        piece(id, 100 + id, { light: true, homeX: 900 }),
-                    ),
-                },
+                monkeyX: 100,
+                grounded: true,
+                zeroGravity: false,
+                reducedMotion: false,
+                loosePieces: [0, 1, 2, 3, 4, 5].map((id) =>
+                    piece(id, 100 + id, { light: true, homeX: 900 }),
+                ),
             },
+            { style: 'grump', opener: 'throw' },
         );
-
-        events.emit('rebuild.requested', { style: 'grump', opener: 'throw' });
         motor.finish();
 
         expect(motor.requests).toEqual([
             { type: 'mood', mood: 'cross' },
-            { type: 'carry', piece: 0, pace: 'run' },
+            carry(0),
         ]);
     });
 
     it('is not started twice by a second press', () => {
-        const { events, motor } = stage(
-            { rebuild },
-            { context: { monkeyX: 0, loosePieces: pieces(100) } },
-        );
-        events.emit('rebuild.requested', undefined);
+        const { events, motor } = rebuilding({
+            monkeyX: 0,
+            loosePieces: pieces(100),
+        });
 
         events.emit('rebuild.requested', undefined);
 
@@ -472,8 +411,11 @@ describe('the monkey rebuilding', () => {
 
     it('leaves the end of a big one to the finale, which starts as he is done', () => {
         const context: LiveContext = { loosePieces: pieces(1, 2, 3, 4, 5, 6) };
-        const { events, motor, log } = stage({ rebuild, finale }, { context });
-        events.emit('rebuild.requested', { finale: 'bow' });
+        const { motor, log } = rebuilding(
+            context,
+            { finale: 'bow' },
+            { finale },
+        );
         motor.finish();
         context.loosePieces = [];
 

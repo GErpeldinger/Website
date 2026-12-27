@@ -362,6 +362,70 @@ describe('being put somewhere', () => {
     });
 });
 
+// Fallen into a heap, he can hang from pieces at his sides, with nothing under his feet: still for
+// 23 steps in a row under gravity, he can only be held up by something.
+describe('being wedged off the ground', () => {
+    const hanging = (steps: number): MonkeyBody => {
+        const monkey = standing();
+        lift(monkey, 0);
+        step(monkey, steps);
+        return monkey;
+    };
+
+    it('is being on his feet, once he has not moved for 23 steps', () => {
+        expect(hanging(22).grounded).toBe(false);
+        expect(hanging(23).grounded).toBe(true);
+    });
+
+    it('lets him walk and hop, so that he gets out of it or is blocked', () => {
+        const monkey = hanging(23);
+        monkey.goTo(500, 3);
+
+        step(monkey, 23);
+        expect(monkey.body.velocity).toEqual({ x: 3, y: -9 });
+
+        for (let hop = 0; hop < 2; hop++) {
+            lift(monkey, 0);
+            step(monkey, 23);
+        }
+        expect(monkey.blocked).toBe(true);
+    });
+
+    it.each([
+        ['is over once he moves more than 4 px', 305, 304.1, false],
+        ['goes on while he moves less', 304, 303.9, true],
+    ])('%s, whichever way', (_what, x, y, wedged) => {
+        for (const at of [
+            { x, y: 300 },
+            { x: 300, y },
+        ]) {
+            const monkey = hanging(23);
+            Body.setPosition(monkey.body, at);
+            step(monkey);
+            expect(monkey.grounded).toBe(wedged);
+        }
+    });
+
+    it('is not floating still where nothing weighs, nor hanging from the visitor’s hand', () => {
+        const floating = hanging(23);
+        swim(floating);
+        expect(floating.grounded).toBe(false);
+        step(floating, 22);
+        expect(floating.grounded).toBe(false);
+
+        const held = hanging(23);
+        held.beforeStep(true);
+        expect(held.grounded).toBe(false);
+    });
+
+    it('is not falling fast past the same spot', () => {
+        const monkey = hanging(23);
+        Body.setVelocity(monkey.body, { x: 0, y: 5 });
+
+        expect(monkey.grounded).toBe(false);
+    });
+});
+
 // What he does when something is in the way: his step gets him nowhere, so after 22 of them in a
 // row he hops, and after three hops that got him nowhere the way is blocked.
 describe('being stuck', () => {

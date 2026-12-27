@@ -19,6 +19,10 @@ const STUCK_STEPS = 22;
 const HOP = -9;
 // Hops in a row that got him nowhere: the way is blocked.
 const MAX_HOPS = 3;
+// Under gravity, a body that stays this near one spot for this many steps is held up by something, if
+// only wedged between pieces.
+const WEDGED_WITHIN = 4;
+const WEDGED_STEPS = 22;
 // In the air for this many steps before touching down counts as a fall.
 const MIN_AIR_STEPS = 6;
 // Sent flying faster than a hop, he tumbles until he has stood for this many steps.
@@ -76,6 +80,9 @@ export class MonkeyBody {
     // Thrown by his own jump: fast, but he is not tumbling and its landing is no fall.
     #leaping = false;
     #supported = false;
+    // Where he has been for so many steps, wherever that is.
+    #spot: Point | undefined;
+    #still = 0;
     #flight: Flight | undefined;
     // In front of the page, from his take-off until he is back on the floor and clear of the pieces:
     // his drop from up there would knock a pinned one loose. In zero gravity, until he is clear.
@@ -111,7 +118,7 @@ export class MonkeyBody {
             this.body.velocity.y,
             this.body.position.y + MONKEY_HEIGHT / 2,
             this.#floor,
-            this.#supported,
+            this.#supported || this.#still >= WEDGED_STEPS,
         );
     }
 
@@ -268,6 +275,7 @@ export class MonkeyBody {
     // Before the engine's step. Held by the visitor he is the spring's to move. `weightless`
     // is zero gravity, which the world says each step.
     beforeStep(held: boolean, weightless = false): void {
+        this.#stay(held || weightless);
         if (held) {
             return;
         }
@@ -320,6 +328,21 @@ export class MonkeyBody {
         this.#airSteps++;
         this.#fall = Math.max(this.#fall, this.body.velocity.y);
         return undefined;
+    }
+
+    // Counts the steps he stays at one spot, except where that takes nothing to hold him up.
+    #stay(afloat: boolean): void {
+        const { x, y } = this.body.position;
+        if (
+            !afloat &&
+            this.#spot &&
+            Math.hypot(x - this.#spot.x, y - this.#spot.y) <= WEDGED_WITHIN
+        ) {
+            this.#still++;
+        } else {
+            this.#spot = afloat ? undefined : { x, y };
+            this.#still = 0;
+        }
     }
 
     #face(dx: number): void {

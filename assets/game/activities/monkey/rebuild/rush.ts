@@ -1,10 +1,10 @@
 import { wait, type Act, type Context } from '../../../brain/behaviour';
-import { unlessCut } from '../../../brain/cut_short';
+import { untilOver } from '../../../brain/cut_short';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { deal } from './armful';
 import { deliver } from './bring';
 import { haul, haulOf } from './haul';
-import { away, nearest } from './near';
+import { byDistance, nearest } from './near';
 import repertoire from './repertoire.json';
 import type { Steps } from './show_number';
 import { throwHome } from './throw';
@@ -51,9 +51,7 @@ export function* rushHome(act: Act): Steps<void> {
         const context = act.context();
         yield {
             type: 'send',
-            pieces: ready(context)
-                .toSorted((a, b) => away(a, context) - away(b, context))
-                .map(({ id }) => id),
+            pieces: byDistance(ready(context), context).map(({ id }) => id),
             path: floats ? 'straight' : 'arc',
             gap,
         };
@@ -108,8 +106,5 @@ export function* rushHome(act: Act): Steps<void> {
         return false;
     }
 
-    let over: boolean | undefined;
-    do {
-        over = yield* unlessCut(turn());
-    } while (over !== true);
+    yield* untilOver(turn);
 }

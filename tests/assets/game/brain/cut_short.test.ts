@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Run, Step } from '../../../../assets/game/brain/behaviour';
-import { CutShort, unlessCut } from '../../../../assets/game/brain/cut_short';
+import {
+    CutShort,
+    unlessCut,
+    untilOver,
+} from '../../../../assets/game/brain/cut_short';
 import type { Outcome } from '../../../../assets/game/ports/motor';
 import {
     behaviour,
@@ -117,5 +121,25 @@ describe('unlessCut', () => {
 
         expect(() => steps.next('failed')).toThrow('Broken.');
         expect(seen).toEqual(['failed']);
+    });
+});
+
+describe('untilOver', () => {
+    it('plays turns until the last, and goes on to the next when one is cut short', () => {
+        let turns = 0;
+        const steps = untilOver(function* (): Generator<
+            Walk,
+            boolean,
+            Outcome
+        > {
+            turns++;
+            yield walk(turns);
+            return turns === 3;
+        });
+
+        expect(steps.next().value).toEqual(walk(1));
+        expect(steps.next('done').value).toEqual(walk(2));
+        expect(steps.throw(new CutShort()).value).toEqual(walk(3));
+        expect(steps.next('done').done).toBe(true);
     });
 });

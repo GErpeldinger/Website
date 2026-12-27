@@ -1,6 +1,6 @@
 import type { Context } from '../../../brain/behaviour';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
-import { away, closeness } from './near';
+import { away, byDistance, closeness } from './near';
 
 export interface Sweep {
     // In the order he gets to them.
@@ -21,10 +21,10 @@ const oneWay = (
     context: Context,
     { least, most, reach }: SweepSize,
 ): Sweep | undefined => {
-    const near = pieces
-        .filter((piece) => away(piece, context) <= reach)
-        .toSorted((a, b) => away(a, context) - away(b, context))
-        .slice(0, most);
+    const near = byDistance(
+        pieces.filter((piece) => away(piece, context) <= reach),
+        context,
+    ).slice(0, most);
     const last = near.at(-1);
     return last && near.length >= least
         ? {

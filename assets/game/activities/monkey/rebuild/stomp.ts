@@ -1,6 +1,6 @@
 import type { Act, Context } from '../../../brain/behaviour';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
-import { away } from './near';
+import { away, byDistance } from './near';
 import repertoire from './repertoire.json';
 import type { ShowNumber, Steps } from './show_number';
 
@@ -13,9 +13,10 @@ export const crowd = (
     context: Context,
 ): readonly LoosePiece[] => {
     const { grounded, zeroGravity } = context;
-    const near = pieces
-        .filter((piece) => piece.light && away(piece, context) <= reach)
-        .toSorted((a, b) => away(a, context) - away(b, context));
+    const near = byDistance(
+        pieces.filter((piece) => piece.light && away(piece, context) <= reach),
+        context,
+    );
     return grounded === true && zeroGravity !== true && near.length >= least
         ? near.slice(0, most)
         : [];

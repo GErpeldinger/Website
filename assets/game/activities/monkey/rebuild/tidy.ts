@@ -1,5 +1,5 @@
 import { wait, type Act, type Context } from '../../../brain/behaviour';
-import { unlessCut } from '../../../brain/cut_short';
+import { untilOver } from '../../../brain/cut_short';
 import type { Pace } from '../../../ports/monkey';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { deal } from './armful';
@@ -191,9 +191,6 @@ export function* tidy(
         return false;
     }
 
-    // A number that a bomb cut short is not played again: it may have broken more, so he chooses.
-    let over: boolean | undefined;
-    do {
-        over = yield* unlessCut(turn());
-    } while (over !== true);
+    // A bomb that cuts a number short may have broken more: he chooses again.
+    yield* untilOver(turn);
 }

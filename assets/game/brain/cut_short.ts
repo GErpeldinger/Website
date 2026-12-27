@@ -26,3 +26,14 @@ export function* unlessCut<Request extends MotorRequest, Result>(
         throw error;
     }
 }
+
+// Plays the turns of such an activity until one says it was the last. One that was cut short is not
+// played again: the next looks at the world as it is now.
+export function* untilOver<Request extends MotorRequest>(
+    turn: () => Generator<Step<Request>, boolean, Outcome>,
+): Generator<Step<Request>, void, Outcome> {
+    let over: boolean | undefined;
+    do {
+        over = yield* unlessCut(turn());
+    } while (over !== true);
+}

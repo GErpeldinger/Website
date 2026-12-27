@@ -14,14 +14,14 @@ vars @english error_pages en
 @hasPage vars {vars.error_pages} fr en
 
 # Site under repair while this file exists. Loopback passes, for the healthcheck, and so do the
-# built files, for the page, and the hub: a tab that gets a 503 there never listens again.
+# built files and the icons, for the page, and the hub: a tab that gets a 503 there never listens again.
 @repair {
 	file {
 		root /tmp
 		try_files /repair
 	}
 	not client_ip 127.0.0.1/32 ::1/128
-	not path /build/* /.well-known/mercure
+	not path /build/* /favicon.* /apple-touch-icon.png /.well-known/mercure
 }
 handle @repair {
 	header Retry-After 300

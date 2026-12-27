@@ -35,10 +35,10 @@ The 403, 404, 500, 502 and 503 have a page each, in French and in English: a spo
 - **Caddy** serves them (`frankenphp/error-pages.caddy`), with the error's own status, the security headers and `no-store`. `intercept` takes the place of PHP's errors, `handle_errors` covers Caddy's: the allowlist, a PHP that doesn't answer, the site under repair. The other statuses (405, 408, 413) keep their bare answer.
 - **The language** is the one of the address (`/fr/`, `/en/`), else the first of the two in `Accept-Language`, else French.
 - **What a script asks for** keeps its own answer: `/counts`, the hub, `/build/`.
-- **The 403** shows LinkedIn and GitHub, as every page of the site is refused too.
+- **The 403** shows LinkedIn and GitHub, as every page of the site is refused too. It has no icon, which the allowlist refuses with the rest; the other pages have the site's.
 - **The 502** has no source today: FrankenPHP runs PHP itself, with no server behind it. Its page is there for the day there is one. While the container is stopped or replaced, nothing answers and no page can show.
 
-To put the site under repair (503, `Retry-After` 5 minutes, all but the healthcheck, the built files and the hub), in `/srv/website` on the VPS:
+To put the site under repair (503, `Retry-After` 5 minutes, all but the healthcheck, the built files, the icons and the hub), in `/srv/website` on the VPS:
 
 ```sh
 docker compose -p website exec php touch /tmp/repair

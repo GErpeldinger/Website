@@ -42,6 +42,16 @@ it('points the canonical link at itself and hreflang at each language', function
         ->and($crawler->filter('link[rel="alternate"]')->count())->toBe(3);
 })->with(['fr', 'en']);
 
+it('gives the browser tab its icon, from files that exist', function (): void {
+    $icons = homePage(static::createClient(), 'en')->filter('link[rel="icon"], link[rel="apple-touch-icon"]');
+    $files = $icons->each(static fn (Crawler $icon): string => (string) $icon->attr('href'));
+
+    expect($files)->toBe(['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png']);
+    foreach ($files as $file) {
+        expect(dirname(__DIR__, 3) . '/public' . $file)->toBeFile();
+    }
+});
+
 it('loads the app entry and hands the page to the game controller', function (): void {
     $crawler = homePage(static::createClient(), 'en');
 

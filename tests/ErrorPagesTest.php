@@ -64,6 +64,13 @@ it('offers one main way out, and only the refused page none to the site', functi
         ->and($retry->count())->toBe($code >= 500 ? 1 : 0);
 })->with('error pages');
 
+// The allowlist refuses the icon too, and it stays so: the page doesn't ask for it.
+it('has the icon of the site, but for the refused visitor', function (int $code, string $locale): void {
+    $icons = new Crawler(errorPage($code, $locale))->filter('link[rel="icon"], link[rel="apple-touch-icon"]');
+
+    expect($icons->count())->toBe($code === 403 ? 0 : 3);
+})->with('error pages');
+
 it('draws with the site\'s monkey and nothing the policy blocks or the page lacks', function (int $code, string $locale): void {
     $html = errorPage($code, $locale);
     $page = new Crawler($html);

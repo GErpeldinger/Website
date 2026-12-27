@@ -20,6 +20,7 @@
             {% endfor %}
             <link rel="alternate" hreflang="x-default" href="{{ url('root') }}">
         {% endif %}
+        {{ include('partials/tab_icon.html.twig') }}
         {{ vite_entry_link_tags('app') }}
         {{ vite_entry_script_tags('app') }}
     </head>

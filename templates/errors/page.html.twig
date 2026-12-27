@@ -13,6 +13,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex">
         <title>{{ (text ~ '.title')|trans }} – {{ 'site.name'|trans }}</title>
+        {# The allowlist refuses the icon with the rest. #}
+        {% if code != 403 %}
+            {{ include('partials/tab_icon.html.twig') }}
+        {% endif %}
         {{ vite_entry_link_tags('errors') }}
     </head>
     <body>

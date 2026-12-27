@@ -75,6 +75,7 @@ denied)
 	own 403 "$stylesheet/../${3##*/}" --path-as-is
 	own 403 "$stylesheet%2F..%2F${3##*/}" --path-as-is
 	page 403 fr /images/portrait-128.webp
+	page 403 fr /favicon.svg
 	own 403 /counts
 	own 403 '/.well-known/mercure?match=board'
 	;;
@@ -83,6 +84,7 @@ repair)
 	grep -iqx 'retry-after: 300' "$answer" || fail 'the repair does not say when to come back'
 	page 503 en /en/nowhere
 	own 200 "$stylesheet" --output /dev/null --dump-header -
+	own 200 /favicon.svg
 	own 503 /counts
 	own 200 '/.well-known/mercure?match=board' --no-show-error --max-time 2
 	;;

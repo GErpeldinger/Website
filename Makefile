@@ -40,7 +40,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 ROLES := Controller|Enum|Exception|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -447,6 +447,8 @@ E2E_PROJECT := e2e-$(SLUG)
 PLAYWRIGHT_VERSION := 1.66.1
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
 
+IN_BROWSER := node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts
+
 # Not in `check`: it needs the production image, like prod-test. IMAGE and PROD_BUILD work as there.
 e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the production image
 	@set -e; \
@@ -460,5 +462,8 @@ e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the p
 	mkdir -p $(CACHE)/errors; \
 	$$compose cp php:/app/errors/. $(CACHE)/errors; \
 	docker run --rm --init --ipc=host --network "container:$$($$compose ps -q php)" \
-		-v "$(CURDIR):/app" -w /app $(PLAYWRIGHT_IMAGE) \
-		node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts
+		-v "$(CURDIR):/app" -w /app $(PLAYWRIGHT_IMAGE) $(IN_BROWSER)
+
+# Not a check: run it when favicon.svg or what a picture shows changes, and commit the result.
+pictures: IN_BROWSER := node $(TOOLS)/pictures.ts
+pictures: e2e ## Draw again the pictures made from others, in public/

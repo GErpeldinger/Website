@@ -1,0 +1,145 @@
+import { Events, Vector, type Body, type Engine, type Pair } from 'matter-js';
+import type { EventBus } from '../events/event_bus';
+import type { GameEvents, HitAgainst } from '../events/game_events';
+import { GROUND } from './bodies';
+import type { Bombs } from './bombs';
+import type { MonkeyBody } from './monkey_body';
+import type { Piece, Pieces } from './pieces';
+import { holdsUp, hurtsMonkey, isHardHit, loosensPinned } from './rules';
+
+export interface ContactsOptions {
+    events: EventBus<GameEvents>;
+    pieces: Pick<Pieces, 'free' | 'of'>;
+    bombs: Pick<Bombs, 'has'>;
+    monkey: () => MonkeyBody | undefined;
+}
+
+// What the engine reports of the bodies that touch, kept until the step is over: nothing is
+// freed, and no event is emitted, in the middle of a collision.
+export class Contacts {
+    readonly #options: ContactsOptions;
+    // Struck hard enough to come loose.
+    readonly #loosened = new Set<Piece>();
+    #hits: GameEvents['item.hit'][] = [];
+    #monkeyHits: GameEvents['monkey.hit'][] = [];
+    #supported = false;
+
+    constructor(engine: Engine, options: ContactsOptions) {
+        this.#options = options;
+        Events.on(engine, 'collisionStart', ({ pairs }) => {
+            for (const pair of pairs) {
+                this.#collide(pair);
+            }
+        });
+        // A new contact only shows from its second step (its first goes to collisionStart), so
+        // standing on a piece is noticed one step late: harmless.
+        Events.on(engine, 'collisionActive', ({ pairs }) => {
+            this.#supported = pairs.some((pair) => this.#holdsUp(pair));
+        });
+    }
+
+    // Before the engine's step: frees the pieces struck in the last one.
+    begin(): void {
+        for (const piece of this.#loosened) {
+            this.#options.pieces.free(piece, 'impact');
+        }
+        this.#loosened.clear();
+    }
+
+    // After it: something held the monkey up. Asked once a step, as the engine says nothing when
+    // no body touches another.
+    takeSupport(): boolean {
+        const supported = this.#supported;
+        this.#supported = false;
+        return supported;
+    }
+
+    // After it too: says how hard things were hit.
+    report(): void {
+        const { events } = this.#options;
+        const hits = this.#hits;
+        this.#hits = [];
+        for (const hit of hits) {
+            events.emit('item.hit', hit);
+        }
+        const monkeyHits = this.#monkeyHits;
+        this.#monkeyHits = [];
+        for (const hit of monkeyHits) {
+            events.emit('monkey.hit', hit);
+        }
+    }
+
+    #collide({ bodyA, bodyB }: Pair): void {
+        const speed = Vector.magnitude(
+            Vector.sub(bodyA.velocity, bodyB.velocity),
+        );
+        const { pieces, monkey } = this.#options;
+        for (const [self, other] of [
+            [bodyA, bodyB],
+            [bodyB, bodyA],
+        ] as const) {
+            const piece = pieces.of(self);
+            if (!piece) {
+                this.#collideMonkey(self, other, speed);
+                continue;
+            }
+            if (
+                piece.pinned &&
+                loosensPinned(other.speed, other === monkey()?.body)
+            ) {
+                this.#loosened.add(piece);
+            }
+            if (isHardHit(speed)) {
+                this.#hits.push({
+                    id: piece.id,
+                    kind: piece.kind,
+                    speed,
+                    against: this.#against(other),
+                });
+            }
+        }
+    }
+
+    #collideMonkey(self: Body, other: Body, speed: number): void {
+        const monkey = this.#options.monkey();
+        if (self !== monkey?.body) {
+            return;
+        }
+        const against = this.#against(other);
+        const solid =
+            against === 'floor' ||
+            this.#options.pieces.of(other)?.pinned === true;
+        // A jump he meant comes down on the floor or on text: that is no fall to be hurt by.
+        if (solid && monkey.leaping) {
+            return;
+        }
+        if (hurtsMonkey(speed, solid)) {
+            this.#monkeyHits.push({ speed, against });
+        }
+    }
+
+    #against(other: Body): HitAgainst {
+        const { bombs, monkey, pieces } = this.#options;
+        if (pieces.of(other)) {
+            return 'piece';
+        }
+        if (bombs.has(other)) {
+            return 'bomb';
+        }
+        if (other === monkey()?.body) {
+            return 'monkey';
+        }
+        return other.collisionFilter.category === GROUND ? 'floor' : 'wall';
+    }
+
+    // A pair's bodyA is the one with the lower id: he is second against pieces and walls, first
+    // against a bomb, which is made after him and which he can stand on.
+    #holdsUp({ bodyA, bodyB, collision }: Pair): boolean {
+        const monkey = this.#options.monkey()?.body;
+        if (!monkey || (bodyA !== monkey && bodyB !== monkey)) {
+            return false;
+        }
+        const other = bodyA === monkey ? bodyB : bodyA;
+        return holdsUp(collision.normal.y, other.position.y, monkey.position.y);
+    }
+}

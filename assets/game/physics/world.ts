@@ -1,18 +1,15 @@
-import type { Body } from 'matter-js';
-import { Composite, Engine, Events, Vector, type Pair } from 'matter-js';
+import { Composite, Engine } from 'matter-js';
 import type { ClockView } from '../clock/clock';
 import type { EventBus } from '../events/event_bus';
 import type {
     CigaretteLoss,
     ExitSide,
     GameEvents,
-    HitAgainst,
     Point,
 } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
 import type { LoosePiece } from '../ports/monkey_pieces';
 import {
-    GROUND,
     MONKEY_WIDTH,
     wallBodies,
     type Bounds,
@@ -20,20 +17,17 @@ import {
 } from './bodies';
 import { Bombs, type BombView } from './bombs';
 import type { CigaretteState, CigaretteView } from './cigarette';
+import { Contacts } from './contacts';
 import { DroppedCigarette } from './dropped_cigarette';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
-import { Pieces, type Piece, type PieceInfo, type Placement } from './pieces';
+import { Pieces, type PieceInfo, type Placement } from './pieces';
 import {
     LEFT_AFTER,
     WITHHELD_AFTER,
     Stillness,
     exitSide,
-    holdsUp,
-    hurtsMonkey,
     isCalm,
-    isHardHit,
-    loosensPinned,
 } from './rules';
 import { Tornado, type TornadoView } from './tornado';
 
@@ -60,17 +54,6 @@ export interface WorldOptions {
     reducedMotion: boolean;
 }
 
-interface Hit {
-    piece: Piece;
-    speed: number;
-    against: HitAgainst;
-}
-
-interface MonkeyHit {
-    speed: number;
-    against: HitAgainst;
-}
-
 // The physics of the page: pieces pinned in place until something frees them, a floor, two
 // walls and a ceiling, the visitor's hand, bombs, a tornado and zero gravity. Matter.js lives
 // here and nowhere else.
@@ -82,14 +65,9 @@ export class PhysicsWorld {
     readonly #cigarette: DroppedCigarette;
     readonly #bombs: Bombs;
     readonly #tornado: Tornado;
+    readonly #contacts: Contacts;
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
-    // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
-    readonly #loosened = new Set<Piece>();
-    // Something held the monkey up during the step, seen by the contacts the engine reports.
-    #supported = false;
-    #hits: Hit[] = [];
-    #monkeyHits: MonkeyHit[] = [];
     #monkey: MonkeyBody | undefined;
     // Cancels the wait that ends in `monkey.left`, while he is out of the page and not held.
     #leaving: (() => void) | undefined;
@@ -121,17 +99,11 @@ export class PhysicsWorld {
             others: [this.#bombs, this.#cigarette],
         });
         Composite.add(space, wallBodies(bounds));
-        Events.on(this.#engine, 'collisionStart', (event) => {
-            for (const pair of event.pairs) {
-                this.#collide(pair);
-            }
-        });
-        // A new contact only shows from its second step (its first goes to collisionStart), so
-        // standing on a piece is noticed one step late: harmless.
-        Events.on(this.#engine, 'collisionActive', (event) => {
-            for (const pair of event.pairs) {
-                this.#supported ||= this.#holdsUp(pair);
-            }
+        this.#contacts = new Contacts(this.#engine, {
+            events: options.events,
+            pieces: this.#pieces,
+            bombs: this.#bombs,
+            monkey,
         });
     }
 
@@ -375,69 +347,8 @@ export class PhysicsWorld {
         this.setZeroGravity(false);
     }
 
-    #collide({ bodyA, bodyB }: Pair): void {
-        const speed = Vector.magnitude(
-            Vector.sub(bodyA.velocity, bodyB.velocity),
-        );
-        for (const [self, other] of [
-            [bodyA, bodyB],
-            [bodyB, bodyA],
-        ] as const) {
-            const piece = this.#pieces.of(self);
-            if (!piece) {
-                this.#collideMonkey(self, other, speed);
-                continue;
-            }
-            if (
-                piece.pinned &&
-                loosensPinned(other.speed, other === this.#monkey?.body)
-            ) {
-                this.#loosened.add(piece);
-            }
-            if (isHardHit(speed)) {
-                this.#hits.push({
-                    piece,
-                    speed,
-                    against: this.#against(other),
-                });
-            }
-        }
-    }
-
-    #collideMonkey(self: Body, other: Body, speed: number): void {
-        if (self !== this.#monkey?.body) {
-            return;
-        }
-        const against = this.#against(other);
-        const solid =
-            against === 'floor' || this.#pieces.of(other)?.pinned === true;
-        // A jump he meant comes down on the floor or on text: that is no fall to be hurt by.
-        if (solid && this.#monkey.leaping) {
-            return;
-        }
-        if (hurtsMonkey(speed, solid)) {
-            this.#monkeyHits.push({ speed, against });
-        }
-    }
-
-    #against(other: Body): HitAgainst {
-        if (this.#pieces.of(other)) {
-            return 'piece';
-        }
-        if (this.#bombs.has(other)) {
-            return 'bomb';
-        }
-        if (other === this.#monkey?.body) {
-            return 'monkey';
-        }
-        return other.collisionFilter.category === GROUND ? 'floor' : 'wall';
-    }
-
     #advance(): void {
-        for (const piece of this.#loosened) {
-            this.#pieces.free(piece, 'impact');
-        }
-        this.#loosened.clear();
+        this.#contacts.begin();
         this.#tornado.blow();
         const held = this.monkeyHeld;
         const monkey = this.#monkey;
@@ -445,28 +356,12 @@ export class PhysicsWorld {
         monkey?.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
         monkey?.beforeStep(held, this.#zero);
         Engine.update(this.#engine, STEP);
-        monkey?.support(this.#supported);
-        this.#supported = false;
+        monkey?.support(this.#contacts.takeSupport());
         const landing = monkey?.afterStep(held);
         this.#still.observe(this.#calm());
-        const { events } = this.#options;
-        const hits = this.#hits;
-        this.#hits = [];
-        for (const { piece, speed, against } of hits) {
-            events.emit('item.hit', {
-                id: piece.id,
-                kind: piece.kind,
-                speed,
-                against,
-            });
-        }
-        const monkeyHits = this.#monkeyHits;
-        this.#monkeyHits = [];
-        for (const hit of monkeyHits) {
-            events.emit('monkey.hit', hit);
-        }
+        this.#contacts.report();
         if (landing) {
-            events.emit('monkey.landed', landing);
+            this.#options.events.emit('monkey.landed', landing);
         }
         this.#pieces.deliver(STEP);
         this.#watchExit();
@@ -527,17 +422,6 @@ export class PhysicsWorld {
         if (side !== undefined && !this.monkeyHeld) {
             this.#options.events.emit('monkey.left', { side });
         }
-    }
-
-    // A pair's bodyA is the one with the lower id: he is second against pieces and walls, first
-    // against a bomb, which is made after him and which he can stand on.
-    #holdsUp({ bodyA, bodyB, collision }: Pair): boolean {
-        const monkey = this.#monkey?.body;
-        if (!monkey || (bodyA !== monkey && bodyB !== monkey)) {
-            return false;
-        }
-        const other = bodyA === monkey ? bodyB : bodyA;
-        return holdsUp(collision.normal.y, other.position.y, monkey.position.y);
     }
 
     #calm(): boolean {

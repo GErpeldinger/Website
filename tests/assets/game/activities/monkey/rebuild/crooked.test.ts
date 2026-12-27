@@ -5,7 +5,7 @@ import { piece } from '../stage';
 import { playing } from './playing';
 
 const light = (id: number, homeX: number, letter = true): LoosePiece =>
-    piece(id, 400 + id, { homeX, letter, light: true });
+    piece(id, 400, { homeX, letter, light: true });
 const slapping = [
     { type: 'wait', ms: 200 },
     { type: 'jump', vx: 0, vy: -7, top: true },

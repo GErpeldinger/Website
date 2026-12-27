@@ -41,11 +41,13 @@ describe('the letters to swap', () => {
 });
 
 describe('the typo', () => {
-    const three = [
-        letter(1, 410, 100),
-        letter(2, 420, 200),
-        letter(7, 430, 700),
+    // They lie together, where he picks them up.
+    const at = (x: number): LoosePiece[] => [
+        letter(1, x, 100),
+        letter(2, x, 200),
+        letter(7, x, 700),
     ];
+    const three = at(400);
     const placing = { type: 'misplace', pieces: [1, 2], how: 'swapped' };
 
     it('deals the others, swaps two, steps back, sees it, and puts them right', () => {
@@ -74,13 +76,13 @@ describe('the typo', () => {
 
     it('steps back from the letters, wherever they belong', () => {
         // Between the two of them.
-        expect(playing(typo, three, { monkeyX: 150 })).toEqual(
+        expect(playing(typo, at(150))).toEqual(
             expect.arrayContaining([
                 { type: 'walk', x: 110, through: true },
                 { type: 'face', direction: 'right' },
             ]),
         );
-        expect(playing(typo, three, { monkeyX: 151 })).toContainEqual({
+        expect(playing(typo, at(151))).toContainEqual({
             type: 'walk',
             x: 191,
             through: true,

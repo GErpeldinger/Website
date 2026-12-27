@@ -11,7 +11,6 @@ import { knowing } from '../acting';
 type World = Context & { loosePieces: readonly LoosePiece[] };
 
 interface Playing {
-    monkeyX?: number;
     // These requests fail, and change nothing. So does any about no piece.
     failing?: readonly MonkeyRequestType[];
     // The pieces as they lie once his stack came down.
@@ -29,13 +28,17 @@ const after = (
     request: MonkeyRequest,
     { fallen, caught }: Required<Pick<Playing, 'fallen' | 'caught'>>,
 ): World => {
-    const { loosePieces, carrying = [] } = world;
+    const { loosePieces, carrying = [], monkeyX = 0 } = world;
     switch (request.type) {
         case 'walk':
             return { ...world, monkeyX: request.x };
         case 'scoop':
             return {
                 ...world,
+                // He ends where the last one lay.
+                monkeyX:
+                    loosePieces.find(({ id }) => id === request.pieces.at(-1))
+                        ?.x ?? monkeyX,
                 carrying: request.pieces,
                 loosePieces: loosePieces.filter(
                     ({ id }) => !request.pieces.includes(id),
@@ -74,16 +77,10 @@ const after = (
 export const playing = (
     number: ShowNumber,
     pieces: readonly LoosePiece[],
-    {
-        monkeyX = 400,
-        failing = [],
-        fallen = pieces,
-        caught = [],
-        weightless,
-    }: Playing = {},
+    { failing = [], fallen = pieces, caught = [], weightless }: Playing = {},
 ): unknown[] | undefined => {
     let world: World = {
-        ...knowing({ monkeyX, grounded: true, zeroGravity: false }),
+        ...knowing({ monkeyX: 400, grounded: true, zeroGravity: false }),
         loosePieces: pieces,
     };
     const log: unknown[] = [];

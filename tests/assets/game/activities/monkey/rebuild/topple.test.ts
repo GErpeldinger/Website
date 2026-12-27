@@ -6,7 +6,7 @@ import { playing } from './playing';
 
 const light = (id: number, x: number, homeX = 900): LoosePiece =>
     piece(id, x, { homeX, light: true });
-const three = [light(1, 410), light(2, 420), light(3, 430)];
+const three = [light(1, 400), light(2, 400), light(3, 400)];
 const collapsing = [
     'armful',
     { type: 'scoop', pieces: [1, 2, 3], pace: 'run' },

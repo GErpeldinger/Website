@@ -13,7 +13,8 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 - `game/physics/world_fixture.ts`: a page and its physics world, with the monkey or his cigarette when asked, and what the visitor or a move does to a piece (`loosen`, `lay`).
 - `game/motor/motor_fixture.ts`: the Motor driving the monkey in that world, frame by frame (`ask`, `carryOut`, `until`), and the scenes its moves start from (`carrying`, `lifting`, `throwing`).
 - `game/activities/monkey/stage.ts`: the monkey's Brain with his real behaviours, on a `FakeMotor`.
-- `game/activities/monkey/acting.ts`: the same without a Brain, for the steps a behaviour is made of: what the world says (`knowing`), what they act on (`acting`), and what they ask for to the end (`play`).
+- `game/activities/monkey/acting.ts`: the same without a Brain, for the steps a behaviour is made of: what the world says (`knowing`), what they act on (`acting`), and what they ask for, to the end (`play`) or one step at a time in a world that changes (`answering`).
+- `game/activities/monkey/rebuild/playing.ts`: a whole number of the rebuild, played in a small world that follows: the pieces go from the floor to his hands and home, and he moves with them.
 - `game/activities/monkey/search/searching.ts`: the search on that stage, brought to the step a test starts from (`fallen`, `looked`, `searching`, `held`).
 - `game/director/hand_fixture.ts`: the director's hand: elements on the page (`place`), the browser's frames (`framesEvery`), what the window hears (`pointerLog`), and the clean-up (`cleanUpAfterEach`).
 - `game/ports/behaviour_events.ts`: a behaviour of the monkey that starts or ends, as the bus tells it (`started`, `ended`).

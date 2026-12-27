@@ -102,10 +102,10 @@ describe('an armful', () => {
     });
 
     it.each([
-        ['left', 399],
-        ['right', 400],
+        ['left', 429],
+        ['right', 430],
     ])(
-        'scoops them up, turns to their home on the %s and deals them out',
+        'scoops them up, turns to their home on the %s of the last one, and deals them out',
         (direction, homeX) => {
             expect(playing(number, light(homeX, 410, 420, 430))).toEqual([
                 'armful',

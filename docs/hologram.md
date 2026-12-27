@@ -37,7 +37,15 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 - **It comes last.** The Stimulus `hologram` controller, on the backdrop, waits for the game to run (`game:started`), then downloads the hologram's own chunk. Nothing on the page waits for it or moves when it comes: it is in the backdrop, behind the content, hidden from assistive technology.
 - **`Hologram`** (`hologram.ts`) holds the canvas, the drone's still body (`drone.svg`), the light of the moment and the loop. `Projector` draws one frame with WebGL2 from a picture and a `Shot`, everything that changes between two frames. The shaders are in `shaders/`.
 - **It arrives** in 1.7 s: each dot flies from the lens to its place. Under reduced motion it fades in, in 0.35 s, and nothing flies. When the sky changes, its light turns in 0.7 s, with the sky.
-- **It dims behind the text** marked `data-quiet`, 4 at most (`page_text.ts`). `contrast.spec.ts` checks the result.
+- **It dims behind the text** marked `data-quiet`, 4 at most (`page_text.ts`), the board included. `contrast.spec.ts` checks the result.
+
+## The live board in its light
+
+The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, over the wing of the house on a wide page. It fades in as the picture arrives, and is the page's own board again as soon as the picture goes.
+
+- **It stays the same HTML**, a titled list with one owner, the `board` controller. The hologram never sees a number, and a visitor's own action flashes there at once, as on the page.
+- **It is no piece of the game while projected:** nobody can take or break it. The `hologram` controller asks for it with `Game.reshape`, which measures the page again only once it is whole and still, so nothing that is falling or being carried jumps home. If something is out of place when the hologram comes, the board joins the picture after the rebuild.
+- **The monkey's struggle with the board** (`rebuild/haul.ts`) therefore only plays on a page without the hologram.
 
 ## Its limits
 
@@ -54,3 +62,5 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 - **The hologram by day is the same blue, over a darker veil** of the sky. A cyan glow alone is weak on a light sky.
 - **It waits for the game, and for its tier.** The first second belongs to the content and to the frame-rate probe, which a download and a scene to build would disturb. A device that reads as weak goes without: the hologram is the first thing to give up.
 - **It draws on demand, not all the time.** A shimmer that never stops would keep a graphics card awake for a background nobody looks at. When the drone moves, it will draw while it does.
+- **The projected board is HTML, not drawn by the shaders.** Text drawn with the scene's lines was rough at one pixel per pixel, and needed a second copy, hidden, for a screen reader. In HTML it is as sharp as the page, there is one copy of each number, and its contrast can be guaranteed over a day sky. When the drone moves, the panel will have to follow it from the page's side.
+- **Both looks of the board have the same size.** The hologram comes after the content: nothing may move when it does.

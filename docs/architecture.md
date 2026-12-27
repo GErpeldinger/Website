@@ -211,7 +211,7 @@ A device whose frame rate collapses during play is downgraded on the spot, and t
 
 ## The live board
 
-Four counters (bombs, tornadoes, throws, repairs) add up what every visitor did, and move on every open page. The fifth, the visitors online, is not built: it shows a dash.
+Four counters (bombs, tornadoes, throws, repairs) add up what every visitor did, and move on every open page. While the hologram is there, it projects them ([hologram.md](hologram.md), The live board in its light). The visitors online are not counted yet.
 
 1. `ports/visitor_actions.ts` (pure) hears the bus and names each thing the visitor did, once. Events of origin `director` are ignored.
 2. `assets/board/`, outside the game, does the rest: `tally.ts` (pure) holds the numbers to show, `batch.ts` groups the actions of 3 s into one request (and sends at once when the page is hidden or the game stops), `server_link.ts` is the only file that knows the network, behind the `BoardLink` port, and `while_seen.ts` closes the stream after 30 s hidden and opens it again on return. The Stimulus `board` controller links them to the game and to the page: `Tally` gives it plain numbers, by action, each time one may have moved.

@@ -4,6 +4,30 @@ import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
 import type { TimeOfDay } from '../sky/schedule';
 
+type Playing = Pick<Game, 'tier' | 'reshape'>;
+
+// What the page shows in the hologram's light while it is there: no longer a piece of the game,
+// which the visitor could take or break. Without the light, it is back at once.
+const project = (game: Playing, shown: boolean): void => {
+    const projected = [
+        ...document.querySelectorAll<HTMLElement>('[data-projectable]'),
+    ];
+    if (shown) {
+        game.reshape(() => {
+            for (const element of projected) {
+                element.dataset.projected = 'true';
+                element.removeAttribute('data-physics');
+            }
+        });
+        return;
+    }
+    for (const element of projected) {
+        delete element.dataset.projected;
+        element.dataset.physics = element.dataset.projectable;
+    }
+    game.reshape(() => undefined);
+};
+
 // The hologram behind the page. It comes last: once the content shows and the game runs, on a
 // device that has power to spare. Without it, the page is complete.
 export default class extends Controller<HTMLElement> {
@@ -14,10 +38,10 @@ export default class extends Controller<HTMLElement> {
         this.stop();
     }
 
-    start({ detail }: CustomEvent<{ game: Pick<Game, 'tier'> }>): void {
-        if (detail.game.tier === 'full') {
+    start({ detail: { game } }: CustomEvent<{ game: Playing }>): void {
+        if (game.tier === 'full') {
             this.#left = new AbortController();
-            void this.#start(this.#left.signal);
+            void this.#start(game, this.#left.signal);
         }
     }
 
@@ -36,7 +60,7 @@ export default class extends Controller<HTMLElement> {
         return document.documentElement.dataset.timeOfDay as TimeOfDay;
     }
 
-    async #start(left: AbortSignal): Promise<void> {
+    async #start(game: Playing, left: AbortSignal): Promise<void> {
         // A chunk that is gone (a deploy) or a driver that refuses the shaders: no hologram.
         try {
             const { startHologram } = await import('../game/hologram/hologram');
@@ -52,6 +76,9 @@ export default class extends Controller<HTMLElement> {
                 ],
                 time: this.#time,
                 reducedMotion: prefersReducedMotion(),
+                onShown: (shown): void => {
+                    project(game, shown);
+                },
             });
         } catch (error) {
             console.warn(error);

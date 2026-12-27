@@ -99,7 +99,7 @@ export default class extends Controller<HTMLElement> {
                 way === 1 &&
                 !matchMedia('(prefers-reduced-motion: reduce)').matches
             ) {
-                element.animate([{ color: 'var(--hat)', scale: '1.2' }, {}], {
+                element.animate([{ color: 'var(--flash)', scale: '1.2' }, {}], {
                     duration: 450,
                     easing: 'ease-out',
                 });

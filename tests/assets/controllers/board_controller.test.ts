@@ -110,7 +110,7 @@ it('makes a number that moved flash, and not one that did not', () => {
     expect(animate.mock.contexts).toEqual([bombs()]);
     expect(animate.mock.calls).toEqual([
         [
-            [{ color: 'var(--hat)', scale: '1.2' }, {}],
+            [{ color: 'var(--flash)', scale: '1.2' }, {}],
             { duration: 450, easing: 'ease-out' },
         ],
     ]);

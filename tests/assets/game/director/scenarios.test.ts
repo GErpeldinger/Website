@@ -869,7 +869,7 @@ describe('the list', () => {
             ...Array.from(
                 { length: 3 },
                 () =>
-                    'Breaks the board and five pieces, and struggles in full, however few they are.',
+                    'Without the hologram, which projects the board: breaks the board and five pieces, and struggles in full, however few they are.',
             ),
             ...Array.from(
                 { length: 4 },

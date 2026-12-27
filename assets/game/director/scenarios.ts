@@ -372,7 +372,7 @@ export const scenarios: readonly Scenario[] = [
     },
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
         label: `The board: ${gags[gag]}`,
-        note: 'Breaks the board and five pieces, and struggles in full, however few they are.',
+        note: 'Without the hologram, which projects the board: breaks the board and five pieces, and struggles in full, however few they are.',
         run: rehearse(
             { gag },
             (id, count) => id < FEW - 1 || id === count - 1,

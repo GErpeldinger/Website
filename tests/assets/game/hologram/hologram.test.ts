@@ -82,6 +82,8 @@ const screen = {
         }
     },
 };
+const onShown = vi.fn();
+const told = (): unknown[] => onShown.mock.calls.flat();
 let gl: { getExtension: (name: string) => unknown } | null;
 let asked: unknown[];
 let browser: FakeBrowser;
@@ -171,6 +173,7 @@ const start = (options: Partial<HologramOptions> = {}): Hologram => {
         texts: [text],
         time: 'night',
         reducedMotion: false,
+        onShown,
         scene,
         environment: browser,
         ...options,
@@ -216,9 +219,11 @@ describe('the hologram', () => {
                 texts: [],
                 time: 'day',
                 reducedMotion: false,
+                onShown,
             }),
         ).toBeUndefined();
         expect(backdrop.children).toHaveLength(0);
+        expect(told()).toEqual([]);
     });
 
     it('puts its canvas and the drone in the backdrop', () => {
@@ -373,14 +378,17 @@ describe('the hologram', () => {
         start();
         rest();
         const lost = canvas();
+        expect(told()).toEqual([true]);
         const event = context('lost');
         expect(event.defaultPrevented).toBe(true);
+        expect(told()).toEqual([true, false]);
         expect(backdrop.children).toHaveLength(0);
         const drawn = mocks.shots.length;
         sizes.change();
         expect(mocks.shots).toHaveLength(drawn);
 
         context('restored', lost);
+        expect(told()).toEqual([true, false, true]);
         expect([...backdrop.children]).toEqual([lost, drone()]);
         expect(mocks.contexts).toEqual([gl, gl]);
         browser.frame(browser.time + 170);
@@ -399,6 +407,7 @@ describe('the hologram', () => {
         context('restored', lost);
         expect(warn).toHaveBeenCalledWith(mocks.refused);
         expect(backdrop.children).toHaveLength(0);
+        expect(told()).toEqual([true, false]);
     });
 
     it('gives the context back when the shaders are refused', () => {
@@ -406,6 +415,7 @@ describe('the hologram', () => {
         expect(() => start()).toThrow(mocks.refused);
         expect(loseContext).toHaveBeenCalledTimes(1);
         expect(backdrop.children).toHaveLength(0);
+        expect(told()).toEqual([]);
     });
 
     it('rests when the context is lost while the picture arrives', () => {
@@ -416,10 +426,18 @@ describe('the hologram', () => {
         expect(browser.pending).toBe(false);
     });
 
+    it('has nothing more to say when it stops while the context is lost', () => {
+        const hologram = start();
+        context('lost');
+        hologram.stop();
+        expect(told()).toEqual([true, false]);
+    });
+
     it('leaves nothing behind when it stops', () => {
         const hologram = start();
         const gone = canvas();
         hologram.stop();
+        expect(told()).toEqual([true, false]);
         expect(backdrop.children).toHaveLength(0);
         expect(browser.pending).toBe(false);
         expect(browser.watching).toBe(false);

@@ -8,7 +8,11 @@ const mocks = vi.hoisted(() => {
     return {
         hologram,
         startHologram:
-            vi.fn<(options: unknown) => typeof hologram | undefined>(),
+            vi.fn<
+                (options: {
+                    onShown: (shown: boolean) => void;
+                }) => typeof hologram | undefined
+            >(),
     };
 });
 vi.mock('../../../assets/game/hologram/hologram', () => ({
@@ -20,8 +24,13 @@ const html = document.documentElement;
 const say = (name: string, detail?: unknown): void => {
     window.dispatchEvent(new CustomEvent(name, { detail }));
 };
+const reshape = vi.fn<(change: () => void) => void>();
 const play = (tier = 'full'): void => {
-    say('game:started', { game: { tier } });
+    say('game:started', { game: { tier, reshape } });
+};
+// The hologram says that it came or went.
+const shown = (on: boolean): void => {
+    mocks.startHologram.mock.lastCall?.[0].onShown(on);
 };
 // The import settles in a few turns of the queue.
 const settle = async (): Promise<void> => {
@@ -36,7 +45,8 @@ beforeEach(async () => {
         <div class="backdrop" data-controller="hologram"
             data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn"></div>
         <div data-ground></div>
-        <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p>Rest</p>`;
+        <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p>Rest</p>
+        <section data-projectable="block" data-physics="block"></section>`;
     application = Application.start();
     application.register('hologram', HologramController);
     await Promise.resolve();
@@ -61,6 +71,7 @@ describe('the hologram controller', () => {
             texts: [...document.querySelectorAll('[data-quiet]')],
             time: 'dusk',
             reducedMotion: false,
+            onShown: expect.any(Function) as unknown,
         });
     });
 
@@ -99,6 +110,26 @@ describe('the hologram controller', () => {
         play();
         await settle();
         expect(mocks.startHologram).toHaveBeenCalledTimes(2);
+    });
+
+    it('projects the board once the game lets go of it, and gives it back', async () => {
+        play();
+        await settle();
+        const board = select('section');
+        shown(true);
+        expect(board.dataset).toMatchObject({ physics: 'block' });
+        expect(board.dataset.projected).toBeUndefined();
+        reshape.mock.lastCall?.[0]();
+        expect(board.dataset.projected).toBe('true');
+        expect(board.dataset.physics).toBeUndefined();
+
+        shown(false);
+        expect(board.dataset.projected).toBeUndefined();
+        expect(board.dataset.physics).toBe('block');
+        // The game measures it again, with nothing left to change.
+        expect(reshape).toHaveBeenCalledTimes(2);
+        reshape.mock.lastCall?.[0]();
+        expect(board.dataset.physics).toBe('block');
     });
 
     it('stops with the page', async () => {

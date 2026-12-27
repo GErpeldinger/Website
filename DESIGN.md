@@ -272,11 +272,13 @@ Quiet until touched.
 
 ### The live board
 
-The page's one gold object: what visitors have done to the site, counted live.
+What visitors have done to the site, counted live. It has two looks of the same size: a gold box on the page, and a panel of the hologram's light while the hologram is there (`data-projected`).
 
 - **Shape:** 10px corners, 2 px Zippo Gold border, Floor Black inside, at most 360 px wide.
-- **Content:** a gold title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height.
-- **Change:** a value that goes up flashes gold and swells by a fifth for 450 ms, from its right edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
+- **Projected:** no box, only the corners of a frame in Beam (`beam`), over a dark haze (`haze`) that keeps the text readable by day. Title in Beam, labels and note in its soft tint, values almost white. It fades from one look to the other in 0.7 s.
+- **On a phone** (up to 860 px): two counters a line, the label over the value, which leaves the house its room.
+- **Content:** a title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height.
+- **Change:** a value that goes up flashes in the color of the title and swells by a fifth for 450 ms, from its outer edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
 
 ### The dock
 

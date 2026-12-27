@@ -1,16 +1,23 @@
-/* The live counters, in a gold-bordered box. */
+/* The live counters: a gold-bordered box, or a panel of the hologram's light while it is there
+   (`data-projected`). Both are the same size, so the change moves nothing. */
 .board {
+    --flash: var(--hat);
+
     width: 100%;
     max-width: var(--panel-width);
     padding: var(--space-s) var(--space-m);
     background: var(--ground);
     border: 2px solid var(--hat);
     border-radius: var(--radius-s);
+    transition:
+        background-color var(--sky-fade),
+        border-color var(--sky-fade);
 }
 
 .board h2 {
     margin-block-end: var(--space-xs);
     color: var(--hat);
+    transition: color var(--sky-fade);
 }
 
 /* One counter a line: a number of any length fits, so none ever changes the board's height. */
@@ -30,6 +37,7 @@
 .board dt {
     color: var(--muted);
     font-size: var(--step-s);
+    transition: color var(--sky-fade);
 }
 
 .board dd {
@@ -46,4 +54,53 @@
     color: var(--muted);
     font-size: var(--step-xs);
     line-height: 1.25;
+    transition: color var(--sky-fade);
+}
+
+/* Only the corners of its frame are drawn, as a background: a positioned box would pass in front of
+   the loose pieces. */
+.board[data-projected] {
+    --flash: var(--beam);
+
+    color: var(--beam-white);
+    background:
+        linear-gradient(90deg, var(--corners)) 0 0 / 100% 2px no-repeat
+            border-box,
+        linear-gradient(90deg, var(--corners)) 0 100% / 100% 2px no-repeat
+            border-box,
+        linear-gradient(var(--corners)) 0 0 / 2px 100% no-repeat border-box,
+        linear-gradient(var(--corners)) 100% 0 / 2px 100% no-repeat border-box,
+        var(--haze);
+    border-color: transparent;
+    border-radius: 0;
+}
+
+.board[data-projected] h2 {
+    color: var(--beam);
+}
+
+.board[data-projected] :is(dt, p) {
+    color: var(--beam-soft);
+}
+
+/* Two by two, the label over the number: half as high, which leaves the house its room. */
+@media (width <= 860px) {
+    .board {
+        max-width: none;
+        padding-inline: var(--space-s);
+    }
+
+    .board dl {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-3xs) var(--space-m);
+    }
+
+    .board dl > div {
+        display: block;
+    }
+
+    .board dd {
+        line-height: 1.1;
+        transform-origin: left;
+    }
 }

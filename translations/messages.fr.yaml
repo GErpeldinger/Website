@@ -12,7 +12,6 @@ board:
     tornadoes: Tornades
     throws: Lancers
     repairs: Réparations
-    online: En ligne
     empty: '—'
     unknown: pas encore de valeur
     note: Compteurs anonymes, partagés entre tous les visiteurs.

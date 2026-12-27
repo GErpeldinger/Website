@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, pages } from './pages.ts';
+import { onStrongDevice, open } from './pages.ts';
 
 const total = (page: Page, action: string): Promise<number> =>
     page
@@ -111,13 +111,19 @@ test('the policy lets the page reach its server and its hub', async ({
 });
 
 for (const width of [320, 1280]) {
-    for (const path of pages) {
-        test(`${path} holds eight-digit totals at ${String(width)} px`, async ({
+    for (const look of ['on the page', 'projected']) {
+        test(`the board holds eight-digit totals at ${String(width)} px, ${look}`, async ({
             page,
         }) => {
             await page.setViewportSize({ width, height: 800 });
-            await open(page, path);
-            const board = page.locator('.board');
+            if (look === 'projected') {
+                await onStrongDevice(page);
+            }
+            // The language that writes the longest labels.
+            await open(page, '/fr/');
+            const board = page.locator(
+                look === 'projected' ? '.board[data-projected]' : '.board',
+            );
             const height = await board.evaluate(
                 (element) => element.getBoundingClientRect().height,
             );

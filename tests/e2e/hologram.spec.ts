@@ -70,6 +70,9 @@ test('the hologram leaves with its graphics context, and comes back with it', as
     await onStrongDevice(page);
     await open(page, '/en/');
     await expect(hologram(page)).toBeVisible();
+    const board = page.locator('.board');
+    await expect(board).toHaveAttribute('data-projected');
+    await expect(board).not.toHaveAttribute('data-physics');
     const context = await hologram(page).evaluateHandle((canvas) =>
         (canvas as HTMLCanvasElement)
             .getContext('webgl2')
@@ -78,8 +81,13 @@ test('the hologram leaves with its graphics context, and comes back with it', as
 
     await context.evaluate((extension) => extension?.loseContext());
     await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    // The numbers stay, on the page's own board.
+    await expect(board).toBeVisible();
+    await expect(board).not.toHaveAttribute('data-projected');
+    await expect(board).toHaveAttribute('data-physics', 'block');
     await context.evaluate((extension) => extension?.restoreContext());
     await expect(hologram(page)).toBeVisible();
+    await expect(board).toHaveAttribute('data-projected');
     await expect(page.locator('.drone')).toBeVisible();
     expect(heard).toEqual([]);
 });
@@ -96,6 +104,65 @@ test('a browser without WebGL2 has the page without the hologram', async ({
     await open(page, '/en/');
     await loaded;
     await page.getByRole('button', { name: 'Bomb' }).click();
+    await expect(page.locator('.board')).toHaveAttribute(
+        'data-physics',
+        'block',
+    );
     await expect(page.locator('.hologram, .drone')).toHaveCount(0);
     expect(heard).toEqual([]);
+});
+
+// On the page's own board, a piece like the others, a letter knocks it down instead.
+test('a loose letter passes in front of the projected board, and is grabbed there', async ({
+    page,
+}) => {
+    await onStrongDevice(page);
+    await open(page, '/en/');
+    const board = page.locator('.board');
+    await expect(board).toHaveAttribute('data-projected');
+    const box = await board.boundingBox();
+    if (!box) {
+        throw new Error('The board has no box.');
+    }
+    const letter = page.locator('[data-physics="letter"]').first();
+    const isInFront = (): Promise<boolean> =>
+        letter.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            const over = document.elementsFromPoint(
+                x + width / 2,
+                y + height / 2,
+            );
+            return (
+                over[0] === element &&
+                over.some((below) => below.matches('.board'))
+            );
+        });
+    // Let go of, it then floats there.
+    await page.getByRole('button', { name: 'Zero gravity' }).click();
+    await letter.hover({ force: true });
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 20, { steps: 20 });
+    // Once it hangs nearly still, or letting go would throw it.
+    let last = 0;
+    await expect
+        .poll(
+            async () => {
+                const before = last;
+                last = (await letter.boundingBox())?.x ?? 0;
+                return Math.abs(last - before);
+            },
+            { intervals: [300], timeout: 20_000 },
+        )
+        .toBeLessThan(4);
+    expect(await isInFront()).toBe(true);
+
+    await page.mouse.up();
+    await expect(letter).toHaveAttribute('data-state', 'loose');
+    expect(await isInFront()).toBe(true);
+
+    await letter.hover({ force: true });
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 60, { steps: 20 });
+    await expect(letter).toHaveAttribute('data-state', 'held');
+    expect(await isInFront()).toBe(true);
 });

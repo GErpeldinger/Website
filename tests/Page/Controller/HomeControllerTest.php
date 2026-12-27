@@ -103,12 +103,12 @@ it('shows every piece of content, in each language', function (string $locale, a
     'fr' => ['fr', [
         'Bonjour, je suis', 'Développeur web',
         'Je construis des trucs avec de l’IA. Le singe les répare.',
-        'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations', 'En ligne',
+        'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations',
     ]],
     'en' => ['en', [
         "Hi, I'm", 'Web developer',
         'I build things with AI. The monkey fixes them.',
-        'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs', 'Online',
+        'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs',
     ]],
 ]);
 
@@ -165,15 +165,15 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
     'en' => ['en', ['Tools', 'Grab', 'Bomb', 'Tornado', 'Zero gravity', 'Rebuild']],
 ]);
 
-it('presents the live board as a titled section of five counters', function (string $locale): void {
+it('presents the live board as a titled section of four counters', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
     $board = $crawler->filter('main section');
 
     expect($board->count())->toBe(1)
         ->and($board->attr('aria-labelledby'))->toBe('board-title')
         ->and($board->filter('h2')->attr('id'))->toBe('board-title')
-        ->and($board->filter('dl > div > dt')->count())->toBe(5)
-        ->and($board->filter('dl > div > dd')->count())->toBe(5);
+        ->and($board->filter('dl > div > dt')->count())->toBe(4)
+        ->and($board->filter('dl > div > dd')->count())->toBe(4);
 })->with(['fr', 'en']);
 
 it('writes the totals in the page, grouped as the language does', function (string $locale, string $throws): void {
@@ -199,11 +199,12 @@ it('writes the totals in the page, grouped as the language does', function (stri
 ]);
 
 it('says that a counter without a value has none, and shows a dash', function (string $locale, string $spoken): void {
-    $online = homePage(static::createClient(), $locale)->filter('section dd')->last();
+    $client = static::createClient();
+    counters(static::getContainer(), emptyDatabase('/nowhere/app.sqlite'));
+    $counter = homePage($client, $locale)->filter('section dd')->last();
 
-    expect($online->attr('data-board-target'))->toBeNull()
-        ->and($online->filter('[aria-hidden="true"]')->text())->toBe('—')
-        ->and($online->filter('.u-visually-hidden')->text())->toBe($spoken);
+    expect($counter->filter('[aria-hidden="true"]')->text())->toBe('—')
+        ->and($counter->filter('.u-visually-hidden')->text())->toBe($spoken);
 })->with([
     'fr' => ['fr', 'pas encore de valeur'],
     'en' => ['en', 'no value yet'],

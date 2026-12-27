@@ -32,12 +32,15 @@
                 <p class="card" data-physics="block" data-breakable="true">{{ 'home.intro'|trans }}</p>
             </div>
 
-            {# Its totals are in the page; the controller then counts what this visitor does, and follows the hub. #}
+            {# Its totals are in the page; the controller then counts what this visitor does, and follows the hub.
+               The hologram projects it while it is there: it is then no piece of the game. #}
             <section
                 class="board"
                 aria-labelledby="board-title"
                 data-physics="block"
                 data-breakable="true"
+                data-projectable="block"
+                data-quiet
                 data-controller="board"
                 data-board-url-value="{{ path('counts') }}"
                 data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\Service\\LiveBoard::TOPIC') }}"
@@ -49,7 +52,6 @@
                     {{ include('partials/counter.html.twig', {label: 'board.tornadoes'|trans, action: 'tornadoes', total: totals.tornadoes ?? null}) }}
                     {{ include('partials/counter.html.twig', {label: 'board.throws'|trans, action: 'throws', total: totals.throws ?? null}) }}
                     {{ include('partials/counter.html.twig', {label: 'board.repairs'|trans, action: 'repairs', total: totals.repairs ?? null}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.online'|trans, action: null, total: null}) }}
                 </dl>
                 <p>{{ 'board.note'|trans }}</p>
             </section>

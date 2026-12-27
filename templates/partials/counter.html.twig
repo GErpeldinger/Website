@@ -1,7 +1,7 @@
-{# One counter of the board. `action` is the name of a live one, null for the others; `total` is null while it has none. #}
+{# One counter of the board. `total` is null while the server has none. #}
 <div>
     <dt>{{ label }}</dt>
-    <dd{% if action is not null %} data-board-target="total" data-action-name="{{ action }}"{% endif %}{% if total is not null %} data-total="{{ total }}"{% endif %}>
+    <dd data-board-target="total" data-action-name="{{ action }}"{% if total is not null %} data-total="{{ total }}"{% endif %}>
         {%- if total is null -%}
             <span aria-hidden="true">{{ 'board.empty'|trans }}</span><span class="u-visually-hidden">{{ 'board.unknown'|trans }}</span>
         {%- else -%}

@@ -71,6 +71,9 @@ export interface Game {
     // Asks the monkey to carry every broken piece home (`rebuild.requested`), or, if he is
     // already tidying slowly, to hurry. `wish` is the director's: how it should go.
     rebuild(wish?: RebuildWish): void;
+    // Changes which elements are pieces, then measures the page again: at once while it is whole and
+    // still, or as soon as it is. A later call takes the place of one that waits.
+    reshape(change: () => void): void;
     stop(): void;
 }
 
@@ -191,6 +194,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         reducedMotion: calm,
     });
     let resizing = false;
+    let reshaping: (() => void) | undefined;
     let cancelResize: (() => void) | undefined;
 
     // The monkey stands on the ground at `monkeyX`.
@@ -220,6 +224,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             tornado.step(scene.world.tornado());
             monkey.step(elapsed);
             shake.step(elapsed);
+            reshapeOnceWhole();
         },
         idle: (): boolean =>
             scene.world.resting &&
@@ -389,6 +394,26 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         events.emit('page.measured', undefined);
     };
 
+    // What is in play would be lost with the old world, and the monkey starts anew on the floor: he
+    // would drop from a piece he stands on.
+    const whole = (): boolean =>
+        scene.monkey.grounded &&
+        scene.monkey.onFloor &&
+        scene.world.monkeyFree &&
+        scene.world.cigaretteState === 'lit' &&
+        !scene.world.zeroGravity &&
+        scene.world.allHome() &&
+        !scene.world.holding &&
+        !scene.world.tornado() &&
+        scene.world.bombs().length === 0;
+    const reshapeOnceWhole = (): void => {
+        if (reshaping && whole()) {
+            reshaping();
+            reshaping = undefined;
+            remeasure();
+        }
+    };
+
     window.addEventListener(
         'resize',
         () => {
@@ -442,6 +467,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         },
         rebuild: live((wish) => {
             events.emit('rebuild.requested', wish);
+        }),
+        reshape: live((change) => {
+            reshaping = change;
         }),
         // Safe to call twice: each step is.
         stop: (): void => {

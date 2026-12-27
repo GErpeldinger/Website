@@ -62,6 +62,15 @@
     --sun: #ffd84d;
     --cloud: #fff;
 
+    /* What the hologram shows of the page: written in its light, on a dark haze. */
+    --beam: #8fe6ff;
+    --beam-soft: #c4ecfa;
+    --beam-white: #f2fcff;
+    --haze: rgb(5 22 40 / 68%);
+
+    /* Along a side of its frame: the two corners. */
+    --corners: var(--beam) 18px, transparent 0 calc(100% - 18px), var(--beam) 0;
+
     /* Type */
     --font:
         'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;

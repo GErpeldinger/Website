@@ -19,6 +19,8 @@ export interface HologramOptions {
     texts: readonly HTMLElement[];
     time: TimeOfDay;
     reducedMotion: boolean;
+    // Told each time the picture comes or goes, for what the page shows in its light.
+    onShown: (shown: boolean) => void;
     scene?: Scene;
     environment?: FrameEnvironment;
 }
@@ -94,6 +96,7 @@ export class Hologram {
             this.#sizes.observe(text);
         }
         this.#frame.wake();
+        options.onShown(true);
     }
 
     // The light of another time of day.
@@ -108,7 +111,9 @@ export class Hologram {
         this.#frame.stop();
         this.#sizes.disconnect();
         this.#abort.abort();
-        this.#remove();
+        if (this.#projector) {
+            this.#remove();
+        }
         giveBack(this.#gl);
     }
 
@@ -135,6 +140,7 @@ export class Hologram {
     #remove(): void {
         this.#canvas.remove();
         this.#drone.remove();
+        this.#options.onShown(false);
     }
 
     // A phone takes the context of a page in the background: the page goes on without the hologram,
@@ -165,6 +171,7 @@ export class Hologram {
                 this.#appeared = this.#clock.now();
                 this.#options.backdrop.append(this.#canvas, this.#drone);
                 this.#frame.wake();
+                this.#options.onShown(true);
             },
             { signal },
         );

@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
 import { visitorActions } from '../../../assets/game/ports/visitor_actions';
-import { byId, move, press, select, selectAll, take } from './dom';
-import { dropBlock, monkey, monkeys, play } from './game_fixture';
+import { byId, lift, move, press, select, selectAll, take } from './dom';
+import {
+    dropBlock,
+    dropLink,
+    monkey,
+    monkeys,
+    play,
+    type Playing,
+} from './game_fixture';
 
 describe('starting', () => {
     it('pins every piece and costs no frame while nothing happens', () => {
@@ -161,6 +168,133 @@ describe('resizing', () => {
         expect(heard('bomb.cancelled')).toEqual([{ id: 1 }]);
         take(byId('block'), { x: 500, y: 300 }, { x: 560, y: 300 });
         expect(heard('item.grabbed')).toHaveLength(2);
+    });
+
+    describe('when the page asks for other pieces', (): void => {
+        const without = (id: string) => (): void => {
+            byId(id).removeAttribute('data-physics');
+        };
+
+        it('measures it at once while it is whole', (): void => {
+            const { game, browser, heard, run } = play();
+            game.reshape(without('locked'));
+            run();
+
+            expect(heard('page.measured')).toHaveLength(1);
+            expect(browser.pending).toBe(false);
+            game.setZeroGravity(true);
+            run(60);
+            expect(byId('locked').dataset.state).toBeUndefined();
+            expect(byId('block').dataset.state).toBe('loose');
+        });
+
+        it('waits until every piece is home', (): void => {
+            const { game, heard, run } = play();
+            dropLink();
+            run();
+            const change = vi.fn();
+            game.reshape(change);
+            run();
+            expect(change).not.toHaveBeenCalled();
+            expect(heard('page.measured')).toEqual([]);
+
+            game.restore(2);
+            run();
+            expect(change).toHaveBeenCalledTimes(1);
+            expect(heard('page.measured')).toHaveLength(1);
+        });
+
+        it.each<[string, (playing: Playing) => void]>([
+            [
+                'a bomb',
+                ({ game }): void => {
+                    game.bomb({ x: 900, y: 100 });
+                },
+            ],
+            [
+                'a tornado',
+                ({ game }): void => {
+                    game.tornado({ x: 900, y: 100 });
+                },
+            ],
+            [
+                'the hand',
+                (): void => {
+                    take(monkey(), { x: 64, y: 760 }, { x: 90, y: 700 });
+                },
+            ],
+            [
+                'zero gravity',
+                ({ game }): void => {
+                    game.setZeroGravity(true);
+                    // Home again, each piece stays there, with nothing to hold it.
+                    for (const id of [0, 1, 2]) {
+                        game.restore(id);
+                    }
+                },
+            ],
+            [
+                'the monkey in the air',
+                ({ ask }): void => {
+                    ask({ type: 'jump', vx: 0, vy: -8 });
+                },
+            ],
+            [
+                'the monkey on a piece',
+                ({ run }): void => {
+                    // Lowered until his soles are just over the block, then let go, still.
+                    press(monkey(), { x: 64, y: 760 });
+                    move({ x: 64, y: 180, time: 90 });
+                    run(120);
+                    move({ x: 500, y: 180, time: 2090 });
+                    run(120);
+                    for (let y = 180; y <= 236; y += 4) {
+                        move({ x: 500, y, time: 4090 });
+                        run(10);
+                    }
+                    lift({ x: 500, y: 236, time: 8090 });
+                    run();
+                    expect(byId('block').dataset.state).not.toBe('loose');
+                },
+            ],
+            [
+                'the monkey out of the page',
+                ({ run }): void => {
+                    // Slowly: he slides past the edge and stands there.
+                    press(monkey(), { x: 64, y: 760 });
+                    move({ x: 0, y: 750, time: 90 });
+                    lift({ x: 0, y: 750, time: 90 });
+                    run();
+                },
+            ],
+            [
+                'his cigarette',
+                ({ ask }): void => {
+                    ask({ type: 'lose', cause: 'hit' });
+                },
+            ],
+        ])('waits for %s', (_what, start) => {
+            const playing = play();
+            start(playing);
+            const change = vi.fn();
+            playing.game.reshape(change);
+            playing.run(5);
+            expect(change).not.toHaveBeenCalled();
+        });
+
+        it('only does the last thing asked', (): void => {
+            const { game, run } = play();
+            dropLink();
+            run();
+            const first = vi.fn();
+            const last = vi.fn();
+            game.reshape(first);
+            game.reshape(last);
+            game.restore(2);
+            run();
+            expect(first).not.toHaveBeenCalled();
+            expect(last).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('ignores a resize that changes neither the width nor the floor', () => {

@@ -10,10 +10,10 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 
 ## Stack
 
-- PHP 8.6 and Symfony 8.2 on FrankenPHP in worker mode, based on a trimmed `dunglas/symfony-docker` (no Mercure, Vulcain, database or Xdebug for now).
+- PHP 8.6 and Symfony 8.2 on FrankenPHP in worker mode, based on a trimmed `dunglas/symfony-docker` (no Vulcain or Xdebug for now). FrankenPHP's own Mercure hub pushes the live counters, kept in SQLite through plain PDO (no ORM) on the `counts` volume; APCu holds the rate limit: see [docs/deploy.md](../docs/deploy.md).
 - Docker Compose: `compose.yaml` for the base, `compose.override.yaml` for dev and `compose.prod.yaml` for production.
 - Twig for the pages. TypeScript built by Vite (`pentatrion/vite-bundle`, `vite-plugin-symfony`, pnpm), with Stimulus as the only link between the page and the game code. In dev, Caddy proxies `/build/` to the Vite service, with HMR. TypeScript stays on 6.0 until typescript-eslint supports 7.
-- Planned and not installed yet: Matter.js and Mercure. No Turbo for now.
+- Matter.js for the physics. No Turbo for now.
 
 ## Commands
 
@@ -25,8 +25,8 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 - `make fmt`: applies the Rector, ECS, twig-cs-fixer, ESLint, Stylelint and Prettier fixes.
 - `make hooks`: run once per clone. Commits then run `make check`, mutating only the files they change (`BASE=HEAD`), and their messages are checked. A push runs `make mutate` on everything not pushed yet.
 - `make audit`: `composer audit` and `pnpm audit --prod` on the production dependencies, with ignores that expire (`config/tools/audit-ignore.txt`). Not in `make check`, as it needs the network; CI runs it in its own job, which doesn't hold up the deploy.
-- `make prod-test`: builds and probes the production image on https://localhost:8443, next to the dev stack.
-- `make e2e`: the Playwright tests (axe-core on every page, the 320 px layout) from the official Playwright image, against the production image in a stack that publishes no port. Not in `make check`. Bump `PLAYWRIGHT_VERSION` in the Makefile with `@playwright/test` (docs/testing.md).
+- `make prod-test`: builds and probes the production image on https://localhost:8443, next to the dev stack: headers, stalled and oversized bodies, no address of the live board in the logs, a clean stop with a stream open, the counts kept, the allowlist.
+- `make e2e`: the Playwright tests (axe-core on every page, the 320 px layout, the live board in two browsers) from the official Playwright image, against the production image in a stack that publishes no port. Not in `make check`. Bump `PLAYWRIGHT_VERSION` in the Makefile with `@playwright/test` (docs/testing.md).
 - `make run SERVICE=php|node CMD="…"`: any other command, on this checkout's images. A worktree builds its own (`wt-<repo hash>-<folder>-app-*`); `make prune-images` removes those of deleted worktrees.
 
 ## Quality gates

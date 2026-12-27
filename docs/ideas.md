@@ -18,6 +18,7 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
   - One collision rule for walking, jumping, falling and flying: when he breaks a piece, passes it or lands on it. Today his jumps knock pinned pieces loose, and super-monkey flies in front of the page without touching any, which looks odd.
   - Moving like a real monkey: jumping onto pieces, grabbing hold of them, climbing (hanging and climbing are already in [interactions.md](interactions.md)). It needs that rule first, since a hard landing frees the piece he would hold.
   - A rubber form, as an alternative to super-monkey: arms that stretch to snatch the cigarette, or to fling him across the page. A trope, with no franchise names or marks ([monkey-art.md](monkey-art.md)).
+- When fallen pieces are in his way to the cigarette, he puts them back in place on the spot, then goes on. Today he walks through them. It would also give him back the holds he climbs by ([todo.md](todo.md), his next moves).
 - Idle life: smoke rings, polishing his sunglasses, sitting on a word with his legs dangling, watching the cursor, straightening a slightly crooked letter, checking the time.
 - A hammock strung between two elements as his bed.
 - Ghost monkeys for other players' cursors in multiplayer.

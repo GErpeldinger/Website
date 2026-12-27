@@ -32,14 +32,24 @@
                 <p class="card" data-physics="block" data-breakable="true">{{ 'home.intro'|trans }}</p>
             </div>
 
-            <section class="board" aria-labelledby="board-title" data-physics="block" data-breakable="true">
+            {# Its totals are in the page; the controller then counts what this visitor does, and follows the hub. #}
+            <section
+                class="board"
+                aria-labelledby="board-title"
+                data-physics="block"
+                data-breakable="true"
+                data-controller="board"
+                data-board-url-value="{{ path('counts') }}"
+                data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\LiveBoard::TOPIC') }}"
+                data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send"
+            >
                 <h2 id="board-title">{{ 'board.title'|trans }}</h2>
                 <dl>
-                    {{ include('partials/counter.html.twig', {label: 'board.bombs'|trans}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.tornadoes'|trans}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.throws'|trans}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.repairs'|trans}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.online'|trans}) }}
+                    {{ include('partials/counter.html.twig', {label: 'board.bombs'|trans, action: 'bombs', total: totals.bombs ?? null}) }}
+                    {{ include('partials/counter.html.twig', {label: 'board.tornadoes'|trans, action: 'tornadoes', total: totals.tornadoes ?? null}) }}
+                    {{ include('partials/counter.html.twig', {label: 'board.throws'|trans, action: 'throws', total: totals.throws ?? null}) }}
+                    {{ include('partials/counter.html.twig', {label: 'board.repairs'|trans, action: 'repairs', total: totals.repairs ?? null}) }}
+                    {{ include('partials/counter.html.twig', {label: 'board.online'|trans, action: null, total: null}) }}
                 </dl>
                 <p>{{ 'board.note'|trans }}</p>
             </section>

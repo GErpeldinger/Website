@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Board;
+
+use Psr\Log\LoggerInterface;
+
+/**
+ * The site's live board: what every visitor did, added up, and told to all of them.
+ *
+ * @phpstan-import-type Counts from Action
+ */
+final readonly class LiveBoard
+{
+    /**
+     * The one topic of the hub the page follows. Public: it only ever carries totals.
+     */
+    public const string TOPIC = 'board';
+
+    public function __construct(
+        private CounterStore $store,
+        private Hub $hub,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * @return Counts empty when the storage is out of reach: the page goes without
+     */
+    public function totals(): array
+    {
+        try {
+            return $this->store->totals();
+        } catch (\PDOException $pdoException) {
+            $this->logger->error('The live board could not be read: {reason}', [
+                'reason' => $pdoException->getMessage(),
+                'exception' => $pdoException,
+            ]);
+
+            return [];
+        }
+    }
+
+    /**
+     * @param Counts $done what one visitor did
+     *
+     * @return Counts the totals, these included
+     */
+    public function count(array $done): array
+    {
+        $totals = $this->store->add($done);
+        // Two workers may publish in the other order than they added: the page keeps the highest.
+        $this->hub->publish(self::TOPIC, $totals);
+
+        return $totals;
+    }
+}

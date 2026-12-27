@@ -11,6 +11,9 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 	# Or about an error in project initialization
 	php bin/console -V
 
+	# The live board's counts. The production image has the folder already, under its volume.
+	mkdir -p var/data
+
 	echo 'PHP app ready!'
 fi
 

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    cache:
+        pools:
+            # In memory, shared by the workers: the addresses it is keyed by never reach the disk.
+            counts.limits:
+                adapter: cache.adapter.apcu
+
+rate_limiter:
+    # A page sends at most one request every 3 s: this is three visitors behind one address.
+    counts:
+        policy: sliding_window
+        limit: 60
+        interval: 1 minute
+        cache_pool: counts.limits
+        # Two requests at the same instant may count as one: good enough for a joke's counters.
+        lock_factory: null
+
+when@test:
+    services:
+        counts.test_storage:
+            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
+
+    rate_limiter:
+        counts:
+            # The console has no APCu, and a pool in memory is emptied after each request.
+            storage_service: counts.test_storage

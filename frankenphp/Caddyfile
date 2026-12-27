@@ -9,6 +9,15 @@
 		}
 	}
 
+	# The hub logs the address of each subscriber at the info level: only its warnings and errors.
+	log default {
+		exclude http.handlers.mercure
+	}
+	log hub {
+		include http.handlers.mercure
+		level WARN
+	}
+
 	{$CADDY_GLOBAL_OPTIONS}
 
 	frankenphp {
@@ -23,8 +32,20 @@
 		{$CADDY_SERVER_LOG_OPTIONS}
 	}
 
+	# The live board writes no visitor's address: a page sends and follows its numbers on its own.
+	@board path /counts /.well-known/mercure
+	log_skip @board
+
+	# On every path: PHP reads a whole body in memory, and the board's report, the only one the site
+	# takes, is under 100 bytes.
+	request_body {
+		max_size 1KB
+	}
+
 	root /app/public
-	encode zstd br gzip
+	# Not the event streams: each would keep an encoder of its own (about 700 KB) while it is open.
+	@notStream not path /.well-known/mercure
+	encode @notStream zstd br gzip
 
 	{$CADDY_SERVER_EXTRA_DIRECTIVES}
 
@@ -53,9 +74,22 @@
 	# Vite proxy (CADDY_SERVER_EXTRA_DIRECTIVES) answers it, and the rewrite must not take it first.
 	@phpRoute {
 		not file {path}
-		not path /build/*
+		not path /build/* /.well-known/mercure /index.php/*
 	}
 	rewrite @phpRoute index.php
+
+	# The hub of the live board. No publisher block: only mercure_publish() publishes, in-process.
+	# In a route, or Caddy would run it before the allowlist. drain_timeout closes the streams when
+	# the server stops: without it one open tab holds the container until Docker kills it.
+	route /.well-known/mercure {
+		mercure {
+			transport local
+			anonymous
+			drain_timeout 2s
+			# In all, per token, per client address.
+			subscription_limits 2000 0 50
+		}
+	}
 
 	@frontController path index.php
 	php @frontController {

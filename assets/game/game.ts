@@ -382,6 +382,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         input.cancel();
         reset();
         scene = build(scene.monkey.position.x);
+        events.emit('page.measured', undefined);
     };
 
     window.addEventListener(

@@ -35,8 +35,8 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 
 ## Capabilities and Constraints
 
-- **Built:** the visitor's dock (Grab, Bomb, Tornado, Zero gravity, Rebuild); the monkey walks, smokes, comments on grabs, drops and hits, flinches, flees bombs, gets burnt, loses, searches for and relights his cigarette, chases it back from the visitor, and rebuilds the page. A development director panel.
-- **Decided, not built:** the hologram background and its drone, Naïa, the sky (birds, airliners, fighter jets), the car, patience and its escalation (super-monkey, rage), a live counters board over Mercure, a first-visit tutorial. [docs/interactions.md](docs/interactions.md) is the target; [docs/todo.md](docs/todo.md) tracks the work.
+- **Built:** the visitor's dock (Grab, Bomb, Tornado, Zero gravity, Rebuild); the monkey walks, smokes, comments on grabs, drops and hits, flinches, flees bombs, gets burnt, loses, searches for and relights his cigarette, chases it back from the visitor, and rebuilds the page. The live board's counters (bombs, tornadoes, throws, repairs) are shared by every visitor. A development director panel.
+- **Decided, not built:** the hologram background and its drone, Naïa, the sky (birds, airliners, fighter jets), the car, patience and its escalation (super-monkey, rage), the number of visitors online, a first-visit tutorial. [docs/interactions.md](docs/interactions.md) is the target; [docs/todo.md](docs/todo.md) tracks the work.
 - **Content never suffers the effects:** whatever happens to the background, the content does not sway, glitch or blur, and stays readable.
 - **Every user-facing text exists in French and English.** The monkey's lines live in `translations/lines+intl-icu.*.yaml`, the rest in `translations/messages.*.yaml`.
 - **Terminology:** content pieces, the dock, the scene, the monkey, the drone, the hologram (background), Rebuild.
@@ -52,7 +52,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 
 ## Evidence on Hand
 
-- Real: the name, the role, the drawn portrait, the one-line intro, the LinkedIn and GitHub links, the anonymous live counters (once built).
+- Real: the name, the role, the drawn portrait, the one-line intro, the LinkedIn and GitHub links, the anonymous live counters.
 - Absent on purpose: projects, case studies, career history, clients, testimonials, stack lists. Do not invent any.
 - References: the playable prototype (private artifact, linked from `.claude/CLAUDE.md`) for feel and timings; the old site on the `dev` branch for spirit only.
 

@@ -13,10 +13,11 @@
     color: var(--hat);
 }
 
+/* One counter a line: a number of any length fits, so none ever changes the board's height. */
 .board dl {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3xs) var(--space-xl);
+    gap: var(--space-3xs);
+    line-height: 1.25;
 }
 
 .board dl > div {
@@ -35,6 +36,9 @@
     font-size: var(--step-0);
     font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;
+
+    /* A number that changes swells away from the border, not over it. */
+    transform-origin: right;
 }
 
 .board p {

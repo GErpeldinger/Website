@@ -27,6 +27,19 @@ The site is published on IPv4 only (`host_ip: 0.0.0.0`) and has no AAAA record. 
 
 The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONFIG`, which carries a second site block set in `deploy.env`. Host names stay in the environment, as `SERVER_NAME` does.
 
+## The live board: hub, counts and streams
+
+- **The counts** are an SQLite file in the `counts` volume (`/app/var/data`), which outlives the containers. The image creates that folder for `www-data`, and Docker gives a new volume the owner of the folder it covers; the table is created at the first use, on a new volume or an existing one. A deploy needs no manual step. Nothing backs the volume up.
+- **The hub** is FrankenPHP's own Mercure module, at `/.well-known/mercure`: anonymous readers, in-process publication only (a `POST` gets a 405), so no key in `deploy.env`. Its directive sits in a `route`: on its own, Caddy orders it before the allowlist, and the hub would be open to everyone.
+- **Open streams** hold a server that stops. `drain_timeout 2s` closes them; without it, one open tab makes the container wait for Docker's stop timeout and be killed. The browsers connect again by themselves.
+- **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has.
+- **Client addresses:** the rate limit reads the address Caddy sees, the one the allowlist matches. No proxy is trusted, so `X-Forwarded-For` changes nothing. An IPv6 client is limited by its /64.
+- **Bodies:** the site refuses more than 1 KB with a 413, on every path, whether or not the length is announced. PHP reads the whole body in memory: one of 160 MB was a fatal error in a worker.
+- **One address per page:** Symfony would answer `/index.php/counts` as `/counts`, past every rule on the path. Caddy hands it nothing under `/index.php/`: those are 404s.
+- **Logs:** `log_skip` keeps `/counts` and the hub out of the access log, and the hub's own logger only writes warnings and errors, as it names the address of each subscriber at the info level.
+
+`make prod-test` checks the limit on the body, the addresses missing from the log, the clean stop with a stream open, the counts kept by a new container, and the allowlist on the page, the counts and the hub.
+
 ## HTTP hardening and healthcheck
 
 The Caddyfile sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and a Content-Security-Policy, and drops `Server`, on the site block (the apex redirect gets none). `compose.prod.yaml` adds HSTS (90 days, no `includeSubDomains`, no preload) and `immutable` caching of `/build/assets/*`, so dev on https://localhost is never pinned.

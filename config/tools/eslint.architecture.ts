@@ -115,11 +115,12 @@ const behindTheWorld = {
         'The classes behind PhysicsWorld are its own: ask the world, which also exports their types.',
 };
 
-// The Stimulus controllers link the page to the game, never the reverse.
+// The Stimulus controllers link the page to the game, and the game to the live board and its server,
+// never the reverse.
 const toTheController = {
-    regex: `^(\\.\\./)+controllers(/|$)|/game/controllers(/|$)|^@hotwired/stimulus$`,
+    regex: `^(\\.\\./)+(controllers|board)(/|$)|/game/controllers(/|$)|^@hotwired/stimulus$`,
     message:
-        'The game layer does not know the Stimulus controllers: they call into it.',
+        'The game layer knows neither the Stimulus controllers, which call into it, nor the live board and its network.',
 };
 
 // no-restricted-imports is one rule per file: each block states everything that applies to it.

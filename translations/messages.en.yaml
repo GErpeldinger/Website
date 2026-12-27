@@ -14,6 +14,7 @@ board:
     repairs: Repairs
     online: Online
     empty: '—'
+    unknown: no value yet
     note: Anonymous counters, shared by every visitor.
 dock:
     label: Tools

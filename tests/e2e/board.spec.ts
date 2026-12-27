@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test';
+import { open, pages } from './pages.ts';
+
+const total = (page: Page, action: string): Promise<number> =>
+    page
+        .locator(`[data-action-name="${action}"]`)
+        .evaluate((element) => Number((element as HTMLElement).dataset.total));
+
+test('what one visitor does moves the number of another, and stays', async ({
+    page,
+    browser,
+}) => {
+    await open(page, '/fr/');
+    const other = await browser.newContext();
+    const watching = await other.newPage();
+    // The stream answers before its first message: from here on, nothing is missed.
+    const connected = watching.waitForResponse(/\.well-known\/mercure/);
+    await open(watching, '/en/');
+    expect((await connected).status()).toBe(200);
+    const before = await total(watching, 'bombs');
+
+    await page.getByRole('button', { name: 'Bombe' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect
+        .poll(() => total(watching, 'bombs'), { timeout: 15_000 })
+        .toBe(before + 1);
+    await expect.poll(() => total(page, 'bombs')).toBe(before + 1);
+    await watching.reload();
+    expect(await total(watching, 'bombs')).toBe(before + 1);
+    // Anonymous: neither the page nor the hub leaves a cookie.
+    expect(await other.cookies()).toEqual([]);
+    await other.close();
+});
+
+test('the policy lets the page reach its server and its hub', async ({
+    page,
+}) => {
+    const refused: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'error') {
+            refused.push(message.text());
+        }
+    });
+    const stream = page.waitForResponse(/\.well-known\/mercure/);
+    await open(page, '/en/');
+
+    expect((await stream).headers()['content-encoding']).toBeUndefined();
+    expect(refused).toEqual([]);
+});
+
+for (const width of [320, 1280]) {
+    for (const path of pages) {
+        test(`${path} holds eight-digit totals at ${String(width)} px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await open(page, path);
+            const board = page.locator('.board');
+            const height = await board.evaluate(
+                (element) => element.getBoundingClientRect().height,
+            );
+            const spilled = await board.evaluate((element) => {
+                const lang = document.documentElement.lang;
+                const rows = [...element.querySelectorAll('dl > div')];
+                for (const value of element.querySelectorAll(
+                    '[data-board-target]',
+                )) {
+                    value.textContent = new Intl.NumberFormat(lang).format(
+                        88_888_888,
+                    );
+                }
+                return rows.filter(
+                    (row) =>
+                        row.scrollWidth > row.clientWidth ||
+                        [...row.children].some(
+                            (part) =>
+                                part.getClientRects().length !== 1 ||
+                                part.getBoundingClientRect().height > 40,
+                        ),
+                ).length;
+            });
+
+            expect(spilled).toBe(0);
+            // A number that grows must not move the page under the game, which has measured it.
+            expect(
+                await board.evaluate(
+                    (element) => element.getBoundingClientRect().height,
+                ),
+            ).toBe(height);
+        });
+    }
+}

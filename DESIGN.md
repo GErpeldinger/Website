@@ -263,7 +263,8 @@ Quiet until touched.
 The page's one gold object: what visitors have done to the site, counted live.
 
 - **Shape:** 10px corners, 2 px Zippo Gold border, Floor Black inside, at most 360 px wide.
-- **Content:** a gold title, then a two-column grid of label and value pairs, 32 px apart (Ash labels at 15 px, Chalk values at 18 px bold, tabular), then a 13 px Ash note.
+- **Content:** a gold title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height.
+- **Change:** a value that moves flashes gold and swells by a fifth for 450 ms, from its right edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
 
 ### The dock
 

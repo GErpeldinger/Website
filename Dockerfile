@@ -42,6 +42,7 @@ RUN <<-EOF
 		git
 	install-php-extensions \
 		@composer \
+		apcu \
 		intl \
 		mbstring \
 		opcache \
@@ -118,7 +119,7 @@ COPY --link --exclude=frankenphp/ --exclude=assets/ --exclude=package.json --exc
 COPY --link --from=assets_builder /app/public/build public/build
 
 RUN <<-EOF
-	mkdir -p var/cache var/log var/share
+	mkdir -p var/cache var/data var/log var/share
 	composer dump-autoload --classmap-authoritative --no-dev
 	composer dump-env prod
 	composer run-script --no-dev post-install-cmd

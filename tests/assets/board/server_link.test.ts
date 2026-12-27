@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { serverLink } from '../../../assets/board/server_link';
+import { FakeEventSource } from './fake_event_source';
+
+const totals = { bombs: 3, tornadoes: 0, throws: 1, repairs: 0 };
+const request = vi.fn<typeof fetch>();
+const link = serverLink('/counts', '/hub');
+
+beforeEach(() => {
+    request.mockReset();
+    request.mockResolvedValue(Response.json(totals));
+    FakeEventSource.opened = [];
+    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('EventSource', FakeEventSource);
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
+describe('sending', () => {
+    it('posts the counts, even from a page that is closing, and gives the totals back', async () => {
+        expect(await link.send({ bombs: 2 })).toEqual(totals);
+        expect(request.mock.calls).toEqual([
+            [
+                '/counts',
+                {
+                    method: 'POST',
+                    keepalive: true,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: '{"bombs":2}',
+                },
+            ],
+        ]);
+    });
+
+    it('has no totals to give when the server refuses', async () => {
+        request.mockResolvedValue(Response.json(totals, { status: 429 }));
+
+        expect(await link.send({ bombs: 2 })).toEqual({});
+    });
+
+    it('has no totals to give when the network fails, or the answer is not JSON', async () => {
+        request.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        expect(await link.send({ bombs: 2 })).toEqual({});
+
+        request.mockResolvedValueOnce(new Response('<html>'));
+        expect(await link.send({ bombs: 2 })).toEqual({});
+    });
+});
+
+describe('following', () => {
+    it('gives the totals the hub sends, and those of the server each time the stream opens', async () => {
+        const show = vi.fn();
+        link.follow(show);
+        const [stream] = FakeEventSource.opened;
+        expect(stream?.url).toBe('/hub');
+        expect(request).not.toHaveBeenCalled();
+
+        stream?.open();
+        await vi.waitFor(() => {
+            expect(show.mock.calls).toEqual([[totals]]);
+        });
+        expect(request.mock.calls).toEqual([['/counts']]);
+
+        stream?.say('{"bombs":9}');
+        expect(show).toHaveBeenLastCalledWith({ bombs: 9 });
+
+        stream?.open();
+        expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores a message it cannot read', () => {
+        const show = vi.fn();
+        link.follow(show);
+        FakeEventSource.opened[0]?.say('not JSON');
+
+        expect(show).not.toHaveBeenCalled();
+    });
+
+    it('ends when asked', () => {
+        const stop = link.follow(vi.fn());
+        expect(FakeEventSource.opened[0]?.closed).toBe(false);
+
+        stop();
+        expect(FakeEventSource.opened[0]?.closed).toBe(true);
+    });
+});

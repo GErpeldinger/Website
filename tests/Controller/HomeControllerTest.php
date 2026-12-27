@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Board\CounterStore;
 use App\Controller\HomeController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
 pest()->extend(WebTestCase::class);
@@ -167,14 +169,86 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
 it('presents the live board as a titled section of five counters', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
     $board = $crawler->filter('main section');
-    $values = $board->filter('dd')->each(static fn (Crawler $value): string => $value->text());
 
     expect($board->count())->toBe(1)
         ->and($board->attr('aria-labelledby'))->toBe('board-title')
         ->and($board->filter('h2')->attr('id'))->toBe('board-title')
         ->and($board->filter('dl > div > dt')->count())->toBe(5)
-        ->and($values)->toBe(['—', '—', '—', '—', '—']);
+        ->and($board->filter('dl > div > dd')->count())->toBe(5);
 })->with(['fr', 'en']);
+
+it('writes the totals in the page, grouped as the language does', function (string $locale, string $throws): void {
+    $client = static::createClient();
+    /** @var ContainerInterface $container */
+    $container = static::getContainer();
+    $store = new CounterStore(':memory:');
+    $container->set(CounterStore::class, $store);
+    $store->add([
+        'bombs' => 7,
+        'throws' => 12_345,
+    ]);
+    $totals = homePage($client, $locale)->filter('section dd[data-board-target="total"]');
+
+    expect($totals->each(static fn (Crawler $total): array => [
+        $total->attr('data-action-name'), $total->attr('data-total'), $total->text(),
+    ]))->toBe([
+        ['bombs', '7', '7'],
+        ['tornadoes', '0', '0'],
+        ['throws', '12345', $throws],
+        ['repairs', '0', '0'],
+    ]);
+})->with([
+    'fr' => ['fr', "12\u{202F}345"],
+    'en' => ['en', '12,345'],
+]);
+
+it('says that a counter without a value has none, and shows a dash', function (string $locale, string $spoken): void {
+    $online = homePage(static::createClient(), $locale)->filter('section dd')->last();
+
+    expect($online->attr('data-board-target'))->toBeNull()
+        ->and($online->filter('[aria-hidden="true"]')->text())->toBe('—')
+        ->and($online->filter('.u-visually-hidden')->text())->toBe($spoken);
+})->with([
+    'fr' => ['fr', 'pas encore de valeur'],
+    'en' => ['en', 'no value yet'],
+]);
+
+it('shows the page without its totals when the storage cannot answer', function (Closure $storage): void {
+    // The lock lasts as long as its connection.
+    /** @var array{string, ?PDO} $answer */
+    $answer = $storage();
+    [$file, $lock] = $answer;
+    $client = static::createClient();
+    /** @var ContainerInterface $container */
+    $container = static::getContainer();
+    $container->set(CounterStore::class, new CounterStore($file));
+    $crawler = homePage($client, 'en');
+    $totals = $crawler->filter('section dd[data-board-target="total"]');
+
+    expect($crawler->filter('h1')->text())->toBe('Guillaume Erpeldinger')
+        ->and($totals->count())->toBe(4)
+        ->and($totals->attr('data-total'))->toBeNull()
+        ->and($totals->filter('.u-visually-hidden')->text())->toBe('no value yet');
+})->with([
+    'no volume' => [
+        static fn (): array => ['/nowhere/counts.sqlite', null],
+    ],
+    'locked by another worker' => [static function (): array {
+        $file = (string) tempnam(sys_get_temp_dir(), 'counts');
+        $lock = new PDO('sqlite:' . $file);
+        $lock->exec('BEGIN EXCLUSIVE');
+
+        return [$file, $lock];
+    }],
+]);
+
+it('tells the board where its totals come from', function (): void {
+    $board = homePage(static::createClient(), 'en')->filter('section[data-controller="board"]');
+
+    expect($board->attr('data-board-url-value'))->toBe('/counts')
+        ->and($board->attr('data-board-stream-value'))->toBe('/.well-known/mercure?match=board')
+        ->and($board->attr('data-action'))->toBe('game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send');
+});
 
 it('uses only known physics values, and properties only on bodies', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);

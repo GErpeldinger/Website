@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
+import { visitorActions } from '../../../assets/game/ports/visitor_actions';
 import { byId, move, press, select, selectAll, take } from './dom';
 import { dropBlock, monkey, monkeys, play } from './game_fixture';
 
@@ -91,6 +92,23 @@ describe('resizing', () => {
         expect(selectAll('[data-scorch]')).toHaveLength(0);
         expect(heard('item.dropped')).toHaveLength(1);
         expect(byId('block').dataset.state).toBe('pinned');
+    });
+
+    it('leaves nothing to repair, so a Rebuild counts no repair', () => {
+        const { game, heard, run, resize } = play();
+        const counted: string[] = [];
+        visitorActions(game.events, (action) => counted.push(action));
+        game.setZeroGravity(true);
+        run(60);
+        expect(heard('item.freed')).not.toHaveLength(0);
+
+        resize({ width: 700 });
+        run();
+        game.rebuild();
+        run();
+
+        expect(heard('page.measured')).toHaveLength(1);
+        expect(counted).toEqual([]);
     });
 
     it('listens to the resize until the game stops', () => {

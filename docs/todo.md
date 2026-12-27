@@ -22,20 +22,19 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 ## Content
 
-- Wire the board's counters to the live values (the live board item below); they render an em dash until then, which has no accessible value. When the board lands, give each counter a spoken value: the dash `aria-hidden` plus visually hidden text, with the `u-visually-hidden` utility.
 - Watch pentatrion/vite-bundle for its fix of the one Symfony 8.2 deprecation left (its cache warmer extends the moved AbstractPhpFileCacheWarmer), and update it then.
 
 ## Game layer
 
 - Every behaviour and reaction comes with its Vitest test, written as a sequence on the `FakeMotor` (`ports/fake_motor.ts`), and its lines in both catalogues; `make check` fails otherwise.
 - Move to TypeScript 7 once typescript-eslint supports it (it needs the JavaScript API that 7 no longer ships): `tsc` is pinned to 6.0 until then.
-- The first version ([interactions.md](interactions.md), Scope), in this order: the CSS foundation, the physics, the behaviour engine and the monkey's Motor, Look and Voice and his first behaviours (idle smoking, the line reactions, the flinch, fleeing a bomb) the rebuild (hurried, lazy, wrecked) and the dock are done; the `boardGrab` line waits for the board.
-- Counters and the network must ignore events whose origin is `director` (the bus passes it to listeners), when the live board lands.
+- The first version ([interactions.md](interactions.md), Scope), in this order: the CSS foundation, the physics, the behaviour engine and the monkey's Motor, Look and Voice and his first behaviours (idle smoking, the line reactions, the flinch, fleeing a bomb) the rebuild (hurried, lazy, wrecked) and the dock are done; the `boardGrab` line is missing.
+- Before the director panel ships as an easter egg: its scenarios play through the `Game` API, so their bombs, tornadoes, throws and rebuilds reach the bus as the visitor's (origin `game`) and are counted. Only what its Raw tab fires carries `director`. In development they only reach the local database.
 - Then port the prototype's other behaviours to the activity system described in [architecture.md](architecture.md): hanging and climbing.
 - The director's tornado scenarios should report "the game is calm" instead of doing nothing.
 - Rename the `reducedMotion` option of `PhysicsWorld`, `Blasts`, `Bombs` and `LostCigarette` to `calm` (a refactor of its own), then keep only the `[data-calm]` rule hiding the dock's Tornado button, so it matches what the world does.
 - Device tiers, what is left: the downgrade during play when the frame rate collapses (the monkey says so), words instead of letters on the lite tier, and solo-only with multiplayer.
-- The live board: site-wide action counters in SQLite on a volume, pushed to the page through FrankenPHP's Mercure hub, which the trimmed template doesn't configure yet (the `mercure` directive in the Caddyfile, its JWT keys in deploy.env, a volume in compose.prod.yaml). Nothing personal is stored.
+- The board's last counter, the visitors online (it shows a dash).
 - Lifecycle: the bed after long inactivity (the loop already stops on a hidden tab and once the scene is still).
 - WCAG 2.5.7: the dock already offers every tool and Rebuild as buttons, and Bomb and Tornado fire from the keyboard; what is missing is a way to move a piece without dragging it (the physics exposes `restore`, but nothing moves a piece elsewhere).
 - The page's side of the physics (see [architecture.md](architecture.md), Decisions, "Hooks the page provides"): check on a real touch device that a long press on a piece, or on the monkey, neither selects text nor opens the callout.

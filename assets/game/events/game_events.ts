@@ -119,6 +119,9 @@ export interface GameEvents {
     'tornado.started': { x: number };
     'tornado.ended': undefined;
     'gravity.changed': { zero: boolean };
+    // The layout changed: every piece is pinned again, where the page now has it. None is said restored,
+    // as none was put back.
+    'page.measured': undefined;
     // The visitor pressed Rebuild (the dock, the director panel): the monkey tidies up in a hurry.
     // Only the panel wishes for anything.
     'rebuild.requested': RebuildWish | undefined;

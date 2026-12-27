@@ -136,7 +136,8 @@ layout-test:
 # PHPStan and Rector read the dev container, and each `run` starts with an empty var/.
 WARM := bin/console cache:warmup -q
 
-PHPSTAN := vendor/bin/phpstan analyse -c $(TOOLS)/phpstan.neon --no-progress
+# On a cold cache a worker needs more than PHP's default 128 MB.
+PHPSTAN := vendor/bin/phpstan analyse -c $(TOOLS)/phpstan.neon --no-progress --memory-limit=256M
 RECTOR := vendor/bin/rector process --config $(TOOLS)/rector.php --no-progress-bar
 ECS := vendor/bin/ecs check --config $(TOOLS)/ecs.php --no-progress-bar
 # TwigStan compiles the templates and has PHPStan analyse them next to the controllers that render them.
@@ -362,7 +363,37 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 			*) echo "could not scan public/build/assets (exit $$found)" >&2; exit 1 ;; \
 		esac; \
 	done; \
-	echo "no development panel in the production build"
+	echo "no development panel in the production build"; \
+	site=https://localhost:8443; hub="$$site/.well-known/mercure?match=board"; \
+	curl --fail --insecure --silent --show-error --output /dev/null --header "Origin: $$site" --json '{"bombs":3}' "$$site/counts"; \
+	: 'A length that is not announced, then one that is.'; \
+	for body in '--upload-file - /counts' '--data-binary @- /index.php/counts'; do \
+		status=$$(head -c 2000 /dev/zero | curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' \
+			--header "Origin: $$site" --header 'Content-Type: application/json' --request POST $${body% *} "$$site$${body##* }") || :; \
+		test "$$status" = 413 || { echo "$${body##* } reads a body without a limit: HTTP $$status" >&2; exit 1; }; \
+	done; \
+	status=$$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' "$$site/index.php/counts") || :; \
+	test "$$status" = 404 || { echo "/index.php/counts is a second address of /counts: HTTP $$status" >&2; exit 1; }; \
+	status=$$(curl --insecure --silent --max-time 3 --output /dev/null --write-out '%{http_code}' "$$hub") || :; \
+	test "$$status" = 200 || { echo "the event stream does not open: HTTP $$status" >&2; exit 1; }; \
+	curl --fail --insecure --silent --no-buffer --max-time 60 --output /dev/null "$$hub" & stream=$$!; \
+	sleep 1; \
+	kill -0 $$stream 2>/dev/null || { echo "the event stream did not stay open" >&2; exit 1; }; \
+	$$compose logs php | grep '"uri":"/fr/"' | grep -qE '"(client|remote)_(ip|addr)"' \
+		|| { echo "no access log line to compare with: the next check proves nothing" >&2; exit 1; }; \
+	! $$compose logs php | grep -E '"(client|remote)_(ip|addr)"' | grep -E '"uri":"/counts|mercure' \
+		|| { echo "the live board writes addresses to the log" >&2; exit 1; }; \
+	$$compose stop; \
+	status=$$(docker inspect --format '{{.State.ExitCode}}' "$$($$compose ps --all --quiet php)"); \
+	test "$$status" = 0 || { echo "an open event stream kept the server from stopping (exit $$status)" >&2; exit 1; }; \
+	SITE_ALLOWLIST=192.0.2.0/24 $$compose up --no-build --wait; \
+	for url in "$$site/fr/" "$$site/counts" "$$hub"; do \
+		status=$$(curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "$$url") || :; \
+		test "$$status" = 403 || { echo "the allowlist lets $$url through: HTTP $$status" >&2; exit 1; }; \
+	done; \
+	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/counts.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
+		| grep -qx 3 || { echo "the counts did not outlive the container" >&2; exit 1; }; \
+	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"
 
 # The browser joins the php container's network, so the stack publishes no port (docs/testing.md).
 E2E_PROJECT := e2e-$(SLUG)

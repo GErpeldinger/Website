@@ -1,0 +1,170 @@
+import { Application } from '@hotwired/stimulus';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import BoardController from '../../../assets/controllers/board_controller';
+import { EventBus } from '../../../assets/game/events/event_bus';
+import type { GameEvents } from '../../../assets/game/events/game_events';
+import { FakeEventSource } from '../board/fake_event_source';
+import { select } from '../game/dom';
+
+const request = vi.fn<typeof fetch>();
+const animate = vi.fn();
+let application: Application;
+let events: EventBus<GameEvents>;
+let still: boolean;
+
+const markup = `
+    <section data-controller="board" data-board-url-value="/counts" data-board-stream-value="/hub"
+        data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send">
+        <b data-board-target="total" data-action-name="bombs" data-total="1200">1,200</b>
+        <b data-board-target="total" data-action-name="throws"><i>—</i></b>
+    </section>`;
+
+const bombs = (): HTMLElement => select('[data-action-name="bombs"]');
+const throws = (): HTMLElement => select('[data-action-name="throws"]');
+const hub = (): FakeEventSource | undefined => FakeEventSource.opened.at(-1);
+const start = (): void => {
+    window.dispatchEvent(
+        new CustomEvent('game:started', { detail: { game: { events } } }),
+    );
+};
+const stop = (): void => {
+    window.dispatchEvent(new CustomEvent('game:stopped'));
+};
+const throwPiece = (): void => {
+    events.emit('item.thrown', { id: 1, kind: 'letter', speed: 12 });
+};
+
+beforeEach(async () => {
+    vi.useFakeTimers();
+    still = false;
+    request.mockReset();
+    request.mockResolvedValue(Response.json({ throws: 5 }));
+    animate.mockReset();
+    FakeEventSource.opened = [];
+    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('EventSource', FakeEventSource);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)' && still,
+    }));
+    vi.spyOn(Element.prototype, 'animate').mockImplementation(animate);
+    events = new EventBus<GameEvents>();
+    document.documentElement.lang = 'en';
+    document.body.innerHTML = markup;
+    application = Application.start();
+    application.register('board', BoardController);
+    await Promise.resolve();
+});
+
+afterEach(() => {
+    application.stop();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+});
+
+it('shows the totals the hub sends, grouped as the page’s language does', () => {
+    expect(hub()?.url).toBe('/hub');
+    hub()?.say('{"bombs":1234567}');
+
+    expect(bombs().textContent).toBe('1,234,567');
+    expect(bombs().dataset.total).toBe('1234567');
+    expect(throws().textContent).toBe('—');
+});
+
+it('writes them in French on the French page', () => {
+    document.documentElement.lang = 'fr';
+    hub()?.say('{"bombs":1201}');
+
+    expect(bombs().textContent).toBe('1\u202F201');
+});
+
+it('gives a value to a counter that had none, zero included', () => {
+    hub()?.say('{"throws":0}');
+
+    expect(throws().textContent).toBe('0');
+    expect(throws().children).toHaveLength(0);
+});
+
+it('never goes back: two totals may arrive in the wrong order', () => {
+    hub()?.say('{"bombs":1300}');
+    hub()?.say('{"bombs":1299}');
+
+    expect(bombs().textContent).toBe('1,300');
+});
+
+it('makes a number that moved flash, and not one that did not', () => {
+    hub()?.say('{"bombs":1200}');
+    expect(animate).not.toHaveBeenCalled();
+
+    hub()?.say('{"bombs":1201}');
+    expect(animate.mock.contexts).toEqual([bombs()]);
+    expect(animate.mock.calls).toEqual([
+        [
+            [{ color: 'var(--hat)', scale: '1.2' }, {}],
+            { duration: 450, easing: 'ease-out' },
+        ],
+    ]);
+});
+
+it('only changes the number under reduced motion', () => {
+    still = true;
+    hub()?.say('{"bombs":1201}');
+
+    expect(bombs().textContent).toBe('1,201');
+    expect(animate).not.toHaveBeenCalled();
+});
+
+it('sends what the visitor did in the game, and shows the totals of the answer', async () => {
+    start();
+    throwPiece();
+    throwPiece();
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[0]).toBe('/counts');
+    expect(request.mock.calls[0]?.[1]?.body).toBe('{"throws":2}');
+    expect(throws().textContent).toBe('5');
+});
+
+it('sends at once when the page is left', () => {
+    start();
+    throwPiece();
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('sends what is left when the game stops, then counts no more', () => {
+    start();
+    throwPiece();
+    stop();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    throwPiece();
+    vi.advanceTimersByTime(10_000);
+    expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('keeps its numbers when the server is gone', async () => {
+    request.mockRejectedValue(new TypeError('Failed to fetch'));
+    start();
+    throwPiece();
+    hub()?.dispatchEvent(new Event('error'));
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(bombs().textContent).toBe('1,200');
+    expect(throws().textContent).toBe('—');
+});
+
+it('leaves the hub and sends what is left with the page', async () => {
+    start();
+    throwPiece();
+    select('section').remove();
+    await Promise.resolve();
+
+    expect(hub()?.closed).toBe(true);
+    expect(request).toHaveBeenCalledTimes(1);
+    throwPiece();
+    vi.advanceTimersByTime(10_000);
+    expect(request).toHaveBeenCalledTimes(1);
+});

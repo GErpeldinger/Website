@@ -7,6 +7,10 @@ services:
     build:
       context: .
       target: frankenphp_prod
+    volumes:
+      # The live board's counts, apart from Caddy's data. The image creates the folder for www-data,
+      # and Docker gives a new volume that owner.
+      - counts:/app/var/data
     environment:
       SERVER_NAME: ${SERVER_NAME:?SERVER_NAME is required}
       APP_SECRET: ${APP_SECRET:?APP_SECRET is required}
@@ -24,3 +28,6 @@ services:
             file {path}
         }
         header @hashedAsset Cache-Control "public, max-age=31536000, immutable"
+
+volumes:
+  counts:

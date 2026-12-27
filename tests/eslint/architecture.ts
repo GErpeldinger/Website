@@ -340,9 +340,15 @@ const cases: Case[] = [
             ],
             ['assets/game/game.ts', '../controllers/game_controller'],
             ['assets/game/voice/voice.ts', '@hotwired/stimulus'],
+            ['assets/game/game.ts', '../board/batch'],
+            ['assets/game/ports/visitor_actions.ts', '../../board/totals'],
+            ['assets/game/physics/world.ts', '../../board/server_link'],
+            ['assets/game/director/director.ts', '../../board/server_link'],
         ] satisfies [string, string][]
     ).map(([path, from]) => imported(path, from, importRule)),
     imported('assets/controllers/game_controller.ts', '../game/brain/brain'),
+    imported('assets/controllers/board_controller.ts', '../board/batch'),
+    imported('assets/board/totals.ts', '../game/ports/visitor_actions'),
 
     // A dynamic import skips the import rules.
     ...['brain/brain', 'motor/motor', 'physics/world', 'frame/driver'].map(

@@ -2,24 +2,20 @@ import type { ClockView } from '../clock/clock';
 import type { CigaretteLoss, ExitSide, Point } from '../events/game_events';
 import type { Appearance } from '../look/look';
 import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
-import type { CigaretteState } from '../physics/cigarette';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { tilt } from '../physics/motion';
 import type { PhysicsWorld } from '../physics/world';
 import {
     WALL_MARGIN,
-    type ChosenPose,
     type DeliveryPath,
-    type CigaretteLook,
     type Facing,
-    MOOD_RANK,
-    type Mood,
     type MonkeyRequest,
     type Pace,
-    type Pose,
 } from '../ports/monkey';
 import { withinReach } from '../ports/monkey_cigarette';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
+import { appearanceIn, type Stance } from './appearance';
+import { Overlays } from './overlays';
 import { send } from './send';
 
 export interface MonkeyMotorOptions {
@@ -44,13 +40,6 @@ const SPEEDS: Record<Pace, number> = {
 // He cannot reach a spot nearer a wall than his half width (the port says so, for the search).
 // How far inside the page he is put back: under the top, or from the edge, for a side.
 const ENTRY_GAP = 10;
-const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
-    lit: 'lit',
-    lying: 'lost',
-    unlit: 'unlit',
-};
-// Poses a line's gesture does not cover: both his hands are busy, or the gesture would undress him.
-const OWN_HANDS: ReadonlySet<ChosenPose> = new Set(['light', 'transform']);
 // Flying, he has the cigarette once it is within this of his centre: a little more than half his
 // height, so one that lies on the floor is reached too.
 const CATCH = 40;
@@ -86,12 +75,6 @@ interface Task {
     supersede: () => () => void;
 }
 
-// What an overlay changes while it lasts, over what the body is doing.
-interface Overlay {
-    pose?: ChosenPose;
-    mood?: Mood;
-}
-
 type Steps = Generator<void, Outcome>;
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
@@ -113,13 +96,14 @@ interface Carried {
 // scared face, a line's gesture) on top of them. `step` runs once per frame, after the world's.
 export class MonkeyMotor implements Motor<MonkeyRequest> {
     readonly #options: MonkeyMotorOptions;
-    readonly #overlays: Overlay[] = [];
+    readonly #overlays: Overlays;
+    readonly #stance: Stance = {
+        pose: 'stand',
+        mood: 'calm',
+        facing: 'right',
+        pace: 'walk',
+    };
     #task: Task | undefined;
-    #pose: ChosenPose = 'stand';
-    #mood: Mood = 'calm';
-    #facing: Facing = 'right';
-    // The pace of the walk he drives, which says how his legs step while he moves.
-    #pace: Pace = 'walk';
     #carried: Carried | undefined;
     #restoring: number | undefined;
     // The time the frame in progress adds, for the tweens.
@@ -127,6 +111,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     constructor(options: MonkeyMotorOptions) {
         this.#options = options;
+        this.#overlays = new Overlays(options.clock, () => {
+            this.#show();
+        });
     }
 
     // The piece in his hands, if any: a carry cut short leaves it overhead.
@@ -136,7 +123,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     // The way he looks, which a behaviour may turn the other way.
     get facing(): Facing {
-        return this.#facing;
+        return this.#stance.facing;
     }
 
     // A request that needs a frame each time is pending: the loop must go on.
@@ -158,10 +145,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     step(elapsed: number): void {
         this.#elapsed = elapsed;
         const body = this.#options.body();
-        if (body.heading === 1) {
-            this.#facing = 'right';
-        } else if (body.heading === -1) {
-            this.#facing = 'left';
+        if (body.heading !== 0) {
+            this.#stance.facing = body.heading === 1 ? 'right' : 'left';
         }
         // Before the poll: a tween that ends this frame must not answer for a piece that is gone.
         this.#forget();
@@ -181,41 +166,25 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         request: MonkeyRequest,
         done: (outcome: Outcome) => void,
     ): MotorTask {
+        const { type } = request;
+        if ((type === 'pose' || type === 'mood') && request.ms !== undefined) {
+            return this.#overlays.add(
+                type === 'pose'
+                    ? { pose: request.pose }
+                    : { mood: request.mood },
+                request.ms,
+                () => {
+                    done('done');
+                },
+            );
+        }
         // Losing the cigarette is instant, with nothing to end, so a reflex may ask for it.
-        if (request.type === 'lose') {
+        if (type === 'lose') {
             this.#lose(request.cause, done);
-            return { cancel: (): void => undefined };
-        }
-        if (
-            (request.type !== 'pose' && request.type !== 'mood') ||
-            request.ms === undefined
-        ) {
+        } else {
             done('failed');
-            return { cancel: (): void => undefined };
         }
-        const overlay: Overlay =
-            request.type === 'pose'
-                ? { pose: request.pose }
-                : { mood: request.mood };
-        this.#overlays.push(overlay);
-        this.#show();
-        const remove = (): void => {
-            this.#overlays.splice(this.#overlays.indexOf(overlay), 1);
-            this.#show();
-        };
-        const cancelTimer = this.#options.clock.after(request.ms, () => {
-            remove();
-            done('done');
-        });
-        return {
-            cancel: (): void => {
-                // A timer that already fired took the overlay away.
-                if (this.#overlays.includes(overlay)) {
-                    cancelTimer();
-                    remove();
-                }
-            },
-        };
+        return { cancel: (): void => undefined };
     }
 
     #body(request: MonkeyRequest, done: (outcome: Outcome) => void): MotorTask {
@@ -272,7 +241,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         };
         switch (request.type) {
             case 'face':
-                this.#facing = request.direction;
+                this.#stance.facing = request.direction;
                 task.finish('done');
                 break;
             case 'stop':
@@ -335,10 +304,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                     task,
                     request.ms,
                     () => {
-                        this.#pose = request.pose;
+                        this.#stance.pose = request.pose;
                     },
                     () => {
-                        this.#pose = 'stand';
+                        this.#stance.pose = 'stand';
                     },
                 );
                 break;
@@ -347,10 +316,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                     task,
                     request.ms,
                     () => {
-                        this.#mood = request.mood;
+                        this.#stance.mood = request.mood;
                     },
                     () => {
-                        this.#mood = 'calm';
+                        this.#stance.mood = 'calm';
                     },
                 );
                 break;
@@ -398,7 +367,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         const world = this.#options.world();
         answer(world.cigaretteState === 'lit' ? 'done' : 'failed');
         // The world refuses it when he has none lit.
-        world.loseCigarette(this.#facing === 'right' ? 1 : -1, cause);
+        world.loseCigarette(this.#stance.facing === 'right' ? 1 : -1, cause);
     }
 
     // Back in the page: under the top at his x for the top, on the floor inside the edge otherwise.
@@ -469,7 +438,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     // swims, to its `y` too (without one, at his height).
     *#walkTo(target: () => Target | undefined, pace: Pace): Steps {
         let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
-        this.#pace = pace;
+        this.#stance.pace = pace;
         for (;;) {
             const wanted = target();
             const body = this.#options.body();
@@ -762,43 +731,16 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     }
 
     #show(): void {
-        const body = this.#options.body();
-        const held = this.#options.world().monkeyHeld;
-        const overlayPose = this.#overlays.findLast(
-            (overlay) => overlay.pose !== undefined,
-        )?.pose;
-        const overlayMood = this.#overlays.reduce<Mood | undefined>(
-            (shown, { mood }) =>
-                mood !== undefined &&
-                (shown === undefined || MOOD_RANK[mood] >= MOOD_RANK[shown])
-                    ? mood
-                    : shown,
-            undefined,
+        const world = this.#options.world();
+        this.#options.look.show(
+            appearanceIn({
+                stance: this.#stance,
+                overlay: this.#overlays.shown,
+                body: this.#options.body(),
+                held: world.monkeyHeld,
+                carrying: this.#holds(),
+                cigarette: world.cigaretteState,
+            }),
         );
-        this.#options.look.show({
-            pose: this.#shownPose(body, overlayPose),
-            mood: overlayMood ?? this.#mood,
-            facing: this.#facing,
-            gait:
-                !held && !body.tumbling && !body.flying && body.heading !== 0
-                    ? this.#pace
-                    : undefined,
-            held,
-            cigarette: CIGARETTE_LOOKS[this.#options.world().cigaretteState],
-        });
-    }
-
-    #shownPose(body: MonkeyBody, overlay: ChosenPose | undefined): Pose {
-        if (body.flying) {
-            return 'fly';
-        }
-        if (OWN_HANDS.has(this.#pose)) {
-            return this.#pose;
-        }
-        // A line's gesture would leave what he carries in the air, unheld.
-        if (this.#carried && !body.tumbling) {
-            return 'carry';
-        }
-        return overlay ?? (body.tumbling ? 'tumble' : this.#pose);
     }
 }

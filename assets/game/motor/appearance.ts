@@ -1,0 +1,67 @@
+import type { Appearance } from '../look/look';
+import type { CigaretteState } from '../physics/cigarette';
+import type {
+    ChosenPose,
+    CigaretteLook,
+    Facing,
+    Mood,
+    Pace,
+    Pose,
+} from '../ports/monkey';
+import type { Overlay } from './overlays';
+
+const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
+    lit: 'lit',
+    lying: 'lost',
+    unlit: 'unlit',
+};
+// Poses a line's gesture does not cover: both his hands are busy, or the gesture would undress him.
+const OWN_HANDS: ReadonlySet<ChosenPose> = new Set(['light', 'transform']);
+
+// How he holds himself, kept until a request changes it. The pace is that of the walk he drives,
+// which says how his legs step while he moves.
+export interface Stance {
+    pose: ChosenPose;
+    mood: Mood;
+    facing: Facing;
+    pace: Pace;
+}
+
+// Everything his looks depend on.
+export interface Situation {
+    stance: Stance;
+    overlay: Overlay;
+    body: { flying: boolean; tumbling: boolean; heading: -1 | 0 | 1 };
+    // The visitor has him in hand.
+    held: boolean;
+    carrying: boolean;
+    cigarette: CigaretteState;
+}
+
+const poseIn = ({ stance, overlay, body, carrying }: Situation): Pose => {
+    if (body.flying) {
+        return 'fly';
+    }
+    if (OWN_HANDS.has(stance.pose)) {
+        return stance.pose;
+    }
+    // A line's gesture would leave what he carries in the air, unheld.
+    if (carrying && !body.tumbling) {
+        return 'carry';
+    }
+    return overlay.pose ?? (body.tumbling ? 'tumble' : stance.pose);
+};
+
+// What the Look is told to show of him.
+export const appearanceIn = (situation: Situation): Appearance => {
+    const { stance, overlay, body, held, cigarette } = situation;
+    const steps = !held && !body.tumbling && !body.flying && body.heading !== 0;
+    return {
+        pose: poseIn(situation),
+        mood: overlay.mood ?? stance.mood,
+        facing: stance.facing,
+        gait: steps ? stance.pace : undefined,
+        held,
+        cigarette: CIGARETTE_LOOKS[cigarette],
+    };
+};

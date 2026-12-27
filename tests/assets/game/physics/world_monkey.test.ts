@@ -182,6 +182,26 @@ describe('passing through the loose pieces', () => {
         expect(solid(monkey)).toBe(true);
         expect(world.piece(1)?.pinned).toBe(false);
     });
+
+    it('collides again though he stands on the page: what is thrown at him there strikes him', () => {
+        const { world, monkey, advance, events } = withMonkey({
+            specs: [
+                spec(1, 300, 400, { width: 300, height: 40 }),
+                spec(2, 600, 330),
+            ],
+        });
+        put(monkey, { x: 300, y: 345 });
+        advance(30);
+        expect(monkey.position.y).toBeCloseTo(345, 0);
+        monkey.passThrough(true);
+        monkey.passThrough(false);
+        advance(1);
+
+        loosen(world, 2, { x: -15, y: -2 });
+        advance(30);
+
+        expect(events('monkey.hit')[0]?.against).toBe('piece');
+    });
 });
 
 describe('a held piece slammed onto him', () => {

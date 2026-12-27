@@ -228,6 +228,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             !monkey.busy,
     });
 
+    const wake = (): void => {
+        frame.wake();
+    };
+
     const monkey = new Monkey({
         host: stage,
         world: (): PhysicsWorld => scene.world,
@@ -238,18 +242,13 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         reducedMotion,
         mostFlying: MOST_FLYING[tier],
         viewport: measureViewport,
-        wake: (): void => {
-            frame.wake();
-        },
+        wake,
     });
     engine.attach('monkey', monkey.motor, { speaks: true });
     monkey.step(0);
     // The Brain's idle timer is on the game clock: the loop runs once, then sleeps to that timer.
-    frame.wake();
+    wake();
 
-    const wake = (): void => {
-        frame.wake();
-    };
     // A silence from the visitor lets him tidy up by himself; any press or key ends it.
     const quiet = new Quiet({
         clock,
@@ -306,8 +305,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         },
     });
 
-    // He snatched the cigarette from the hand, or gave up on it there: the world let go, and the
-    // hand has nothing to drag or throw any more.
+    // The world let go of what the visitor held (the cigarette snatched or given up on, a piece
+    // sent home): the hand has nothing to drag or throw any more.
     const handFree = (): void => {
         if (input.held && !scene.world.holding) {
             input.cancel();
@@ -315,43 +314,32 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     };
 
     // The page shows what the physics says: a state on the element for the CSS to style.
-    const show = (
-        state: 'pinned' | 'loose' | 'held',
-        { id }: { id: number },
-    ): void => {
-        const element = scene.measured.elements.get(id);
-        if (element) {
-            setState(element, state);
-            // A piece that leaves home takes no squash with it: it would stretch its placement.
-            landings.still(element);
-        }
-    };
+    const show =
+        (state: 'pinned' | 'loose' | 'held') =>
+        ({ id }: { id: number }): void => {
+            const element = scene.measured.elements.get(id);
+            if (element) {
+                setState(element, state);
+                // A piece that leaves home takes no squash with it: it would stretch its placement.
+                landings.still(element);
+            }
+        };
     const stopListening = stopAll([
         ...listening.map(({ stop }) => stop),
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.
-        events.onAny(() => {
-            frame.wake();
-        }),
-        events.on('item.freed', (payload) => {
-            show('loose', payload);
-        }),
-        events.on('item.grabbed', (payload) => {
-            show('held', payload);
-        }),
-        events.on('item.dropped', (payload) => {
-            show('loose', payload);
-        }),
-        events.on('item.thrown', (payload) => {
-            show('loose', payload);
-        }),
-        events.on('item.restored', (payload) => {
-            show('pinned', payload);
-            const element = scene.measured.elements.get(payload.id);
+        events.onAny(wake),
+        events.on('item.freed', show('loose')),
+        events.on('item.grabbed', show('held')),
+        events.on('item.dropped', show('loose')),
+        events.on('item.thrown', show('loose')),
+        events.on('item.restored', show('pinned')),
+        events.on('item.restored', ({ id }) => {
+            const element = scene.measured.elements.get(id);
             if (element) {
                 clearPlacement(element);
             }
-            landings.land(scene.measured, payload.id);
+            landings.land(scene.measured, id);
             // The last piece home is the end of the work: the soot goes with it.
             if (scene.world.allHome()) {
                 scorches.clear();
@@ -402,69 +390,53 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never
             // moves it): measure again when a real resize changed the width or the floor.
             const bounds = measureBounds(scrollOffset());
-            if (
-                bounds.width === scene.bounds.width &&
-                bounds.floor === scene.bounds.floor
-            ) {
-                // Back to the built layout: no rebuild is owed any more.
-                cancelResize?.();
-                cancelResize = undefined;
-                resizing = false;
-                return;
-            }
+            // Back to the built layout, no rebuild is owed any more.
             cancelResize?.();
-            resizing = true;
-            cancelResize = clock.after(RESIZE_DELAY, remeasure);
-            frame.wake();
+            resizing =
+                bounds.width !== scene.bounds.width ||
+                bounds.floor !== scene.bounds.floor;
+            if (resizing) {
+                cancelResize = clock.after(RESIZE_DELAY, remeasure);
+                wake();
+            }
         },
         { signal: abort.signal },
     );
 
-    const live = (action: () => void): void => {
-        if (!abort.signal.aborted) {
-            action();
-            frame.wake();
-        }
-    };
+    // What the page asks for: nothing once the game has stopped, and the loop runs to show it.
+    const live =
+        <Args extends unknown[]>(action: (...args: Args) => void) =>
+        (...args: Args): void => {
+            if (!abort.signal.aborted) {
+                action(...args);
+                wake();
+            }
+        };
 
     return {
         events,
         engine,
         calm,
         aim: (view): Point => aimAt(view, scene.world.centres()),
-        bomb: (at): void => {
-            live(() => {
-                scene.world.placeBomb(at);
-            });
-        },
-        tornado: (at): void => {
-            live(() => {
-                scene.world.startTornado(at.x);
-            });
-        },
-        setZeroGravity: (on): void => {
-            live(() => {
-                scene.world.setZeroGravity(on);
-            });
-        },
-        restore: (id): void => {
-            live(() => {
-                const wasHeld = scene.world.holding;
-                scene.world.restore(id);
-                // Restoring the held piece lets go of it: the hand is free again.
-                if (wasHeld && !scene.world.holding) {
-                    input.cancel();
-                }
-            });
-        },
+        bomb: live((at) => {
+            scene.world.placeBomb(at);
+        }),
+        tornado: live(({ x }) => {
+            scene.world.startTornado(x);
+        }),
+        setZeroGravity: live((on) => {
+            scene.world.setZeroGravity(on);
+        }),
+        restore: live((id) => {
+            scene.world.restore(id);
+            handFree();
+        }),
         clearScorches: (): void => {
             scorches.clear();
         },
-        rebuild: (wish): void => {
-            live(() => {
-                events.emit('rebuild.requested', wish);
-            });
-        },
+        rebuild: live((wish) => {
+            events.emit('rebuild.requested', wish);
+        }),
         // Safe to call twice: each step is.
         stop: (): void => {
             abort.abort();

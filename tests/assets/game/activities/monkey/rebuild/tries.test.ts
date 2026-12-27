@@ -73,3 +73,58 @@ describe('a piece that got home', () => {
         expect(tries.of(1)).toBe(0);
     });
 });
+
+describe('the tries at the others while the visitor has a piece in hand', () => {
+    const lying = [piece(1, 10), piece(2, 20)];
+    const holding = context({ loosePieces: lying, pieceHeld: true });
+    const empty = context({ loosePieces: lying, pieceHeld: false });
+    const counts = (tries: Tries): number[] => [tries.of(1), tries.of(2)];
+
+    it('are struck off a piece he would leave, once his hand is empty, unlike those before', () => {
+        const tries = new Tries();
+        times(2, [1], tries);
+        tries.forgetHome(holding);
+        times(4, [1, 2], tries);
+        // Until then he leaves it after as many as ever.
+        expect(counts(tries)).toEqual([6, 4]);
+
+        tries.forgetHome(empty);
+
+        // The other has tries left: its pardon is kept for when it needs it.
+        expect(counts(tries)).toEqual([2, 4]);
+        times(2, [2], tries);
+        tries.forgetHome(empty);
+        expect(counts(tries)).toEqual([2, 2]);
+    });
+
+    it('are struck off once for each, so that he ends whatever the visitor does', () => {
+        const tries = new Tries();
+        tries.forgetHome(holding);
+        times(6, [1], tries);
+        tries.forgetHome(empty);
+        expect(counts(tries)).toEqual([0, 0]);
+        tries.forgetHome(holding);
+        times(6, [1], tries);
+
+        tries.forgetHome(empty);
+
+        expect(counts(tries)).toEqual([6, 0]);
+    });
+
+    it('are forgotten with the others of a piece that got home', () => {
+        const tries = new Tries();
+        tries.forgetHome(holding);
+        times(6, [1], tries);
+        tries.forgetHome(context({ loosePieces: [], pieceHeld: false }));
+        expect(counts(tries)).toEqual([0, 0]);
+
+        times(6, [1], tries);
+        tries.forgetHome(empty);
+        expect(counts(tries)).toEqual([6, 0]);
+        tries.forgetHome(context({ loosePieces: [], pieceHeld: false }));
+        tries.forgetHome(holding);
+        times(6, [1], tries);
+        tries.forgetHome(empty);
+        expect(counts(tries)).toEqual([0, 0]);
+    });
+});

@@ -204,7 +204,7 @@ const laidOut = (
 for (const path of ['/fr/', '/en/']) {
     test(`${path} keeps the board low on a short phone`, async ({ page }) => {
         for (const [width, height] of [
-            [440, 731],
+            [430, 714],
             [375, 553],
             [320, 568],
         ] as const) {
@@ -216,10 +216,10 @@ for (const path of ['/fr/', '/en/']) {
             expect(spilled, at).toEqual([]);
             expect(high, at).toBeLessThanOrEqual(85);
         }
-        await page.setViewportSize({ width: 440, height: 731 });
+        await page.setViewportSize({ width: 430, height: 714 });
         const box = await page.locator('.board').boundingBox();
         // The tip of the house's gable, there.
-        expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(473);
+        expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(455);
         // Out of sight, not out of hearing.
         const note = path === '/fr/' ? /Compteurs anonymes/ : /Anonymous/;
         await expect(page.locator('.board')).toMatchAriaSnapshot(

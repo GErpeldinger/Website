@@ -45,6 +45,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const windows = [
     [320, 568],
     [390, 664],
+    [430, 714],
     [768, 1024],
     [900, 560],
     [1280, 800],
@@ -117,14 +118,31 @@ for (const { code, locale } of errors) {
                             }
                         }
                     }
-                    const link = box('.error-actions a');
-                    if (link.height < 44) wrong.push('the button is small');
+                    for (const link of document.querySelectorAll<HTMLElement>(
+                        '.error-actions a',
+                    )) {
+                        // Its laid out height: the one on the screen is a hair off.
+                        if (link.offsetHeight !== 44) {
+                            wrong.push(
+                                `a button is ${String(link.offsetHeight)} px high, not one line of 44`,
+                            );
+                        }
+                    }
                     return wrong;
                 });
                 expect(wrong, `${String(width)} x ${String(height)}`).toEqual(
                     [],
                 );
             }
+        });
+
+        test('it is no higher than the owner’s phone', async ({ page }) => {
+            await openAt(page, code, locale, [430, 714]);
+            expect(
+                await page.evaluate(
+                    () => document.documentElement.scrollHeight,
+                ),
+            ).toBe(714);
         });
 
         test('its words stand out from the drawing under them', async ({

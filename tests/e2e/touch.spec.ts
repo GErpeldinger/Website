@@ -206,7 +206,7 @@ test.describe('a finger', () => {
     test('scrolls from a piece and from the monkey with a bomb in hand, and places none', async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 390, height: 600 });
+        await page.setViewportSize({ width: 390, height: 560 });
         await open(page, '/fr/');
         const fingers = await Fingers.on(page);
         await fingers.tap(await middle(page, BOMB));
@@ -320,7 +320,7 @@ test.describe('two fingers', () => {
 
 // Phones, short ones, a phone on its side, and 1280 x 1024 zoomed at 200 and 400 %.
 const screens = [
-    [440, 731],
+    [430, 714],
     [390, 600],
     [375, 553],
     [320, 568],

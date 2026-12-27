@@ -17,7 +17,7 @@
 .error-stage {
     position: relative;
     container-type: size;
-    width: min(100%, max(340px, 46.18svh));
+    width: min(100%, max(328px, 46.18svh));
     aspect-ratio: 375 / 812;
 }
 
@@ -104,6 +104,11 @@
 .error[data-scene='404'] .error-words {
     width: 64cqw;
     translate: 11.7cqw 42.1cqh;
+}
+
+/* One line: at 320px it covers the edge of the ladder, no more. */
+.error[data-scene='404'] .pill {
+    white-space: nowrap;
 }
 
 .error[data-scene='404'] .error-line {

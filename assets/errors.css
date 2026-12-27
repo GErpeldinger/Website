@@ -1,0 +1,13 @@
+/* The error pages' own stylesheet (docs/deploy.md, Error pages): neither the game nor its script. The
+   layers are those of styles/app.css. */
+@layer reset, tokens, composition, utilities, blocks, exceptions;
+
+@import url('./styles/fonts.css');
+@import url('./styles/reset.css') layer(reset);
+@import url('./styles/elements.css') layer(reset);
+@import url('./styles/tokens.css') layer(tokens);
+@import url('./styles/composition.css') layer(composition);
+@import url('./styles/utilities.css') layer(utilities);
+@import url('./styles/blocks/pill.css') layer(blocks);
+@import url('./styles/blocks/monkey.css');
+@import url('./styles/blocks/error.css') layer(blocks);

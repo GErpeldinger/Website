@@ -1,0 +1,7 @@
+{# The site's monkey, the game's own drawing (assets/game/look/monkey.svg): only his arms, and the
+   hard hat, are drawn by the scenes. mood, and lounge when he sits in the deckchair. #}
+{% set hat = '<g><path d="M9.5 13Q9-5.5 28-6.5 47-5.5 46.5 13z" fill="#f4b547"/><path d="M24.6-6.6h6.8l.9 18.6h-8.6z" fill="#ffd27a"/><rect x="5" y="10.6" width="46" height="4.2" rx="2.1" fill="#d3922a"/></g>' %}
+{{ source('@look/monkey.svg')|replace({
+    '<svg class="monkey"': '<svg class="monkey error-monkey" width="56" height="72" data-pose="none" data-mood="' ~ mood ~ '" data-facing="right"' ~ (lounge ?? false ? ' data-lounge="true"'),
+    '<g class="shades">': (lounge ?? false ? hat) ~ '<g class="shades">',
+})|raw }}

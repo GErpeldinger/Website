@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../schema.json
 framework:
-    default_locale: fr
+    default_locale: '%env(DEFAULT_LOCALE)%'
     enabled_locales: [fr, en]
 
 translation:

@@ -7,6 +7,13 @@
             "js": ["/build/assets/app-4f3a9c1e.js"],
             "legacy": false,
             "preload": []
+        },
+        "errors": {
+            "css": ["/build/assets/errors-7b2e8d40.css"],
+            "dynamic": [],
+            "js": [],
+            "legacy": false,
+            "preload": []
         }
     },
     "legacy": false,

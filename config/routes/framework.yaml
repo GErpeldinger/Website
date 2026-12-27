@@ -3,3 +3,9 @@ when@dev:
     _errors:
         resource: '@FrameworkBundle/Resources/config/routing/errors.php'
         prefix: /_error
+    # The same pages in English: without a language in the address, they are in French.
+    _errors_en:
+        resource: '@FrameworkBundle/Resources/config/routing/errors.php'
+        prefix: /en/_error
+        name_prefix: en
+        defaults: { _locale: en }

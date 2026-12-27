@@ -86,6 +86,11 @@
     --step-2: clamp(26px, 3.2vw, 40px);
     --step-name: clamp(50px, 8.6vw, 118px);
 
+    /* The error pages: their text follows the drawing's width (cqw), within a readable range. */
+    --step-error-title: clamp(22px, 7.2cqw, 48px);
+    --step-error-hint: clamp(15px, 4.5cqw, 28px);
+    --step-error-line: clamp(14px, 4cqw, 26px);
+
     /* Space */
     --space-3xs: 2px;
     --space-2xs: 4px;
@@ -155,5 +160,14 @@
             #e0605a5f 42%,
             transparent 100%
         );
+    }
+}
+
+/* The error pages' wide drawing (blocks/error.css). */
+@media (width >= 900px) and (aspect-ratio >= 1/1) {
+    :root {
+        --step-error-title: clamp(28px, 3.1cqw, 60px);
+        --step-error-hint: clamp(17px, 1.56cqw, 30px);
+        --step-error-line: clamp(15px, 1.4cqw, 26px);
     }
 }

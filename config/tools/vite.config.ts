@@ -15,7 +15,13 @@ export default defineConfig({
         assetsInlineLimit: 0,
         // The notices of the bundled packages; the default path is under .vite/, which Caddy hides.
         license: { fileName: 'licenses.md' },
-        rolldownOptions: { input: { app: './assets/app.ts' } },
+        rolldownOptions: {
+            input: {
+                app: './assets/app.ts',
+                // The error pages' stylesheet: they have no script.
+                errors: './assets/errors.css',
+            },
+        },
     },
     server: {
         // Reached through FrankenPHP (Caddy proxies /build/ here), never directly from the browser.

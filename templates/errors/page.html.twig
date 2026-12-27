@@ -1,0 +1,48 @@
+{# One spot of the night road per error, drawn twice: for a wide window and for a phone. Rendered to
+   plain files when the image is built, and served by Caddy (docs/deploy.md, Error pages). No script
+   and no inline style: the page must show when PHP is down, under the site's policy.
+
+   A page sets scene (its folder in art/), air (the colours of its night) and digits (those its
+   scene shows), and fills the actions block. #}
+{% set code = status_code %}
+{% set text = 'error.' ~ code %}
+<!DOCTYPE html>
+<html lang="{{ app.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noindex">
+        <title>{{ (text ~ '.title')|trans }} – {{ 'site.name'|trans }}</title>
+        {{ vite_entry_link_tags('errors') }}
+    </head>
+    <body>
+        <main class="error" data-scene="{{ scene }}">
+            <svg class="error-parts" width="0" height="0" aria-hidden="true" focusable="false">
+                <defs>
+                    {{ include('errors/art/common.svg.twig') }}
+                    {{ include('errors/art/digits.svg.twig') }}
+                    {{ include('errors/art/' ~ scene ~ '/parts.svg.twig') }}
+                </defs>
+            </svg>
+            <div class="error-stage">
+                {% for layout, box in {wide: '0 0 1280 800', narrow: '0 0 375 812'} %}
+                    <svg class="error-art" data-layout="{{ layout }}" viewBox="{{ box }}" aria-hidden="true" focusable="false">
+                        {{ include('errors/art/' ~ scene ~ '/' ~ layout ~ '.svg.twig') }}
+                    </svg>
+                {% endfor %}
+                <p class="error-site">{{ 'site.name'|trans }}</p>
+                <div class="error-words">
+                    <h1><span class="u-visually-hidden">{{ 'error.prefix'|trans({'%code%': code}) }} </span>{{ (text ~ '.title')|trans }}</h1>
+                    {% block hint %}<p>{{ (text ~ '.hint')|trans }}</p>{% endblock %}
+                    <div class="error-actions l-cluster">
+                        {% block actions %}
+                            {# The address in the bar is still the one that failed: the empty link asks for it again. #}
+                            <a class="pill" href="" data-emphasis="action">{{ 'error.retry'|trans }}</a>
+                        {% endblock %}
+                    </div>
+                </div>
+                <p class="error-line">{{ (text ~ '.line')|trans }}</p>
+            </div>
+        </main>
+    </body>
+</html>

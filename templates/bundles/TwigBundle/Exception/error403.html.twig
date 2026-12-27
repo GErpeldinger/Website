@@ -1,0 +1,17 @@
+{% extends 'errors/page.html.twig' %}
+
+{% set scene = '403' %}
+{% set air = {
+    sky: ['#101116', '#1c171f', '#472a2e'],
+    far: '#2b1c23',
+    near: '#1a1217',
+    tar: '#2e2c34',
+    eye: '#ff8a5c',
+} %}
+{% set digits = ['4', '0', '3'] %}
+
+{# No way home from here: the whole site is behind the barrier. #}
+{% block actions %}
+    <a class="pill" href="https://www.linkedin.com/in/guillaumeerpeldinger/" data-emphasis="action">LinkedIn</a>
+    <a class="pill" href="https://github.com/GErpeldinger">GitHub</a>
+{% endblock %}

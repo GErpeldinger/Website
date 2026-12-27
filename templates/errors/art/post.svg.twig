@@ -1,0 +1,5 @@
+{# A post of the big sign, drilled all along. #}
+<rect x="{{ x }}" y="{{ y }}" width="{{ width }}" height="{{ height }}" fill="#59606a"/>
+<rect x="{{ x }}" y="{{ y }}" width="{{ width * 0.36 }}" height="{{ height }}" fill="#99a1ac"/>
+<path d="M{{ x + width * 0.66 }} {{ y + width * 1.4 }}V{{ y + height }}" stroke="#2b3038" stroke-width="{{ width * 0.2 }}" stroke-linecap="round" stroke-dasharray="0 {{ width * 2.4 }}"/>
+<path d="M{{ x - width * 0.9 }} {{ y + height }}q{{ width * 1.4 }} {{ width * -0.9 }} {{ width * 2.8 }} 0z" fill="#3a4049"/>

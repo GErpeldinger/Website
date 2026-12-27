@@ -22,3 +22,53 @@ dock:
     tornado: Tornado
     gravity: Zero gravity
     rebuild: Rebuild
+# The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
+# in lines+intl-icu.en.yaml, which the home page carries whole. `sign` is what he painted: one line a
+# row, only with the characters of config/handwriting.yaml.
+error:
+    prefix: 'Error %code%:'
+    home: Back to the home page
+    retry: Try again
+    403:
+        title: This site is private for now.
+        hint: It isn’t open to the public yet.
+        line: 'Turn around. I’m doing my job. For once.'
+    404:
+        title: This page doesn’t exist.
+        line: 'Nobody ever drives by here. I had time to decorate.'
+    500:
+        title: The site broke.
+        hint: The fault is here, not in the address. Trying again often works.
+        line: 'I just wanted to see if there was any fuel left.'
+    502:
+        title: The site is restarting.
+        hint: It will be back in a minute.
+        line: 'I turned it off and on again. The rock is still here.'
+    503:
+        title: The site is being repaired.
+        hint: It will be back in a few minutes.
+        line: 'I looked for a solution. I found a deckchair.'
+    sign:
+        list: The list
+        names: |-
+            1. Guillaume
+            2. Me
+            3. You
+        fuel: Unleaded
+        accident: Days since accident
+        witness: |-
+            Witness:
+            me.
+        lighter: |-
+            Lighter:
+            also me.
+        works: |-
+            Work ends
+            in 5 minutes.
+            Same as
+            last time.
+        restart: |-
+            The site is
+            restarting.
+            So will I,
+            after coffee.

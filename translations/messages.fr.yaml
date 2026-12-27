@@ -22,3 +22,53 @@ dock:
     tornado: Tornade
     gravity: Apesanteur
     rebuild: Reconstruire
+# The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
+# in lines+intl-icu.fr.yaml, which the home page carries whole. `sign` is what he painted: one line a
+# row, only with the characters of config/handwriting.yaml.
+error:
+    prefix: 'Erreur %code% :'
+    home: Retour à l’accueil
+    retry: Réessayer
+    403:
+        title: Ce site est privé pour l’instant.
+        hint: Il n’est pas encore ouvert au public.
+        line: 'Demi-tour. Je fais mon travail. Pour une fois.'
+    404:
+        title: Cette page n’existe pas.
+        line: 'Il ne passe jamais personne ici. J’ai eu le temps de décorer.'
+    500:
+        title: Le site a planté.
+        hint: L’erreur vient d’ici, pas de l’adresse. Réessayer suffit souvent.
+        line: 'Je voulais juste voir s’il restait de l’essence.'
+    502:
+        title: Le site redémarre.
+        hint: Il revient dans une minute.
+        line: 'J’ai éteint et rallumé. Le caillou est toujours là.'
+    503:
+        title: Le site est en travaux.
+        hint: Il revient dans quelques minutes.
+        line: 'J’ai cherché une solution. J’ai trouvé la chaise longue.'
+    sign:
+        list: La liste
+        names: |-
+            1. Guillaume
+            2. Moi
+            3. Toi
+        fuel: Sans plomb
+        accident: Jours sans accident
+        witness: |-
+            Témoin :
+            moi.
+        lighter: |-
+            Briquet :
+            aussi moi.
+        works: |-
+            Fin des travaux :
+            dans 5 minutes.
+            Comme tout
+            à l’heure.
+        restart: |-
+            Le site
+            redémarre.
+            Moi, après
+            le café.

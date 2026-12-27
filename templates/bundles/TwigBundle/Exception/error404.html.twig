@@ -1,0 +1,15 @@
+{% extends 'errors/page.html.twig' %}
+
+{% set scene = '404' %}
+{% set air = {
+    sky: ['#101319', '#16202e', '#2a4258'],
+    far: '#1b2b3b',
+    near: '#121b25',
+} %}
+{% set digits = ['4', '0', '2'] %}
+
+{% block hint %}{% endblock %}
+
+{% block actions %}
+    <a class="pill" href="{{ path('home', {_locale: app.locale}) }}" data-emphasis="action">{{ 'error.home'|trans }}</a>
+{% endblock %}

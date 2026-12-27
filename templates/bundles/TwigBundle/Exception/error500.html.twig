@@ -1,0 +1,16 @@
+{% extends 'errors/page.html.twig' %}
+
+{% set scene = '500' %}
+{% set air = {
+    sky: ['#101115', '#21191a', '#5b3222'],
+    far: '#33201b',
+    near: '#1d1413',
+    tar: '#322d2d',
+    eye: '#ffe2a6',
+} %}
+{% set digits = ['5', '0'] %}
+
+{% block actions %}
+    {{ parent() }}
+    <a class="pill" href="{{ path('home', {_locale: app.locale}) }}">{{ 'error.home'|trans }}</a>
+{% endblock %}

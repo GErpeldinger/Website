@@ -1,0 +1,54 @@
+{{ include('errors/art/sky_wide.svg.twig') }}
+{{ include('errors/art/hills_wide.svg.twig') }}
+<rect x="-1920" y="520" width="5120" height="280" fill="#161c1b"/>
+{{ include('errors/art/road_wide.svg.twig') }}
+<path d="M40 640q-3-10-10-13m10 13q-1-12-3-20m3 20q1-10 5-16m-5 16q4-7 11-9" fill="none" stroke="#4a605a" stroke-width="2" stroke-linecap="round"/>
+<path d="M150 590q-2.1-7-7-9.1m7 9.1q-.7-8.4-2.1-14m2.1 14q.7-7 3.5-11.2M150 590q2.8-4.9 7.7-6.3" fill="none" stroke="#4a605a" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M720 600q-2.4-8-8-10.4m8 10.4q-.8-9.6-2.4-16m2.4 16q.8-8 4-12.8M720 600q3.2-5.6 8.8-7.2" fill="none" stroke="#4a605a" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M770 720q-4.5-15-15-19.5M770 720q-1.5-18-4.5-30m4.5 30q1.5-15 7.5-24M770 720q6-10.5 16.5-13.5" fill="none" stroke="#4a605a" stroke-width="3" stroke-linecap="round"/>
+<path d="M980 690q-3.6-12-12-15.6M980 690q-1.2-14.4-3.6-24m3.6 24q1.2-12 6-19.2M980 690q4.8-8.4 13.2-10.8" fill="none" stroke="#4a605a" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M1236 640q-3.3-11-11-14.3m11 14.3q-1.1-13.2-3.3-22m3.3 22q1.1-11 5.5-17.6M1236 640q4.4-7.7 12.1-9.9" fill="none" stroke="#4a605a" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M1120 604q-2.4-8-8-10.4m8 10.4q-.8-9.6-2.4-16m2.4 16q.8-8 4-12.8m-4 12.8q3.2-5.6 8.8-7.2" fill="none" stroke="#4a605a" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M620 690q-3.6-12-12-15.6M620 690q-1.2-14.4-3.6-24m3.6 24q1.2-12 6-19.2M620 690q4.8-8.4 13.2-10.8" fill="none" stroke="#4a605a" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M604-10l8 0L500 640l-184 0z" fill="url(#trail)" opacity=".45"/>
+<path d="M606-10l4 0L452 640l-96 0z" fill="url(#trail)" opacity=".6"/>
+<ellipse cx="392" cy="616" rx="330" ry="250" fill="url(#cold)"/>
+<ellipse cx="901" cy="206" rx="439.2" ry="277.4" fill="url(#halo)"/>
+{{ include('errors/art/post.svg.twig', {x: 688, y: 336, width: 17, height: 364}) }}
+{{ include('errors/art/post.svg.twig', {x: 1097, y: 336, width: 17, height: 364}) }}
+<g transform="translate(596 70)scale(1)">
+    {{ include('errors/art/plate_wide.svg.twig', {face: '#f4b547', edge: '#15171b'}) }}
+    {% if code == 502 %}
+    <use href="#digit-5" transform="translate(55.4 236)scale(1.999)" fill="#15171b"/>
+    <use href="#digit-0" transform="translate(216.5 236)scale(1.999)" fill="#15171b"/>
+    <use href="#digit-2" transform="translate(404.5 236)scale(1.999)" fill="#15171b"/>
+    {% else %}
+    <use href="#digit-5" transform="translate(54.4 236)scale(1.999)" fill="#15171b"/>
+    <use href="#digit-0" transform="translate(215.5 236)scale(1.999)" fill="#15171b"/>
+    <use href="#digit-3" transform="translate(403.5 236)scale(1.999)" fill="#15171b"/>
+    {% endif %}
+    {{ include('errors/art/bolts_wide.svg.twig') }}
+    <use href="#plaster" transform="translate(588 136)rotate(74)scale(1)"/>
+</g>
+<g transform="translate(742 336)scale(1)">
+    <g class="sway">
+        <use href="#board"/>
+        <g fill="none" stroke="#15171b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            {{ handwriting((code == 502 ? 'error.sign.restart' : 'error.sign.works')|trans, 2, 48, 15, 22, centred: true, longest: 188) }}
+        </g>
+        <path d="M-76 10-80 44M78 10l4 32" stroke="#c3c9d1" stroke-width="4" stroke-dasharray="7 3"/>
+        <path d="M-84 6h16v5H-84zM70 6H86v5H70z" fill="#7d848e"/>
+    </g>
+</g>
+<path d="M1182 430 782.5 764h382.8L1202 472z" fill="url(#lampcone)"/>
+<ellipse cx="980" cy="750" rx="252.3" ry="45.2" fill="url(#pool)"/>
+<use href="#work-lamp" transform="translate(1216 446)scale(1)"/>
+<use href="#crater" transform="translate(392 716)scale(1)"/>
+<use href="#cone" transform="translate(150 776)scale(2.5)"/>
+<use href="#cone" transform="translate(608 700)scale(1.9)"/>
+<use href="#plan-lift" transform="translate(628 752)rotate(-8)scale(.95)"/>
+<use href="#plan-bomb" transform="translate(716 730)rotate(9)scale(.9)"/>
+<use href="#plan-bridge" transform="translate(768 772)rotate(-3)scale(.95)"/>
+<ellipse cx="1000" cy="755.2" rx="165.3" ry="15.66" fill="#000" opacity=".45"/>
+<use href="#lounger" transform="translate(1000 758.7)scale(3.915)translate(-28 -72)"/>
+<path d="M1176 432 869.5 750h261L1200 470z" fill="url(#lampcone)" opacity=".16"/>

@@ -1,0 +1,24 @@
+{% if air.eye is defined %}
+    <g id="reflector"><path d="M-3.5 0V-30q3.5-4 7 0V0z" fill="#d9dde3"/><path d="M-3.5-26h7v9h-7z" fill="#15171b"/><circle cy="-21.5" r="9" fill="url(#glint)"/><rect x="-1.6" y="-25" width="3.2" height="7" rx="1" fill="{{ air.eye }}"/></g>
+{% endif %}
+<linearGradient id="shine" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#15171b" stop-opacity=".2"/></linearGradient>
+<radialGradient id="pool"><stop offset="0" stop-color="#ffe2a6" stop-opacity=".5"/><stop offset=".45" stop-color="#ffd98f" stop-opacity=".22"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#fff1cf" stop-opacity=".3"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+<radialGradient id="glint"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="red"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".75"/><stop offset=".4" stop-color="#ff4a30" stop-opacity=".26"/><stop offset="1" stop-color="#ff4a30" stop-opacity="0"/></radialGradient>
+<radialGradient id="amber"><stop offset="0" stop-color="#ffc24a" stop-opacity=".8"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".25"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+<radialGradient id="flame"><stop offset="0" stop-color="#ffd27a" stop-opacity=".85"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".32"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+<radialGradient id="moon"><stop offset="0" stop-color="#dbe9f5" stop-opacity=".5"/><stop offset="1" stop-color="#9cc0dd" stop-opacity="0"/></radialGradient>
+<radialGradient id="smoke2"><stop offset="0" stop-color="#a79b94" stop-opacity=".55"/><stop offset="1" stop-color="#5b504b" stop-opacity="0"/></radialGradient>
+<radialGradient id="soot"><stop offset="0" stop-color="#0b0808" stop-opacity=".85"/><stop offset=".5" stop-color="#15100e" stop-opacity=".5"/><stop offset="1" stop-color="#15100e" stop-opacity="0"/></radialGradient>
+<linearGradient id="void" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3040" stop-opacity="1"/><stop offset=".3" stop-color="#0d1620" stop-opacity="1"/><stop offset=".55" stop-color="#04070a" stop-opacity="1"/></linearGradient>
+<radialGradient id="cold"><stop offset="0" stop-color="#5fe3d6" stop-opacity=".6"/><stop offset=".45" stop-color="#2fb3a8" stop-opacity=".22"/><stop offset="1" stop-color="#2fb3a8" stop-opacity="0"/></radialGradient>
+<linearGradient id="trail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff0e6" stop-opacity="0"/><stop offset=".55" stop-color="#5fe3d6" stop-opacity=".16"/><stop offset="1" stop-color="#bff7f0" stop-opacity=".6"/></linearGradient>
+<linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04070a" stop-opacity="0"/><stop offset="1" stop-color="#04070a" stop-opacity=".95"/></linearGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc0dd" stop-opacity="0"/><stop offset=".5" stop-color="#9cc0dd" stop-opacity=".3"/><stop offset="1" stop-color="#9cc0dd" stop-opacity="0"/></linearGradient>
+<linearGradient id="lampcone" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d0" stop-opacity=".62"/><stop offset="1" stop-color="#ffe2a6" stop-opacity=".04"/></linearGradient>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="{{ air.sky[0] }}"/>
+    <stop offset=".55" stop-color="{{ air.sky[1] }}"/>
+    <stop offset="1" stop-color="{{ air.sky[2] }}"/>
+</linearGradient>

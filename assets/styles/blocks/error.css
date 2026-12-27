@@ -1,0 +1,399 @@
+/* An error page: a spot of the night road that fills the window, with the words on it. The drawing
+   comes in two layouts, for a wide window and for a phone. The stage has the drawing's proportions
+   and the page clips what overflows it: the land goes on past its sides. A window too low for the
+   smallest stage scrolls. Places are in cqw and cqh, hundredths of the stage. */
+.error {
+    display: grid;
+    place-items: end center;
+    min-height: 100svh;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+.error-parts {
+    position: absolute;
+}
+
+.error-stage {
+    position: relative;
+    container-type: size;
+    width: min(100%, max(340px, 46.18svh));
+    aspect-ratio: 375 / 812;
+}
+
+.error-art {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.error-art[data-layout='wide'] {
+    display: none;
+}
+
+.error-site,
+.error-words,
+.error-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.error-site {
+    color: var(--muted);
+    font-size: var(--step-s);
+    font-weight: var(--weight-semibold);
+    translate: 4.3cqw 0.9cqh;
+}
+
+.error-words {
+    width: 76.3cqw;
+}
+
+.error-words > h1 {
+    color: var(--fg);
+    font-size: var(--step-error-title);
+    font-weight: var(--weight-bold);
+    line-height: 1.08;
+    letter-spacing: 0;
+    text-wrap: balance;
+}
+
+.error-words > p {
+    color: var(--muted);
+    font-size: var(--step-error-hint);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+    text-wrap: pretty;
+}
+
+.error-words > * + * {
+    margin-top: var(--space-xs);
+}
+
+.error-words > .error-actions {
+    margin-top: var(--space-s);
+}
+
+.error .pill[data-emphasis='action'] {
+    color: var(--on-hat);
+    font-weight: var(--weight-bold);
+    background: var(--hat);
+    border-color: var(--hat);
+}
+
+.error .pill[data-emphasis='action']:focus-visible {
+    color: var(--on-hat);
+}
+
+@media (hover: hover) {
+    .error .pill[data-emphasis='action']:hover {
+        color: var(--on-hat);
+        background: var(--fg);
+        border-color: var(--fg);
+    }
+}
+
+/* What he says. The tail starts at the bubble's corner, then moves along its side. */
+.error-line {
+    max-width: 55cqw;
+    padding: var(--space-xs) var(--space-s);
+    color: var(--bg);
+    font-size: var(--step-error-line);
+    font-weight: var(--weight-semibold);
+    line-height: 1.22;
+    text-wrap: balance;
+    background: var(--fg);
+    border-radius: var(--radius-m);
+}
+
+.error-line::after {
+    position: absolute;
+    bottom: calc(var(--space-2xs) * -1);
+    left: 0;
+    width: 14px;
+    height: 14px;
+    background: inherit;
+    content: '';
+    translate: 7cqw 0;
+    rotate: 45deg;
+}
+
+/* On a phone the bubble stands on its tail: more words make it grow upwards. */
+.error[data-scene='404'] .error-words {
+    width: 64cqw;
+    translate: 11.7cqw 42.1cqh;
+}
+
+.error[data-scene='404'] .error-line {
+    max-width: 49cqw;
+    translate: 6cqw 7.6cqh;
+}
+
+.error[data-scene='403'] .error-words {
+    translate: 11.7cqw 26.4cqh;
+}
+
+.error[data-scene='403'] .error-line {
+    translate: 42.1cqw calc(67.7cqh - 100%);
+}
+
+.error[data-scene='500'] .error-words {
+    width: 80cqw;
+    translate: 11.7cqw 33cqh;
+}
+
+/* The signpost stands closer here: the words stop before it. */
+.error[data-scene='500'] .error-words > p {
+    max-width: 69cqw;
+}
+
+.error[data-scene='500'] .error-line {
+    translate: 40cqw calc(69.8cqh - 100%);
+}
+
+.error[data-scene='500'] .error-line::after {
+    translate: 10.7cqw 0;
+}
+
+.error[data-scene='503'] .error-words {
+    translate: 11.7cqw 26.4cqh;
+}
+
+.error[data-scene='503'] .error-line {
+    max-width: 52cqw;
+    translate: 31cqw calc(69.1cqh - 100%);
+}
+
+.error[data-scene='503'] .error-line::after {
+    translate: 33cqw 0;
+}
+
+/* Beside his face, the tail points right. */
+.error[data-scene='404'] .error-line::after {
+    inset: var(--space-l) calc(var(--space-2xs) * -1) auto auto;
+    translate: none;
+}
+
+@media (width >= 900px) and (aspect-ratio >= 1/1) {
+    .error-stage {
+        width: min(100%, max(896px, 160svh));
+        aspect-ratio: 1280 / 800;
+    }
+
+    .error-art[data-layout='wide'] {
+        display: block;
+    }
+
+    .error-art[data-layout='narrow'] {
+        display: none;
+    }
+
+    .error-site {
+        translate: 6.25cqw 4.3cqh;
+    }
+
+    .error[data-scene] .error-words {
+        width: 35cqw;
+    }
+
+    .error-words > .error-actions {
+        margin-top: var(--space-m);
+    }
+
+    .error[data-scene='500'] .error-words > p {
+        max-width: none;
+    }
+
+    .error[data-scene] .error-line::after {
+        inset: var(--space-l) calc(var(--space-2xs) * -1) auto auto;
+        translate: none;
+    }
+
+    .error[data-scene='404'] .error-words {
+        translate: 6.25cqw 22cqh;
+    }
+
+    .error[data-scene='404'] .error-line {
+        max-width: 17.7cqw;
+        translate: 53.75cqw 9.25cqh;
+    }
+
+    .error[data-scene='403'] .error-words {
+        translate: 6.25cqw 16.25cqh;
+    }
+
+    .error[data-scene='403'] .error-line {
+        max-width: 17cqw;
+        translate: 35cqw 56.5cqh;
+    }
+
+    .error[data-scene='500'] .error-words {
+        translate: 6.25cqw 15cqh;
+    }
+
+    .error[data-scene='500'] .error-line {
+        max-width: 16.1cqw;
+        translate: 41.25cqw 65cqh;
+    }
+
+    .error[data-scene='503'] .error-words {
+        translate: 6.25cqw 16.25cqh;
+    }
+
+    .error[data-scene='503'] .error-line {
+        max-width: 18.4cqw;
+        translate: 47.8cqw 62.5cqh;
+    }
+}
+
+/* The monkey of these drawings: his arms are the scene's. In the deckchair, so are his legs. */
+.error .error-monkey {
+    cursor: auto;
+    user-select: auto;
+}
+
+.error-monkey .arm,
+.error-monkey[data-lounge] .leg-a,
+.error-monkey[data-lounge] .leg-b,
+.error-monkey[data-lounge] .hair {
+    display: none;
+}
+
+.error .fume {
+    opacity: 0.22;
+}
+
+@keyframes error-fume {
+    0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.5);
+    }
+
+    25% {
+        opacity: 0.34;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(-34px) scale(1.7);
+    }
+}
+
+/* The smoke of the bonnet: it stays, and swells. */
+@keyframes error-plume {
+    to {
+        opacity: 0.45;
+        transform: translate(9px, -13px) scale(1.18);
+    }
+}
+
+@keyframes error-dim {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+@keyframes error-flicker {
+    50% {
+        opacity: 0.72;
+    }
+}
+
+@keyframes error-drift {
+    from {
+        transform: translateX(-14px);
+    }
+
+    to {
+        transform: translateX(14px);
+    }
+}
+
+@keyframes error-sway {
+    0%,
+    100% {
+        transform: rotate(-1deg);
+    }
+
+    50% {
+        transform: rotate(1.2deg);
+    }
+}
+
+/* Slow and few: nothing here flashes. */
+@media (prefers-reduced-motion: no-preference) {
+    .error .fume {
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: error-fume 4.2s ease-out infinite;
+    }
+
+    .error .plume {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: error-plume 3.8s ease-in-out infinite alternate;
+    }
+
+    .error .plume-b {
+        animation-delay: -1.7s;
+    }
+
+    .error .plume-c {
+        animation-delay: -2.9s;
+    }
+
+    .error .fume-b {
+        animation-delay: -1.4s;
+    }
+
+    .error .fume-c {
+        animation-delay: -2.8s;
+    }
+
+    .error .lamp {
+        animation: error-dim 2.4s ease-in-out infinite;
+    }
+
+    .error .hazard {
+        animation: error-dim 3s ease-in-out infinite;
+    }
+
+    .error .bulb-a {
+        animation: error-dim 3.4s ease-in-out infinite;
+    }
+
+    .error .steam {
+        animation: error-dim 3.6s ease-in-out infinite;
+    }
+
+    .error .bulb-b {
+        animation: error-dim 4.6s ease-in-out infinite;
+    }
+
+    .error .twinkle {
+        animation: error-dim 5s ease-in-out infinite;
+    }
+
+    .error .flicker {
+        animation: error-flicker 3.1s ease-in-out infinite;
+    }
+
+    .error .pulse {
+        animation: error-flicker 4.6s ease-in-out infinite;
+    }
+
+    .error .drift {
+        animation: error-drift 9s ease-in-out infinite alternate;
+    }
+
+    .error .sway {
+        animation: error-sway 5s ease-in-out infinite;
+    }
+
+    .error .dangle {
+        transform-origin: 86% 45%;
+        transform-box: fill-box;
+        animation: error-sway 4.4s ease-in-out infinite;
+    }
+}

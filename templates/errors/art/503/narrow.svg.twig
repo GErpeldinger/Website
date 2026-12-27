@@ -1,0 +1,50 @@
+{{ include('errors/art/sky_narrow.svg.twig') }}
+{{ include('errors/art/hills_narrow.svg.twig') }}
+<rect x="-562.5" y="540" width="1500" height="272" fill="#161c1b"/>
+{{ include('errors/art/road_narrow.svg.twig') }}
+<path d="M12 640q-2.4-8-8-10.4M12 640q-.8-9.6-2.4-16M12 640q.8-8 4-12.8M12 640q3.2-5.6 8.8-7.2" fill="none" stroke="#4a605a" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M300 590q-1.8-6-6-7.8m6 7.8q-.6-7.2-1.8-12m1.8 12q.6-6 3-9.6m-3 9.6q2.4-4.2 6.6-5.4" fill="none" stroke="#4a605a" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M350 640q-2.7-9-9-11.7m9 11.7q-.9-10.8-2.7-18m2.7 18q.9-9 4.5-14.4M350 640q3.6-6.3 9.9-8.1" fill="none" stroke="#4a605a" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M240 690q-2.7-9-9-11.7m9 11.7q-.9-10.8-2.7-18m2.7 18q.9-9 4.5-14.4M240 690q3.6-6.3 9.9-8.1" fill="none" stroke="#4a605a" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M200 350l4 0-52 340-100 0z" fill="url(#trail)" opacity=".45"/>
+<path d="M201 350l2 0-75 340-54 0z" fill="url(#trail)" opacity=".6"/>
+<ellipse cx="100" cy="678" rx="184.8" ry="140" fill="url(#cold)"/>
+<ellipse cx="187.5" cy="123" rx="249.8" ry="157.1" fill="url(#halo)"/>
+{{ include('errors/art/post.svg.twig', {x: 28, y: 194, width: 8, height: 518}) }}
+{{ include('errors/art/post.svg.twig', {x: 339, y: 194, width: 8, height: 518}) }}
+<g transform="translate(14 46)scale(1)">
+    {{ include('errors/art/plate_narrow.svg.twig', {face: '#f4b547', edge: '#15171b'}) }}
+    {% if code == 502 %}
+    <use href="#digit-5" transform="translate(32.2 133.6)scale(1.132)" fill="#15171b"/>
+    <use href="#digit-0" transform="translate(123.4 133.6)scale(1.132)" fill="#15171b"/>
+    <use href="#digit-2" transform="translate(229.8 133.6)scale(1.132)" fill="#15171b"/>
+    {% else %}
+    <use href="#digit-5" transform="translate(31.6 133.6)scale(1.132)" fill="#15171b"/>
+    <use href="#digit-0" transform="translate(122.8 133.6)scale(1.132)" fill="#15171b"/>
+    <use href="#digit-3" transform="translate(229.2 133.6)scale(1.132)" fill="#15171b"/>
+    {% endif %}
+    {{ include('errors/art/bolts_narrow.svg.twig') }}
+    <use href="#plaster" transform="translate(334.5 77)rotate(74)scale(.566)"/>
+</g>
+<g transform="translate(83 404)scale(.58)">
+    <use href="#board"/>
+    <g fill="none" stroke="#15171b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        {{ handwriting((code == 502 ? 'error.sign.restart' : 'error.sign.works')|trans, 10, 48, 15, 22, centred: true, longest: 172) }}
+    </g>
+    <g fill="#99a1ac" stroke="#59606a" stroke-width="2">
+        <rect x="-108" y="52" width="26" height="12" rx="3"/>
+        <rect x="-106" y="106" width="26" height="12" rx="3"/>
+    </g>
+</g>
+<path d="M327 547 112.5 788h242L338.2 570.6z" fill="url(#lampcone)"/>
+<ellipse cx="230" cy="774" rx="159.5" ry="28.6" fill="url(#pool)"/>
+<use href="#work-lamp" transform="translate(346 556)scale(.56)"/>
+<use href="#crater" transform="translate(100 734)scale(.56)"/>
+<use href="#cone" transform="translate(22 786)scale(1.35)"/>
+<use href="#cone" transform="translate(196 700)scale(.9)"/>
+<use href="#plan-lift" transform="translate(70 788)rotate(-8)scale(.5)"/>
+<use href="#plan-bomb" transform="translate(112 782)rotate(8)scale(.5)"/>
+<use href="#plan-bridge" transform="translate(150 794)rotate(-4)scale(.5)"/>
+<ellipse cx="250" cy="777.3" rx="104.5" ry="9.9" fill="#000" opacity=".45"/>
+<use href="#lounger" transform="translate(250 779.5)scale(2.475)translate(-28 -72)"/>
+<path d="M323.6 548.2 167.5 774h165L337 569.4z" fill="url(#lampcone)" opacity=".16"/>

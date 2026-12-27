@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=../schema.json
 twig:
     file_name_pattern: '*.twig'
+    paths:
+        # The game's drawings: the error pages show the same monkey.
+        '%kernel.project_dir%/assets/game/look': look
     globals:
         locales: '%kernel.enabled_locales%'
 

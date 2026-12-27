@@ -17,6 +17,7 @@ A helper has one job and hides only what no assertion depends on: a value a test
 ## Dead code
 
 - **TypeScript:** `make knip` (`config/tools/knip.ts`) fails on a file, an export or an npm package that nothing uses. A test counts as a use, and class members are not checked. To see what only the tests use: `make run SERVICE=node CMD="pnpm run knip --production"`, a list to read, not a gate: most of it is a function or a threshold with a test of its own.
+- **PHP:** PHPStan's dead code detector fails on a method, a constant or an enum case that nothing uses, or that only a test uses. It doesn't see a service nobody injects, an unused translation or an unused setting.
 
 ## Copied code
 

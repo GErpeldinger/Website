@@ -29,6 +29,13 @@ parameters:
             path: ../../tests/Controller/*
     symfony:
         containerXmlPath: ../../var/cache/dev/App_KernelDevDebugContainer.xml
+    # A method that only a test calls is dead.
+    shipmonkDeadCode:
+        usageExcluders:
+            tests:
+                enabled: true
+                devPaths:
+                    - %currentWorkingDirectory%/tests
     disallowedFunctionCalls:
         - function: 'exit()'
           message: 'it would kill the FrankenPHP worker.'

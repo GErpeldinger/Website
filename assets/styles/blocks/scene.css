@@ -5,7 +5,7 @@
     isolation: isolate;
     display: flex;
     flex-direction: column;
-    min-height: 100svh;
+    min-height: var(--screen-height);
     padding-block: var(--space-xl)
         calc(var(--ground-size) + var(--monkey-height) + var(--space-s));
     padding-inline: max(var(--space-m), env(safe-area-inset-left, 0px))

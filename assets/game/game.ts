@@ -412,8 +412,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     window.addEventListener(
         'resize',
         () => {
-            // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never
-            // moves it): measure again when a real resize changed the width or the floor.
+            // The ground sits at the bottom of the scene, which a phone's toolbar moves only where
+            // `svh` is wrong (`--screen-height`): measure again when the width or the floor changed.
             const bounds = measureBounds(scrollOffset());
             // Back to the built layout, no rebuild is owed any more.
             cancelResize?.();

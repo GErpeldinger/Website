@@ -303,6 +303,16 @@ describe('the event form', () => {
         expect(error().hidden).toBe(true);
     });
 
+    it('reads a payload pasted with a no-break space around it', () => {
+        const { game } = setup();
+        const heard = vi.fn();
+        game.events.on('tornado.ended', heard);
+
+        fire('tornado.ended', '\u00a0{}\u00a0');
+
+        expect(heard).toHaveBeenCalledExactlyOnceWith({}, 'director');
+    });
+
     it('fires an event with no payload when the field is empty', () => {
         const { game } = setup();
         const heard = vi.fn();

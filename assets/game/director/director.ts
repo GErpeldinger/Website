@@ -8,7 +8,7 @@ import type { Layer, Motor, MotorRequest } from '../ports/motor';
 import { poseGroups } from './poses';
 import { eventSamples, requestSamples } from './samples';
 import { scenarios, type ScenarioGame } from './scenarios';
-import { tabs } from './tabs';
+import { tabs, type TabSpec } from './tabs';
 
 // What the panel needs of the game: the engine, and the actions the scenarios play.
 export type DirectedGame = Pick<Game, 'engine'> & ScenarioGame;
@@ -30,13 +30,12 @@ const describe = ({
     overlays,
     suspended,
     waiting,
-}: BrainSnapshot): string =>
-    [
-        body ?? 'idle',
-        ...(overlays.length > 0 ? [`overlay: ${overlays.join(', ')}`] : []),
-        ...(suspended.length > 0 ? [`suspended: ${suspended.join(', ')}`] : []),
-        ...(waiting.length > 0 ? [`waiting: ${waiting.join(', ')}`] : []),
-    ].join(' · ');
+}: BrainSnapshot): string => {
+    const others = Object.entries({ overlay: overlays, suspended, waiting })
+        .filter(([, ids]) => ids.length > 0)
+        .map(([name, ids]) => `${name}: ${ids.join(', ')}`);
+    return [body ?? 'idle', ...others].join(' · ');
+};
 
 // Whether the panel was left open. The storage can be refused (private window, blocked site
 // data): the panel then starts closed and forgets.
@@ -70,6 +69,16 @@ const attempt = (report: (text: string) => void, action: () => void): void => {
     }
 };
 
+// What the parts of the panel share: the game, its actors, and the line that tells what happened.
+interface Panel {
+    game: DirectedGame;
+    brains: ReadonlyMap<string, Brain>;
+    report: (text: string) => void;
+    // Shows again what each actor is doing.
+    refresh: () => void;
+    signal: AbortSignal;
+}
+
 // Sends one request straight to an actor's Motor, the Brain not being asked, and tells how it
 // ended.
 const send = (
@@ -77,7 +86,7 @@ const send = (
     motor: Motor,
     request: MotorRequest,
     layer: Layer,
-    report: (text: string) => void,
+    { report }: Panel,
 ): void => {
     report('');
     motor.perform(
@@ -89,67 +98,11 @@ const send = (
     );
 };
 
-// A form that sends one request, written as JSON, to an actor's Motor, on either layer.
-const motorForm = (
-    actor: string,
-    motor: Motor,
-    requests: Record<string, MotorRequest>,
-    report: (text: string) => void,
-    signal: AbortSignal,
-): HTMLFormElement => {
-    const form = element('form');
-    form.dataset.motor = actor;
-    const choice = element('select');
-    choice.name = 'request';
-    choice.setAttribute('aria-label', `${actor} request`);
-    for (const type of Object.keys(requests)) {
-        const option = element('option', type);
-        option.value = type;
-        choice.append(option);
-    }
-    const layer = element('select');
-    layer.name = 'layer';
-    layer.setAttribute('aria-label', `${actor} layer`);
-    for (const name of ['body', 'overlay']) {
-        const option = element('option', name);
-        option.value = name;
-        layer.append(option);
-    }
-    const payload = element('textarea');
-    payload.name = 'payload';
-    payload.rows = 3;
-    payload.setAttribute('aria-label', `${actor} request (JSON)`);
-    const sample = (): void => {
-        payload.value = JSON.stringify(requests[choice.value]);
-    };
-    sample();
-    choice.addEventListener('change', sample, { signal });
-    const submit = element('button', 'Send');
-    form.append(choice, layer, payload, submit);
-    form.addEventListener(
-        'submit',
-        (event) => {
-            event.preventDefault();
-            attempt(report, () => {
-                send(
-                    actor,
-                    motor,
-                    JSON.parse(payload.value) as MotorRequest,
-                    layer.value === 'overlay' ? 'overlay' : 'body',
-                    report,
-                );
-            });
-        },
-        { signal },
-    );
-    return form;
-};
-
 // A button that does something when pressed.
 const action = (
     text: string,
-    run: () => void,
     signal: AbortSignal,
+    run: () => void,
 ): HTMLButtonElement => {
     const button = element('button', text);
     button.type = 'button';
@@ -158,7 +111,7 @@ const action = (
 };
 
 // A list of items, one per line of the panel.
-const listOf = (...items: HTMLElement[]): HTMLUListElement => {
+const listOf = (items: readonly HTMLElement[]): HTMLUListElement => {
     const list = element('ul');
     for (const item of items) {
         const line = element('li');
@@ -166,6 +119,212 @@ const listOf = (...items: HTMLElement[]): HTMLUListElement => {
         list.append(line);
     }
     return list;
+};
+
+const section = (title: string, items: readonly HTMLElement[]): HTMLElement => {
+    const created = element('section');
+    created.append(element('h3', title), listOf(items));
+    return created;
+};
+
+const picker = (
+    name: string,
+    label: string,
+    options: readonly string[],
+): HTMLSelectElement => {
+    const select = element('select');
+    select.name = name;
+    select.setAttribute('aria-label', label);
+    for (const value of options) {
+        const option = element('option', value);
+        option.value = value;
+        select.append(option);
+    }
+    return select;
+};
+
+interface JsonForm {
+    choice: HTMLSelectElement;
+    label: string;
+    rows: number;
+    button: string;
+    // The JSON to start from, for what is chosen.
+    sample: (chosen: string) => string;
+    submit: (json: string) => void;
+}
+
+// A choice, and the JSON that goes with it to edit and send.
+const jsonForm = (
+    { choice, label, rows, button, sample, submit }: JsonForm,
+    { report, signal }: Panel,
+): HTMLFormElement => {
+    const payload = element('textarea');
+    payload.name = 'payload';
+    payload.rows = rows;
+    payload.setAttribute('aria-label', label);
+    const fill = (): void => {
+        payload.value = sample(choice.value);
+    };
+    fill();
+    choice.addEventListener('change', fill, { signal });
+    const form = element('form');
+    form.append(choice, payload, element('button', button));
+    form.addEventListener(
+        'submit',
+        (event) => {
+            event.preventDefault();
+            attempt(report, () => {
+                submit(payload.value);
+            });
+        },
+        { signal },
+    );
+    return form;
+};
+
+// Any event, fired on the bus.
+const eventForm = (panel: Panel): HTMLFormElement => {
+    const choice = picker('event', 'Event', Object.keys(eventSamples));
+    return jsonForm(
+        {
+            choice,
+            label: 'Payload (JSON)',
+            rows: 5,
+            button: 'Fire',
+            sample: (name) => {
+                const value = eventSamples[name as TriggerName];
+                return value === undefined
+                    ? ''
+                    : JSON.stringify(value, null, 2);
+            },
+            submit: (json) => {
+                const text = json.trim();
+                const body: unknown =
+                    text === '' ? undefined : JSON.parse(text);
+                panel.game.events.emit(
+                    choice.value as TriggerName,
+                    body as GameEvents[TriggerName],
+                    'director',
+                );
+                panel.report('');
+            },
+        },
+        panel,
+    );
+};
+
+// Any request, sent to an actor's Motor on either layer.
+const motorForm = (
+    actor: string,
+    motor: Motor,
+    requests: Record<string, MotorRequest>,
+    panel: Panel,
+): HTMLFormElement => {
+    const choice = picker('request', `${actor} request`, Object.keys(requests));
+    const layer = picker('layer', `${actor} layer`, ['body', 'overlay']);
+    const form = jsonForm(
+        {
+            choice,
+            label: `${actor} request (JSON)`,
+            rows: 3,
+            button: 'Send',
+            sample: (type) => JSON.stringify(requests[type]),
+            submit: (json) => {
+                const request = JSON.parse(json) as MotorRequest;
+                send(actor, motor, request, layer.value as Layer, panel);
+            },
+        },
+        panel,
+    );
+    form.dataset.motor = actor;
+    choice.after(layer);
+    return form;
+};
+
+// Real game actions.
+const scenarioList = ({ game, report, signal }: Panel): HTMLElement =>
+    listOf(
+        scenarios.map(({ label, note, run }) => {
+            const item = element('span');
+            item.append(
+                action(label, signal, () => {
+                    attempt(report, () => {
+                        report(run(game) ?? '');
+                    });
+                }),
+            );
+            if (note !== undefined) {
+                item.append(element('small', note));
+            }
+            return item;
+        }),
+    );
+
+// Straight to the monkey's Motor.
+const poseSections = (panel: Panel): HTMLElement[] => {
+    const take = (request: MotorRequest): void => {
+        const motor = panel.game.engine.motor('monkey');
+        if (!motor) {
+            throw new Error('The monkey has no body.');
+        }
+        send('monkey', motor, request, 'body', panel);
+    };
+    return poseGroups.map(({ name, buttons }) =>
+        section(
+            name,
+            buttons.map(({ label, request }) =>
+                action(label, panel.signal, () => {
+                    attempt(panel.report, () => {
+                        take(request(document.documentElement.clientWidth));
+                    });
+                }),
+            ),
+        ),
+    );
+};
+
+// A button for each behaviour, by the usual rules of priority.
+const behaviourSections = (panel: Panel): HTMLElement[] =>
+    [...panel.brains].map(([actor, brain]) => {
+        const behaviours = panel.game.engine.behaviours(actor);
+        const buttons = behaviours.map(({ id, kind, priority }) => {
+            const name = id.slice(actor.length + 1);
+            const start = action(name, panel.signal, () => {
+                panel.report(brain.start(id) ? '' : `${id} did not start.`);
+                // A queued activity says nothing on the bus.
+                panel.refresh();
+            });
+            start.dataset.start = id;
+            start.append(element('small', ` (${kind}, ${String(priority)})`));
+            return start;
+        });
+        const created = section(actor, buttons);
+        created.dataset.behaviours = actor;
+        return created;
+    });
+
+// Any event, any request, as JSON.
+const rawForms = (panel: Panel): HTMLElement[] => {
+    const forms = [eventForm(panel)];
+    for (const actor of panel.brains.keys()) {
+        const requests = requestSamples[actor];
+        const motor = panel.game.engine.motor(actor);
+        if (requests && motor) {
+            forms.push(motorForm(actor, motor, requests, panel));
+        }
+    }
+    return forms;
+};
+
+const tab = (
+    id: string,
+    label: string,
+    contents: readonly HTMLElement[],
+): TabSpec => {
+    const panel = element('div');
+    panel.dataset.tab = id;
+    panel.append(...contents);
+    return { id, label, panel };
 };
 
 // The development panel (docs/architecture.md, The director panel): plays scenarios through the
@@ -179,9 +338,8 @@ export const mountDirector = (
 ): (() => void) => {
     const { events, engine } = game;
     // This assumes every real Motor was attached synchronously in `startGame`, before the panel
-    // loads: an actor still without a Brain here has none coming, and gets the fake one.
-    // An actor whose Motor is not built still takes part, with a body that only takes a moment,
-    // and a voice so its lines show on the bus.
+    // loads: an actor still without a Brain here has none coming. It gets a body that only takes
+    // a moment, to take part, and a voice, for its lines to show on the bus.
     const brains = new Map<string, Brain>();
     for (const actor of engine.actors()) {
         brains.set(
@@ -195,37 +353,32 @@ export const mountDirector = (
 
     const abort = new AbortController();
     const { signal } = abort;
-    const panel = element('aside');
-    panel.className = 'director';
-    panel.id = 'director';
-    panel.dataset.director = '';
-    panel.setAttribute('aria-label', 'Director panel (development only)');
+    const aside = element('aside');
+    aside.className = 'director';
+    aside.id = 'director';
+    aside.dataset.director = '';
+    aside.setAttribute('aria-label', 'Director panel (development only)');
 
-    const toggle = element('button', 'Director');
-    toggle.type = 'button';
+    const toggle = action('Director', signal, () => {
+        change(aside.hidden !== false);
+    });
     toggle.className = 'director-toggle';
-    toggle.setAttribute('aria-controls', panel.id);
+    toggle.setAttribute('aria-controls', aside.id);
     const show = (open: boolean): void => {
-        panel.hidden = !open;
+        aside.hidden = !open;
         toggle.dataset.open = String(open);
         toggle.setAttribute('aria-expanded', String(open));
     };
-    show(wasOpen());
-    toggle.addEventListener(
-        'click',
-        () => {
-            const open = panel.hidden !== false;
-            show(open);
-            remember(open);
-        },
-        { signal },
-    );
+    const change = (open: boolean): void => {
+        show(open);
+        remember(open);
+    };
     const close = (): void => {
-        show(false);
-        remember(false);
+        change(false);
         toggle.focus();
     };
-    panel.addEventListener(
+    show(wasOpen());
+    aside.addEventListener(
         'keydown',
         (event) => {
             if (event.key === 'Escape') {
@@ -235,28 +388,15 @@ export const mountDirector = (
         { signal },
     );
 
-    const message = element('p');
-    message.dataset.error = '';
-    message.setAttribute('role', 'alert');
-    message.hidden = true;
-    const report = (text: string): void => {
-        message.textContent = text;
-        message.hidden = text === '';
-    };
-
-    // The header: what each actor is doing, always in view.
-    const outputs = new Map<Brain, HTMLElement>();
-    const refresh = (): void => {
-        for (const [brain, output] of outputs) {
-            output.textContent = describe(brain.snapshot());
-        }
-    };
     const header = element('header');
-    const closer = action('✕', close, signal);
+    const closer = action('✕', signal, close);
     closer.setAttribute('aria-label', 'Close the director');
     closer.dataset.close = '';
     header.append(element('h2', 'Director'), closer);
+
+    // What each actor is doing, always in view.
     const statuses = element('div');
+    const outputs = new Map<Brain, HTMLElement>();
     for (const [actor, brain] of brains) {
         const status = element('p');
         status.dataset.actor = actor;
@@ -266,152 +406,21 @@ export const mountDirector = (
         status.append(element('strong', `${actor}: `), current);
         statuses.append(status);
     }
+    const refresh = (): void => {
+        for (const [brain, output] of outputs) {
+            output.textContent = describe(brain.snapshot());
+        }
+    };
     refresh();
 
-    // Scenarios: real game actions.
-    const scenarioTab = element('div');
-    scenarioTab.dataset.tab = 'scenarios';
-    scenarioTab.append(
-        listOf(
-            ...scenarios.map(({ label, note, run }) => {
-                const item = element('span');
-                item.append(
-                    action(
-                        label,
-                        () => {
-                            attempt(report, () => {
-                                report(run(game) ?? '');
-                            });
-                        },
-                        signal,
-                    ),
-                );
-                if (note !== undefined) {
-                    item.append(element('small', note));
-                }
-                return item;
-            }),
-        ),
-    );
-
-    // Poses: straight to the monkey's Motor.
-    const poseTab = element('div');
-    poseTab.dataset.tab = 'poses';
-    for (const { name, buttons } of poseGroups) {
-        const section = element('section');
-        section.append(
-            element('h3', name),
-            listOf(
-                ...buttons.map(({ label, request }) =>
-                    action(
-                        label,
-                        () => {
-                            const motor = engine.motor('monkey');
-                            attempt(report, () => {
-                                if (!motor) {
-                                    throw new Error('The monkey has no body.');
-                                }
-                                send(
-                                    'monkey',
-                                    motor,
-                                    request(
-                                        document.documentElement.clientWidth,
-                                    ),
-                                    'body',
-                                    report,
-                                );
-                            });
-                        },
-                        signal,
-                    ),
-                ),
-            ),
-        );
-        poseTab.append(section);
-    }
-
-    // Behaviours: a button for each, by the usual rules of priority.
-    const behaviourTab = element('div');
-    behaviourTab.dataset.tab = 'behaviours';
-    for (const [actor, brain] of brains) {
-        const section = element('section');
-        section.dataset.behaviours = actor;
-        section.append(
-            element('h3', actor),
-            listOf(
-                ...engine.behaviours(actor).map(({ id, kind, priority }) => {
-                    const start = action(
-                        id.slice(actor.length + 1),
-                        () => {
-                            report(
-                                brain.start(id) ? '' : `${id} did not start.`,
-                            );
-                            // A queued activity says nothing on the bus.
-                            refresh();
-                        },
-                        signal,
-                    );
-                    start.dataset.start = id;
-                    start.append(
-                        element('small', ` (${kind}, ${String(priority)})`),
-                    );
-                    return start;
-                }),
-            ),
-        );
-        behaviourTab.append(section);
-    }
-
-    // Raw: any event, any request, as JSON.
-    const rawTab = element('div');
-    rawTab.dataset.tab = 'raw';
-    const form = element('form');
-    const choice = element('select');
-    choice.name = 'event';
-    choice.setAttribute('aria-label', 'Event');
-    for (const name of Object.keys(eventSamples)) {
-        const option = element('option', name);
-        option.value = name;
-        choice.append(option);
-    }
-    const payload = element('textarea');
-    payload.name = 'payload';
-    payload.rows = 5;
-    payload.setAttribute('aria-label', 'Payload (JSON)');
-    const sample = (): void => {
-        const value = eventSamples[choice.value as TriggerName];
-        payload.value =
-            value === undefined ? '' : JSON.stringify(value, null, 2);
+    const message = element('p');
+    message.dataset.error = '';
+    message.setAttribute('role', 'alert');
+    const report = (text: string): void => {
+        message.textContent = text;
+        message.hidden = text === '';
     };
-    sample();
-    choice.addEventListener('change', sample, { signal });
-    form.append(choice, payload, element('button', 'Fire'));
-    form.addEventListener(
-        'submit',
-        (event) => {
-            event.preventDefault();
-            attempt(report, () => {
-                const text = payload.value.trim();
-                const body: unknown =
-                    text === '' ? undefined : JSON.parse(text);
-                events.emit(
-                    choice.value as TriggerName,
-                    body as GameEvents[TriggerName],
-                    'director',
-                );
-                report('');
-            });
-        },
-        { signal },
-    );
-    rawTab.append(form);
-    for (const actor of brains.keys()) {
-        const requests = requestSamples[actor];
-        const motor = engine.motor(actor);
-        if (requests && motor) {
-            rawTab.append(motorForm(actor, motor, requests, report, signal));
-        }
-    }
+    report('');
 
     // The events, newest first, folded away.
     const ticker = element('ol');
@@ -439,30 +448,26 @@ export const mountDirector = (
         refresh();
     });
 
-    panel.append(
+    const panel: Panel = { game, brains, report, refresh, signal };
+    const items = [
+        tab('scenarios', 'Scenarios', [scenarioList(panel)]),
+        tab('poses', 'Poses', poseSections(panel)),
+        tab('behaviours', 'Behaviours', behaviourSections(panel)),
+        tab('raw', 'Raw', rawForms(panel)),
+    ];
+    aside.append(
         header,
         statuses,
         message,
-        tabs(
-            [
-                { id: 'scenarios', label: 'Scenarios', panel: scenarioTab },
-                { id: 'poses', label: 'Poses', panel: poseTab },
-                { id: 'behaviours', label: 'Behaviours', panel: behaviourTab },
-                { id: 'raw', label: 'Raw', panel: rawTab },
-            ],
-            signal,
-        ),
-        scenarioTab,
-        poseTab,
-        behaviourTab,
-        rawTab,
+        tabs(items, signal),
+        ...items.map((item) => item.panel),
         log,
     );
-    host.append(toggle, panel);
+    host.append(toggle, aside);
     return (): void => {
         stopListening();
         abort.abort();
-        panel.remove();
+        aside.remove();
         toggle.remove();
     };
 };

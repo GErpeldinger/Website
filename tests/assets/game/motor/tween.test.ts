@@ -1,6 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { lerp } from '../../../../assets/game/motor/monkey_motor';
+import { lerp } from '../../../../assets/game/motor/tween';
 import { STEP } from '../../../../assets/game/physics/world';
 import {
     BESIDE,

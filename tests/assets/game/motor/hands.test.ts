@@ -67,6 +67,7 @@ describe('dropping a piece', () => {
 
         const drop = harness.ask({ type: 'drop' });
         expect(drop.outcomes).toEqual(['done']);
+        expect(harness.motor.carrying).toBeUndefined();
         harness.frame();
         expect(harness.last().pose).toBe('stand');
         expect(harness.world.piece(1)?.taken).toBe(false);

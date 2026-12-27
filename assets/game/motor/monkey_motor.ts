@@ -1,13 +1,11 @@
 import type { ClockView } from '../clock/clock';
-import type { CigaretteLoss, ExitSide, Point } from '../events/game_events';
+import type { CigaretteLoss, ExitSide } from '../events/game_events';
 import type { Appearance } from '../look/look';
 import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
-import { tilt } from '../physics/motion';
 import type { PhysicsWorld } from '../physics/world';
 import {
     WALL_MARGIN,
-    type DeliveryPath,
     type Facing,
     type MonkeyRequest,
     type Pace,
@@ -15,8 +13,10 @@ import {
 import { withinReach } from '../ports/monkey_cigarette';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
 import { appearanceIn, type Stance } from './appearance';
+import { Hands, OVERHEAD } from './hands';
 import { Overlays } from './overlays';
 import { send } from './send';
+import { lerp, tween } from './tween';
 
 export interface MonkeyMotorOptions {
     // The page's physics and the monkey's body in it, asked each time: the world is built again
@@ -57,8 +57,6 @@ export const retargets = (known: number, wanted: number): boolean =>
     Math.abs(known - wanted) > RETARGET;
 // Upright on his feet again: within this many radians of vertical.
 const UPRIGHT = 0.05;
-// What he holds overhead: straight above his centre.
-const OVERHEAD: Point = { x: 0, y: -52 };
 const LIFT_TIME = 250;
 const TOSS_TIME = 300;
 // How high a piece arcs on its way home.
@@ -77,20 +75,6 @@ interface Task {
 
 type Steps = Generator<void, Outcome>;
 
-const smooth = (t: number): number => t * t * (3 - 2 * t);
-
-export const lerp = (from: number, to: number, t: number): number =>
-    from + (to - from) * t;
-
-// What he holds overhead: the piece, where it belongs, where he holds it from his centre, and how
-// it leans.
-interface Carried {
-    id: number;
-    home: Point;
-    offset: Point;
-    angle: number;
-}
-
 // Carries out the monkey's requests on his body in the world, and tells the Look what to show:
 // the one place that knows both. The body requests run one at a time, the overlays (a flinch, a
 // scared face, a line's gesture) on top of them. `step` runs once per frame, after the world's.
@@ -103,14 +87,15 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         facing: 'right',
         pace: 'walk',
     };
+    readonly #hands: Hands;
     #task: Task | undefined;
-    #carried: Carried | undefined;
     #restoring: number | undefined;
     // The time the frame in progress adds, for the tweens.
     #elapsed = 0;
 
     constructor(options: MonkeyMotorOptions) {
         this.#options = options;
+        this.#hands = new Hands(options.world, options.body);
         this.#overlays = new Overlays(options.clock, () => {
             this.#show();
         });
@@ -118,7 +103,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     // The piece in his hands, if any: a carry cut short leaves it overhead.
     get carrying(): number | undefined {
-        return this.#carried?.id;
+        return this.#hands.piece;
     }
 
     // The way he looks, which a behaviour may turn the other way.
@@ -149,7 +134,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             this.#stance.facing = body.heading === 1 ? 'right' : 'left';
         }
         // Before the poll: a tween that ends this frame must not answer for a piece that is gone.
-        this.#forget();
+        this.#hands.forget();
         const task = this.#task;
         const outcome = task?.poll?.();
         if (task && outcome !== undefined) {
@@ -158,7 +143,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             // only ever reached from here.
             this.#restoreDue();
         }
-        this.#follow();
+        this.#hands.follow();
         this.#show();
     }
 
@@ -237,7 +222,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         // A piece he was carrying stays held overhead, not frozen half way.
         const release = (): void => {
             halt();
-            this.#settle();
+            this.#hands.settle();
         };
         switch (request.type) {
             case 'face':
@@ -255,14 +240,14 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                         request.pieces,
                         request.gap,
                         () => this.#elapsed,
-                        (id) => this.#release(id, request.path),
+                        (id) => this.#hands.send(id, request.path),
                     ),
                 );
                 break;
             case 'drop':
                 // It is let go overlapping his head: solid at once, it would crush or throw him.
                 this.#passThrough();
-                this.#drop();
+                this.#hands.drop();
                 task.finish('done');
                 break;
             case 'enter':
@@ -332,10 +317,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 }
                 this.#poll(
                     task,
-                    this.#walkTo(
-                        () => ({ x: request.x }),
-                        request.pace ?? 'walk',
-                    ),
+                    this.#walkTo(() => ({ x: request.x }), request.pace),
                     halt,
                 );
                 break;
@@ -436,7 +418,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
     // swims, to its `y` too (without one, at his height).
-    *#walkTo(target: () => Target | undefined, pace: Pace): Steps {
+    *#walkTo(target: () => Target | undefined, pace: Pace = 'walk'): Steps {
         let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
         this.#stance.pace = pace;
         for (;;) {
@@ -547,125 +529,89 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         );
     }
 
-    // Calls `apply` with 0 to 1, eased, each frame for `time` ms, the last time with 1.
-    *#tween(time: number, apply: (progress: number) => void): Generator<void> {
-        let spent = 0;
-        for (;;) {
-            apply(smooth(Math.min(1, spent / time)));
-            if (spent >= time) {
-                return;
-            }
-            yield;
-            // The frame that comes after the yield: the one before is spent already.
-            spent += this.#elapsed;
-        }
-    }
-
-    *#carry(id: number, pace: Pace = 'walk'): Steps {
-        const world = (): PhysicsWorld => this.#options.world();
-        if (this.#carried) {
+    *#carry(id: number, pace?: Pace): Steps {
+        const { world, body } = this.#options;
+        const hands = this.#hands;
+        const elapsed = (): number => this.#elapsed;
+        if (hands.piece !== undefined) {
             // His hands are full: with this piece, he has what he was asked for.
-            return this.#carried.id === id ? 'done' : 'failed';
+            return hands.piece === id ? 'done' : 'failed';
         }
         // Beside the piece, on the side he is on: he would push it from its middle.
-        const wanted = (): Target | undefined => {
+        const beside = (): Target | undefined => {
             const piece = world().piece(id);
             if (!piece || piece.pinned || piece.taken || piece.held) {
                 return undefined;
             }
-            const side =
-                this.#options.body().position.x < piece.position.x ? -1 : 1;
+            const side = body().position.x < piece.position.x ? -1 : 1;
             return {
                 x: piece.position.x + (side * (piece.width + MONKEY_WIDTH)) / 2,
                 y: piece.position.y,
             };
         };
-        if ((yield* this.#walkTo(wanted, pace)) === 'failed') {
+        if ((yield* this.#walkTo(beside, pace)) === 'failed') {
             return 'failed';
         }
-        const piece = world().piece(id);
-        if (!piece || !world().take(id)) {
+        const taken = hands.take(id);
+        if (!taken) {
             return 'failed';
         }
-        const at = this.#options.body().position;
-        const from = { x: piece.position.x - at.x, y: piece.position.y - at.y };
-        const angle = tilt(piece.angle);
-        const carried = { id, home: piece.home, offset: from, angle };
-        this.#carried = carried;
-        yield* this.#tween(LIFT_TIME, (t) => {
-            // The page measured again: the piece is not his, and he does not take it back.
-            if (!this.#carried) {
-                return;
-            }
-            this.#carried = {
-                ...carried,
-                offset: {
+        const { offset: from, angle } = taken;
+        yield* tween(LIFT_TIME, elapsed, (t) => {
+            hands.hold(
+                {
                     x: lerp(from.x, OVERHEAD.x, t),
                     y: lerp(from.y, OVERHEAD.y, t),
                 },
                 // Upright by the time it is overhead: he puts it home the right way up.
-                angle: lerp(angle, 0, t),
-            };
+                lerp(angle, 0, t),
+            );
         });
-        return this.#holds() ? 'done' : 'failed';
+        return hands.holding(id) ? 'done' : 'failed';
     }
 
-    *#place(id: number, pace: Pace = 'walk'): Steps {
-        const carried = this.#carried;
-        if (carried?.id !== id) {
+    *#place(id: number, pace?: Pace): Steps {
+        const { world, body } = this.#options;
+        const hands = this.#hands;
+        const elapsed = (): number => this.#elapsed;
+        const carried = hands.holding(id);
+        if (!carried) {
             return 'failed';
         }
+        const { home, offset: from, angle } = carried;
         // The page measured again on the way: the piece is not his any more.
+        const under = (y: number) => (): Target | undefined =>
+            hands.holding(id) && { x: home.x, y };
         // His overhead piece at home, so the toss is short (under gravity only the x counts).
-        // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to
-        // the floor under home, where he stands in gravity, and the toss then reads as the usual one.
-        const under = (y: number): (() => Target | undefined) => {
-            return () =>
-                this.#carried === carried
-                    ? { x: carried.home.x, y }
-                    : undefined;
-        };
-        let outcome = yield* this.#walkTo(
-            under(carried.home.y - OVERHEAD.y),
-            pace,
-        );
-        if (outcome === 'failed' && this.#options.world().zeroGravity) {
-            outcome = yield* this.#walkTo(
-                under(this.#options.world().bounds.floor),
-                pace,
-            );
+        let outcome = yield* this.#walkTo(under(home.y - OVERHEAD.y), pace);
+        // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to the
+        // floor under home, where he stands in gravity, and the toss then reads as the usual one.
+        if (outcome === 'failed' && world().zeroGravity) {
+            outcome = yield* this.#walkTo(under(world().bounds.floor), pace);
         }
         if (outcome === 'failed') {
             return 'failed';
         }
-        const { home, offset: from } = carried;
-        yield* this.#tween(TOSS_TIME, (t) => {
-            if (!this.#carried) {
-                return;
-            }
-            const at = this.#options.body().position;
-            this.#carried = {
-                ...carried,
-                offset: {
+        yield* tween(TOSS_TIME, elapsed, (t) => {
+            const at = body().position;
+            hands.hold(
+                {
                     x: lerp(from.x, home.x - at.x, t),
                     y:
                         lerp(from.y, home.y - at.y, t) -
                         Math.sin(t * Math.PI) * TOSS_ARC,
                 },
-            };
+                angle,
+            );
         });
-        if (!this.#carried) {
+        if (!hands.holding(id)) {
             return 'failed';
         }
-        // His hands are free, and the request answered, before `item.restored` is heard: a
-        // listener may ask for the next piece at once.
-        this.#carried = undefined;
+        // His hands are free, and the request answered, before `item.restored` is heard: a listener
+        // may ask for the next piece at once.
+        hands.free();
         this.#restoring = id;
         return 'done';
-    }
-
-    #holds(): boolean {
-        return this.#carried !== undefined;
     }
 
     // The piece a finished `place` threw home is pinned there once the request has been answered.
@@ -677,59 +623,6 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         }
     }
 
-    #settle(): void {
-        if (this.#carried) {
-            this.#carried = {
-                ...this.#carried,
-                offset: { ...OVERHEAD },
-                angle: 0,
-            };
-        }
-    }
-
-    // Lets a piece fly home, out of his hands if he had it.
-    #release(id: number, path: DeliveryPath): boolean {
-        const sent = this.#options.world().send(id, path);
-        if (sent && this.#carried?.id === id) {
-            this.#carried = undefined;
-        }
-        return sent;
-    }
-
-    #drop(): void {
-        const carried = this.#carried;
-        if (carried) {
-            this.#options.world().letGo(carried.id);
-            this.#carried = undefined;
-        }
-    }
-
-    // The piece he carries goes where he goes, unless the world was built again: it is not his
-    // any more then.
-    #forget(): void {
-        const carried = this.#carried;
-        if (carried && !this.#options.world().piece(carried.id)?.taken) {
-            this.#carried = undefined;
-        }
-    }
-
-    // After `#forget`, which `step` runs first: what is left is his, and taken.
-    #follow(): void {
-        const carried = this.#carried;
-        if (!carried) {
-            return;
-        }
-        const at = this.#options.body().position;
-        this.#options.world().carry(
-            carried.id,
-            {
-                x: at.x + carried.offset.x,
-                y: at.y + carried.offset.y,
-            },
-            carried.angle,
-        );
-    }
-
     #show(): void {
         const world = this.#options.world();
         this.#options.look.show(
@@ -738,7 +631,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 overlay: this.#overlays.shown,
                 body: this.#options.body(),
                 held: world.monkeyHeld,
-                carrying: this.#holds(),
+                carrying: this.#hands.piece !== undefined,
                 cigarette: world.cigaretteState,
             }),
         );

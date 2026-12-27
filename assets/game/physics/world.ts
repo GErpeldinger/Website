@@ -14,22 +14,20 @@ import type { LoosePiece } from '../ports/monkey_pieces';
 import {
     GROUND,
     MONKEY_WIDTH,
-    bombBody,
     wallBodies,
     type Bounds,
     type PieceSpec,
 } from './bodies';
+import { Bombs, type BombView } from './bombs';
 import type { CigaretteState, CigaretteView } from './cigarette';
 import { DroppedCigarette } from './dropped_cigarette';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
-import { kick } from './motion';
 import { Pieces, type Piece, type PieceInfo, type Placement } from './pieces';
 import {
     LEFT_AFTER,
     WITHHELD_AFTER,
     Stillness,
-    blastRadius,
     exitSide,
     holdsUp,
     hurtsMonkey,
@@ -45,27 +43,14 @@ export const STEP = 1000 / 60;
 // not replayed.
 const MAX_BACKLOG = 50;
 
-const MAX_BOMBS = 5;
-const FUSE = 1500;
 const TORNADO_DURATION = 5200;
 const MAX_MONKEY_THROW = 26;
 // Weak enough that everything floats for seconds before it reaches the ceiling.
 const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
-// The prototype scales the blast's falloff by 0.4 for the cigarette; `kick`'s base push stays.
-const CIGARETTE_KICK = 0.4;
 
 export { CIGARETTE, MONKEY };
-export type { Bounds, PieceInfo, PieceSpec, Placement };
-
-// A bomb waiting to blow, as the effects layer draws it. `fuse` is how far it has burnt, 0 to 1.
-export interface BombView {
-    id: number;
-    x: number;
-    y: number;
-    angle: number;
-    fuse: number;
-}
+export type { Bounds, BombView, PieceInfo, PieceSpec, Placement };
 
 // The tornado's axis and sway, as the effects layer draws it.
 export interface TornadoView {
@@ -80,21 +65,6 @@ export interface WorldOptions {
     random: () => number;
     // Off: no tornado.
     reducedMotion: boolean;
-}
-
-interface Bomb {
-    id: number;
-    body: Body;
-    placedAt: number;
-    cancelFuse: () => void;
-}
-
-// How a blast pushes one body: the unit direction away from it, and 0 to 1 by nearness.
-interface Blast {
-    nx: number;
-    ny: number;
-    strength: number;
-    distance: number;
 }
 
 interface Hit {
@@ -117,7 +87,7 @@ export class PhysicsWorld {
     readonly #engine = Engine.create();
     readonly #pieces: Pieces;
     readonly #cigarette: DroppedCigarette;
-    readonly #bombs = new Map<Body, Bomb>();
+    readonly #bombs: Bombs;
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
     // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
@@ -134,7 +104,6 @@ export class PhysicsWorld {
     // Cancels the wait that ends in `cig.withheld`, while the visitor keeps it out of his reach.
     #withholding: (() => void) | undefined;
     #zero = false;
-    #bombCount = 0;
     #backlog = 0;
 
     constructor(bounds: Bounds, specs: PieceSpec[], options: WorldOptions) {
@@ -143,10 +112,17 @@ export class PhysicsWorld {
         this.#engine.gravity.y = 1;
         const space = this.#engine.world;
         const shared = { ...options, bounds, space, still: this.#still };
+        const monkey = (): MonkeyBody | undefined => this.#monkey;
         this.#hand = new Hand(shared);
         const reachable = { ...shared, hand: this.#hand };
         this.#pieces = new Pieces(specs, reachable);
         this.#cigarette = new DroppedCigarette(reachable);
+        this.#bombs = new Bombs({
+            ...shared,
+            pieces: this.#pieces,
+            cigarette: this.#cigarette,
+            monkey,
+        });
         Composite.add(space, wallBodies(bounds));
         Events.on(this.#engine, 'collisionStart', (event) => {
             for (const pair of event.pairs) {
@@ -205,7 +181,7 @@ export class PhysicsWorld {
         return (
             this.#still.holds &&
             !this.#hand.holding &&
-            this.#bombs.size === 0 &&
+            this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
             this.#vortex === undefined
         );
@@ -226,14 +202,7 @@ export class PhysicsWorld {
 
     // Every bomb whose fuse is burning.
     bombs(): BombView[] {
-        const now = this.#options.clock.now();
-        return [...this.#bombs.values()].map(({ id, body, placedAt }) => ({
-            id,
-            x: body.position.x,
-            y: body.position.y,
-            angle: body.angle,
-            fuse: Math.min(1, (now - placedAt) / FUSE),
-        }));
+        return this.#bombs.views();
     }
 
     // The cigarette he dropped, where it lies, while it does.
@@ -381,29 +350,9 @@ export class PhysicsWorld {
         }
     }
 
-    // Returns the bomb's id, or undefined when 5 are already waiting. A bomb never starts
-    // under the ground.
+    // Returns the bomb's id, or undefined when too many are already waiting.
     placeBomb(at: Point): number | undefined {
-        if (this.#bombs.size >= MAX_BOMBS) {
-            return undefined;
-        }
-        const body = bombBody(at, this.#bounds.floor);
-        Composite.add(this.#engine.world, body);
-        const bomb: Bomb = {
-            id: ++this.#bombCount,
-            body,
-            placedAt: this.#options.clock.now(),
-            cancelFuse: () => undefined,
-        };
-        bomb.cancelFuse = this.#options.clock.after(FUSE, () => {
-            this.#explode(bomb);
-        });
-        this.#bombs.set(body, bomb);
-        this.#options.events.emit('bomb.placed', {
-            id: bomb.id,
-            at: { x: body.position.x, y: body.position.y },
-        });
-        return bomb.id;
+        return this.#bombs.place(at);
     }
 
     // False under reduced motion, or while one already runs.
@@ -434,11 +383,7 @@ export class PhysicsWorld {
     // had been switched off.
     dispose(): void {
         this.release({ x: 0, y: 0 });
-        for (const bomb of this.#bombs.values()) {
-            bomb.cancelFuse();
-            this.#options.events.emit('bomb.cancelled', { id: bomb.id });
-        }
-        this.#bombs.clear();
+        this.#bombs.cancel();
         this.#pieces.ground();
         this.#leaving?.();
         this.#leaving = undefined;
@@ -663,7 +608,7 @@ export class PhysicsWorld {
                 vortex.pull(piece.body);
             }
         }
-        for (const body of [...this.#bombs.keys(), ...this.#cigarette.bodies]) {
+        for (const body of [...this.#bombs.bodies, ...this.#cigarette.bodies]) {
             if (vortex.reaches(body)) {
                 vortex.pull(body);
             }
@@ -677,91 +622,5 @@ export class PhysicsWorld {
         this.#vortex = undefined;
         this.#aim = undefined;
         this.#options.events.emit('tornado.ended', undefined);
-    }
-
-    #explode(bomb: Bomb): void {
-        const { body } = bomb;
-        this.#bombs.delete(body);
-        Composite.remove(this.#engine.world, body);
-        const at = { x: body.position.x, y: body.position.y };
-        const radius = blastRadius(this.#bounds.width);
-        const { random } = this.#options;
-        const freed: number[] = [];
-
-        for (const piece of this.#pieces.exposed()) {
-            const reach = this.#reach(piece.body, at, radius);
-            if (!reach) {
-                continue;
-            }
-            if (piece.pinned) {
-                freed.push(piece.id);
-            }
-            this.#pieces.loosen(piece, 'bomb');
-            kick(piece.body, reach.nx, reach.ny, reach.strength, random);
-        }
-        for (const other of this.#bombs.keys()) {
-            const reach = this.#reach(other, at, radius);
-            // A bomb on the blast itself has no direction to be thrown in.
-            if (reach && reach.distance > 1) {
-                kick(other, reach.nx, reach.ny, reach.strength / 2, random);
-            }
-        }
-
-        // A blast kicks the cigarette on the floor, on a weaker falloff than a piece's.
-        for (const lying of this.#cigarette.bodies) {
-            const nudge = this.#reach(lying, at, radius);
-            if (nudge) {
-                kick(
-                    lying,
-                    nudge.nx,
-                    nudge.ny,
-                    CIGARETTE_KICK * nudge.strength,
-                    random,
-                );
-            }
-        }
-
-        const monkey = this.#monkey;
-        // The blast reaches him a little further than a piece, and never pushes him gently.
-        const reached = monkey && this.#reach(monkey.body, at, radius * 1.15);
-        if (monkey && reached) {
-            monkey.struck();
-            kick(
-                monkey.body,
-                reached.nx,
-                reached.ny,
-                Math.max(0.45, 1 - reached.distance / radius),
-                random,
-            );
-        }
-
-        this.#still.disturb();
-        this.#options.events.emit('bomb.exploded', {
-            id: bomb.id,
-            at,
-            radius,
-            freed,
-        });
-        if (monkey && reached) {
-            this.#options.events.emit('monkey.blasted', { bomb: bomb.id });
-        }
-    }
-
-    // The push a blast gives a body, or undefined when it is out of reach. A body right on the
-    // blast's centre has no direction: it is pushed along x.
-    #reach(body: Body, at: Point, radius: number): Blast | undefined {
-        const dx = body.position.x - at.x;
-        const dy = body.position.y - at.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance > radius) {
-            return undefined;
-        }
-        const d = distance || 1;
-        return {
-            nx: dx / d,
-            ny: dy / d,
-            strength: 1 - distance / radius,
-            distance,
-        };
     }
 }

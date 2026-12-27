@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Point } from '../../../../assets/game/events/game_events';
+import type { Placement } from '../../../../assets/game/physics/world';
 import {
     loosen,
     place,
@@ -145,6 +147,38 @@ describe('bombs', () => {
 
         expect(events('bomb.exploded')).toMatchObject([{ freed: [] }]);
         expect(place(world, 1).dx).toBeGreaterThan(5);
+    });
+
+    it('throws a piece from where it was blown, even carried off as it comes loose', () => {
+        // How far the first step after the blast takes it.
+        const thrown = (carriedTo?: Point): Placement => {
+            const { world, bus, tickClock, advance } = setup({
+                specs: [spec(1, 600, 600)],
+                random: () => 1,
+            });
+            bus.on('item.freed', ({ id }) => {
+                if (carriedTo) {
+                    world.take(id);
+                    world.carry(id, carriedTo);
+                    world.letGo(id);
+                }
+            });
+            world.placeBomb({ x: 500, y: 650 });
+            tickClock(1500);
+            const from = place(world, 1);
+            advance(1);
+            const to = place(world, 1);
+            return { ...to, dx: to.dx - from.dx, dy: to.dy - from.dy };
+        };
+        const stayed = thrown();
+
+        // On the other side of the blast, and out of its reach.
+        const carried = thrown({ x: 100, y: 300 });
+
+        expect(stayed.dx).toBeGreaterThan(5);
+        expect(carried.dx).toBeCloseTo(stayed.dx);
+        expect(carried.dy).toBeCloseTo(stayed.dy);
+        expect(carried.angle).toBeCloseTo(stayed.angle);
     });
 
     it('scales the radius with the page width', () => {

@@ -1,8 +1,10 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { HAUL_LINES } from './rebuild/haul';
+import { OPENING_LINES, openingLine } from './rebuild/opening';
+import { programmeFor } from './rebuild/programme';
+import { show } from './rebuild/show';
 import { hasWork, isHurrying, isLazy } from './rebuild/state';
-import { tidy } from './rebuild/tidy';
 
 // The prototype said a word about the work on the third piece, then on every seventh after it.
 const SAYS_BUILD_EVERY = 7;
@@ -19,17 +21,16 @@ export default defineBehaviour<MonkeyRequest>({
     // it would only say `back` and `done`.
     canStart: (context) =>
         hasWork(context) && !isLazy(context) && !isHurrying(context),
-    lines: ['back', 'build', 'done', 'oneMissing', ...HAUL_LINES],
+    lines: [...OPENING_LINES, 'build', 'done', 'oneMissing', ...HAUL_LINES],
+    // The live context: this rebuild is counted in it.
     *run(_context, act) {
-        act.say('back', undefined, { force: true });
-        yield* tidy(act, {
-            pace: 'run',
-            showy: true,
-            done: 'done',
-            pause: (placed) =>
-                placed % SAYS_BUILD_EVERY === SAYS_BUILD_AT
-                    ? { line: 'build' }
-                    : undefined,
-        });
+        const context = act.context();
+        const programme = programmeFor(context);
+        act.say(openingLine(context, programme), undefined, { force: true });
+        yield* show(act, programme, (placed) =>
+            placed % SAYS_BUILD_EVERY === SAYS_BUILD_AT
+                ? { line: 'build' }
+                : undefined,
+        );
     },
 });

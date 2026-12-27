@@ -8,6 +8,12 @@ declare module '../brain/behaviour' {
     }
 }
 
+// How many pieces fly home at once: each is drawn anew at every frame.
+export const MOST_FLYING: Readonly<Record<GameTier, number>> = {
+    lite: 6,
+    full: Infinity,
+};
+
 export const deviceTier =
     (tier: GameTier): ContextSource =>
     () => ({ deviceTier: tier });

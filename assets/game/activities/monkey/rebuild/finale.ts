@@ -4,7 +4,7 @@ import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { drawFrom } from './bag';
 import { haulOf } from './haul';
 import repertoire from './repertoire.json';
-import { turnOf, wishOf } from './state';
+import { placeOf, wishOf } from './state';
 
 const { least } = repertoire.finale;
 
@@ -12,9 +12,13 @@ const { least } = repertoire.finale;
 const FINALES = ['frame', 'letter', 'light', 'bow'] as const;
 
 // How this rebuild ends, if it comes to deserve it: the one the director asked for, or its turn's.
-export const finaleFor = (context: Context): Finale =>
-    FINALES.find((finale) => finale === wishOf(context)?.finale) ??
-    drawFrom(FINALES, context.seed ?? 0, turnOf(context));
+export const finaleFor = (context: Context): Finale => {
+    const { seed, turn } = placeOf(context);
+    return (
+        FINALES.find((finale) => finale === wishOf(context)?.finale) ??
+        drawFrom(FINALES, seed, turn)
+    );
+};
 
 // A few pieces put back are a chore, not a show.
 export const deservesFinale = (size: number): boolean => size >= least;

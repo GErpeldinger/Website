@@ -36,10 +36,10 @@ The show scales to the job: one piece gets a look and one neat move; 2 to 5 get 
 
 ## How it varies
 
-- **The programme, fixed when it starts:** `programme(seed, count, scene)` gives the style, the opener, the board's gag, the finale and perhaps a mishap or a rare number. Each slot is a shuffle bag computed from a seed drawn once per page and the rebuild's number, so nothing is remembered, a test fixes the seed, and the director can replay any rebuild. The first rebuild is curated, not drawn.
-- **The next number, chosen live,** since the page changes under him: base weight × style × fit (distance, cluster, viewport, class) × novelty. Behind the phase's budget, slow numbers score 0.
+- **The programme, fixed when it starts:** `programme(seed, count, scene)` gives the style and the opener (drawn among those that fit when he starts), and later perhaps a mishap or a rare number; the board's gag and the finale are drawn from the same seed and number when their turn comes. Each slot is a shuffle bag computed from a seed drawn once per page and the rebuild's number, so nothing is remembered, a test fixes the seed, and the director can replay any rebuild. The first rebuild is curated, not drawn.
+- **The next number, chosen live,** since the page changes under him: base weight × style × fit (distance, cluster, viewport, class) × novelty. Never the same twice running while another fits, and at most 3 stomps.
 - **Texture:** spin, arc height ±15%, gaps ±20 ms. It decides nothing.
-- **Styles:** showman (frisbees, proud), foreman (armfuls, brisk), grump (stomps and kicks, cross). Shown by a gesture and a line. The page wrecked again within 10 s of a rebuild makes him a grump.
+- **Styles:** showman (frisbees, proud), foreman (armfuls, looks the site over first), grump (stomps and kicks, cross). Shown on his face and by a line. The page wrecked again within 10 s of a rebuild makes him a grump.
 - **The cause** picks the opening line: a bomb, a tornado, zero gravity, one stray piece.
 
 Weights, caps, distances and budgets are data (`rebuild/repertoire.json`).
@@ -51,7 +51,7 @@ Weights, caps, distances and budgets are data (`rebuild/repertoire.json`).
 - **The loop:** while there is work, choose a number that fits and run it. Every attempt counts as a try until the piece is home; after 3 it is sent from where it lies, and after 6 he leaves it. Then wait for the flights, then for a piece in the visitor's hand (6 s at most), then the finale. So every piece gets home and the loop ends. The exceptions are a piece the visitor keeps and one he gave up on, and he says so.
 - **Interruptions:** a bomb makes him flee and the rebuild resumes, but not the number it cut: the loop chooses again, so what the bomb broke goes before the board; a blast that catches him spills the stack; a page measured again pins everything, and the loop finds nothing left.
 - **Zero gravity:** he swims to a piece and pushes it home in a straight line, drifting back. No stomp, roll or armful.
-- **Reduced motion:** stacks placed by hand; no spin, squash, stomp or struggle.
+- **Reduced motion:** each piece carried home, as before; no spin, squash, stomp or struggle.
 - **Lite tier:** the same numbers, 6 pieces in the air at most, no dust.
 - **Unprompted:** as before, one by one with grumbles. The contrast is the joke.
 
@@ -80,4 +80,5 @@ Until the page is whole, medians in s, from the real world, body and Motor stepp
 - **The struggle costs 2.8 s at most,** after a bomb: medians of 2.8 s for the count, 2.5 for the failure and 0.4 for the drag at 1280 px, 1.5 and 1.2 at 375 px. With 12 pieces, 2.1 s at most.
 - **The board waits only where he struggles for show.** In zero gravity it goes in its turn, and an unprompted rebuild takes the nearest piece, whatever it is.
 - **A fresh mess ends the finale, it does not restart it.** The page was whole, and he said so: what breaks next is another rebuild. So the finale is an activity of its own, which does not resume: as the last steps of the rebuild, a bomb left them waiting for the end of his flight, and a press on Rebuild in the meantime was refused as one already on.
+- **No time budget per phase.** Weights, caps and fit alone keep the page whole in about 18 s, and a clock would be one more thing to replay.
 - **A style, not a mood.** `Mood` is his face. A careful style was dropped: the unprompted rebuild already is that.

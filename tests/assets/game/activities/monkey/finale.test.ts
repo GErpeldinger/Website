@@ -123,7 +123,7 @@ describe('the finale', () => {
         world.loosePieces = [];
 
         end('bow');
-        expect(log.at(-1)).toBe('back');
+        expect(log.at(-1)).toBe('rebuildOne');
         expect(brain.snapshot().waiting).toEqual(['monkey/finale']);
         events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
     });
@@ -225,7 +225,7 @@ describe('the finale', () => {
         expect(log.slice(-3)).toEqual([
             '-monkey/finale:interrupted',
             '+monkey/rebuild',
-            'back',
+            'rebuildOne',
         ]);
     });
 });

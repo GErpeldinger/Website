@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { RebuildWish } from '../../../../../assets/game/events/game_events';
+import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import finale from '../../../../../assets/game/activities/monkey/finale';
 import flee from '../../../../../assets/game/activities/monkey/flee';
@@ -30,7 +32,7 @@ describe('the monkey rebuilding', () => {
     it('says he is back even right after another line', () => {
         const { events, log } = stage(
             { rebuild, comments },
-            { context: { loosePieces: pieces(100) } },
+            { context: { loosePieces: pieces(100, 200) } },
         );
         events.emit('item.grabbed', {
             id: 0,
@@ -90,7 +92,7 @@ describe('the monkey rebuilding', () => {
 
         expect(log).toEqual([
             '+monkey/rebuild',
-            'back',
+            'rebuildOne',
             'done',
             '-monkey/rebuild:done',
         ]);
@@ -148,6 +150,8 @@ describe('the monkey rebuilding', () => {
         };
         const { events, motor, log, advance } = stage({ rebuild }, { context });
         events.emit('rebuild.requested', undefined);
+        // The style on his face first.
+        motor.finish();
         const said: number[] = [];
         for (let placed = 1; placed <= 12; placed++) {
             const before = log.length;
@@ -262,6 +266,8 @@ describe('the monkey rebuilding', () => {
             };
             const { events, motor, log } = stage(modules, { context });
             events.emit('rebuild.requested', { gag: 'count' });
+            // His face for the show, then the pieces.
+            motor.finish();
             motor.finish();
             context.loosePieces = [board];
             motor.finish();
@@ -283,6 +289,40 @@ describe('the monkey rebuilding', () => {
                 piece: 9,
             });
             expect(log.filter((line) => line === 'onThree')).toHaveLength(1);
+        },
+    );
+
+    it.each<[string, LoosePiece[], RebuildWish]>([
+        ['the site', pieces(1, 2, 3, 4, 5, 6), { style: 'foreman' }],
+        ['a single piece', pieces(1), {}],
+    ])(
+        'goes on to the pieces when a bomb cuts his look at %s short',
+        (_what, loosePieces, wish) => {
+            const context: LiveContext = {
+                pageWidth: 1000,
+                monkeyX: 0,
+                reducedMotion: false,
+                loosePieces,
+            };
+            const { events, motor, log } = stage(
+                { rebuild, flee },
+                { context },
+            );
+            events.emit('rebuild.requested', wish);
+            while (motor.requests.at(-1)?.type === 'mood') {
+                motor.finish();
+            }
+            expect(motor.requests.at(-1)).toMatchObject({ type: 'face' });
+
+            events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
+            motor.finish();
+
+            expect(log.at(-1)).toBe('+monkey/rebuild');
+            expect(motor.requests.at(-1)).toEqual({
+                type: 'carry',
+                piece: 0,
+                pace: 'run',
+            });
         },
     );
 
@@ -308,6 +348,42 @@ describe('the monkey rebuilding', () => {
 
         expect(first(false)).toEqual({ type: 'jump', vx: 0, vy: -6 });
         expect(first(true)).toMatchObject({ type: 'carry', piece: 0 });
+    });
+
+    it('has a word about what broke the page', () => {
+        const { events, log } = stage(
+            { rebuild },
+            { context: { wreckedBy: 'bomb', loosePieces: pieces(100, 200) } },
+        );
+
+        events.emit('rebuild.requested', undefined);
+
+        expect(log).toEqual(['+monkey/rebuild', 'rebuildBomb']);
+    });
+
+    it('is played in the style and with the opener that were ordered', () => {
+        const { events, motor } = stage(
+            { rebuild },
+            {
+                context: {
+                    monkeyX: 100,
+                    grounded: true,
+                    zeroGravity: false,
+                    reducedMotion: false,
+                    loosePieces: [0, 1, 2, 3, 4, 5].map((id) =>
+                        piece(id, 100 + id, { light: true, homeX: 900 }),
+                    ),
+                },
+            },
+        );
+
+        events.emit('rebuild.requested', { style: 'grump', opener: 'throw' });
+        motor.finish();
+
+        expect(motor.requests).toEqual([
+            { type: 'mood', mood: 'cross' },
+            { type: 'carry', piece: 0, pace: 'run' },
+        ]);
     });
 
     it('is not started twice by a second press', () => {

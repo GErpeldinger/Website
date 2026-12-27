@@ -48,6 +48,7 @@ interface Options {
     monkeyAt?: number;
     // The pieces that came loose and rest on the floor.
     loose?: number[];
+    mostFlying?: number;
 }
 
 interface Scene {
@@ -93,6 +94,7 @@ export const setup = ({
     specs = [],
     monkeyAt = 300,
     loose = [],
+    mostFlying,
 }: Options = {}): Harness => {
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
@@ -122,6 +124,7 @@ export const setup = ({
         },
         clock,
         wake,
+        mostFlying,
     });
     const frame = (count = 1, elapsed = STEP): void => {
         for (let i = 0; i < count; i++) {

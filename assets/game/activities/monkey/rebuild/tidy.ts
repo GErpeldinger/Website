@@ -1,20 +1,17 @@
-import {
-    wait,
-    type Act,
-    type Context,
-    type Step,
-} from '../../../brain/behaviour';
+import { wait, type Act, type Context } from '../../../brain/behaviour';
 import { unlessCut } from '../../../brain/cut_short';
-import type { MonkeyRequest, Pace } from '../../../ports/monkey';
+import type { Pace } from '../../../ports/monkey';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
-import type { Outcome } from '../../../ports/motor';
 import { hiding } from './aside';
+import { bring, deliver } from './bring';
 import { deservesFinale, finaleFor, forgotten } from './finale';
 import { flick } from './flick';
 import { deservesStruggle, haul, haulOf } from './haul';
+import { nearest } from './near';
+import type { Programme } from './programme';
+import { RunningOrder } from './running_order';
+import type { Steps } from './show_number';
 import { piecesOut } from './state';
-import { crowd, stomp } from './stomp';
-import { flightHome, throwHome } from './throw';
 import { SURE_AFTER, Tries } from './tries';
 
 // What he does after bringing piece number `placed` (from 1) home: say a line, and/or rest.
@@ -25,14 +22,13 @@ export interface Pause {
 
 export interface Tidying {
     pace: Pace;
-    // Stomps and throws, where motion is welcome, rather than carrying each piece all the way.
-    showy?: boolean;
+    // Plays the numbers of a show, where motion is welcome, rather than carrying each piece home, then
+    // the board and the finale.
+    programme?: Programme;
     pause: (placed: number) => Pause | undefined;
     // What he says once every piece is home, unless he makes a finale of it.
     done: string;
 }
-
-type Steps<Result> = Generator<Step<MonkeyRequest>, Result, Outcome>;
 
 // The visitor holds the last piece: he waits this long for it, looking again this often.
 const PATIENCE_MS = 6000;
@@ -40,54 +36,30 @@ const LOOK_MS = 100;
 // Between two pieces sent from where they lie.
 const GAP_MS = 60;
 
-const nearest = (
-    [first, ...others]: readonly [LoosePiece, ...LoosePiece[]],
-    x: number,
-): LoosePiece =>
-    others.reduce(
-        (best, piece) =>
-            Math.abs(piece.x - x) < Math.abs(best.x - x) ? piece : best,
-        first,
-    );
-
-// Brings the broken pieces home until none is left, then says so, or leaves it to `monkey/finale`. A piece in his hands (a carry cut
-// short) goes first, one he failed at goes last, and all are read again each time. It always ends:
-// the tries at a piece are capped, a flight lands, and so is the wait for one in the visitor's hand.
+// Brings the broken pieces home until none is left, then says so, or leaves it to `monkey/finale`. A
+// piece in his hands (a carry cut short) goes first, one he failed at goes last, and all are read
+// again each time. It always ends: tries, flights and the wait for the visitor's hand are capped.
 export function* tidy(
     whole: Act,
-    { pace, showy = false, pause, done }: Tidying,
+    { pace, programme, pause, done }: Tidying,
 ): Steps<void> {
     const tries = new Tries();
-    const finale = showy ? finaleFor(whole.context()) : undefined;
+    const order = programme && new RunningOrder(programme);
+    const finale = programme && finaleFor(whole.context());
     // The most pieces that were out at once: the size of the job.
     let size = 0;
     // Which of the pieces he brought home was the letter he flicked, if any.
     let flicked = -1;
     // The numbers do not see what is left for the end.
     const act = hiding(whole, (context) => [
-        ...(showy ? haulOf(context) : []),
+        ...(programme ? haulOf(context) : []),
         ...(deservesFinale(size) ? forgotten(finale, context) : []),
     ]);
+    // Of a rebuild that has a programme; the others have no order, and leave nothing for the end.
     const showing = ({ reducedMotion }: Context): boolean =>
-        showy && reducedMotion === false;
+        reducedMotion === false;
 
     // Each of these gives back how many pieces are home, or on their way.
-    function* deliver(id: number, piece?: LoosePiece): Steps<number> {
-        const context = act.context();
-        const path =
-            piece && showing(context) ? flightHome(piece, context) : undefined;
-        const outcome =
-            piece && path
-                ? yield* throwHome(piece, path, context)
-                : yield { type: 'place', piece: id, pace };
-        if (outcome === 'failed') {
-            // Still in his hands: let it fall rather than walk about with it.
-            yield { type: 'drop' };
-            return 0;
-        }
-        return 1;
-    }
-
     function* sendOff(
         pieces: readonly number[],
         { reducedMotion, zeroGravity }: Context,
@@ -115,16 +87,16 @@ export function* tidy(
                 context,
             );
         }
-        const around = showing(context) ? crowd(pieces, context) : [];
-        if (around.length > 0) {
-            tries.add(around.map(({ id }) => id));
-            return yield* stomp(act);
+        const number = showing(context)
+            ? order?.next(pieces, context)
+            : undefined;
+        if (number) {
+            tries.add(number.pieces.map(({ id }) => id));
+            return yield* number.run(act);
         }
-        const piece = nearest(pieces, context.monkeyX ?? 0);
+        const piece = nearest(pieces, context) ?? pieces[0];
         tries.add([piece.id]);
-        return (yield { type: 'carry', piece: piece.id, pace }) === 'failed'
-            ? 0
-            : yield* deliver(piece.id, piece);
+        return yield* bring(act, piece, pace, false);
     }
 
     // The board, then the forgotten letter.
@@ -139,7 +111,7 @@ export function* tidy(
                 showing(context) && deservesStruggle(size) && !again
                     ? yield* haul(whole, piece, size)
                     : yield { type: 'carry', piece: piece.id, pace };
-            return held === 'failed' ? 0 : yield* deliver(piece.id);
+            return held === 'failed' ? 0 : yield* deliver(act, piece.id, pace);
         }
         if ((yield* flick(whole, piece)) === 'failed') {
             return 0;
@@ -169,7 +141,7 @@ export function* tidy(
         ];
         const bring =
             carrying !== undefined
-                ? deliver(carrying)
+                ? deliver(act, carrying, pace)
                 : first
                   ? fetch([first, ...others], context)
                   : last && bringLast(last, context);

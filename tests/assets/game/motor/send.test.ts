@@ -7,7 +7,11 @@ import { setup, spec, type Harness } from './motor_fixture';
 const run = (
     pieces: number[],
     gap: number,
-    { frame = 10, stuck = [] as number[] } = {},
+    {
+        frame = 10,
+        stuck = [] as number[],
+        room = (time: number): boolean => time >= 0,
+    } = {},
 ): { left: [number, number][]; outcome: Outcome; time: number } => {
     const left: [number, number][] = [];
     let time = 0;
@@ -15,6 +19,7 @@ const run = (
         pieces,
         gap,
         () => frame,
+        () => room(time),
         (id) => {
             left.push([id, time]);
             return !stuck.includes(id);
@@ -55,6 +60,16 @@ it('goes on past a piece that cannot leave, and fails only if none did', () => {
     expect(run([1, 2], 60, { stuck: [2] }).outcome).toBe('done');
     expect(run([1, 2], 60, { stuck: [1, 2] }).outcome).toBe('failed');
     expect(run([], 60).outcome).toBe('failed');
+});
+
+it('holds the next one back until there is room in the air, then makes up for the wait', () => {
+    expect(
+        run([1, 2, 3], 60, { room: (time) => time < 50 || time >= 200 }).left,
+    ).toEqual([
+        [1, 0],
+        [2, 200],
+        [3, 200],
+    ]);
 });
 
 describe('sending pieces home', () => {
@@ -122,6 +137,31 @@ describe('sending pieces home', () => {
         });
         expect(refused.outcomes).toEqual(['failed']);
         expect(harness.motor.carrying).toBe(1);
+    });
+
+    it('has no more of them in the air at once than the device can take', () => {
+        const harness = setup({
+            specs: pieces,
+            loose: [1, 2, 3],
+            mostFlying: 2,
+        });
+        const { outcomes } = harness.ask({
+            type: 'send',
+            pieces: [1, 2, 3],
+            path: 'arc',
+            gap: 0,
+        });
+        expect(flying(harness)).toEqual([true, true, false]);
+
+        let most = 0;
+        harness.until(() => {
+            most = Math.max(most, harness.world.flying.length);
+            return outcomes.length > 0;
+        });
+
+        expect(outcomes).toEqual(['done']);
+        expect(most).toBe(2);
+        expect(harness.world.piece(3)?.taken).toBe(true);
     });
 
     it('is cut short: what has left flies on, what has not stays', () => {

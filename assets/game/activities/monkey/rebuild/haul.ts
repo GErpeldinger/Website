@@ -10,7 +10,7 @@ import type { LoosePiece } from '../../../ports/monkey_pieces';
 import type { Outcome } from '../../../ports/motor';
 import { drawFrom } from './bag';
 import repertoire from './repertoire.json';
-import { turnOf, wishOf } from './state';
+import { placeOf, wishOf } from './state';
 
 const { area, least, full, drag, fail, count } = repertoire.haul;
 
@@ -43,8 +43,8 @@ export const deservesStruggle = (size: number): boolean => size >= least;
 // How he struggles: as the director asked, or as his turn and where the piece lies say.
 export const gagFor = (context: Context, { x, homeX }: LoosePiece): Gag => {
     const away = Math.abs(homeX - x);
-    const seed = (context.seed ?? 0) + SHIFT;
-    const turn = turnOf(context);
+    const { seed: page, turn } = placeOf(context);
+    const seed = page + SHIFT;
     return (
         GAGS.find((gag) => gag === wishOf(context)?.gag) ??
         (away >= drag.least && away <= drag.most

@@ -59,6 +59,7 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
         clock,
         signal: abort.signal,
         reducedMotion,
+        mostFlying: Infinity,
         viewport: (): Box => viewport,
         wake,
         scroll,

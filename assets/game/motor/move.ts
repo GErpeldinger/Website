@@ -13,6 +13,8 @@ export interface MoveContext {
     readonly elapsed: () => number;
     readonly hands: Hands;
     readonly stance: Stance;
+    // How many pieces may be on their way home at once.
+    readonly mostFlying: number;
 }
 
 // An outcome with something left to do once the request is answered: it emits an event, on which a

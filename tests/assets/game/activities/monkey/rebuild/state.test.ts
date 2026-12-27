@@ -8,10 +8,12 @@ import {
     isLazy,
     isRebuilding,
     piecesOut,
+    placeOf,
     REBUILD,
     turnOf,
     wishOf,
 } from '../../../../../../assets/game/activities/monkey/rebuild/state';
+import type { RebuildWish } from '../../../../../../assets/game/events/game_events';
 import { piece } from '../stage';
 
 const now = { actor: 'monkey', now: 0 };
@@ -89,4 +91,15 @@ it('reads what the director asked for in the request, and in nothing else', () =
         }),
     ).toBeUndefined();
     expect(wishOf(now)).toBeUndefined();
+});
+
+it('places a rebuild by the page’s seed and its turn, or by those of the one replayed', () => {
+    const own = { ...now, seed: 0.25, starts: { [REBUILD]: 3 } };
+    const place = (payload?: RebuildWish): unknown =>
+        placeOf({ ...own, trigger: { name: 'rebuild.requested', payload } });
+
+    expect(placeOf(now)).toEqual({ seed: 0, turn: 0 });
+    expect(place()).toEqual({ seed: 0.25, turn: 2 });
+    expect(place({ seed: 42 })).toEqual({ seed: 42, turn: 2 });
+    expect(place({ count: 0 })).toEqual({ seed: 0.25, turn: 0 });
 });

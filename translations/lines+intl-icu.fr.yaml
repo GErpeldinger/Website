@@ -55,6 +55,21 @@ back:
     - 'J’arrive ! Personne ne touche à rien.'
     - 'Allez. C’est reparti.'
     - 'Encore ?!'
+rebuildBomb:
+    - 'Une bombe. Original.'
+    - 'C’était quoi, le plan, avec la bombe ?'
+rebuildStorm:
+    - 'La météo n’avait rien annoncé.'
+    - 'Ferme la fenêtre, la prochaine fois.'
+rebuildFloat:
+    - 'La gravité, ce n’est pas une option.'
+    - 'Au moins, tout était léger.'
+rebuildOne:
+    - 'Une seule pièce ? Tu te ramollis.'
+    - 'Tout ça pour une pièce…'
+styleShowman: 'Regarde bien. C’est de l’art.'
+styleForeman: 'On s’organise. Enfin, moi.'
+styleGrump: 'Je ne dis rien. Mais je le pense très fort.'
 build:
     - 'Une pièce à la fois…'
     - 'Ça, ça va là.'

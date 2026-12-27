@@ -33,11 +33,12 @@ import type { Bounds } from './physics/bodies';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
 import { chance } from './ports/chance';
-import { deviceTier } from './ports/device_tier';
+import { deviceTier, MOST_FLYING } from './ports/device_tier';
 import { monkeyActivity } from './ports/monkey_activity';
 import { monkeyCigarette } from './ports/monkey_cigarette';
 import { monkeyPieces } from './ports/monkey_pieces';
 import { monkeyWorld } from './ports/monkey_world';
+import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
 import { visitorPresence } from './ports/visitor';
 import { registered } from './registry/behaviours';
@@ -114,6 +115,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const activity = monkeyActivity(events, () => clock.now());
     const turns = variety(events, random);
     const visitor = visitorPresence(events);
+    const wrecks = monkeyWreck(events, {
+        now: () => clock.now(),
+        away: () => scene.world.placements().length,
+    });
     const cigarette = monkeyCigarette(
         events,
         () => clock.now(),
@@ -153,6 +158,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             activity.source,
             turns.source,
             visitor.source,
+            wrecks.source,
             cigarette.source,
             chance(random),
         ],
@@ -225,6 +231,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         clock,
         signal: abort.signal,
         reducedMotion,
+        mostFlying: MOST_FLYING[tier],
         viewport: measureViewport,
         wake: (): void => {
             frame.wake();
@@ -318,6 +325,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         activity.stop,
         turns.stop,
         visitor.stop,
+        wrecks.stop,
         cigarette.stop,
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.

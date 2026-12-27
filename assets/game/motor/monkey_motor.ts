@@ -21,6 +21,8 @@ export interface MonkeyMotorOptions {
     clock: ClockView;
     // A request came in outside the game's own events: the loop must run to carry it out.
     wake: () => void;
+    // How many pieces a weak device can have in the air at once. No limit when not said.
+    mostFlying?: number;
 }
 
 // A request being carried out: polled each frame until it gives an ending, or waiting on a timer.
@@ -45,13 +47,14 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     #elapsed = 0;
 
     constructor(options: MonkeyMotorOptions) {
-        const { world, body, clock } = options;
+        const { world, body, clock, mostFlying = Infinity } = options;
         this.#options = options;
         this.#context = {
             world,
             body,
             elapsed: (): number => this.#elapsed,
             hands: new Hands(world, body),
+            mostFlying,
             stance: {
                 pose: 'stand',
                 mood: 'calm',

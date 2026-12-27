@@ -55,6 +55,21 @@ back:
     - 'Coming! Nobody touch anything.'
     - 'Right. Here we go again.'
     - 'Again?!'
+rebuildBomb:
+    - 'A bomb. How original.'
+    - 'So what was the plan with that bomb?'
+rebuildStorm:
+    - 'The forecast didn’t mention this.'
+    - 'Next time, shut the window.'
+rebuildFloat:
+    - 'Gravity is not optional.'
+    - 'At least it was all light.'
+rebuildOne:
+    - 'Just the one? You’re getting soft.'
+    - 'All this for one piece…'
+styleShowman: 'Watch closely. This is art.'
+styleForeman: 'Let’s get organised. Well, me.'
+styleGrump: 'I’m not saying anything. But I’m thinking it very loudly.'
 build:
     - 'One piece at a time…'
     - 'This goes here.'

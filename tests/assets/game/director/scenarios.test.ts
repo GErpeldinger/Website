@@ -4,6 +4,7 @@ import {
     scenarios,
     type ScenarioGame,
 } from '../../../../assets/game/director/scenarios';
+import { shows } from '../../../../assets/game/director/shows';
 import type { Engine } from '../../../../assets/game/brain/engine';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
@@ -282,6 +283,26 @@ describe('the scenarios that act on the world', () => {
         expect(game.rebuild).toHaveBeenCalledOnce();
         frames.step(3);
         expect(game.rebuild).toHaveBeenCalledOnce();
+    });
+
+    it('replays a show: wrecks the page, and orders it 2.5 s later', () => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+
+        expect(run('Rebuild as a grump', game)).toBeUndefined();
+
+        expect(vi.mocked(game.setZeroGravity).mock.calls).toEqual([
+            [false],
+            [true],
+            [false],
+        ]);
+        frames.step(24);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({
+            style: 'grump',
+        });
+        expect(frames.pending()).toBe(0);
     });
 });
 
@@ -717,6 +738,7 @@ describe('the list', () => {
             ['Wreck the page', true],
             ['Rebuild', false],
             ['Rebuild in zero gravity', false],
+            ...shows.map(({ label }) => [label, true]),
             ['The board: he drags it', true],
             ['The board: he heaves it and fails', true],
             ['The board: he counts to three', true],
@@ -736,6 +758,8 @@ describe('the list', () => {
             'Real throw with the hand: eight moves up, then a release.',
             'Real throw with the hand towards the nearer edge: ten moves, then a release.',
             'Zero gravity off, on, then off: every piece is freed and falls.',
+            'Wrecks the page, then wishes for {"opener":"stomp"} once it has settled.',
+            ...shows.slice(1).map(() => expect.any(String) as string),
             ...Array.from(
                 { length: 3 },
                 () =>

@@ -36,8 +36,17 @@ export type Finale = 'frame' | 'letter' | 'light' | 'bow';
 // three.
 export type Gag = 'drag' | 'fail' | 'count';
 
-// What a rebuild is asked to be, by the director panel: otherwise its turn decides.
+// A number of the monkey's rebuild, and the style he plays it in (docs/rebuild.md).
+export type RebuildNumber = 'stomp' | 'throw' | 'carry';
+export type RebuildStyle = 'showman' | 'foreman' | 'grump';
+
+// What a rebuild is asked to be, by the director panel: that of a seed and a number (from 0), which
+// are the page's own when not said, and any part of it by name. Otherwise its turn decides.
 export interface RebuildWish {
+    seed?: number;
+    count?: number;
+    style?: RebuildStyle;
+    opener?: RebuildNumber;
     finale?: Finale;
     gag?: Gag;
 }

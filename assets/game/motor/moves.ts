@@ -93,8 +93,12 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
             };
         case 'send':
             return {
-                steps: send(request.pieces, request.gap, elapsed, (id) =>
-                    hands.send(id, request.path),
+                steps: send(
+                    request.pieces,
+                    request.gap,
+                    elapsed,
+                    () => world().flying.length < context.mostFlying,
+                    (id) => hands.send(id, request.path),
                 ),
             };
         case 'drop':

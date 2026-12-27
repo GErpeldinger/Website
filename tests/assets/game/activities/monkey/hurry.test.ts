@@ -70,6 +70,26 @@ describe('the monkey hurrying', () => {
         expect(motor.requests.at(-1)).toEqual({ type: 'jump', vx: 0, vy: -6 });
     });
 
+    it('has a style too, for a job of some size', () => {
+        const context: LiveContext = {
+            reducedMotion: false,
+            monkeyX: 0,
+            loosePieces: pieces(1, 2, 3, 4, 5, 6),
+            running: [LAZY],
+            wreckedAgain: true,
+        };
+        const { events, motor, log, advance } = stage({ hurry }, { context });
+        events.emit('rebuild.requested', undefined);
+        expect(motor.requests).toEqual([{ type: 'mood', mood: 'cross' }]);
+
+        motor.finish();
+        advance(2000);
+        motor.finish();
+        motor.finish();
+
+        expect(log).toEqual(['+monkey/hurry', 'hurry', 'styleGrump']);
+    });
+
     it('goes on after a bomb', () => {
         const context: LiveContext = {
             visitorIdle: true,

@@ -1,6 +1,7 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { EDGE } from './poses';
+import { shows } from './shows';
 
 // What the scenarios call: the game's own actions, so the whole chain runs (physics, events,
 // Brain, look).
@@ -214,8 +215,9 @@ const FLOAT_MS = 1500;
 const UP: Point = { x: 0, y: -70 };
 const SIDEWAYS = 140;
 
-// How long the pieces of a rehearsal are given to fall.
+// How long the pieces of a rehearsal are given to fall, and those of the whole page to settle.
 const FALL_MS = 1200;
+const SETTLED_MS = 2500;
 
 // `true` does nothing when it is already on: start from off.
 const wreck = (game: ScenarioGame): void => {
@@ -352,6 +354,17 @@ export const scenarios: readonly Scenario[] = [
             return undefined;
         },
     },
+    ...shows.map(({ label, wish }) => ({
+        label,
+        note: `Wrecks the page, then wishes for ${JSON.stringify(wish)} once it has settled.`,
+        run: (game: ScenarioGame): undefined => {
+            wreck(game);
+            after(SETTLED_MS, () => {
+                game.rebuild(wish);
+            });
+            return undefined;
+        },
+    })),
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
         label: `The board: ${gags[gag]}`,
         note: 'Breaks the board and five pieces, and struggles in full, however few they are.',

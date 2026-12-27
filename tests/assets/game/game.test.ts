@@ -1631,9 +1631,16 @@ describe('the monkey', () => {
 
 describe('the rebuild', () => {
     const pools = Object.fromEntries(
-        ['back', 'build', 'done', 'lazyBack', 'lazy', 'lazyDone', 'hurry'].map(
-            (key) => [key, [key]],
-        ),
+        [
+            'back',
+            'rebuildFloat',
+            'build',
+            'done',
+            'lazyBack',
+            'lazy',
+            'lazyDone',
+            'hurry',
+        ].map((key) => [key, [key]]),
     );
     const behaviours = [
         { ...rebuild, id: 'monkey/rebuild' },
@@ -1732,6 +1739,48 @@ describe('the rebuild', () => {
         expect(seen).toEqual([
             [{ finale: 'bow' }, 0.25, 1],
             [undefined, 0.25, 2],
+        ]);
+    });
+
+    it('has his behaviours know what broke the page', () => {
+        const seen: unknown[] = [];
+        const spy: Behaviour = {
+            id: 'monkey/rebuild',
+            actor: 'monkey',
+            kind: 'activity',
+            priority: 50,
+            triggers: ['rebuild.requested'],
+            canStart: () => true,
+            *run({ wreckedBy, wreckedAgain }): Run<MonkeyRequest> {
+                seen.push({
+                    wreckedBy,
+                    wreckedAgain,
+                });
+                yield { type: 'stop' };
+            },
+        };
+        const { game, run } = setup({
+            behaviours: [spy],
+        });
+        game.setZeroGravity(true);
+        game.setZeroGravity(false);
+        game.rebuild();
+        for (const id of [0, 1, 2]) {
+            game.restore(id);
+        }
+        run(6);
+        game.setZeroGravity(true);
+        game.rebuild();
+
+        expect(seen).toEqual([
+            {
+                wreckedBy: 'gravity',
+                wreckedAgain: false,
+            },
+            {
+                wreckedBy: 'gravity',
+                wreckedAgain: true,
+            },
         ]);
     });
 
@@ -2256,6 +2305,7 @@ describe('the cigarette', () => {
 
     it('does not fall to a hit while the Rebuild has him tidying', () => {
         const harness = arc({
+            lines: { locale: 'en', pools: { rebuildFloat: ['x'] } },
             behaviours: [
                 { ...loseCig, id: 'monkey/lose_cig' },
                 { ...rebuild, id: 'monkey/rebuild' },

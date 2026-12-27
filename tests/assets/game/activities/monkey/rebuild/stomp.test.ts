@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     crowd,
     stomp,
+    stompCrowd,
 } from '../../../../../../assets/game/activities/monkey/rebuild/stomp';
 import type {
     Act,
@@ -104,5 +105,26 @@ describe('a stomp', () => {
         gone.next();
         gone.next('done');
         expect(gone.next('failed')).toEqual({ done: true, value: 0 });
+    });
+});
+
+describe('a stomp as a number of the show', () => {
+    it('is about the crowd around him, better the larger it is', () => {
+        const offer = stompCrowd(
+            [...light(390, 400, 410), piece(9, 400), ...light(900)],
+            context(),
+        );
+        expect(offer).toBeUndefined();
+
+        const four = stompCrowd(light(390, 400, 410, 420), context());
+        expect(four && ids(four.pieces)).toEqual([1, 0, 2, 3]);
+        expect(four?.fit).toBeCloseTo(4 / 9);
+        expect(four).toHaveProperty('run', stomp);
+        expect(
+            stompCrowd(
+                light(...Array.from({ length: 11 }, () => 400)),
+                context(),
+            )?.fit,
+        ).toBe(1);
     });
 });

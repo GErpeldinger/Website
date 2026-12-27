@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Programme } from '../../../../../../assets/game/activities/monkey/rebuild/programme';
 import {
     tidy,
     type Tidying,
@@ -164,6 +165,14 @@ describe('tidying the broken pieces', () => {
     });
 });
 
+// A show in which a crowd is stomped for first.
+const programme: Programme = {
+    key: '1/0',
+    size: 'full',
+    style: 'showman',
+    opener: 'stomp',
+};
+
 // Steps through `tidy` as a script: each `next` is given how the request before it ended, and
 // what the world has become.
 const script = (
@@ -194,7 +203,7 @@ const script = (
         },
         {
             pace: 'run',
-            showy: true,
+            programme,
             done: 'done',
             pause: () => undefined,
             ...options,
@@ -298,7 +307,7 @@ describe('a hurried tidy', () => {
 
     it.each<[string, Fields, Partial<Tidying>]>([
         ['under reduced motion', { reducedMotion: true }, {}],
-        ['when he does it on his own', {}, { showy: false }],
+        ['when he does it on his own', {}, { programme: undefined }],
     ])('carries each piece all the way %s', (_when, fields, options) => {
         const run = script(
             {
@@ -513,7 +522,7 @@ describe('the finale of a hurried tidy', () => {
         [
             'a rebuild of his own accord',
             { loosePieces: six },
-            { showy: false, done: 'lazyDone' },
+            { programme: undefined, done: 'lazyDone' },
             'lazyDone',
         ],
     ])('is not for %s', (_what, fields, options, line) => {
@@ -749,7 +758,7 @@ describe('the board, in a hurried tidy', () => {
     it('goes in its turn where nothing weighs, or when he tidies of his own accord', () => {
         for (const [fields, options] of [
             [{ zeroGravity: true }, {}],
-            [{}, { showy: false }],
+            [{}, { programme: undefined }],
         ] as const) {
             const run = script(
                 { loosePieces: [board, ...others(5)], ...fields },

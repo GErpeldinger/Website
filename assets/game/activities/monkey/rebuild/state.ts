@@ -41,3 +41,13 @@ export const turnOf = ({ starts = {} }: Context): number =>
 // What the director asked of this rebuild.
 export const wishOf = ({ trigger }: Context): RebuildWish | undefined =>
     trigger?.name === 'rebuild.requested' ? trigger.payload : undefined;
+
+// The seed and the number (from 0) that say how this rebuild goes: the page's own, or those of the
+// one the director replays.
+export const placeOf = (context: Context): { seed: number; turn: number } => {
+    const { seed, count } = wishOf(context) ?? {};
+    return {
+        seed: seed ?? context.seed ?? 0,
+        turn: count ?? turnOf(context),
+    };
+};

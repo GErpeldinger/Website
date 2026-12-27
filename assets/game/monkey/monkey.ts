@@ -21,6 +21,8 @@ export interface MonkeyOptions {
     signal: AbortSignal;
     // Under reduced motion his eyes stay still.
     reducedMotion: boolean;
+    // How many pieces he may have in the air at once.
+    mostFlying: number;
     viewport: () => Box;
     // Something needs the loop: a request from outside the game's own events.
     wake: () => void;
@@ -50,6 +52,7 @@ export class Monkey {
             look: this.look,
             clock,
             wake: options.wake,
+            mostFlying: options.mostFlying,
         });
         this.#voice = new Voice({
             host,

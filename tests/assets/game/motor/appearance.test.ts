@@ -120,6 +120,7 @@ describe('a pose that keeps both his hands busy', () => {
         'bow',
         'impatient',
         'swat',
+        'whistle',
     ] as const)(
         'does not give up %s for a line’s gesture, and stands again after',
         (pose) => {

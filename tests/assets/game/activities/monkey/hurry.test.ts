@@ -92,6 +92,30 @@ describe('the monkey hurrying', () => {
         expect(log).toEqual(['+monkey/hurry', 'hurry', 'styleGrump']);
     });
 
+    it('leaves the first word to a whistle that comes at once', () => {
+        const { events, log } = stage(
+            { hurry },
+            {
+                context: {
+                    reducedMotion: false,
+                    grounded: true,
+                    monkeyX: 0,
+                    loosePieces: [1, 2, 3, 4, 5, 6, 7, 8].map((id) =>
+                        piece(id, id, { letter: true, light: true }),
+                    ),
+                    running: [LAZY],
+                },
+            },
+        );
+
+        events.emit('rebuild.requested', {
+            surprise: 'whistle',
+            finale: 'frame',
+        });
+
+        expect(log).toEqual(['+monkey/hurry']);
+    });
+
     it('goes on after a bomb', () => {
         const context: LiveContext = {
             visitorIdle: true,

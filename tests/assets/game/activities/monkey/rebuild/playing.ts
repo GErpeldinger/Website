@@ -15,6 +15,8 @@ interface Playing {
     failing?: readonly MonkeyRequestType[];
     // The pieces as they lie once his stack came down.
     fallen?: readonly LoosePiece[];
+    // The visitor takes these while he strikes a pose.
+    caught?: readonly number[];
     // The visitor switches gravity off meanwhile.
     weightless?: MonkeyRequestType;
 }
@@ -24,7 +26,7 @@ interface Playing {
 const after = (
     world: World,
     request: MonkeyRequest,
-    fallen: readonly LoosePiece[],
+    { fallen, caught }: Required<Pick<Playing, 'fallen' | 'caught'>>,
 ): World => {
     const { loosePieces, carrying = [] } = world;
     switch (request.type) {
@@ -43,6 +45,16 @@ const after = (
             return {
                 ...world,
                 carrying: carrying.filter((id) => !request.pieces.includes(id)),
+                loosePieces: loosePieces.filter(
+                    ({ id }) => !request.pieces.includes(id),
+                ),
+            };
+        case 'pose':
+            return {
+                ...world,
+                loosePieces: loosePieces.filter(
+                    ({ id }) => !caught.includes(id),
+                ),
             };
         case 'topple':
         case 'drop':
@@ -61,12 +73,19 @@ const after = (
 export const playing = (
     number: ShowNumber,
     pieces: readonly LoosePiece[],
-    { monkeyX = 400, failing = [], fallen = pieces, weightless }: Playing = {},
+    {
+        monkeyX = 400,
+        failing = [],
+        fallen = pieces,
+        caught = [],
+        weightless,
+    }: Playing = {},
 ): unknown[] | undefined => {
     let world: World = {
         actor: 'monkey',
         now: 0,
         monkeyX,
+        grounded: true,
         zeroGravity: false,
         loosePieces: pieces,
     };
@@ -92,7 +111,7 @@ export const playing = (
                 ? 'failed'
                 : 'done';
         if (outcome === 'done') {
-            world = after(world, request, fallen);
+            world = after(world, request, { fallen, caught });
         }
         if (request.type === weightless) {
             world = { ...world, zeroGravity: true };

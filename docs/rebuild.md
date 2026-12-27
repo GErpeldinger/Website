@@ -1,6 +1,6 @@
 # The rebuild
 
-How the monkey puts the page back together. The target design; it is built in steps, and what is left is in [todo.md](todo.md). What runs today is in [architecture.md](architecture.md).
+How the monkey puts the page back together. The design; what runs today is in [architecture.md](architecture.md).
 
 It is directed like a short circus number, not a series of random moves:
 
@@ -27,7 +27,7 @@ After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in a
 - **Frisbee:** flat, spinning, curving in. Needs 180 px across.
 - **Kick run:** three light pieces booted home from the floor on the run, one swing of the leg each.
 - **Roll:** the photo, on the floor and 120 px from home or more, kicked from behind.
-- **Whistle:** the letters stand up and hop home in reading order. Also the safety net (below).
+- **Whistle:** he whistles through his fingers, and the loose letters stand up and hop home in reading order, 70 ms apart. A rare number: about 1 full show in 8, never the first of a page, and it needs 8 letters that lie still: right after a blast, most would fly home from the air, and nothing would stand up. It comes first, while they all lie there, and its line takes the place of the opening one.
 - **Landings:** each piece squashes for 180 ms and nudges its neighbours.
 - **The board:** an edge lifted twice while he counts, then heaved (always the first of a page); one heave, a failure, then carried; or, when it lies 40 to 400 px from under its home, pulled there by the edge and heaved. In full it has a pause; in short, none. A phone's board fills the width: he strains at it from the wall, and never drags it, as it is always under its home. Over 40,000 square px (the board has 52,000 at 320 px wide and 59,000 at 1280, the next block 27,000).
 - **Finales,** from 6 pieces on: he frames the page with his hands (1.8 s, and always the first of a page); the forgotten letter, flicked in over his shoulder without looking; dusts his hands and lights up (2 s); a bow (1.6 s). Each has its line. In zero gravity, always the frame.
@@ -37,7 +37,7 @@ The show scales to the job: one piece gets a look and one neat move; 2 to 5 get 
 
 ## How it varies
 
-- **The programme, fixed when it starts:** `programme(seed, count, scene)` gives the style, the opener (drawn among those that fit when he starts) and, in a full show, perhaps a mishap; the board's gag and the finale are drawn from the same seed and number when their turn comes. Each slot is a shuffle bag computed from a seed drawn once per page and the rebuild's number, so nothing is remembered, a test fixes the seed, and the director can replay any rebuild. The first rebuild is curated, not drawn.
+- **The programme, fixed when it starts:** `programme(seed, count, scene)` gives the style, the opener (drawn among those that fit when he starts) and, in a full show, perhaps a mishap or the whistle; the board's gag and the finale are drawn from the same seed and number when their turn comes. Each slot is a shuffle bag computed from a seed drawn once per page and the rebuild's number, so nothing is remembered, a test fixes the seed, and the director can replay any rebuild. The first rebuild is curated, not drawn.
 - **The next number, chosen live,** since the page changes under him: base weight × style × fit (distance, cluster, viewport, class) × novelty. Never the same twice running while another fits, and at most 3 stomps.
 - **Texture:** spin, arc height ±15%, gaps ±20 ms. It decides nothing.
 - **Styles:** showman (frisbees, proud), foreman (armfuls, looks the site over first), grump (stomps and kicks, cross). Shown on his face and by a line. The page wrecked again within 10 s of a rebuild makes him a grump.
@@ -76,6 +76,7 @@ Until the page is whole, medians in s, from the real world, body and Motor stepp
 - **About 18 s, then the finale.** Under 15 s would cost the board's struggle, his best moment.
 - **Flights are computed, not simulated,** so a piece always lands; but they follow the page's gravity, since an eased path looks weightless, and they can be broken, since a bomb passing through one looks wrong.
 - **He may misspell the owner's name,** rarely, never in the first two rebuilds, and not under reduced motion. Accepted: a screenshot can catch it, for 2 s. The letters are on their way home all along, and go on without him if he is stopped. Two that look alike (the l's, the e's) are not swapped, as nobody would see it.
+- **One surprise at most: a mishap or the whistle.** They share a bag, so neither has to know of the other, and each stays rare. The whistle sends 20 letters at once and saves 3.5 s at 1280 px (2 on the lite tier), 1 s at 375 and nothing on a phone of that tier: often, it would take the place of the show.
 - **A mishap is an armful that ends otherwise,** not a step of the loop: it brings home what the armful would have, so it costs only the joke, and nothing else has to know of it. When no armful fits in the second half, as in 1 show out of 5, the mishap drawn does not happen. Nor does it when the visitor switches gravity off as he scoops or deals: the gags need the ground, so the letters go straight home. How pieces go home is read as each group is sent, never kept from when the number was chosen.
 - **The visitor may catch a piece in the air, not take it from his hands.** The second would block him rather than play with him, and suits the patience meter.
 - **Rebuild pressed again speeds him up,** with a line: everything left leaves as fast numbers.

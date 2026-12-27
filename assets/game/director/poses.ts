@@ -37,6 +37,7 @@ const poses: Record<ChosenPose, string> = {
     kick: 'Kick',
     impatient: 'Impatient',
     swat: 'Swat',
+    whistle: 'Whistle',
 };
 const moods: Record<Mood, string> = {
     calm: 'Calm',

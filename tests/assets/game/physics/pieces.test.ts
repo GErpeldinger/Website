@@ -203,6 +203,18 @@ describe('a piece the monkey takes', () => {
         expect(world.loose()).toMatchObject([{ round: true, onFloor: true }]);
     });
 
+    it('says which lie still', () => {
+        const { world, advance } = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(world, 1);
+        const calm = (steps: number): unknown => {
+            advance(steps);
+            return world.loose()[0]?.calm;
+        };
+
+        expect(calm(10)).toBe(false);
+        expect(calm(200)).toBe(true);
+    });
+
     it('lists the loose pieces he could carry, not those pinned, held or in his hands', () => {
         const { world } = withMonkey({
             specs: [
@@ -234,6 +246,7 @@ describe('a piece the monkey takes', () => {
                 area: expect.closeTo(3941, 0) as number,
                 round: false,
                 onFloor: false,
+                calm: true,
             },
             {
                 id: 2,
@@ -245,6 +258,7 @@ describe('a piece the monkey takes', () => {
                 area: expect.closeTo(3941, 0) as number,
                 round: false,
                 onFloor: false,
+                calm: true,
             },
         ]);
 

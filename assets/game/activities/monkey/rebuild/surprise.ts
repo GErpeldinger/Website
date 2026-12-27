@@ -7,8 +7,8 @@ const { slots, typo } = repertoire.surprise;
 // Of the page's seed, so that it does not go in pairs with the other slots.
 const SHIFT = 0.71;
 
-// What goes wrong in the page's rebuild number `count` (from 0), if anything: never in the first one,
-// and never the same thing twice running.
+// What only happens now and then, in the page's rebuild number `count` (from 0): nothing in the first
+// one, and never the same thing twice running.
 export const surpriseOf = (
     seed: number,
     count: number,

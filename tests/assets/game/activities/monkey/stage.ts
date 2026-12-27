@@ -37,6 +37,7 @@ export const piece = (
     area: 0,
     round: false,
     onFloor: false,
+    calm: true,
     ...over,
 });
 

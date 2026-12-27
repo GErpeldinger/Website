@@ -23,7 +23,7 @@ export interface Programme {
     readonly style: RebuildStyle;
     // The first number, if it still fits by then. None for a small job.
     readonly opener: RebuildNumber | undefined;
-    // What goes wrong on the way, in a full show, now and then.
+    // What only happens now and then, in a full show.
     readonly surprise: Surprise | undefined;
 }
 
@@ -81,7 +81,7 @@ export const programme = (
 };
 
 // The programme of the rebuild that has just started. The director replays another one by its seed and
-// number, or names its style, its opener and what goes wrong.
+// number, or names its style, its opener and its surprise.
 export const programmeFor = (context: Context): Programme => {
     const { seed, turn } = placeOf(context);
     const {

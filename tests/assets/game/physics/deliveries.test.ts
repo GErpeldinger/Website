@@ -16,6 +16,7 @@ const push = (y: number): Delivery => ({
     home: { x: 300, y },
     path: 'straight',
     radius: 20,
+    foot: 620,
 });
 
 const step = (
@@ -69,6 +70,7 @@ describe('a piece that stops on its way', () => {
         home: { x: 700, y: 50 },
         path: 'straight',
         radius: 20,
+        foot: 620,
     };
     const onward: Delivery = { ...sent, from: stop, path: 'arc' };
     const stopping = (): Deliveries => {

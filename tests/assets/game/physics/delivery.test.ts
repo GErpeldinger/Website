@@ -4,6 +4,7 @@ import {
     deliveryTime,
     type Delivery,
 } from '../../../../assets/game/physics/delivery';
+import { hopAt, hopTime } from '../../../../assets/game/physics/hop';
 import { rollAt, rollTime } from '../../../../assets/game/physics/roll';
 import type { DeliveryPath } from '../../../../assets/game/ports/monkey';
 
@@ -15,12 +16,13 @@ const delivery = (
     home: { x: 500, y: 200 },
     path,
     radius: 50,
+    foot: 650,
     ...over,
 });
 const TURN = 2 * Math.PI;
 
 describe('a piece sent home', () => {
-    it.each<DeliveryPath>(['arc', 'disc', 'straight', 'roll'])(
+    it.each<DeliveryPath>(['arc', 'disc', 'straight', 'roll', 'hop'])(
         'leaves from where it lies and ends exactly at home, upright (%s)',
         (path) => {
             const sent = delivery(path, {
@@ -86,6 +88,22 @@ describe('a piece sent home', () => {
             y: 0.1,
             angle: 0,
         });
+    });
+
+    it('hops home from its feet, upright before it goes anywhere', () => {
+        const from = { x: 100, y: 630, angle: -1.2 };
+        const sent = delivery('hop', { from });
+        const trip = { from, home: sent.home, stood: 600 };
+
+        expect(deliveryTime(sent)).toBe(hopTime(trip));
+        for (const ms of [0, 100, 300, 900]) {
+            const { part, y, upright } = hopAt(trip, ms);
+            const at = deliveredAt(sent, ms);
+
+            expect(at.x).toBeCloseTo(100 + 400 * part, 6);
+            expect(at.y).toBe(y);
+            expect(at.angle).toBeCloseTo(-1.2 * (1 - upright), 6);
+        }
     });
 
     it('covers the distance across at a constant speed', () => {

@@ -28,10 +28,11 @@ const surprises: Record<Surprise, string> = {
     typo: 'a typo in the name',
     crooked: 'a crooked letter',
     topple: 'a stack that topples',
+    whistle: 'a whistle',
 };
 
-// The rebuilds to watch on purpose: one for each opener, each style and each surprise, which comes
-// once half of the page is home.
+// The rebuilds to watch on purpose: one for each opener, each style and each surprise (a mishap
+// comes once half of the page is home).
 export const shows: readonly Show[] = [
     ...Object.entries(openers).map(([opener, name]) => ({
         label: `Rebuild opening with ${name}`,

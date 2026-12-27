@@ -1,7 +1,8 @@
-import type { Context } from '../../../brain/behaviour';
+import type { Act, Context } from '../../../brain/behaviour';
 import type { RebuildStyle } from '../../../events/game_events';
 import type { Mood } from '../../../ports/monkey';
 import type { Programme } from './programme';
+import { isOpening } from './surprises';
 
 const CAUSES = {
     bomb: 'rebuildBomb',
@@ -28,6 +29,13 @@ export const openingLine = (
         : wreckedBy === undefined
           ? 'back'
           : CAUSES[wreckedBy];
+
+// His first words, but for a show that starts with a surprise, which has its own.
+export const open = (act: Act, { surprise }: Programme, line: string): void => {
+    if (!isOpening(surprise, act.context())) {
+        act.say(line, undefined, { force: true });
+    }
+};
 
 // Every line of an opening, for a behaviour to declare.
 export const OPENING_LINES: readonly string[] = [

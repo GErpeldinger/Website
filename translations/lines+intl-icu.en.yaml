@@ -83,6 +83,9 @@ crooked:
 topple:
     - 'That was on purpose.'
     - 'One trip, he said.'
+whistle:
+    - 'Fweeet! Home, and in order.'
+    - 'Fweeet! Rise and shine, you lot.'
 build:
     - 'This goes here.'
     - 'Hop.'

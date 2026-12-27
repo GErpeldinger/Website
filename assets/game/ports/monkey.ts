@@ -16,6 +16,7 @@ export type Pose =
     | 'kick'
     | 'impatient'
     | 'swat'
+    | 'whistle'
     | 'carry'
     | 'strain'
     | 'drag'
@@ -45,8 +46,9 @@ export type CigaretteLook = 'lit' | 'lost' | 'unlit';
 export const WALL_MARGIN = 20;
 
 // How a piece sent home gets there: thrown up and falling into place, flat and spinning like a
-// frisbee, pushed straight in zero gravity, or rolling along the floor and hopping up at the end.
-export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll';
+// frisbee, pushed straight in zero gravity, rolling along the floor and hopping up at the end, or
+// getting up and hopping all the way.
+export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll' | 'hop';
 
 // How he puts pieces in the wrong place: each in the other's, or in its own but tilted.
 export type Misplaced = 'swapped' | 'crooked';

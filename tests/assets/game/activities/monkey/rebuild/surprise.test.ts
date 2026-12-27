@@ -5,7 +5,7 @@ const pages = Array.from({ length: 400 }, (_, page) => page / 400);
 const drawn = (seed: number, count: number): (string | undefined)[] =>
     Array.from({ length: count }, (_, number) => surpriseOf(seed, number));
 
-describe('what goes wrong in a rebuild', () => {
+describe('the surprise of a rebuild', () => {
     it('is nothing the first time', () => {
         for (const seed of pages) {
             expect(surpriseOf(seed, 0)).toBeUndefined();
@@ -21,13 +21,14 @@ describe('what goes wrong in a rebuild', () => {
         expect(third).toContain('typo');
     });
 
-    it('is something about one time in three, the typo the least often', () => {
+    it('is a mishap about one time in three and a whistle one in seven, the typo the rarest', () => {
         const all = pages.flatMap((seed) => drawn(seed, 29).slice(1));
         const share = (name: string): number =>
             all.filter((each) => each === name).length / all.length;
 
         expect(share('crooked')).toBeCloseTo(1 / 7, 1);
         expect(share('topple')).toBeCloseTo(1 / 7, 1);
+        expect(share('whistle')).toBeCloseTo(1 / 7, 1);
         expect(share('typo')).toBeGreaterThan(0.05);
         expect(share('typo')).toBeLessThan(0.09);
     });
@@ -50,18 +51,18 @@ describe('what goes wrong in a rebuild', () => {
         expect(drawn(0.42, 16)).toMatchInlineSnapshot(`
           [
             undefined,
+            "whistle",
             undefined,
             "crooked",
             undefined,
             undefined,
             undefined,
             "topple",
-            undefined,
             "typo",
             "crooked",
             undefined,
             "topple",
-            undefined,
+            "whistle",
             undefined,
             undefined,
             undefined,
@@ -73,7 +74,7 @@ describe('what goes wrong in a rebuild', () => {
             "crooked",
             undefined,
             undefined,
-            undefined,
+            "whistle",
             "typo",
             "topple",
             undefined,
@@ -81,7 +82,7 @@ describe('what goes wrong in a rebuild', () => {
             "crooked",
             undefined,
             "typo",
-            undefined,
+            "whistle",
             undefined,
             undefined,
             undefined,

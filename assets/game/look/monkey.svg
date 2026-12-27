@@ -84,5 +84,6 @@
   </g></g></g>
 <g class="fingers" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V30H24M48 29V11H32" stroke="#3b3834" stroke-width="5"/><path d="M8 12V30H24M48 29V11H32" stroke="#ddd2c3" stroke-width="3.4"/></g>
 <g class="dust"><circle class="puff" cx="21" cy="48" r="4" fill="url(#monkey-smoke)"/><circle class="puff" cx="35" cy="48" r="4" fill="url(#monkey-smoke)"/></g>
+<g class="tune" transform="translate(5)" fill="none" stroke="#48bdf5" stroke-width="2" stroke-linecap="round"><path d="M37 33q2.5 3 0 6"/><path d="M42 30.5q4.5 5.5 0 11"/><path d="M47 28q6.5 8 0 16"/></g>
 <path class="ring" d="M28 30m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0" fill="none" stroke="#f4b547" stroke-width="1.6"/>
 </g></g></g></svg>

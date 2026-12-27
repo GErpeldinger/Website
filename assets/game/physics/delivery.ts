@@ -1,6 +1,7 @@
 import type { Point } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
 import { arcHeight, arcTime } from './arc';
+import { hopAt, hopTime } from './hop';
 import { FULL_TURN, tilt } from './motion';
 import { rollAt, rollTime, rollTurns } from './roll';
 
@@ -17,6 +18,8 @@ export interface Delivery {
     path: DeliveryPath;
     // Half its height: how much it turns as it rolls.
     radius: number;
+    // The y of what it stands on: it gets up from there before it hops.
+    foot: number;
 }
 
 // Speeds in px per ms, and the least and most a flight lasts, in ms.
@@ -29,7 +32,19 @@ const TURNS: Readonly<Record<Exclude<DeliveryPath, 'roll'>, number>> = {
     arc: 1,
     disc: 2,
     straight: 0,
+    hop: 0,
 };
+
+const tripOf = ({
+    from,
+    home,
+    foot,
+    radius,
+}: Delivery): Parameters<typeof hopTime>[0] => ({
+    from,
+    home,
+    stood: foot - radius,
+});
 
 const distance = ({ from, home }: Delivery): number =>
     Math.hypot(home.x - from.x, home.y - from.y);
@@ -45,6 +60,8 @@ export const deliveryTime = (delivery: Delivery): number => {
             return arcTime(from.y, home.y);
         case 'roll':
             return rollTime(from, home);
+        case 'hop':
+            return hopTime(tripOf(delivery));
         case 'disc':
             return cruise(distance(delivery), DISC);
         case 'straight':
@@ -52,12 +69,13 @@ export const deliveryTime = (delivery: Delivery): number => {
     }
 };
 
-// How much of the way across it has gone `ms` after it left, and its y. `part` is that of its time.
+// How much of the way across it has gone `ms` after it left, its y, and how far it is upright, which is
+// the same unless said. `part` is that of its time.
 const progress = (
     delivery: Delivery,
     ms: number,
     part: number,
-): { part: number; y: number } => {
+): { part: number; y: number; upright?: number } => {
     const { from, home, path } = delivery;
     const line = from.y + (home.y - from.y) * part;
     switch (path) {
@@ -65,6 +83,8 @@ const progress = (
             return { part, y: arcHeight(from.y, home.y, ms) };
         case 'roll':
             return rollAt(from, home, ms);
+        case 'hop':
+            return hopAt(tripOf(delivery), ms);
         case 'disc':
             return {
                 part,
@@ -83,7 +103,7 @@ export const deliveredAt = (delivery: Delivery, ms: number): Spot => {
     if (time >= 1) {
         return { ...home, angle: end };
     }
-    const { part, y } = progress(delivery, ms, time);
+    const { part, y, upright = part } = progress(delivery, ms, time);
     const across = home.x - from.x;
     const spin = across < 0 ? -1 : 1;
     const lean = tilt(from.angle);
@@ -94,6 +114,7 @@ export const deliveredAt = (delivery: Delivery, ms: number): Spot => {
     return {
         x: from.x + across * part,
         y,
-        angle: (lean - spin * turns * FULL_TURN) * (1 - part) + end * part,
+        angle:
+            (lean - spin * turns * FULL_TURN) * (1 - upright) + end * upright,
     };
 };

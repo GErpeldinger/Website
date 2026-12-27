@@ -20,7 +20,7 @@ import { Deliveries } from './deliveries';
 import type { Spot } from './delivery';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
-import { isOnFloor, type Stillness } from './rules';
+import { isCalm, isOnFloor, type Stillness } from './rules';
 
 const MAX_THROW = 32;
 // How far from a piece a press still takes it: room for a letter's line box, taller than its body,
@@ -191,6 +191,7 @@ export class Pieces {
                     body.bounds.max.y,
                     this.#options.bounds.floor,
                 ),
+                calm: isCalm(body.speed, body.angularSpeed),
             }));
     }
 
@@ -310,6 +311,8 @@ export class Pieces {
     // pinned, held by the visitor or on its way, unless it is astray.
     send(id: number, path: DeliveryPath, stop?: Spot): boolean {
         const piece = this.#pieces.get(id);
+        // Before it is taken, which stops it.
+        const calm = piece && isCalm(piece.body.speed, piece.body.angularSpeed);
         if (
             !piece ||
             (this.#deliveries.has(id) && !this.astray(id)) ||
@@ -323,8 +326,10 @@ export class Pieces {
             {
                 from: { ...centre(body), angle: body.angle },
                 home,
-                path,
+                // In the air, it has nothing to stand up on.
+                path: path === 'hop' && !calm ? 'arc' : path,
                 radius: piece.height / 2,
+                foot: body.bounds.max.y,
             },
             stop,
         );

@@ -34,9 +34,6 @@ export class RunningOrder {
     next(pieces: readonly LoosePiece[], context: Context): Offer | undefined {
         const surprise = this.#surprise(pieces, context);
         if (surprise) {
-            this.#surprised = true;
-            // An armful is what it looks like.
-            this.#played.push('armful');
             return surprise;
         }
         const chosen = choose(
@@ -61,15 +58,28 @@ export class RunningOrder {
         return chosen?.offer;
     }
 
-    // Once, as soon as it fits, when half of the job is done.
+    // Once, as soon as it fits; a mishap, when half of the job is done.
     #surprise(
         pieces: readonly LoosePiece[],
         context: Context,
     ): Offer | undefined {
         const { surprise, pieces: all } = this.#programme;
-        return surprise && !this.#surprised && piecesOut(context) <= all / 2
-            ? surprises[surprise](pieces, context)
-            : undefined;
+        if (!surprise || this.#surprised) {
+            return undefined;
+        }
+        const { number, isMishap } = surprises[surprise];
+        if (isMishap && piecesOut(context) > all / 2) {
+            return undefined;
+        }
+        const offer = number(pieces, context);
+        if (offer) {
+            this.#surprised = true;
+            if (isMishap) {
+                // It looks like an armful, so another does not follow it.
+                this.#played.push('armful');
+            }
+        }
+        return offer;
     }
 
     #priority(name: RebuildNumber): number {

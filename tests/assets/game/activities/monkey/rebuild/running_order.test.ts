@@ -160,7 +160,7 @@ describe('what goes wrong on the way', () => {
             loosePieces: pieces(...Array(out).keys()),
         })?.pieces[0]?.id;
     const typoFits = (does: boolean): void => {
-        vi.spyOn(surprises, 'typo').mockImplementation(() =>
+        vi.spyOn(surprises.typo, 'number').mockImplementation(() =>
             does ? { pieces: [piece(99, 0)], fit: 1, run: never } : undefined,
         );
     };
@@ -186,6 +186,27 @@ describe('what goes wrong on the way', () => {
         typoFits(true);
         expect(at(running, 5)).toBe(99);
         expect(at(new RunningOrder(show()), 5)).not.toBe(99);
+    });
+
+    it('comes at once for a rare number, once, and the opener follows it', () => {
+        fits({ throw: 1, carry: 1 });
+        vi.spyOn(surprises.whistle, 'number').mockReturnValue({
+            pieces: [piece(98, 0)],
+            fit: 1,
+            run: never,
+        });
+
+        for (let count = 0; count < 20; count++) {
+            const running = new RunningOrder(
+                show({
+                    key: `1/${count.toString()}`,
+                    surprise: 'whistle',
+                    opener: 'carry',
+                }),
+            );
+            expect(at(running, 27)).toBe(98);
+            expect(next(running)).toBe('carry');
+        }
     });
 
     it('counts as an armful, which does not follow it', () => {

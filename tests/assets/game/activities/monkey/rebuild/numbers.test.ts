@@ -34,6 +34,7 @@ it('lists what he may say as he plays', () => {
         'typo',
         'crooked',
         'topple',
+        'whistle',
     ]);
 });
 

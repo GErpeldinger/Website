@@ -3,7 +3,7 @@ import type { MonkeyRequest } from '../../ports/monkey';
 import { ASK_LINES } from './rebuild/ask';
 import { HAUL_LINES } from './rebuild/haul';
 import { NUMBER_LINES } from './rebuild/numbers';
-import { STYLES } from './rebuild/opening';
+import { open, STYLES } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
 import { show } from './rebuild/show';
 import { isLazy } from './rebuild/state';
@@ -28,7 +28,8 @@ export default defineBehaviour<MonkeyRequest>({
         ...HAUL_LINES,
     ],
     *run(_context, act) {
-        act.say('hurry', undefined, { force: true });
-        yield* show(act, programmeFor(act.context()), () => undefined);
+        const programme = programmeFor(act.context());
+        open(act, programme, 'hurry');
+        yield* show(act, programme, () => undefined);
     },
 });

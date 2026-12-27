@@ -126,7 +126,7 @@ describe('the programme of a rebuild', () => {
             );
 
         expect(of(15)).toEqual(counts.map((count) => surpriseOf(1, count)));
-        expect(new Set(of(15)).size).toBe(4);
+        expect(new Set(of(15)).size).toBe(5);
         expect(new Set(of(14))).toEqual(new Set([undefined]));
     });
 

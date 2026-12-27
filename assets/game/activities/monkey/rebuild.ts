@@ -3,7 +3,7 @@ import type { MonkeyRequest } from '../../ports/monkey';
 import { ASK_LINES } from './rebuild/ask';
 import { HAUL_LINES } from './rebuild/haul';
 import { NUMBER_LINES } from './rebuild/numbers';
-import { OPENING_LINES, openingLine } from './rebuild/opening';
+import { open, OPENING_LINES, openingLine } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
 import { show } from './rebuild/show';
 import { isAskedFor, isLazy, piecesOut } from './rebuild/state';
@@ -37,7 +37,7 @@ export default defineBehaviour<MonkeyRequest>({
     *run(_context, act) {
         const context = act.context();
         const programme = programmeFor(context);
-        act.say(openingLine(context, programme), undefined, { force: true });
+        open(act, programme, openingLine(context, programme));
         yield* show(act, programme, (placed) =>
             placed % SAYS_BUILD_EVERY === SAYS_BUILD_AT
                 ? { line: 'build' }

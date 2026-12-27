@@ -113,6 +113,7 @@
     .monkey .lighter,
     .monkey .fingers,
     .monkey .dust,
+    .monkey .tune,
     .monkey .cape,
     .monkey .badge,
     .monkey .ring,
@@ -393,6 +394,27 @@
         transform: rotate(50deg);
     }
 
+    /* Whistling through his fingers: a hand at his mouth, the cigarette in the other one's place. */
+    .monkey[data-pose='whistle'] .mouth,
+    .monkey[data-pose='whistle'] .cig,
+    .monkey[data-pose='whistle'] .cig-smoke {
+        display: none;
+    }
+
+    .monkey[data-pose='whistle'] .mouth-talk,
+    .monkey[data-pose='whistle'] .cig-hand,
+    .monkey[data-pose='whistle'] .tune {
+        display: block;
+    }
+
+    .monkey[data-pose='whistle'] .arm-l .upper {
+        transform: rotate(-82deg);
+    }
+
+    .monkey[data-pose='whistle'] .arm-l .fore {
+        transform: rotate(-84deg);
+    }
+
     /* Straining at its edge: bent over it, knees apart, both arms down at it. */
     .monkey[data-pose='strain'] .pose {
         transform-origin: 28px 58px;
@@ -602,6 +624,23 @@
 
         .monkey[data-pose='impatient'] .head {
             animation: monkey-impatient-head 2.7s ease-in-out infinite;
+        }
+
+        /* The whistle goes out in waves, his head thrown back. */
+        .monkey[data-pose='whistle'] .head {
+            animation: monkey-whistle-head 600ms ease-out;
+        }
+
+        .monkey[data-pose='whistle'] .tune path {
+            animation: monkey-tune 300ms linear infinite;
+        }
+
+        .monkey[data-pose='whistle'] .tune path:nth-child(2) {
+            animation-delay: 60ms;
+        }
+
+        .monkey[data-pose='whistle'] .tune path:nth-child(3) {
+            animation-delay: 120ms;
         }
 
         /* Straining: he shakes with it. */
@@ -2096,6 +2135,27 @@
     @keyframes monkey-boot-lean {
         45% {
             transform: rotate(-14deg);
+        }
+    }
+
+    @keyframes monkey-whistle-head {
+        25%,
+        80% {
+            transform: rotate(-9deg);
+        }
+    }
+
+    @keyframes monkey-tune {
+        0% {
+            opacity: 0;
+        }
+
+        40% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
         }
     }
 

@@ -15,6 +15,8 @@ export interface LoosePiece {
     readonly round: boolean;
     // It lies on the floor, not on other pieces: he can kick it.
     readonly onFloor: boolean;
+    // It lies still: it is not falling or tumbling.
+    readonly calm: boolean;
 }
 
 export interface MonkeyPieces {

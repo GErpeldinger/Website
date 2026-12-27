@@ -14,7 +14,20 @@ describe('the surprises', () => {
         ).toEqual(Object.keys(surprises).toSorted());
     });
 
+    it('go wrong late, but for the rare number, which comes at once', () => {
+        expect(
+            Object.entries(surprises)
+                .filter(([, { isMishap }]) => isMishap)
+                .map(([name]) => name),
+        ).toEqual(['typo', 'crooked', 'topple']);
+    });
+
     it('have each their line', () => {
-        expect(SURPRISE_LINES).toEqual(['typo', 'crooked', 'topple']);
+        expect(SURPRISE_LINES).toEqual([
+            'typo',
+            'crooked',
+            'topple',
+            'whistle',
+        ]);
     });
 });

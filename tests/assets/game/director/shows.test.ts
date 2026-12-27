@@ -36,5 +36,9 @@ it('orders a rebuild for each opener, each style and each surprise', () => {
             label: 'Rebuild with a stack that topples',
             wish: { surprise: 'topple' },
         },
+        {
+            label: 'Rebuild with a whistle',
+            wish: { surprise: 'whistle' },
+        },
     ]);
 });

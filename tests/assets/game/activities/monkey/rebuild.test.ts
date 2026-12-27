@@ -5,6 +5,7 @@ import flee from '../../../../../assets/game/activities/monkey/flee';
 import hurry from '../../../../../assets/game/activities/monkey/hurry';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import type {
+    Finale,
     RebuildNumber,
     RebuildWish,
     Surprise,
@@ -385,6 +386,53 @@ describe('the monkey rebuilding', () => {
         expect(log).toEqual(['+monkey/rebuild', 'rebuildBomb']);
     });
 
+    it.each([
+        ['but for a whistle, which comes at once', 'whistle', {}, []],
+        [
+            'when the whistle has to wait for his feet',
+            'whistle',
+            { grounded: false },
+            ['rebuildBomb'],
+        ],
+        [
+            'when motion is reduced, for want of a whistle',
+            'whistle',
+            { reducedMotion: true },
+            ['rebuildBomb'],
+        ],
+        ['when something will go wrong later', 'topple', {}, ['rebuildBomb']],
+        [
+            'when a letter left for the end makes them too few for a whistle',
+            'whistle',
+            {},
+            ['rebuildBomb'],
+            'letter',
+        ],
+    ] as const)(
+        'has a word about what broke the page, %s',
+        (_when, surprise, over, said, finale: Finale = 'frame') => {
+            const { events, log } = stage(
+                { rebuild },
+                {
+                    context: {
+                        wreckedBy: 'bomb',
+                        monkeyX: 100,
+                        grounded: true,
+                        reducedMotion: false,
+                        ...over,
+                        loosePieces: Array.from({ length: 8 }, (_, id) =>
+                            piece(id, 100 + id, { letter: true, light: true }),
+                        ),
+                    },
+                },
+            );
+
+            events.emit('rebuild.requested', { surprise, finale });
+
+            expect(log).toEqual(['+monkey/rebuild', ...said]);
+        },
+    );
+
     it('is played in the style and with the opener that were ordered', () => {
         const { events, motor } = stage(
             { rebuild },
@@ -453,6 +501,7 @@ describe('a bomb in the middle of a number', () => {
             reducedMotion: false,
             pageWidth: 1000,
             monkeyX: 400,
+            grounded: true,
             loosePieces,
             carrying: [] as number[],
         };
@@ -578,7 +627,7 @@ describe('a bomb in the middle of a number', () => {
         },
     );
 
-    // Five of them leave with the opener, and something goes wrong with the others.
+    // They hop home, or five of them leave with the opener and something goes wrong with the others.
     const name = Array.from({ length: 8 }, (_, id) =>
         piece(id, 420 + id * 20, {
             homeX: 100,
@@ -593,6 +642,8 @@ describe('a bomb in the middle of a number', () => {
         ['typo', 'walk'],
         ['crooked', 'jump'],
         ['topple', 'topple'],
+        ['whistle', 'pose'],
+        ['whistle', 'send'],
     ])(
         'has every piece home in the end, a %s cut as he is told to %s',
         (surprise, cut) => {

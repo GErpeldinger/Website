@@ -4,7 +4,14 @@ import {
     deliveryTime,
 } from '../../../../assets/game/physics/delivery';
 import { STEP, type PieceSpec } from '../../../../assets/game/physics/world';
-import { loosen, positionOf, setup, spec, type Harness } from './world_fixture';
+import {
+    lay,
+    loosen,
+    positionOf,
+    setup,
+    spec,
+    type Harness,
+} from './world_fixture';
 
 // The pieces the world flies home by itself.
 interface DeliveryHarness extends Harness {
@@ -34,6 +41,7 @@ describe('a piece sent home', () => {
             home: { x: 500, y: 300 },
             path: 'arc',
             radius: 20,
+            foot: 620,
         } as const;
         const steps = Math.ceil(deliveryTime(flight) / STEP);
 
@@ -57,6 +65,46 @@ describe('a piece sent home', () => {
         });
         advance(100);
         expect(restored).toEqual([1]);
+    });
+
+    it('stands up before it hops, but arcs home when caught in the air', () => {
+        // Let go in the air 300 px from its home, then called.
+        const across = (steps: number): number => {
+            const { world, advance } = setup();
+            loosen(world, 1);
+            lay(world, 1, { x: 200, y: 300 });
+            advance(steps);
+            const { x } = positionOf(world, 1);
+            world.send(1, 'hop');
+            advance(10);
+            return positionOf(world, 1).x - x;
+        };
+
+        expect(across(200)).toBeCloseTo(0);
+        expect(across(10)).toBeGreaterThan(1);
+    });
+
+    it('takes any other path from the air', () => {
+        const { world, advance } = setup();
+        loosen(world, 1);
+        lay(world, 1, { x: 200, y: 300 });
+        advance(10);
+        const { x, y } = positionOf(world, 1);
+        world.send(1, 'straight');
+        advance(10);
+
+        const at = deliveredAt(
+            {
+                from: { x, y, angle: 0 },
+                home: { x: 500, y: 300 },
+                path: 'straight',
+                radius: 20,
+                foot: y + 20,
+            },
+            10 * STEP,
+        );
+        expect(positionOf(world, 1).x).toBeCloseTo(at.x);
+        expect(positionOf(world, 1).y).toBeCloseTo(at.y);
     });
 
     it('rolls along the floor by its own height, then hops', () => {

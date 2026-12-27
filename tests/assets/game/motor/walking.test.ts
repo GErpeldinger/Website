@@ -302,6 +302,39 @@ describe('standing', () => {
         expect(stand.outcomes).toEqual(['done']);
     });
 
+    it('fails once gravity goes off while he is in the air: nothing brings him down', () => {
+        const { world, monkey, ask, motor } = setup();
+        put(monkey, { x: 300, y: 300 }, { x: 0, y: 5 });
+        const stand = ask({ type: 'stand' });
+        expect(stand.outcomes).toEqual([]);
+
+        world.setZeroGravity(true);
+        motor.step(STEP);
+
+        expect(stand.outcomes).toEqual(['failed']);
+    });
+
+    it('is done in zero gravity too when he is on his feet', () => {
+        const { world, ask } = setup();
+        world.setZeroGravity(true);
+
+        expect(ask({ type: 'stand' }).outcomes).toEqual(['done']);
+    });
+
+    it('waits for the visitor in zero gravity too', () => {
+        const { world, monkey, ask, motor } = setup();
+        put(monkey, { x: 300, y: 300 });
+        world.setZeroGravity(true);
+        world.grab(MONKEY, { x: 300, y: 300 });
+        const stand = ask({ type: 'stand' });
+        expect(stand.outcomes).toEqual([]);
+
+        world.release({ x: 0, y: 0 });
+        motor.step(STEP);
+
+        expect(stand.outcomes).toEqual(['failed']);
+    });
+
     it('can be cut short', () => {
         const { monkey, ask, frame, motor } = setup();
         Body.setAngle(monkey.body, 0.5);

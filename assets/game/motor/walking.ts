@@ -76,13 +76,19 @@ export function* walkTo(
     }
 }
 
+// Waits until he is upright on his feet, and out of the visitor's hand.
 export function* stand({ world, body }: MoveContext): Generator<void, Outcome> {
-    while (
-        !body().grounded ||
-        Math.abs(body().angle) >= UPRIGHT ||
-        world().monkeyHeld
-    ) {
+    for (;;) {
+        const { grounded, angle } = body();
+        if (!world().monkeyHeld) {
+            if (grounded && Math.abs(angle) < UPRIGHT) {
+                return 'done';
+            }
+            // Nothing brings him down any more.
+            if (!grounded && world().zeroGravity) {
+                return 'failed';
+            }
+        }
         yield;
     }
-    return 'done';
 }

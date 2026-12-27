@@ -1,6 +1,6 @@
-import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents } from '../events/game_events';
+import type { Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
@@ -12,16 +12,11 @@ declare module '../brain/behaviour' {
     }
 }
 
-export interface Variety {
-    source: ContextSource;
-    stop: () => void;
-}
-
 // What a behaviour needs to vary from one time to the next without remembering anything.
 export const variety = (
     events: EventBus<GameEvents>,
     random: () => number,
-): Variety => {
+): Listening => {
     const seed = random();
     const starts: Record<string, number> = {};
     return {

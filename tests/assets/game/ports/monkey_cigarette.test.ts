@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
+import type { Listening } from '../../../../assets/game/ports/listening';
 import {
     SNEEZE_LEAST,
     SNEEZE_SPREAD,
     monkeyCigarette,
     withinReach,
-    type CigaretteSource,
     type MonkeyCigarette,
 } from '../../../../assets/game/ports/monkey_cigarette';
 
@@ -14,7 +14,7 @@ interface Setup {
     events: EventBus<GameEvents>;
     time: { now: number };
     world: MonkeyCigarette;
-    cigarette: CigaretteSource;
+    cigarette: Listening;
 }
 
 const setup = (draw = 0.5): Setup => {

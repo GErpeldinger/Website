@@ -1,6 +1,6 @@
-import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents } from '../events/game_events';
+import { stopAll, type Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
@@ -14,16 +14,11 @@ declare module '../brain/behaviour' {
 // measured on 60 of each.
 const AFTERMATH = 3000;
 
-export interface Mischief {
-    source: ContextSource;
-    stop: () => void;
-}
-
 // Who is to blame for a piece knocked loose: `item.freed` names the impact, not whose it was.
 export const mischief = (
     events: EventBus<GameEvents>,
     now: () => number,
-): Mischief => {
+): Listening => {
     const busy = new Set<'hand' | 'wind'>();
     let lastAt = -Infinity;
     const begin = (what: 'hand' | 'wind') => (): void => {
@@ -52,10 +47,6 @@ export const mischief = (
         source: () => ({
             visitorBreaking: busy.size > 0 || now() - lastAt <= AFTERMATH,
         }),
-        stop: (): void => {
-            for (const unsubscribe of off) {
-                unsubscribe();
-            }
-        },
+        stop: stopAll(off),
     };
 };

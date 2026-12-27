@@ -1,6 +1,7 @@
 import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents, Point } from '../events/game_events';
+import type { Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
@@ -36,11 +37,6 @@ export interface MonkeyCigarette {
     outOfReach: boolean;
 }
 
-export interface CigaretteSource {
-    source: ContextSource;
-    stop: () => void;
-}
-
 // What his behaviours need to know of his cigarette: whether he has it lit, where it lies,
 // whether the visitor holds it (out of his reach or not), and whether a sneeze is due. A sneeze is due once its interval
 // has run out; every loss, a sneeze's included, starts a new one.
@@ -49,7 +45,7 @@ export const monkeyCigarette = (
     now: () => number,
     random: () => number,
     read: () => MonkeyCigarette,
-): CigaretteSource => {
+): Listening => {
     const next = (): number => now() + SNEEZE_LEAST + random() * SNEEZE_SPREAD;
     let sneezeAt = next();
     const off = events.on('cig.lost', () => {

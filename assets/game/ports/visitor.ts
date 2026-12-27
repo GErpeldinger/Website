@@ -1,6 +1,6 @@
-import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents } from '../events/game_events';
+import type { Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
@@ -10,11 +10,9 @@ declare module '../brain/behaviour' {
     }
 }
 
-export interface VisitorPresence {
-    source: ContextSource;
+export interface VisitorPresence extends Listening {
     // A press or a key: he is back.
-    touch: () => void;
-    stop: () => void;
+    readonly touch: () => void;
 }
 
 export const visitorPresence = (

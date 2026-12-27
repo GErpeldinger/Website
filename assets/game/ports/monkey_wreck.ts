@@ -1,6 +1,6 @@
-import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { FreedBy, GameEvents } from '../events/game_events';
+import { stopAll, type Listening } from './listening';
 
 type WreckedBy = Extract<FreedBy, 'bomb' | 'tornado' | 'gravity'>;
 
@@ -19,11 +19,6 @@ export interface MonkeyWreckOptions {
     away: () => number;
 }
 
-export interface MonkeyWreck {
-    source: ContextSource;
-    stop: () => void;
-}
-
 // Broken again this soon after it was whole, in ms, the page was wrecked on purpose.
 const WINDOW_MS = 10_000;
 
@@ -34,7 +29,7 @@ const isWreck = (by: FreedBy): by is WreckedBy =>
 export const monkeyWreck = (
     events: EventBus<GameEvents>,
     { now, away }: MonkeyWreckOptions,
-): MonkeyWreck => {
+): Listening => {
     let restoredAt: number | undefined;
     let wreckedBy: WreckedBy | undefined;
     let wreckedAgain = false;
@@ -59,10 +54,6 @@ export const monkeyWreck = (
             wreckedAgain,
             ...(wreckedBy === undefined ? {} : { wreckedBy }),
         }),
-        stop: (): void => {
-            for (const unsubscribe of off) {
-                unsubscribe();
-            }
-        },
+        stop: stopAll(off),
     };
 };

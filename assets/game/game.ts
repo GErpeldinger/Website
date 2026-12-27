@@ -35,6 +35,7 @@ import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
 import { catches } from './ports/catches';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
+import { stopAll } from './ports/listening';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
 import { monkeyCigarette } from './ports/monkey_cigarette';
@@ -114,26 +115,26 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     // The effects a weak device can't afford are the ones reduced motion already turns off.
     const calm = reducedMotion || tier === 'lite';
     const clock = new Clock();
-    const activity = monkeyActivity(events, () => clock.now());
-    const turns = variety(events, random);
+    const now = (): number => clock.now();
     const visitor = visitorPresence(events);
-    const wrecks = monkeyWreck(events, {
-        now: () => clock.now(),
-        away: () => scene.world.placements().length,
-    });
-    const caught = catches(events);
-    const breakage = mischief(events, () => clock.now());
-    const cigarette = monkeyCigarette(
-        events,
-        () => clock.now(),
-        random,
-        () => ({
+    // What his behaviours know of what happened, from the bus.
+    const listening = [
+        monkeyActivity(events, now),
+        variety(events, random),
+        visitor,
+        monkeyWreck(events, {
+            now,
+            away: () => scene.world.placements().length,
+        }),
+        mischief(events, now),
+        catches(events),
+        monkeyCigarette(events, now, random, () => ({
             lit: scene.world.cigaretteState === 'lit',
             lying: scene.world.cigarette(),
             held: scene.world.cigaretteHeld,
             outOfReach: scene.world.cigaretteOutOfReach,
-        }),
-    );
+        })),
+    ];
     const engine = new Engine({
         events,
         clock,
@@ -159,13 +160,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 held: scene.world.pieceHeld,
                 carrying: monkey.motor.carrying,
             })),
-            activity.source,
-            turns.source,
-            visitor.source,
-            wrecks.source,
-            breakage.source,
-            caught.source,
-            cigarette.source,
+            ...listening.map(({ source }) => source),
             chance(random),
         ],
         // A behaviour that fails ends there: the game goes on.
@@ -327,14 +322,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             landings.still(element);
         }
     };
-    const unsubscribe = [
-        activity.stop,
-        turns.stop,
-        visitor.stop,
-        wrecks.stop,
-        breakage.stop,
-        caught.stop,
-        cigarette.stop,
+    const stopListening = stopAll([
+        ...listening.map(({ stop }) => stop),
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.
         events.onAny(() => {
@@ -380,7 +369,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 shake.trigger(SHAKE);
             }
         }),
-    ];
+    ]);
 
     const reset = (): void => {
         for (const element of scene.measured.elements.values()) {
@@ -408,10 +397,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         () => {
             // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never
             // moves it): measure again when a real resize changed the width or the floor.
-            const now = measureBounds(scrollOffset());
+            const bounds = measureBounds(scrollOffset());
             if (
-                now.width === scene.bounds.width &&
-                now.floor === scene.bounds.floor
+                bounds.width === scene.bounds.width &&
+                bounds.floor === scene.bounds.floor
             ) {
                 // Back to the built layout: no rebuild is owed any more.
                 cancelResize?.();
@@ -476,9 +465,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         stop: (): void => {
             abort.abort();
             frame.stop();
-            for (const off of unsubscribe) {
-                off();
-            }
+            stopListening();
             engine.stop();
             monkey.stop();
             scene.world.dispose();

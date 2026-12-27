@@ -1,6 +1,6 @@
-import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents } from '../events/game_events';
+import { stopAll, type Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
@@ -15,17 +15,12 @@ declare module '../brain/behaviour' {
     }
 }
 
-export interface MonkeyActivity {
-    source: ContextSource;
-    stop: () => void;
-}
-
 // What the monkey's behaviours need to know of what just happened: which ones are running, and
 // when a piece was last restored. It listens to the bus, so no behaviour has to.
 export const monkeyActivity = (
     events: EventBus<GameEvents>,
     now: () => number,
-): MonkeyActivity => {
+): Listening => {
     const running = new Set<string>();
     let restoredAt: number | undefined;
     const interruptedAt = new Map<string, number>();
@@ -58,10 +53,6 @@ export const monkeyActivity = (
             away: { ...away },
             ...(restoredAt === undefined ? {} : { restoredAt }),
         }),
-        stop: (): void => {
-            for (const unsubscribe of off) {
-                unsubscribe();
-            }
-        },
+        stop: stopAll(off),
     };
 };

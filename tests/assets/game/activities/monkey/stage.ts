@@ -34,6 +34,8 @@ export const piece = (
     light: false,
     heavy: false,
     area: 0,
+    round: false,
+    onFloor: false,
     ...over,
 });
 

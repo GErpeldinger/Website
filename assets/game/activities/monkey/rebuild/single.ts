@@ -24,12 +24,15 @@ export const throwOne: ShowNumber = (pieces, context) => {
     );
 };
 
-// The nearest of the others: he walks there and back, whatever the piece.
+// The nearest of the others: he walks there and back, whatever the piece. A light one goes last, as
+// another number may take it with more of them.
 export const carryOne: ShowNumber = (pieces, context) => {
-    const piece = nearest(
-        pieces.filter((each) => !thrown(each, context)),
-        context,
-    );
+    const others = pieces.filter((each) => !thrown(each, context));
+    const piece =
+        nearest(
+            others.filter(({ light }) => !light),
+            context,
+        ) ?? nearest(others, context);
     return (
         piece && {
             pieces: [piece],

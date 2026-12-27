@@ -63,6 +63,7 @@ const monkeySamples: {
     mood: { type: 'mood', mood: 'scared', ms: 1500 },
     carry: { type: 'carry', piece: 0, pace: 'walk' },
     scoop: { type: 'scoop', pieces: [0, 1, 2, 3, 4], pace: 'run' },
+    kick: { type: 'kick', pieces: [0, 1, 2], path: 'arc', pace: 'run' },
     place: { type: 'place', piece: 0, pace: 'walk' },
     strain: {
         type: 'strain',

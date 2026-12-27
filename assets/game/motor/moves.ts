@@ -5,6 +5,7 @@ import { carry, place } from './carrying';
 import { lose } from './cigarette';
 import { enter } from './enter';
 import { drag, strain } from './hauling';
+import { kick } from './kick';
 import type { Move, MoveContext } from './move';
 import { scoop } from './scoop';
 import { send } from './send';
@@ -79,6 +80,20 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
             return {
                 steps: scoop(context, request.pieces, request.pace),
                 cut: settle,
+            };
+        case 'kick':
+            passThrough();
+            return {
+                steps: kick(
+                    context,
+                    request.pieces,
+                    request.path,
+                    request.pace,
+                ),
+                cut: (): void => {
+                    halt();
+                    stance.pose = 'stand';
+                },
             };
         case 'place':
             passThrough();

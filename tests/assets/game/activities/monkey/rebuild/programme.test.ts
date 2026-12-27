@@ -166,9 +166,9 @@ describe('the programme of the rebuild that starts', () => {
         monkeyX: 0,
         grounded: true,
         zeroGravity: false,
-        // The stomp and others fit: light pieces around him, to throw home from there.
+        // Every opener fits: light pieces on the floor around him, to throw home from there.
         loosePieces: Array.from({ length: 20 }, (_, x) => ({
-            ...piece(x, x, { light: true }),
+            ...piece(x, x, { light: true, onFloor: true }),
             homeX: 900,
         })),
     };
@@ -202,10 +202,7 @@ describe('the programme of the rebuild that starts', () => {
             }),
         ).toBeUndefined();
         expect(
-            opening({
-                loosePieces: undefined,
-                flyingPieces: [1, 2, 3, 4, 5, 6],
-            }),
+            opening({ loosePieces: undefined, carrying: [1, 2, 3, 4, 5, 6] }),
         ).toBeUndefined();
     });
 

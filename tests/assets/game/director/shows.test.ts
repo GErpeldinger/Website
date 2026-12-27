@@ -8,6 +8,14 @@ it('orders a rebuild for each opener and for each style', () => {
             label: 'Rebuild opening with an armful',
             wish: { opener: 'armful' },
         },
+        {
+            label: 'Rebuild opening with a kick run',
+            wish: { opener: 'kick' },
+        },
+        {
+            label: 'Rebuild opening with the photo rolled home',
+            wish: { opener: 'roll' },
+        },
         { label: 'Rebuild opening with a throw', wish: { opener: 'throw' } },
         {
             label: 'Rebuild opening with a plain carry',

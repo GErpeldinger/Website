@@ -12,6 +12,7 @@ const run = (
     harness: Harness,
     ids: number[],
     meanwhile: (frame: number) => void = () => undefined,
+    ready?: () => boolean,
 ): { passed: number[]; at: number[]; speeds: number[]; thrown: boolean } => {
     const passed: number[] = [];
     // He passed one held, or tumbling.
@@ -27,10 +28,14 @@ const run = (
         } as unknown as MoveContext,
         ids,
         'run',
-        (id) => {
-            passed.push(id);
-            at.push(harness.monkey.position.x);
-            thrown ||= harness.world.monkeyHeld || harness.monkey.tumbling;
+        {
+            near: () => 30,
+            ready,
+            passing: (id) => {
+                passed.push(id);
+                at.push(harness.monkey.position.x);
+                thrown ||= harness.world.monkeyHeld || harness.monkey.tumbling;
+            },
         },
     );
     for (let i = 0; i < 600 && steps.next().done !== true; i++) {
@@ -56,7 +61,7 @@ describe('a piece he can go for', () => {
 });
 
 describe('running past pieces', () => {
-    it('passes each within 30 px, without stopping before the last', () => {
+    it('passes each at the distance it is told, without stopping before the last', () => {
         const harness = setup({ specs, loose: [1, 2, 3] });
 
         const { passed, at, speeds } = run(harness, [1, 2, 3]);
@@ -101,6 +106,27 @@ describe('running past pieces', () => {
 
         expect(run(harness, [1])).toMatchObject({ passed: [1], speeds: [] });
         expect(run(harness, []).speeds).toEqual([]);
+    });
+
+    it('goes up to one he is not ready for, and waits there', () => {
+        const harness = setup({ specs, loose: [1] });
+        const { monkey } = harness;
+        let frames = 0;
+
+        const { passed, at, speeds } = run(
+            harness,
+            [1],
+            (frame) => {
+                frames = frame;
+            },
+            () => frames >= 60,
+        );
+
+        expect(passed).toEqual([1]);
+        expect(at[0]).toBeGreaterThanOrEqual(390);
+        expect(speeds.length).toBe(61);
+        expect(speeds.at(-1)).toBeCloseTo(0, 1);
+        expect(monkey.destination).toBeUndefined();
     });
 
     it('passes none while he is held, and goes on once he is on his feet', () => {

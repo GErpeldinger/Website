@@ -34,6 +34,7 @@ const poses: Record<ChosenPose, string> = {
     frame: 'Frame the page',
     dust: 'Dust his hands',
     bow: 'Bow',
+    kick: 'Kick',
 };
 const moods: Record<Mood, string> = {
     calm: 'Calm',

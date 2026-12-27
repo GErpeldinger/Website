@@ -103,3 +103,8 @@ export class Stillness {
 // A bomb reaches 30% of the page width, within 220 and 340 px.
 export const blastRadius = (pageWidth: number): number =>
     Math.max(220, Math.min(340, pageWidth * 0.3));
+
+// A piece whose lowest point is this near the floor lies on it, not on others.
+const ON_FLOOR = 8;
+export const isOnFloor = (bottom: number, floor: number): boolean =>
+    floor - bottom <= ON_FLOOR;

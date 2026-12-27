@@ -11,6 +11,7 @@ const push = (y: number): Delivery => ({
     from: { x: 0, y, angle: 1 },
     home: { x: 300, y },
     path: 'straight',
+    radius: 20,
 });
 
 const step = (

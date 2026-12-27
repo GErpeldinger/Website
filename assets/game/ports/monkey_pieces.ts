@@ -11,6 +11,10 @@ export interface LoosePiece {
     readonly heavy: boolean;
     // How big it is, in square px.
     readonly area: number;
+    // It rolls.
+    readonly round: boolean;
+    // It lies on the floor, not on other pieces: he can kick it.
+    readonly onFloor: boolean;
 }
 
 declare module '../brain/behaviour' {

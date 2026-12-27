@@ -73,6 +73,7 @@ styleGrump: 'Je ne dis rien. Mais je le pense très fort.'
 armful:
     - 'Une pièce à la fois… Ou cinq.'
     - 'Un seul voyage. Je suis pas ton déménageur.'
+roll: 'Et ça roule.'
 build:
     - 'Ça, ça va là.'
     - 'Hop.'

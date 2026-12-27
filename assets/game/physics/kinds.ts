@@ -9,19 +9,22 @@ export interface Traits {
     hangable: boolean;
     breakable: boolean;
     weight: Weight;
+    // It can roll: no kind is by default.
+    round: boolean;
 }
 
-// The raw `data-grabbable`, `data-hangable`, `data-breakable` and `data-weight` values.
+// The raw `data-grabbable`, `data-hangable`, `data-breakable`, `data-weight` and `data-shape` values.
 export interface Overrides {
     grabbable?: string | null;
     hangable?: string | null;
     breakable?: string | null;
     weight?: string | null;
+    shape?: string | null;
 }
 
 // The defaults and the densities are data: HomeControllerTest reads the same file, and
 // kinds.test.ts checks the table of docs/architecture.md against it.
-const defaults = table.kinds as Record<PieceKind, Traits>;
+const defaults = table.kinds as Record<PieceKind, Omit<Traits, 'round'>>;
 
 // Medium is the prototype's only density; the other two are the same ratio either side.
 const densities: Record<Weight, number> = table.densities;
@@ -54,6 +57,7 @@ export const traitsOf = (kind: PieceKind, overrides: Overrides): Traits => {
         hangable: flag(overrides.hangable, base.hangable),
         breakable: flag(overrides.breakable, base.breakable),
         weight: weightOf(overrides.weight, base.weight),
+        round: overrides.shape === 'round',
     };
 };
 

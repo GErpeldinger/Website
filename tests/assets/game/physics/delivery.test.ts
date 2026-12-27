@@ -4,6 +4,7 @@ import {
     deliveryTime,
     type Delivery,
 } from '../../../../assets/game/physics/delivery';
+import { rollAt, rollTime } from '../../../../assets/game/physics/roll';
 import type { DeliveryPath } from '../../../../assets/game/ports/monkey';
 
 const delivery = (
@@ -13,12 +14,13 @@ const delivery = (
     from: { x: 100, y: 600, angle: 0 },
     home: { x: 500, y: 200 },
     path,
+    radius: 50,
     ...over,
 });
 const TURN = 2 * Math.PI;
 
 describe('a piece sent home', () => {
-    it.each<DeliveryPath>(['arc', 'disc', 'straight'])(
+    it.each<DeliveryPath>(['arc', 'disc', 'straight', 'roll'])(
         'leaves from where it lies and ends exactly at home, upright (%s)',
         (path) => {
             const sent = delivery(path, {
@@ -117,6 +119,51 @@ describe('a push in zero gravity', () => {
         const half = deliveredAt(across(400), deliveryTime(across(400)) / 2);
         expect(half.x).toBeCloseTo(250, 6);
         expect(half.y).toBeCloseTo(100, 6);
+    });
+});
+
+describe('a roll', () => {
+    it('stays on the floor, then goes up in an arc', () => {
+        const sent = delivery('roll');
+        const time = deliveryTime(sent);
+
+        expect(time).toBeCloseTo(rollTime(sent.from, sent.home), 6);
+        for (const part of [0.1, 0.8]) {
+            const ms = time * part;
+            const at = rollAt(sent.from, sent.home, ms);
+            expect(deliveredAt(sent, ms).y).toBeCloseTo(at.y, 6);
+            expect(deliveredAt(sent, ms).x).toBeCloseTo(100 + 400 * at.part, 6);
+        }
+    });
+
+    it('turns as its size says, the way it goes, and ends upright', () => {
+        // 400 px on a radius of 32 is 1.99 turns.
+        const right = delivery('roll', { radius: 32 });
+        const left = delivery('roll', {
+            radius: 32,
+            home: { x: -300, y: 200 },
+        });
+
+        expect(deliveredAt(right, 0).angle).toBeCloseTo(-2 * TURN, 6);
+        expect(deliveredAt(left, 0).angle).toBeCloseTo(2 * TURN, 6);
+    });
+
+    it('counts how it leans already, the way it goes', () => {
+        // 1.6 turns to go: a lean of 0.2 the way it goes makes it two.
+        const roll = (homeX: number, turns: number): number =>
+            deliveredAt(
+                delivery('roll', {
+                    radius: 400 / (1.6 * TURN),
+                    from: { x: 100, y: 600, angle: turns * TURN },
+                    home: { x: homeX, y: 200 },
+                }),
+                0,
+            ).angle / TURN;
+
+        expect(roll(500, 0.2)).toBeCloseTo(-1.8, 6);
+        expect(roll(500, -0.2)).toBeCloseTo(-1.2, 6);
+        expect(roll(-300, 0.2)).toBeCloseTo(1.2, 6);
+        expect(roll(-300, -0.2)).toBeCloseTo(1.8, 6);
     });
 });
 

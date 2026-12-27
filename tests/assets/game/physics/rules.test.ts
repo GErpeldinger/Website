@@ -10,6 +10,7 @@ import {
     hurtsMonkey,
     isGrounded,
     isHardHit,
+    isOnFloor,
     isThrow,
     loosensPinned,
     Stillness,
@@ -182,5 +183,13 @@ describe('exitSide', () => {
 
     it('waits 1.5 s of game time before he is said to have left', () => {
         expect(LEFT_AFTER).toBe(1500);
+    });
+});
+
+describe('isOnFloor', () => {
+    it('counts a piece whose lowest point is 8 px over the floor at most', () => {
+        expect(isOnFloor(692, 700)).toBe(true);
+        expect(isOnFloor(691.9, 700)).toBe(false);
+        expect(isOnFloor(700.5, 700)).toBe(true);
     });
 });

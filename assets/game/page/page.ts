@@ -61,6 +61,7 @@ export const measurePieces = (root: ParentNode, scroll: Point): Measured => {
                 hangable: element.getAttribute('data-hangable'),
                 breakable: element.getAttribute('data-breakable'),
                 weight: element.getAttribute('data-weight'),
+                shape: element.getAttribute('data-shape'),
             }),
             x: box.left + box.width / 2 + scroll.x,
             y: box.top + box.height / 2 + scroll.y,

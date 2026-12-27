@@ -176,6 +176,7 @@ it('uses only known physics values, and properties only on bodies', function (st
         'data-hangable' => ['true', 'false'],
         'data-breakable' => ['true', 'false'],
         'data-weight' => array_keys($table['densities']),
+        'data-shape' => ['round'],
     ];
 
     $bodies = $crawler->filter('[data-physics]')->each(static fn (Crawler $body): Crawler => $body);

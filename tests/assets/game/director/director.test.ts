@@ -594,6 +594,7 @@ describe('the motor console', () => {
             'face',
             'fly',
             'jump',
+            'kick',
             'lose',
             'mood',
             'pickup',
@@ -1042,7 +1043,7 @@ describe('the poses tab', () => {
                 ],
             ),
         ).toEqual([
-            ['Poses', 9],
+            ['Poses', 10],
             ['Moods', 5],
             ['Walks', 6],
         ]);

@@ -33,6 +33,7 @@ describe('a piece sent home', () => {
             from: { x: 200, y: 600, angle: 1 },
             home: { x: 500, y: 300 },
             path: 'arc',
+            radius: 20,
         } as const;
         const steps = Math.ceil(deliveryTime(flight) / STEP);
 
@@ -56,6 +57,21 @@ describe('a piece sent home', () => {
         });
         advance(100);
         expect(restored).toEqual([1]);
+    });
+
+    it('rolls along the floor by its own height, then hops', () => {
+        const { world, advance } = withLoose();
+        world.take(1);
+        world.carry(1, { x: 200, y: 680 });
+
+        world.send(1, 'roll');
+        advance(1);
+
+        // 300 px on a radius of 20 is 2.4 turns: two bring it home upright.
+        const start = world.piece(1);
+        expect(start?.position.y).toBe(680);
+        expect(start?.angle).toBeLessThan(-3.8 * Math.PI);
+        expect(start?.angle).toBeGreaterThan(-4 * Math.PI);
     });
 
     it('is out of the monkey’s reach, collides with nothing and keeps the loop going', () => {

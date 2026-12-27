@@ -72,6 +72,13 @@ describe('carrying one piece', () => {
         expect(offered(carryOne, near, heavy).slice(0, 1)).toEqual([[4]]);
     });
 
+    it('leaves a light one for last: a number may still take it with others', () => {
+        const link = piece(5, 900, { homeX: 900 });
+
+        expect(offered(carryOne, near, link).slice(0, 1)).toEqual([[5]]);
+        expect(offered(carryOne, near, link, heavy).slice(0, 1)).toEqual([[4]]);
+    });
+
     it('is nothing when he can throw them all', () => {
         expect(offered(carryOne, far, farNearer)).toEqual([]);
     });

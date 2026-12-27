@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-    armful,
+    armful as number,
     deal,
 } from '../../../../../../assets/game/activities/monkey/rebuild/armful';
-import type { Steps } from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
+import type {
+    Offer,
+    Steps,
+} from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
 import type {
     Act,
     Context,
@@ -20,6 +23,11 @@ const here: Context = {
 };
 const light = (homeX: number, ...xs: number[]): LoosePiece[] =>
     xs.map((x, id) => piece(id, x, { homeX, light: true }));
+// The pieces he would try are all that is loose.
+const armful = (
+    pieces: readonly LoosePiece[],
+    context: Context,
+): Offer | undefined => number(pieces, { ...context, loosePieces: pieces });
 const say = vi.fn(() => true);
 const acting = (fields: Partial<Context>): Act => ({
     say,
@@ -68,16 +76,56 @@ const dealing = (
 
 describe('an armful', () => {
     it('is for three light pieces or more on one side, five at most', () => {
-        expect(armful(light(0, 410, 420), here)).toBeUndefined();
+        // More of them, too far.
+        const far = [-100, -110, -120, -130];
+        expect(armful(light(0, 410, 420, ...far), here)).toBeUndefined();
         expect(
-            armful([...light(0, 410, 420), piece(9, 430)], here),
+            armful([...light(0, 410, 420, ...far), piece(9, 430)], here),
         ).toBeUndefined();
+        expect(
+            armful(light(0, 410, 420, 430, ...far), here)?.pieces,
+        ).toHaveLength(3);
         expect(
             armful(light(0, 460, 450, 440, 430, 420, 410), here)?.pieces.map(
                 ({ id }) => id,
             ),
         ).toEqual([5, 4, 3, 2, 1]);
-        expect(armful(light(0, 450, 500, 550), here)?.fit).toBeCloseTo(0.4);
+        expect(armful(light(0, 450, 500, 550, ...far), here)?.fit).toBeCloseTo(
+            0.4,
+        );
+    });
+
+    it('takes the last five in one trip, however few on his way and however far', () => {
+        const ids = (...xs: number[]): number[] | undefined =>
+            armful(light(0, ...xs), here)?.pieces.map(({ id }) => id);
+
+        expect(ids(1400, 500)).toEqual([1, 0]);
+        expect(ids(500, 1400, 390, 380, -900)).toEqual([2, 3, 4]);
+        expect(ids(500, 600, -100, -110, -120)).toEqual([0, 1]);
+        expect(ids(500, 600, -100, -110, -120, -130)).toBeUndefined();
+        expect(ids(410)).toBeUndefined();
+        expect(ids(410, 390)).toBeUndefined();
+        // All that is left, 300 px away.
+        expect(armful(light(0, 500, 700), here)?.fit).toBeCloseTo(0.5);
+    });
+
+    it('counts those he has already tried among what is left', () => {
+        const [far, near, ...tried] = light(
+            0,
+            1400,
+            500,
+            -100,
+            -110,
+            -120,
+            -130,
+        );
+        const pieces = far && near ? [far, near] : [];
+        const left = (...others: LoosePiece[]): unknown =>
+            number(pieces, { ...here, loosePieces: [...pieces, ...others] });
+
+        expect(left(...tried)).toBeUndefined();
+        expect(left(...tried.slice(1), piece(9, 0))).toBeDefined();
+        expect(number(pieces, here)).toBeDefined();
     });
 
     it('is nothing where nothing weighs', () => {

@@ -16,14 +16,16 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
     lying: 'lost',
     unlit: 'unlit',
 };
-// Poses a line's gesture does not cover: his hands are busy, or the gesture would undress him.
-const OWN_HANDS: ReadonlySet<ChosenPose> = new Set([
+// Poses a line's gesture does not cover: his hands are busy, the gesture would undress him, or the
+// pose is over before the line.
+const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
     'light',
     'transform',
     'flick',
     'frame',
     'dust',
     'bow',
+    'kick',
 ]);
 
 // How he holds himself, kept until a request changes it. The pace is that of the walk he drives,
@@ -51,7 +53,7 @@ const poseIn = ({ stance, overlay, body, grip }: Situation): Pose => {
     if (body.flying) {
         return 'fly';
     }
-    if (OWN_HANDS.has(stance.pose)) {
+    if (OVER_LINES.has(stance.pose)) {
         return stance.pose;
     }
     // A line's gesture would leave what he carries in the air, unheld.

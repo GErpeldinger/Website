@@ -13,12 +13,13 @@ import {
     pieceBody,
     pinnedFilter,
     takenFilter,
+    type Bounds,
     type PieceSpec,
 } from './bodies';
 import { Deliveries } from './deliveries';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
-import type { Stillness } from './rules';
+import { isOnFloor, type Stillness } from './rules';
 
 const MAX_THROW = 32;
 // How far from a piece a press still takes it: room for a letter's line box, taller than its body,
@@ -63,6 +64,7 @@ export interface Piece {
 
 export interface PiecesOptions {
     events: EventBus<GameEvents>;
+    bounds: Bounds;
     space: Composite;
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds' | 'release' | 'take'>;
@@ -177,6 +179,11 @@ export class Pieces {
                 light: traits.weight === 'light',
                 heavy: traits.weight === 'heavy',
                 area: body.area,
+                round: traits.round,
+                onFloor: isOnFloor(
+                    body.bounds.max.y,
+                    this.#options.bounds.floor,
+                ),
             }));
     }
 
@@ -303,6 +310,7 @@ export class Pieces {
             from: { ...centre(body), angle: body.angle },
             home,
             path,
+            radius: piece.height / 2,
         });
         return true;
     }

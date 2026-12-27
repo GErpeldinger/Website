@@ -13,6 +13,7 @@ export type Pose =
     | 'frame'
     | 'dust'
     | 'bow'
+    | 'kick'
     | 'carry'
     | 'strain'
     | 'drag'
@@ -42,8 +43,8 @@ export type CigaretteLook = 'lit' | 'lost' | 'unlit';
 export const WALL_MARGIN = 20;
 
 // How a piece sent home gets there: thrown up and falling into place, flat and spinning like a
-// frisbee, or pushed straight in zero gravity.
-export type DeliveryPath = 'arc' | 'disc' | 'straight';
+// frisbee, pushed straight in zero gravity, or rolling along the floor and hopping up at the end.
+export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll';
 
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
@@ -90,6 +91,14 @@ export type MonkeyRequest =
           path: DeliveryPath;
           gap: number;
           held?: true;
+      }
+    // Runs past loose pieces and kicks each home on the way. `done` once the last kick is over, not
+    // when they land; `failed` if none left.
+    | {
+          type: 'kick';
+          pieces: readonly number[];
+          path: DeliveryPath;
+          pace?: Pace;
       }
     // Lets what he carries fall.
     | { type: 'drop' }

@@ -226,8 +226,25 @@ const wreck = (game: ScenarioGame): void => {
     game.setZeroGravity(false);
 };
 
-// A rebuild short enough to wait for, with the ending asked for: a piece's id is its place among the
-// physics elements of the page, and only those `loose` keeps stay broken.
+const physical = (): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>('[data-physics]'),
+];
+
+// Puts every piece back, but those that stay `loose`: a piece's id is its place among the physics
+// elements of the page.
+const putBack = (
+    game: ScenarioGame,
+    loose: (id: number, count: number) => boolean,
+): void => {
+    const { length } = physical();
+    for (let id = 0; id < length; id++) {
+        if (!loose(id, length)) {
+            game.restore(id);
+        }
+    }
+};
+
+// A rebuild short enough to wait for, with the ending asked for: only the `loose` pieces stay broken.
 const rehearse =
     (
         wish: RebuildWish,
@@ -237,12 +254,7 @@ const rehearse =
     ) =>
     (game: ScenarioGame): undefined => {
         wreck(game);
-        const { length } = document.querySelectorAll('[data-physics]');
-        for (let id = 0; id < length; id++) {
-            if (!loose(id, length)) {
-                game.restore(id);
-            }
-        }
+        putBack(game, loose);
         if (before) {
             after(FALL_MS, before);
         }
@@ -270,10 +282,36 @@ const gags: Record<Gag, string> = {
 // The board is the last piece of the page, and falls under its home: the hand pulls it aside, for
 // him to have it to drag back.
 const pullAside = (): void => {
-    const board = [...document.querySelectorAll('[data-physics]')].at(-1);
+    const board = physical().at(-1);
     if (board) {
         moveBy(board, { x: -10, y: -4 }, 30);
     }
+};
+
+// The photo lands on what lies under it, and rolls only from the floor: they fall together, the hand
+// drags it off them, and the rest goes home before he starts.
+const rollPhoto = (
+    game: ScenarioGame,
+    wish: RebuildWish,
+): string | undefined => {
+    const elements = physical();
+    const id = elements.findIndex(({ dataset }) => dataset.shape === 'round');
+    const photo = elements[id];
+    if (!photo) {
+        return 'There is no photo on the page.';
+    }
+    wreck(game);
+    putBack(game, (each) => each >= id);
+    after(FALL_MS, () => {
+        moveBy(photo, { x: -7, y: 10 }, 30);
+        after(FALL_MS, () => {
+            putBack(game, (each) => each === id);
+            after(FALL_MS, () => {
+                game.rebuild(wish);
+            });
+        });
+    });
+    return undefined;
 };
 
 export const scenarios: readonly Scenario[] = [
@@ -354,17 +392,25 @@ export const scenarios: readonly Scenario[] = [
             return undefined;
         },
     },
-    ...shows.map(({ label, wish }) => ({
-        label,
-        note: `Wrecks the page, then wishes for ${JSON.stringify(wish)} once it has settled.`,
-        run: (game: ScenarioGame): undefined => {
-            wreck(game);
-            after(SETTLED_MS, () => {
-                game.rebuild(wish);
-            });
-            return undefined;
-        },
-    })),
+    ...shows.map(({ label, wish }) =>
+        wish.opener === 'roll'
+            ? {
+                  label,
+                  note: 'Drags the photo to the floor, alone, away from its home. On a wide page: a phone has no room for it under the board.',
+                  run: (game: ScenarioGame) => rollPhoto(game, wish),
+              }
+            : {
+                  label,
+                  note: `Wrecks the page, then wishes for ${JSON.stringify(wish)} once it has settled.`,
+                  run: (game: ScenarioGame): undefined => {
+                      wreck(game);
+                      after(SETTLED_MS, () => {
+                          game.rebuild(wish);
+                      });
+                      return undefined;
+                  },
+              },
+    ),
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
         label: `The board: ${gags[gag]}`,
         note: 'Breaks the board and five pieces, and struggles in full, however few they are.',

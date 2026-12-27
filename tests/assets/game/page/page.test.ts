@@ -56,6 +56,7 @@ describe('measurePieces', () => {
                     hangable: false,
                     breakable: false,
                     weight: 'light',
+                    round: false,
                 },
                 x: 10 + 100 + 5,
                 y: 20 + 30 + 1000,
@@ -70,6 +71,7 @@ describe('measurePieces', () => {
                     hangable: false,
                     breakable: false,
                     weight: 'medium',
+                    round: false,
                 },
                 x: 30 + 40 + 5,
                 y: 100 + 10 + 1000,
@@ -84,6 +86,7 @@ describe('measurePieces', () => {
                     hangable: false,
                     breakable: false,
                     weight: 'light',
+                    round: false,
                 },
                 x: 50 + 20 + 5,
                 y: 150 + 50 + 1000,
@@ -130,7 +133,8 @@ describe('measurePieces', () => {
     it('reads every override attribute', () => {
         measured(
             `<p id="a" data-physics="letter" data-grabbable="false"
-                data-hangable="true" data-breakable="true" data-weight="heavy">A</p>`,
+                data-hangable="true" data-breakable="true" data-weight="heavy"
+                data-shape="round">A</p>`,
             { '#a': rect(0, 0, 20, 20) },
         );
 
@@ -141,6 +145,7 @@ describe('measurePieces', () => {
             hangable: true,
             breakable: true,
             weight: 'heavy',
+            round: true,
         });
     });
 

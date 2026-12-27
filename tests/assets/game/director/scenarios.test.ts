@@ -397,6 +397,54 @@ describe('the rehearsals', () => {
         expect(at.at(-1)).toEqual([-300, -120]);
     });
 
+    it('Rebuild opening with the photo rolled home: has the hand drag it to the floor, alone', () => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+        const elements = [0, 1, 2, 3, 4].map(() => {
+            const element = document.createElement('p');
+            element.dataset.physics = 'block';
+            document.body.append(element);
+            return element;
+        });
+        const [, , photo] = elements;
+        if (photo) {
+            photo.dataset.shape = 'round';
+        }
+        const taken: number[] = [];
+        for (const [id, element] of elements.entries()) {
+            element.addEventListener('pointerdown', () => taken.push(id));
+        }
+        const moves = pointerLog('pointermove', 'pointerup');
+        const restored = (): number[] =>
+            vi.mocked(game.restore).mock.calls.map(([id]) => id);
+
+        expect(
+            run('Rebuild opening with the photo rolled home', game),
+        ).toBeUndefined();
+
+        // What lies under it falls too, or it would stay up there.
+        expect(game.setZeroGravity).toHaveBeenCalledTimes(3);
+        expect(restored()).toEqual([0, 1]);
+        for (let i = 0; i < 200; i++) {
+            frames.step(frames.pending());
+        }
+        expect(taken).toEqual([2]);
+        expect(moves.at(-1)).toEqual(['pointerup', -210, 300]);
+        expect(restored()).toEqual([0, 1, 0, 1, 3, 4]);
+        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({
+            opener: 'roll',
+        });
+    });
+
+    it('Rebuild opening with the photo rolled home: says when there is no photo', () => {
+        const { game } = setup();
+
+        expect(run('Rebuild opening with the photo rolled home', game)).toBe(
+            'There is no photo on the page.',
+        );
+        expect(game.setZeroGravity).not.toHaveBeenCalled();
+    });
+
     it('The board: he drags it: does without a board', () => {
         const { game } = setup();
         const frames = framesEvery(100);

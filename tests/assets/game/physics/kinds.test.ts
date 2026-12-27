@@ -82,6 +82,7 @@ describe('traitsOf', () => {
                 hangable: flag(hangable),
                 breakable: flag(breakable),
                 weight,
+                round: false,
             });
         }
     });
@@ -93,12 +94,14 @@ describe('traitsOf', () => {
                 hangable: 'true',
                 breakable: 'true',
                 weight: 'heavy',
+                shape: 'round',
             }),
         ).toEqual({
             grabbable: false,
             hangable: true,
             breakable: true,
             weight: 'heavy',
+            round: true,
         });
         expect(
             traitsOf('link', { hangable: 'false', weight: 'light' }),
@@ -107,6 +110,7 @@ describe('traitsOf', () => {
             hangable: false,
             breakable: false,
             weight: 'light',
+            round: false,
         });
     });
 
@@ -117,6 +121,7 @@ describe('traitsOf', () => {
                 hangable: 'yes',
                 breakable: '',
                 weight: 'huge',
+                shape: 'square',
             }),
         ).toEqual(traitsOf('link', {}));
     });

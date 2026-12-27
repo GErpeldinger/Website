@@ -109,6 +109,17 @@ describe('what he looks like as he carries or flies', () => {
     });
 });
 
+describe('kicking', () => {
+    it('is a pose a line’s gesture does not cover', () => {
+        const harness = setup();
+        harness.ask({ type: 'pose', pose: 'kick', ms: 180 });
+
+        harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
+
+        expect(harness.last().pose).toBe('kick');
+    });
+});
+
 describe('turning into super-monkey', () => {
     it('is a pose a line’s gesture does not cover', () => {
         const harness = setup();

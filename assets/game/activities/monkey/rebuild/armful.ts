@@ -3,9 +3,18 @@ import type { LoosePiece } from '../../../ports/monkey_pieces';
 import repertoire from './repertoire.json';
 import type { ShowNumber, Steps } from './show_number';
 import { gone } from './state';
-import { sweep } from './sweep';
+import { sweep, type SweepSize } from './sweep';
 
-const { gap, ...size } = repertoire.armful;
+const { gap, last: fewest, ...size } = repertoire.armful;
+
+// The last light pieces are one trip rather than one each: fewer will do, and from anywhere. Those
+// he has already tried are still to do, so they count.
+const sizeFor = (loose: readonly LoosePiece[]): SweepSize => {
+    const lights = loose.filter(({ light }) => light).length;
+    return lights <= size.most
+        ? { least: fewest, most: lights, reach: Infinity }
+        : size;
+};
 
 // Sends the stack in his hands home from where he stands, the top one first, like cards. Gives back
 // how many left: something may spill the others meanwhile.
@@ -52,7 +61,7 @@ export const armful: ShowNumber = (pieces, context) => {
             : sweep(
                   pieces.filter(({ light }) => light),
                   context,
-                  size,
+                  sizeFor(context.loosePieces ?? pieces),
               );
     const last = swept?.pieces.at(-1);
     return (

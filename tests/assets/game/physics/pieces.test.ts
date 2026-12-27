@@ -173,6 +173,22 @@ describe('a piece the monkey takes', () => {
         expect(world.piece(1)).toMatchObject({ taken: true, held: false });
     });
 
+    it('says which roll, and which lie on the floor', () => {
+        const { world } = withMonkey({
+            specs: [
+                spec(1, 600, 300, {
+                    traits: traitsOf('block', { shape: 'round' }),
+                }),
+            ],
+        });
+        loosen(world, 1);
+        world.take(1);
+        world.carry(1, { x: 600, y: 679 });
+        world.letGo(1);
+
+        expect(world.loose()).toMatchObject([{ round: true, onFloor: true }]);
+    });
+
     it('lists the loose pieces he could carry, not those pinned, held or in his hands', () => {
         const { world } = withMonkey({
             specs: [
@@ -203,6 +219,8 @@ describe('a piece the monkey takes', () => {
                 light: false,
                 heavy: true,
                 area: expect.closeTo(3941, 0) as number,
+                round: false,
+                onFloor: false,
             },
             {
                 id: 2,
@@ -211,6 +229,8 @@ describe('a piece the monkey takes', () => {
                 light: true,
                 heavy: false,
                 area: expect.closeTo(3941, 0) as number,
+                round: false,
+                onFloor: false,
             },
         ]);
 

@@ -471,6 +471,7 @@ describe('a bomb in the middle of a number', () => {
                     return outcome;
                 }
                 case 'send':
+                case 'kick':
                     if (!request.pieces.every(has)) {
                         stale.push(request);
                     }
@@ -515,14 +516,19 @@ describe('a bomb in the middle of a number', () => {
     };
     const OVER = '-monkey/rebuild:done';
     const letters = [420, 440, 460, 480].map((x, id) =>
-        piece(id, x, { homeX: 100, light: true }),
+        piece(id, x, { homeX: 100, light: true, onFloor: true }),
     );
+    // Between him and its home: he runs round it first.
+    const photo = piece(4, 300, { homeX: 600, round: true, onFloor: true });
 
     it.each<[RebuildNumber, MonkeyRequest['type'], LoosePiece[]]>([
         ['armful', 'scoop', letters],
         ['armful', 'send', letters],
+        ['kick', 'kick', letters],
+        ['roll', 'walk', [photo]],
+        ['roll', 'kick', [photo]],
     ])(
-        'has every piece home in the end, an %s cut as he is told to %s',
+        'has every piece home in the end, a %s cut as he is told to %s',
         (opener, cut, loosePieces) => {
             const { log, left, stale } = interrupted(opener, cut, loosePieces);
 

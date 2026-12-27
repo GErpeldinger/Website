@@ -12,6 +12,8 @@ it('reads the broken pieces and what he holds each time it is asked', () => {
         light: true,
         heavy: false,
         area: 90,
+        round: false,
+        onFloor: false,
     };
     const second = {
         id: 2,
@@ -20,6 +22,8 @@ it('reads the broken pieces and what he holds each time it is asked', () => {
         light: false,
         heavy: true,
         area: 900,
+        round: false,
+        onFloor: false,
     };
     const world: {
         loose: LoosePiece[];

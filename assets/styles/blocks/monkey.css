@@ -626,6 +626,13 @@
             animation: monkey-carry-arms 2.4s ease-in-out infinite;
         }
 
+        /* Kicking a piece as he runs: he leans back and his front leg swings up. It lasts as long
+           as the Motor's kick (motor/kick.ts), and is never asked for under reduced motion. */
+        .monkey[data-pose='kick'] .pose {
+            transform-origin: 28px 70px;
+            animation: monkey-boot-lean 0.18s ease-out;
+        }
+
         /* Standing and walking: the arms swing, and two bobs per stride. */
         .monkey[data-walking][data-pose='stand'] .arm-r .upper {
             animation: monkey-swing 260ms linear infinite;
@@ -692,6 +699,11 @@
 
         .monkey[data-walking='run'][data-pose='stand'] .arm-l .fore {
             transform: rotate(-75deg);
+        }
+
+        /* The front leg of a kick, over the running one. */
+        .monkey[data-pose='kick'] .leg-b {
+            animation: monkey-boot 0.18s ease-out;
         }
     }
 
@@ -1971,6 +1983,26 @@
 
         to {
             transform: rotate(40deg);
+        }
+    }
+
+    @keyframes monkey-boot {
+        0% {
+            transform: rotate(35deg);
+        }
+
+        45% {
+            transform: rotate(-80deg);
+        }
+
+        100% {
+            transform: rotate(-20deg);
+        }
+    }
+
+    @keyframes monkey-boot-lean {
+        45% {
+            transform: rotate(-14deg);
         }
     }
 

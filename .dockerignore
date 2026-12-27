@@ -45,3 +45,4 @@ Makefile
 # Only what the assets_builder stage reads
 config/tools/*
 !config/tools/vite.config.ts
+private/

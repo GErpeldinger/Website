@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -99,7 +99,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout layout-test php js tsc eslint stylelint knip sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
+check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -262,6 +262,10 @@ stylelint: node_modules
 # The files, exports and npm packages nothing uses (config/tools/knip.ts).
 knip: node_modules
 	$(NODE) pnpm run knip
+
+# Copied code (config/tools/jscpd.json): none in the sources, a capped share in the tests.
+clones: node_modules
+	$(NODE) sh -c 'pnpm run clones && pnpm run clones:tests'
 
 # The component CSS of .impeccable/design.json is generated from the block files; make fmt writes it.
 sidecar: node_modules

@@ -1,0 +1,6 @@
+{
+    "minTokens": 50,
+    "minLines": 4,
+    "reporters": ["console"],
+    "noTips": true
+}

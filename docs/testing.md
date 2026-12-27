@@ -18,6 +18,10 @@ A helper has one job and hides only what no assertion depends on: a value a test
 
 - **TypeScript:** `make knip` (`config/tools/knip.ts`) fails on a file, an export or an npm package that nothing uses. A test counts as a use, and class members are not checked. To see what only the tests use: `make run SERVICE=node CMD="pnpm run knip --production"`, a list to read, not a gate: most of it is a function or a threshold with a test of its own.
 
+## Copied code
+
+`make clones` (jscpd, `config/tools/jscpd.json`) counts as a clone the same 50 tokens over at least 4 lines. The sources (`assets/`, `src/`, `templates/`) allow none. The tests allow 2.2% of their lines, just above what they hold: lower the threshold (`clones:tests` in `package.json`) when they shrink, don't raise it. To list the clones of the tests: `make run SERVICE=node CMD="pnpm exec jscpd --config config/tools/jscpd.json tests"`.
+
 ## End-to-end tests
 
 `make e2e` starts the production image in a stack of its own (project `e2e-<folder>`), then runs Playwright against it from the official image `mcr.microsoft.com/playwright`. Nothing is installed on the Mac. The browser container joins the php container's network (`--network container:…`) and reaches the site on `https://localhost`, so the stack publishes no port (`config/tools/compose.e2e.yaml` resets them): it clashes with neither the dev stack nor another worktree, and the LAN can't reach it.
@@ -44,3 +48,4 @@ The keyboard-only test of every game action, the contrast of each time-of-day pa
 - **Chromium only.** The tests check markup and layout, which don't differ by engine; a second browser would double the time for no new signal. Revisit when a test depends on rendering or input.
 - **No rule exclusion for axe.** A violation is fixed or listed in [todo.md](todo.md) as blocked, and the test stays red until then.
 - **knip gates what nothing uses, not what only the tests use.** Its production mode lists about twenty exports, each a function or a threshold with a test of its own: a gate would need an exemption for every one.
+- **A clone is 50 tokens long.** At 30, the sources show 15, most of them the same few lines of a type or a loop that only look alike, and merging them would tie unrelated files together.

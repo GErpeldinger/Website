@@ -82,6 +82,9 @@ export interface BehaviourSpec<Request extends MotorRequest = MotorRequest> {
     // An activity cut short by a stronger one picks up where it was once that one ends, instead
     // of being dropped. The request it was in is asked again.
     readonly resumes?: boolean;
+    // An activity that starts over when its event comes again while it has the body: for one whose
+    // event says that what it was doing has failed. A reflex always does.
+    readonly restarts?: boolean;
     // Every line key `run` may say: a test checks them against the catalogues.
     readonly lines?: readonly string[];
     canStart(context: Context): boolean;

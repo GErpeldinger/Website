@@ -331,6 +331,62 @@ describe('variants', () => {
         expect(s.brain.snapshot().overlays).toEqual(['flinch']);
     });
 
+    it('restarts an activity that says so while it has the body, what it cut short waiting still', () => {
+        const s = setup([
+            behaviour('rebuild', {
+                triggers: ['item.dropped'],
+                resumes: true,
+                *run(): Run<Walk> {
+                    yield walk(1);
+                },
+            }),
+            behaviour('back', {
+                priority: 20,
+                restarts: true,
+                *run(): Run<Walk> {
+                    yield walk(2);
+                },
+            }),
+        ]);
+        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+
+        fire(s);
+        fire(s);
+
+        expect(s.log).toEqual([
+            '+rebuild',
+            '-rebuild:interrupted',
+            '+back',
+            '-back:interrupted',
+            '+back',
+        ]);
+        expect(s.motor.cancelled).toEqual([walk(1), walk(2)]);
+        expect(s.brain.snapshot()).toMatchObject({
+            body: 'back',
+            suspended: ['rebuild'],
+            waiting: [],
+        });
+        s.motor.finish();
+        expect(s.brain.snapshot()).toMatchObject({
+            body: 'rebuild',
+            suspended: [],
+        });
+    });
+
+    it('does not start one that restarts twice while it waits its turn', () => {
+        const s = setup([
+            behaviour('flee', { priority: 20, triggers: ['item.dropped'] }),
+            behaviour('back', { restarts: true }),
+        ]);
+        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+
+        fire(s);
+        fire(s);
+
+        expect(s.log).toEqual(['+flee']);
+        expect(s.brain.snapshot().waiting).toEqual(['back']);
+    });
+
     it('starts one behaviour of each kind for one event, an ambient one giving way to the activity', () => {
         const s = setup([
             behaviour('flinch', { kind: 'reflex' }),

@@ -60,6 +60,30 @@ describe('the monkey coming back into the page', () => {
         expect(log.at(-1)).toBe('-monkey/back:done');
     });
 
+    it('starts over when he is blown out again as he walks in: that walk would never end', () => {
+        const context: LiveContext = { monkeyX: 30 };
+        const { events, motor, log } = stage({ back }, { context });
+        events.emit('monkey.left', { side: 'left' });
+        motor.finish();
+        expect(motor.requests.at(-1)).toEqual({ type: 'walk', x: 120 });
+
+        events.emit('monkey.left', { side: 'right' });
+
+        expect(motor.cancelled).toEqual([{ type: 'walk', x: 120 }]);
+        expect(motor.requests.at(-1)).toEqual({ type: 'enter', from: 'right' });
+        expect(log).toEqual([
+            '+monkey/back',
+            'backSide',
+            '-monkey/back:interrupted',
+            '+monkey/back',
+            'backSide',
+        ]);
+        context.monkeyX = 970;
+        motor.finish();
+        motor.finish();
+        expect(log.at(-1)).toBe('-monkey/back:done');
+    });
+
     it('takes the body from a flee, which is no use where he is not', () => {
         const { events, motor, log } = stage(
             { back, flee },

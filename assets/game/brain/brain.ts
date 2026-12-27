@@ -218,13 +218,20 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
         }
     }
 
-    // Not already there (a reflex may be: it restarts), off cooldown, and willing.
+    // Not already there (unless it restarts), off cooldown, and willing.
     #canBegin(behaviour: Behaviour<Request>, context: Context): boolean {
         return (
-            (behaviour.kind === 'reflex' || !this.#isActive(behaviour)) &&
+            (this.#restarts(behaviour) || !this.#isActive(behaviour)) &&
             this.#options.clock.now() >=
                 (this.#readyAt.get(behaviour.id) ?? 0) &&
             this.#canStart(behaviour, context)
+        );
+    }
+
+    #restarts(behaviour: Behaviour<Request>): boolean {
+        return (
+            behaviour.kind === 'reflex' ||
+            (behaviour.restarts === true && this.#body?.behaviour === behaviour)
         );
     }
 
@@ -276,7 +283,11 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
                 this.#begin(behaviour, trigger);
                 return true;
             case 'activity':
-                if (body && body.behaviour.kind !== 'ambient') {
+                if (
+                    body &&
+                    body.behaviour.kind !== 'ambient' &&
+                    body.behaviour !== behaviour
+                ) {
                     if (behaviour.priority <= body.behaviour.priority) {
                         this.#waiting.push({ behaviour, trigger });
                         return true;

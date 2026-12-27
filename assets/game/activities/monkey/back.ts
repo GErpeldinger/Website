@@ -12,6 +12,8 @@ export default defineBehaviour<MonkeyRequest>({
     kind: 'activity',
     priority: 90,
     triggers: ['monkey.left'],
+    // Blown out again as he walks in, that walk has no floor to end on.
+    restarts: true,
     canStart: ({ trigger }) => trigger?.name === 'monkey.left',
     lines: ['backTop', 'backSide'],
     *run({ trigger }, act) {

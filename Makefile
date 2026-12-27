@@ -35,6 +35,10 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	DESIGN.md Dockerfile LICENSE Makefile NOTICE.md PRODUCT.md assets bin compose.override.yaml compose.prod.yaml compose.yaml composer.json composer.lock \
 	config deploy design docs frankenphp migrations package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
+# Every class but the Kernel sits in src/<Domain>/<Role>/. A new role goes here on purpose.
+# No domain takes the name of a role, or src/Controller/Service/ would pass.
+ROLES := Controller|Enum|Exception|Repository|Service|Twig
+
 .DEFAULT_GOAL := help
 .PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
 
@@ -108,8 +112,14 @@ layout:
 		echo "Tool configs go in $(TOOLS)/; anything else must be added to ROOT in the Makefile." >&2; \
 		exit 1; \
 	fi
+	@misplaced=$$({ git ls-files 'src/*.php' | grep -vxF src/Kernel.php | grep -vE '^src/[^/]+/($(ROLES))/[^/]+\.php$$'; \
+		git ls-files 'src/*.php' | grep -E '^src/($(ROLES))/'; } | sort -u); \
+	if [ -n "$$misplaced" ]; then \
+		echo "Every class sits in src/<Domain>/<Role>/, with a role among $(ROLES), and no domain is named after one. Move it, or add the role to ROLES in the Makefile. Misplaced:" $$misplaced >&2; \
+		exit 1; \
+	fi
 	@missing=$$(git ls-files 'src/*.php' | sed -e 's#^src/#tests/#' -e 's#\.php$$#Test.php#' \
-		| while read -r test; do [ -f "$$test" ] || echo "$$test"; done); \
+		| while read -r test; do git ls-files --error-unmatch "$$test" > /dev/null 2>&1 || echo "$$test"; done); \
 	if [ -n "$$missing" ]; then \
 		echo "Every class in src/ has its test at the mirrored path. Missing: $$missing" >&2; \
 		exit 1; \
@@ -128,7 +138,8 @@ layout:
 		exit 1; \
 	fi
 
-# The check on the declaration files, against a copy of git's index. On the host, like `layout`:
+# The checks on declaration files and the place of classes, against a copy of git's index. On the
+# host, like `layout`:
 # git can't run in the container of a worktree.
 layout-test:
 	sh $(TOOLS)/layout-test.sh

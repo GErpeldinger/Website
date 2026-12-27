@@ -20,9 +20,9 @@ parameters:
         -
             identifier: shipmonk.checkedExceptionInCallable
             path: ../../tests/*
-        # arch()->preset() is Pest's documented API, reached through magic methods PHPStan can't see.
+        # arch() is Pest's documented API, reached through magic methods PHPStan can't see.
         -
-            identifiers: [method.notFound, method.nonObject]
+            identifiers: [method.notFound, method.nonObject, property.nonObject]
             path: ../../tests/ArchTest.php
         # Pest binds test closures to the WebTestCase, so static:: reaches its createClient().
         -
@@ -43,7 +43,7 @@ parameters:
             message: 'only a repository knows the database: the rest of the domain asks it.'
             allowIn:
                 - migrations/*
-                - src/Board/Repository/CounterRepository.php
+                - src/*/Repository/*
                 - tests/*
     disallowedFunctionCalls:
         - function: 'exit()'

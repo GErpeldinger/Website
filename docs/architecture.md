@@ -225,6 +225,16 @@ Four counters (bombs, tornadoes, throws, repairs) add up what every visitor did,
 - **Transport:** Symfony creates and closes sessions and issues short-lived publish tokens scoped to one session. Mercure relays the messages, so PHP doesn't handle each one.
 - **Capacity:** to be load-tested on the VPS before relying on any number.
 
+## The PHP code
+
+`src/` is organised by domain, then by Symfony role: `src/<Domain>/<Role>/`, and the Kernel alone at the root. Tests mirror it.
+
+- **`Board`** is the live board's server side (`Controller`, `Enum`, `Exception`, `Repository`, `Service`, `Twig`).
+- **`Game`** is what the server hands the game: its lines (`Service`, `Twig`).
+- **`Page`** holds the pages, and is the only domain that uses another one.
+
+The roles are a closed list, `ROLES` in the Makefile: `Controller`, `Enum`, `Exception`, `Repository`, `Service`, `Twig`. `make layout` refuses a class at a domain's root or under another role, and a domain named after a role; `make layout-test` proves it. A Pest architecture test (`tests/ArchTest.php`) refuses a domain that uses another one, `Page` excepted; a class name written only in a string or a comment passes. A new domain needs no change to either rule.
+
 ## Decisions
 
 - **The site is a playable scene, not a portfolio.** It has to impress non-developers within seconds, while showing developers real engineering underneath. Rejected along the way:
@@ -233,6 +243,7 @@ Four counters (bombs, tornadoes, throws, repairs) add up what every visitor did,
   - a single "break this site" button, not impressive enough on its own
   - a career timeline and a stack list: LinkedIn covers the history, and experience matters more than tools
   - importing positions through LinkedIn's data portability API, which would rebuild LinkedIn, with unclear terms and an extra dependency
+- **PHP by domain, then by role.** A feature is read and changed in one place, and the role says where a class goes inside it, the same way in every domain. Only `Page` puts domains together, so one can change or go without breaking another. Rejected: folders by type at the root (`Controller`, `Twig`…), which spread a feature over the tree; Domain, Application and Infrastructure layers, mostly empty here; and flat domains, where when to split would be decided differently each time. The price: some folders hold one file, accepted for consistency. `Service` can become a catch-all, so a domain with more than about ten classes is split. The domain rule is a Pest architecture test, which reads the domains from `src/`, so it needs no list: `spaze/phpstan-disallowed-calls` would need an entry per domain, and a text search in `make layout` refused ordinary code (a comment saying `App;`, a `use App\Kernel;`). Pest resolves its targets through Composer's prefixes: it sees `App\` namespaces, not `PDO` or `Doctrine`, which stay with PHPStan. The price: a class name inside a string passes.
 - **Content first, game as a layer.** The same HTML serves SEO, accessibility and old devices, and pages need no game code. The alternative, a canvas-only site, loses all three.
 - **The physics hooks are a kind plus overrides, not a flag per property.** `data-physics` names what the element is, and the engine owns the defaults, so Twig stays one attribute in the common case and the numbers can change without touching a page. Rejected: stating every property on every element, which repeats the table in each template. Values are validated by a test on the rendered page rather than by a Twig function, because the test also catches an attribute typed by hand.
 - **Letters are nested spans of real text.** Rejected: an `aria-label` on the h1 with `aria-hidden` letters (the prototype), which keeps the name out of the readable text and relies on the label alone. The trade-off: a screen reader in browse mode may still pause between inline spans.

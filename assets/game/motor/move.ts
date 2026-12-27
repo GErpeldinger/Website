@@ -16,7 +16,7 @@ export interface MoveContext {
 }
 
 // An outcome with something left to do once the request is answered: it emits an event, on which a
-// listener may ask for the next move, and a request cannot finish after it is replaced.
+// listener may ask for the next move, which would cut this one before its answer.
 export interface Answer {
     outcome: Outcome;
     after: () => void;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Outcome } from '../../../../assets/game/ports/motor';
 import { setup, type Harness } from './motor_fixture';
 
 describe('losing the cigarette', () => {
@@ -136,6 +137,26 @@ describe('finding the cigarette again', () => {
         expect(harness.ask({ type: 'relight' }).outcomes).toEqual(['done']);
         expect(harness.world.cigaretteState).toBe('lit');
         expect(harness.ask({ type: 'relight' }).outcomes).toEqual(['failed']);
+    });
+
+    it('carries out what is asked on hearing it lit, and answers each request once', () => {
+        const harness = setup();
+        harness.ask({ type: 'lose', cause: 'hit' });
+        harness.ask({ type: 'pickup' });
+        let walk: { outcomes: Outcome[] } | undefined;
+        harness.events.on('cig.lit', () => {
+            walk = harness.ask({ type: 'walk', x: 600 });
+        });
+
+        const relight = harness.ask({ type: 'relight' });
+        // The walk took its place before it was answered.
+        expect(relight.outcomes).toEqual(['failed']);
+        expect(harness.motor.busy).toBe(true);
+        harness.until(() => walk?.outcomes.length === 1);
+
+        expect(walk?.outcomes).toEqual(['done']);
+        expect(relight.outcomes).toEqual(['failed']);
+        expect(Math.abs(harness.monkey.position.x - 600)).toBeLessThan(11);
     });
 
     it('is shown lighting up, and a line does not make him gesture over it', () => {

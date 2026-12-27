@@ -147,9 +147,12 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         };
         const task: Task = {
             undo: (): void => undefined,
-            // Only the current task finishes: a cut one is never stepped or timed again. That
-            // holds while no move emits an event that could cut it before its `after`.
+            // A move may emit an event before it ends, on which a listener asks for another: this
+            // one is then cut and answered already, and the body is the other's.
             finish: (ending): void => {
+                if (!open) {
+                    return;
+                }
                 const { outcome, after } =
                     typeof ending === 'string'
                         ? { outcome: ending, after: undefined }

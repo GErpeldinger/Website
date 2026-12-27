@@ -51,7 +51,9 @@ Personal website at https://www.erpeldinger.fr: a real, readable web page that d
 
 The design and its decisions are in [docs/architecture.md](../docs/architecture.md). Read it before touching the game layer.
 
-`src/` is `src/<Domain>/<Role>/`: the roles are `ROLES` in the Makefile (`make layout`), and only `Page` uses another domain (`tests/ArchTest.php`). See "The PHP code" on the same page.
+The hologram, its scenes and the projected board are in [docs/hologram.md](../docs/hologram.md).
+
+`src/` is `src/<Domain>/<Role>/`: the roles are `ROLES` in the Makefile (`make layout`), and only `Page` uses another domain (`tests/ArchTest.php`). See "The PHP code" in docs/architecture.md.
 
 ## Prototype
 

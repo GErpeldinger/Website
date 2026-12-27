@@ -25,6 +25,11 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
 - In a multiplayer session, players' screens differ in size: he can walk off a smaller screen while the player with the largest one still sees him, and comments on the small-screen player.
 - Remarks when the page size changes: the visitor resizes the window, or opens the developer tools.
 
+## The hologram
+
+- The live stats projected by the drone as part of the scene, in place of the board, which takes too much room. The figures would go out when the drone falls, so they stay in the HTML for a screen reader and for a browser without the game; the page loses a heavy piece to throw, and the `boardGrab` line with it.
+- Several scenes the drone switches between: a scene is data (its shapes, and the spots where the monkey can stand), the projector is shared.
+
 ## Physics
 
 - The physics steps at a fixed 60 Hz with no interpolation between steps, so a piece may judder on a 144 Hz screen. Interpolating the drawn position between the last two steps would fix it.

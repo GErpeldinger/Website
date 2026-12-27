@@ -11,6 +11,14 @@ pest()->extend(WebTestCase::class);
 
 covers(HomeController::class);
 
+// The client comes in as mixed: PHPStan can't see that Pest binds each test to the WebTestCase.
+function homePage(mixed $client, string $locale): Crawler
+{
+    assert($client instanceof KernelBrowser);
+
+    return $client->request('GET', "/{$locale}/");
+}
+
 it('shows the name as the only heading, in each language', function (string $locale): void {
     /** @var KernelBrowser $client */
     $client = static::createClient();
@@ -24,9 +32,7 @@ it('shows the name as the only heading, in each language', function (string $loc
 })->with(['fr', 'en']);
 
 it('points the canonical link at itself and hreflang at each language', function (string $locale): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
 
     expect($crawler->filter('link[rel="canonical"]')->attr('href'))->toBe("http://localhost/{$locale}/")
         ->and($crawler->filter('link[rel="alternate"][hreflang="fr"]')->attr('href'))->toBe('http://localhost/fr/')
@@ -36,18 +42,14 @@ it('points the canonical link at itself and hreflang at each language', function
 })->with(['fr', 'en']);
 
 it('loads the app entry and hands the page to the game controller', function (): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', '/en/');
+    $crawler = homePage(static::createClient(), 'en');
 
     expect($crawler->filter('script[type="module"][src="/build/assets/app-4f3a9c1e.js"]')->count())->toBe(1)
         ->and($crawler->filter('main[data-controller="game"]')->count())->toBe(1);
 });
 
 it('renders the static tier\'s message in the HTML, for the bundle to hide', function (string $locale, string $message): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $notice = $crawler->filter('main[data-controller="game"] > p.notice[data-game-target="fallback"]');
 
     expect($notice->count())->toBe(1)
@@ -79,9 +81,7 @@ it('answers 404 for a language the site does not have', function (string $path):
 })->with(['/de/', '/it/', '/english/']);
 
 it('reads the name as real text, a span per letter', function (string $locale): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $h1 = $crawler->filter('h1');
     $letters = $h1->filter('[data-physics="letter"]')->each(static fn (Crawler $letter): string => $letter->text());
 
@@ -92,9 +92,7 @@ it('reads the name as real text, a span per letter', function (string $locale): 
 })->with(['fr', 'en']);
 
 it('shows every piece of content, in each language', function (string $locale, array $texts): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $page = $crawler->filter('main')->text();
 
     foreach ($texts as $text) {
@@ -114,9 +112,7 @@ it('shows every piece of content, in each language', function (string $locale, a
 ]);
 
 it('links to LinkedIn and GitHub from a navigation', function (string $locale): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $links = $crawler->filter('main nav a')->each(static fn (Crawler $link): ?string => $link->attr('href'));
 
     expect($crawler->filter('main nav')->count())->toBe(1)
@@ -127,9 +123,7 @@ it('links to LinkedIn and GitHub from a navigation', function (string $locale): 
 })->with(['fr', 'en']);
 
 it('offers the dock as five labelled buttons, Grab pressed first, outside the game root', function (string $locale, array $labels): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $dock = $crawler->filter('aside.dock');
     $buttons = $dock->filter('button');
     $pressed = $buttons->each(static fn (Crawler $button): ?string => $button->attr('aria-pressed'));
@@ -150,9 +144,7 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
 ]);
 
 it('presents the live board as a titled section of five counters', function (string $locale): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     $board = $crawler->filter('main section');
     $values = $board->filter('dd')->each(static fn (Crawler $value): string => $value->text());
 
@@ -164,9 +156,7 @@ it('presents the live board as a titled section of five counters', function (str
 })->with(['fr', 'en']);
 
 it('uses only known physics values, and properties only on bodies', function (string $locale): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
     // The engine's own table (assets/game/physics/kinds.json) is the vocabulary.
     /** @var array{kinds: array<string, mixed>, densities: array<string, float>} $table */
     $table = json_decode((string) file_get_contents(__DIR__ . '/../../assets/game/physics/kinds.json'), true, flags: \JSON_THROW_ON_ERROR);
@@ -197,9 +187,7 @@ it('uses only known physics values, and properties only on bodies', function (st
 })->with(['fr', 'en']);
 
 it('marks the letters, the links and the content blocks as bodies', function (): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', '/en/');
+    $crawler = homePage(static::createClient(), 'en');
 
     expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(20)
         ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(2)
@@ -207,9 +195,7 @@ it('marks the letters, the links and the content blocks as bodies', function ():
 });
 
 it('hands the game the lines of the page language', function (string $locale, array $expected, string $run): void {
-    /** @var KernelBrowser $client */
-    $client = static::createClient();
-    $crawler = $client->request('GET', "/{$locale}/");
+    $crawler = homePage(static::createClient(), $locale);
 
     /** @var array{locale: string, pools: array<string, list<string>>} $lines */
     $lines = json_decode((string) $crawler->filter('main[data-controller="game"]')->attr('data-game-lines-value'), true, flags: JSON_THROW_ON_ERROR);

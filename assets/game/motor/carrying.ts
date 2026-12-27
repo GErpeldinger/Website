@@ -11,6 +11,23 @@ const TOSS_TIME = 300;
 // How high a piece arcs on its way home.
 const TOSS_ARC = 54;
 
+// The side of a piece he takes it from, and where the piece was when he chose it.
+interface Side {
+    side: -1 | 1;
+    at: number;
+}
+
+// The side he is on, kept until the piece moves by more than its width: wedged at its middle, he
+// would otherwise turn back at every step.
+export const sideOf = (
+    him: number,
+    { x, width }: { x: number; width: number },
+    chosen?: Side,
+): Side =>
+    chosen && Math.abs(x - chosen.at) <= width
+        ? chosen
+        : { side: him < x ? -1 : 1, at: x };
+
 // Walks to a loose piece, takes it and lifts it overhead.
 export function* carry(
     context: MoveContext,
@@ -22,17 +39,16 @@ export function* carry(
         // His hands are full: with this piece, he has what he was asked for.
         return hands.piece === id ? 'done' : 'failed';
     }
-    // Beside the piece, on the side he is on: he would push it from its middle.
+    // Beside the piece: he would push it from its middle.
+    let near: Side | undefined;
     const beside = (): Target | undefined => {
         const piece = world().piece(id);
         if (!piece || piece.pinned || piece.taken || piece.held) {
             return undefined;
         }
-        const side = body().position.x < piece.position.x ? -1 : 1;
-        return {
-            x: piece.position.x + (side * (piece.width + MONKEY_WIDTH)) / 2,
-            y: piece.position.y,
-        };
+        const { x, y } = piece.position;
+        near = sideOf(body().position.x, { x, width: piece.width }, near);
+        return { x: x + (near.side * (piece.width + MONKEY_WIDTH)) / 2, y };
     };
     if ((yield* walkTo(context, beside, pace)) === 'failed') {
         return 'failed';

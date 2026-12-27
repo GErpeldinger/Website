@@ -1,5 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi, type Mock } from 'vitest';
+import { sideOf } from '../../../../assets/game/motor/carrying';
 import type { Point } from '../../../../assets/game/events/game_events';
 import type { Outcome } from '../../../../assets/game/ports/motor';
 import {
@@ -228,6 +229,39 @@ describe('beside a piece', () => {
 
         expect(goTo.mock.calls[0]?.[0]).toBeCloseTo(x + 70, 0);
     });
+
+    // He sets off for piece 1 from its left, and is then at its middle, a little to its right, when
+    // it lies `moved` px further: where he then goes, from its middle.
+    it.each([
+        ['stays the side he chose when he is pushed past its middle', 0, -70],
+        ['is chosen again once it moved by more than its width', 110, 70],
+    ])('%s', (_what, moved, side) => {
+        const harness = setup({ specs: pieces, loose: [1] });
+        const { x, y } = harness.at(1);
+        harness.ask({ type: 'carry', piece: 1 });
+        harness.motor.step(0);
+
+        lay(harness, { x: x + moved, y });
+        Body.setPosition(harness.monkey.body, { x: x + moved + 1, y: 665 });
+        harness.motor.step(0);
+
+        const goal = harness.monkey.destination ?? NaN;
+        expect(goal - harness.at(1).x).toBeCloseTo(side, 0);
+    });
+
+    it.each([
+        ['kept', 700, -1, 600],
+        ['kept', 500, -1, 600],
+        ['chosen again', 701, 1, 701],
+        ['chosen again', 499, 1, 499],
+    ])(
+        'is %s for a piece 100 px wide that went from 600 to %i',
+        (_what, x, side, at) => {
+            expect(
+                sideOf(900, { x, width: 100 }, { side: -1, at: 600 }),
+            ).toEqual({ side, at });
+        },
+    );
 
     it('starts the lift from where the piece is', () => {
         const harness = setup({ specs: pieces, monkeyAt: BESIDE, loose: [1] });

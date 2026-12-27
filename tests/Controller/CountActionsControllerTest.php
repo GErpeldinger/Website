@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterStore;
+use App\Board\CounterRepository;
 use App\Controller\CountActionsController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -63,14 +63,14 @@ it('refuses another site, and a request that does not say where it is from', fun
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $store = new CounterStore(':memory:');
-    $container->set(CounterStore::class, $store);
+    $counters = new CounterRepository(':memory:');
+    $container->set(CounterRepository::class, $counters);
     $response = report($client, '{"bombs":1}', $origin === null ? [] : [
         'HTTP_ORIGIN' => $origin,
     ]);
 
     expect($response->getStatusCode())->toBe(403)
-        ->and($store->totals()['bombs'])->toBe(0);
+        ->and($counters->totals()['bombs'])->toBe(0);
 })->with([
     'another site' => ['https://example.com'],
     'another scheme' => ['https://localhost'],

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterStore;
+use App\Board\CounterRepository;
 use App\Board\Hub;
 use App\Board\LiveBoard;
 use Psr\Log\NullLogger;
@@ -12,7 +12,7 @@ covers(LiveBoard::class);
 
 function board(string $file, ?Closure $mercure = null): LiveBoard
 {
-    return new LiveBoard(new CounterStore($file), new Hub(new NullLogger(), $mercure ?? 'mercure_publish'), new NullLogger());
+    return new LiveBoard(new CounterRepository($file), new Hub(new NullLogger(), $mercure ?? 'mercure_publish'), new NullLogger());
 }
 
 it('tells every visitor the totals of what one did', function (): void {
@@ -36,7 +36,7 @@ it('tells every visitor the totals of what one did', function (): void {
 
 it('has no total to show, and says so in the log, when the storage is out of reach', function (): void {
     $log = new BufferingLogger();
-    $board = new LiveBoard(new CounterStore('/nowhere/counts.sqlite'), new Hub($log), $log);
+    $board = new LiveBoard(new CounterRepository('/nowhere/counts.sqlite'), new Hub($log), $log);
 
     $totals = $board->totals();
     /** @var list<array{string, string, array<string, mixed>}> $lines */

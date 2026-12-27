@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterStore;
+use App\Board\CounterRepository;
 use App\Controller\ShowCountsController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -17,9 +17,9 @@ it('gives the totals as JSON', function (): void {
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $store = new CounterStore(':memory:');
-    $container->set(CounterStore::class, $store);
-    $store->add([
+    $counters = new CounterRepository(':memory:');
+    $container->set(CounterRepository::class, $counters);
+    $counters->add([
         'bombs' => 12,
     ]);
     $client->request('GET', '/counts');

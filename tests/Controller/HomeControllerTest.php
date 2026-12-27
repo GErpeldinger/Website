@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterStore;
+use App\Board\CounterRepository;
 use App\Controller\HomeController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -181,9 +181,9 @@ it('writes the totals in the page, grouped as the language does', function (stri
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $store = new CounterStore(':memory:');
-    $container->set(CounterStore::class, $store);
-    $store->add([
+    $counters = new CounterRepository(':memory:');
+    $container->set(CounterRepository::class, $counters);
+    $counters->add([
         'bombs' => 7,
         'throws' => 12_345,
     ]);
@@ -221,7 +221,7 @@ it('shows the page without its totals when the storage cannot answer', function 
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $container->set(CounterStore::class, new CounterStore($file));
+    $container->set(CounterRepository::class, new CounterRepository($file));
     $crawler = homePage($client, 'en');
     $totals = $crawler->filter('section dd[data-board-target="total"]');
 

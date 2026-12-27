@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * @phpstan-import-type Counts from Action
  */
-final class CounterStore
+final class CounterRepository
 {
     private ?\PDO $connection = null;
 

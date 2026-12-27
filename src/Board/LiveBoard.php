@@ -19,7 +19,7 @@ final readonly class LiveBoard
     public const string TOPIC = 'board';
 
     public function __construct(
-        private CounterStore $store,
+        private CounterRepository $counters,
         private Hub $hub,
         private LoggerInterface $logger,
     ) {
@@ -31,7 +31,7 @@ final readonly class LiveBoard
     public function totals(): array
     {
         try {
-            return $this->store->totals();
+            return $this->counters->totals();
         } catch (\PDOException $pdoException) {
             $this->logger->error('The live board could not be read: {reason}', [
                 'reason' => $pdoException->getMessage(),
@@ -49,7 +49,7 @@ final readonly class LiveBoard
      */
     public function count(array $done): array
     {
-        $totals = $this->store->add($done);
+        $totals = $this->counters->add($done);
         // Two workers may publish in the other order than they added: the page keeps the highest.
         $this->hub->publish(self::TOPIC, $totals);
 

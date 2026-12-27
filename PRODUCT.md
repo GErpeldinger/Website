@@ -36,7 +36,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 ## Capabilities and Constraints
 
 - **Built:** the visitor's dock (Grab, Bomb, Tornado, Zero gravity, Rebuild); the monkey walks, smokes, comments on grabs, drops and hits, flinches, flees bombs, gets burnt, loses, searches for and relights his cigarette, chases it back from the visitor, and rebuilds the page. The live board's counters (bombs, tornadoes, throws, repairs), shared by every visitor, projected with the hologram. The hologram behind the page, with its drone, on a device that can draw it. A development director panel.
-- **Decided, not built:** the drone's play (it hovers still) and the life in the hologram, Naïa, the birds, airliners and fighter jets, patience and its escalation (super-monkey, rage), the number of visitors online, a first-visit tutorial. [docs/interactions.md](docs/interactions.md) is the target; [docs/todo.md](docs/todo.md) tracks the work.
+- **Decided, not built:** the drone's play (it hovers, and a blast shakes it) and the life in the hologram, Naïa, the birds, airliners and fighter jets, patience and its escalation (super-monkey, rage), the number of visitors online, a first-visit tutorial. [docs/interactions.md](docs/interactions.md) is the target; [docs/todo.md](docs/todo.md) tracks the work.
 - **Content never suffers the effects:** whatever happens to the background, the content does not sway, glitch or blur, and stays readable.
 - **Every user-facing text exists in French and English.** The monkey's lines live in `translations/lines+intl-icu.*.yaml`, the rest in `translations/messages.*.yaml`.
 - **Terminology:** content pieces, the dock, the scene, the monkey, the drone, the hologram (background), Rebuild.

@@ -26,6 +26,7 @@ const shot = (more: Partial<Shot> = {}): Shot => ({
     reveal: 1,
     calm: false,
     pixels: 2,
+    tear: [0, 0],
     ...more,
 });
 
@@ -107,7 +108,7 @@ describe('Projector', () => {
     });
 
     // The calls that draw or set the state, without the uniforms.
-    const drawn = (more?: Partial<Shot>): unknown[] => {
+    const drawn = (more?: Partial<Shot>): string[] => {
         gl.take();
         projector.draw(shot(more));
         return gl
@@ -134,6 +135,7 @@ describe('Projector', () => {
             'enable SCISSOR_TEST',
             'scissor 0 20 200 80',
             'depthFunc LEQUAL',
+            'colorMask true true true true',
             'bindVertexArray array 5',
             'colorMask false false false false',
             'drawArrays TRIANGLES 0 6',
@@ -155,6 +157,7 @@ describe('Projector', () => {
         expect(arriving).not.toContain('bindVertexArray array 5');
         expect(arriving.slice(9)).toEqual([
             'depthFunc LEQUAL',
+            'colorMask true true true true',
             'depthMask false',
             'bindVertexArray array 3',
             'drawArraysInstanced TRIANGLES 0 6 3',
@@ -175,6 +178,48 @@ describe('Projector', () => {
             )
             .map(([, , value]) => value);
         expect(ghosts).toEqual([[1], [1], [0.5], [0.5]]);
+    });
+
+    it('draws a torn picture color by color, side by side, only one of them covering', () => {
+        projector.load(picture);
+        const torn = drawn({ tear: [0.5, 7] });
+        const starts = torn.flatMap((call, i) =>
+            call === 'depthFunc LEQUAL' ? [i] : [],
+        );
+        expect(starts).toHaveLength(3);
+        expect(starts.map((i) => torn.slice(i - 2, i + 2).join(', '))).toEqual(
+            [
+                'true false false false',
+                'false true false true',
+                'false false true false',
+            ].map(
+                (channels) =>
+                    `depthMask true, clear 2, depthFunc LEQUAL, colorMask ${channels}`,
+            ),
+        );
+        expect(torn.slice(-2)).toEqual([
+            'colorMask true true true true',
+            'disable SCISSOR_TEST',
+        ]);
+        // The surfaces come back to the channels of their pass, not to all.
+        expect(torn.filter((call) => call.endsWith('true true true'))).toEqual([
+            'colorMask true true true true',
+        ]);
+
+        gl.take();
+        projector.draw(shot({ tear: [0.5, 7] }));
+        const given = (name: string): unknown[] =>
+            gl.calls
+                .filter(
+                    ([, at]) => (at as { name?: string } | null)?.name === name,
+                )
+                .map(([, , value]) => value);
+        const slip = 2.25 * view.grain;
+        // The surfaces, the lines and the dots.
+        expect(given('uSlip')).toEqual(
+            [-slip, 0, slip].flatMap((at) => [[at], [at], [at]]),
+        );
+        expect(given('uTear')[0]).toEqual([95 * view.grain, 7]);
     });
 
     it('gives the shaders every value they declare, in their sizes', () => {
@@ -212,6 +257,8 @@ describe('Projector', () => {
             uColor: [0.75],
             uWalls: [0.2],
             uShade: [0.9],
+            uTear: [0, 0],
+            uSlip: [0],
             uVeil: looks.dusk.veil,
         });
         expect(values.uSettled?.[0]).toBeCloseTo(0.6);

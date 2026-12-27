@@ -7,6 +7,7 @@ import { blend, looks, type Look } from '../projection/looks';
 import { project } from '../projection/project';
 import type { Scene } from '../projection/scene';
 import { viewOf, type View } from '../projection/view';
+import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import { quietOf } from './page_text';
 import { Projector } from './projector';
@@ -30,6 +31,9 @@ const ARRIVAL = 1700;
 const CALM_ARRIVAL = 350;
 const TURN = 700;
 
+// How far the drone leans as it sways, in degrees for each pixel.
+const LEAN = 0.4;
+
 // Twice as sharp as the page at most, and no more pixels than a 4K screen has.
 const SHARPEST = 2;
 const MOST_PIXELS = 3840 * 2160;
@@ -40,7 +44,7 @@ const giveBack = (gl: WebGL2RenderingContext): void => {
 };
 
 // The drone and what it projects behind the page. It draws while the picture arrives, while the
-// light turns and when the page changes size, and nothing in between.
+// light turns, after a blast and when the page changes size, and nothing in between.
 export class Hologram {
     readonly #options: HologramOptions;
     readonly #scene: Scene;
@@ -57,6 +61,7 @@ export class Hologram {
     #loaded: string | undefined;
     #appeared = 0;
     #turned = 0;
+    #disturbance = new Disturbance();
     #from: Look;
     #to: Look;
 
@@ -107,6 +112,14 @@ export class Hologram {
         this.#frame.wake();
     }
 
+    // Something blew up at this point of the page: the picture tears and the drone sways.
+    disturb(at: Readonly<{ x: number; y: number }>): void {
+        if (this.#projector && !this.#options.reducedMotion) {
+            this.#disturbance.hit(this.#clock.now(), knockOf(this.#view, at));
+            this.#frame.wake();
+        }
+    }
+
     stop(): void {
         this.#frame.stop();
         this.#sizes.disconnect();
@@ -133,8 +146,18 @@ export class Hologram {
         return blend(this.#from, this.#to, this.#turning);
     }
 
+    get #view(): View {
+        const { backdrop, ground } = this.#options;
+        const { offsetWidth: width, offsetHeight: height } = backdrop;
+        return viewOf({ width, height, ground: ground.offsetTop }, this.#scene);
+    }
+
     get #settled(): boolean {
-        return !this.#projector || Math.min(this.#reveal, this.#turning) === 1;
+        return (
+            !this.#projector ||
+            (Math.min(this.#reveal, this.#turning) === 1 &&
+                this.#disturbance.isOver(this.#clock.now()))
+        );
     }
 
     #remove(): void {
@@ -168,6 +191,7 @@ export class Hologram {
                     return;
                 }
                 this.#loaded = undefined;
+                this.#disturbance = new Disturbance();
                 this.#appeared = this.#clock.now();
                 this.#options.backdrop.append(this.#canvas, this.#drone);
                 this.#frame.wake();
@@ -196,27 +220,28 @@ export class Hologram {
         if (!this.#projector) {
             return;
         }
-        const { backdrop, ground, texts, reducedMotion } = this.#options;
-        const { offsetWidth: width, offsetHeight: height } = backdrop;
-        const view = viewOf(
-            { width, height, ground: ground.offsetTop },
-            this.#scene,
-        );
+        const { backdrop, texts, reducedMotion } = this.#options;
+        const view = this.#view;
+        const now = this.#clock.now();
+        const sway = this.#disturbance.sway(now);
         const pixels = Math.min(
             SHARPEST,
             devicePixelRatio,
-            Math.sqrt(MOST_PIXELS / (width * height)),
+            Math.sqrt(MOST_PIXELS / (view.width * view.height)),
         );
         this.#load(this.#projector, view);
-        this.#fit(view, pixels);
+        this.#fit(view, pixels, sway);
+        const [x, y] = view.lens;
         this.#projector.draw({
-            view,
+            // The light comes from the drone, wherever it is.
+            view: { ...view, lens: [x + sway.x, y + sway.y] },
             camera: this.#scene.camera,
             look: this.#look,
             quiet: quietOf(texts, backdrop.offsetParent),
             reveal: this.#reveal,
             calm: reducedMotion,
             pixels,
+            tear: this.#disturbance.tear(now),
         });
     }
 
@@ -229,7 +254,11 @@ export class Hologram {
     }
 
     // Setting the size of a canvas clears it, even to the same.
-    #fit({ width, height, drone }: View, pixels: number): void {
+    #fit(
+        { width, height, drone }: View,
+        pixels: number,
+        sway: { x: number; y: number },
+    ): void {
         const canvas = this.#canvas;
         const wide = Math.round(width * pixels);
         const high = Math.round(height * pixels);
@@ -239,7 +268,10 @@ export class Hologram {
         }
         const { style } = this.#drone;
         style.width = `${String(drone.size)}px`;
-        style.transform = `translate(${String(drone.x - drone.size / 2)}px, ${String(drone.y - drone.size * 0.3)}px)`;
+        const left = drone.x - drone.size / 2 + sway.x;
+        const top = drone.y - drone.size * 0.3 + sway.y;
+        // It leans the way it goes.
+        style.transform = `translate(${String(left)}px, ${String(top)}px) rotate(${String(sway.x * LEAN)}deg)`;
     }
 }
 

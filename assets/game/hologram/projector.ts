@@ -33,7 +33,22 @@ export interface Shot {
     calm: boolean;
     // Device pixels in a CSS pixel.
     pixels: number;
+    // How much of the picture is torn, from 0 to 1, and which way (disturbance.ts).
+    tear: readonly [much: number, way: number];
 }
+
+// How far a torn band and a color out of register slip at most, in CSS pixels on a desktop.
+const TEAR = 190;
+const SLIP = 4.5;
+
+type Channels = [red: boolean, green: boolean, blue: boolean, cover: boolean];
+const ALL: Channels = [true, true, true, true];
+// Red, green and blue beside each other. Only one covers, or the page behind would darken.
+const APART: readonly (readonly [aside: number, channels: Channels])[] = [
+    [-1, [true, false, false, false]],
+    [0, [false, true, false, true]],
+    [1, [false, false, true, false]],
+];
 
 interface Layer {
     array: WebGLVertexArrayObject;
@@ -49,6 +64,7 @@ const uniformsOf = ({
     reveal,
     calm,
     pixels,
+    tear: [much, way],
 }: Shot): Uniforms => ({
     uPage: [view.width, view.height],
     uCamera: [view.center, view.horizon, view.focal, focus],
@@ -74,6 +90,8 @@ const uniformsOf = ({
     uBeam: [beamOf(reveal, look.power)],
     uShade: [reveal],
     uSettled: [settledOf(reveal)],
+    uTear: [much * TEAR * view.grain, way],
+    uSlip: [0],
 });
 
 // Draws a picture with WebGL2. Everything that moves is a uniform, so a frame is a few draw calls.
@@ -133,21 +151,40 @@ export class Projector {
             gl.enable(gl.DEPTH_TEST);
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(0, road, width, height - road);
-            this.#scene(this.#layers, uniforms, settledOf(shot.reveal));
+            const settled = settledOf(shot.reveal);
+            const [much] = shot.tear;
+            if (much > 0) {
+                const slip = much * SLIP * shot.view.grain;
+                for (const [aside, channels] of APART) {
+                    const slipped = { ...uniforms, uSlip: [aside * slip] };
+                    gl.depthMask(true);
+                    gl.clear(gl.DEPTH_BUFFER_BIT);
+                    this.#scene(this.#layers, slipped, settled, channels);
+                }
+                gl.colorMask(...ALL);
+            } else {
+                this.#scene(this.#layers, uniforms, settled, ALL);
+            }
             gl.disable(gl.SCISSOR_TEST);
         }
     }
 
-    #scene(layers: Layers, uniforms: Uniforms, settled: number): void {
+    #scene(
+        layers: Layers,
+        uniforms: Uniforms,
+        settled: number,
+        channels: Channels,
+    ): void {
         const gl = this.#gl;
         gl.depthFunc(gl.LEQUAL);
+        gl.colorMask(...channels);
         if (settled > 0) {
             this.#hull.use(uniforms);
             gl.bindVertexArray(layers.hull.array);
             // Their depth first, so that only the nearest one glows.
             gl.colorMask(false, false, false, false);
             gl.drawArrays(gl.TRIANGLES, 0, layers.hull.count);
-            gl.colorMask(true, true, true, true);
+            gl.colorMask(...channels);
             gl.depthMask(false);
             gl.drawArrays(gl.TRIANGLES, 0, layers.hull.count);
         }

@@ -4,7 +4,7 @@ import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
 import type { TimeOfDay } from '../sky/schedule';
 
-type Playing = Pick<Game, 'tier' | 'reshape'>;
+type Playing = Pick<Game, 'tier' | 'reshape' | 'events'>;
 
 // What the page shows in the hologram's light while it is there: no longer a piece of the game,
 // which the visitor could take or break. Without the light, it is back at once.
@@ -80,6 +80,13 @@ export default class extends Controller<HTMLElement> {
                     project(game, shown);
                 },
             });
+            // The hologram knows no bomb: only that something blew up there.
+            left.addEventListener(
+                'abort',
+                game.events.on('bomb.exploded', ({ at }) => {
+                    this.#hologram?.disturb(at);
+                }),
+            );
         } catch (error) {
             console.warn(error);
         }

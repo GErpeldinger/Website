@@ -257,7 +257,9 @@ describe('the hologram', () => {
         });
         expect(last().quiet.slice(0, 5)).toEqual([10, 20, 30, 40, 0]);
         expect(drone()?.style.width).toBe('150px');
-        expect(drone()?.style.transform).toBe('translate(645px, 17px)');
+        expect(drone()?.style.transform).toBe(
+            'translate(645px, 17px) rotate(0deg)',
+        );
     });
 
     it('reveals the picture, then draws nothing more', () => {
@@ -290,6 +292,50 @@ describe('the hologram', () => {
         hologram.turn('dusk');
         expect(rest()).toBe(700);
         expect(last().look).toEqual(blend(quarter, looks.dusk, 1));
+    });
+
+    it('tears its picture and sways its drone after a blast, then rests', () => {
+        const hologram = start();
+        rest();
+        const still = drone()?.style.transform;
+        const [x, y] = last().view.lens;
+        expect(last().tear[0]).toBe(0);
+
+        // On the left of the lens: the drone goes to the right.
+        hologram.disturb({ x: x - 100, y });
+        browser.frame(browser.time + 75);
+        expect(last().tear[0]).toBeGreaterThan(0.8);
+        const thrown = last().view.lens[0] - x;
+        expect(thrown).toBeGreaterThan(20);
+        expect(last().view.lens[1]).toBeCloseTo(y);
+        const [, moved, turned] =
+            /translate\(([\d.]+)px, .*rotate\(([\d.]+)deg/.exec(
+                drone()?.style.transform ?? '',
+            ) ?? [];
+        expect(Number(moved)).toBeCloseTo(645 + thrown);
+        expect(Number(turned)).toBeCloseTo(thrown * 0.4);
+
+        expect(75 + rest()).toBeGreaterThanOrEqual(900);
+        expect(last().tear[0]).toBe(0);
+        expect(last().view.lens[0]).toBeCloseTo(x);
+        expect(drone()?.style.transform).toBe(still);
+        const drawn = mocks.shots.length;
+        browser.frame(browser.time + 5000);
+        expect(mocks.shots).toHaveLength(drawn);
+
+        hologram.disturb({ x, y: y + 100 });
+        browser.frame(browser.time + 75);
+        expect(last().view.lens[1]).toBeLessThan(y - 20);
+        expect(drone()?.style.transform).toMatch(/^translate\(645px, -/);
+    });
+
+    it('stays as it is after a blast under reduced motion', () => {
+        const hologram = start({ reducedMotion: true });
+        rest();
+        const drawn = mocks.shots.length;
+        hologram.disturb({ x: 700, y: 300 });
+        expect(browser.pending).toBe(false);
+        expect(mocks.shots).toHaveLength(drawn);
     });
 
     it('waits for the tab to show', () => {
@@ -396,6 +442,31 @@ describe('the hologram', () => {
         expect(mocks.loads).toHaveLength(2);
         rest();
         expect(last().reveal).toBe(1);
+    });
+
+    it('forgets a blast from before or while the context was lost', () => {
+        const hologram = start();
+        rest();
+        const lost = canvas();
+        const at = { x: 700, y: 300 };
+        hologram.disturb(at);
+        context('lost');
+        browser.frame(browser.time + 16);
+        hologram.disturb(at);
+        expect(browser.pending).toBe(false);
+
+        context('restored', lost);
+        browser.frame(browser.time + 16);
+        expect(last().tear[0]).toBe(0);
+        expect(drone()?.style.transform).toMatch(/rotate\(0deg\)$/);
+
+        // Not kept for later either, a minute after.
+        context('lost');
+        hologram.disturb(at);
+        browser.time += 60_000;
+        context('restored', lost);
+        browser.frame(browser.time + 16);
+        expect(last().tear[0]).toBe(0);
     });
 
     it('says so and stays away when the shaders are refused the second time', () => {

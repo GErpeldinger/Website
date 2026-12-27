@@ -8,10 +8,6 @@ Sizes: **S**, a few files on known ground; **M**, a new behaviour or module on w
 
 It ends with the site open to everyone. Everything below this section comes after.
 
-### Being finished
-
-- The page's background: the sky of the moment and its contrast tested, the projected house, the live counters in its light, the drone still, a flicker when a bomb blows, opaque window frames, a sturdier probe of the device.
-
 ### Missing
 
 - Error pages with the monkey, in French and English, each error with its own gag: the wrong address, the broken site, the site under repair. The owner picks the design from mockups. Today Symfony's fallback shows as bare text, in English only: the CSP blocks its inline `<style>`. The pages for a broken or stopped site must work without PHP or scripts. **M**

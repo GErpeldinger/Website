@@ -39,6 +39,8 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 - **It arrives** in 1.7 s: each dot flies from the lens to its place. Under reduced motion it fades in, in 0.35 s, and nothing flies. When the sky changes, its light turns in 0.7 s, with the sky.
 - **It dims behind the text** marked `data-quiet`, 4 at most (`page_text.ts`), the board included. `contrast.spec.ts` checks the result.
 
+- **A blast shakes it** (`disturbance.ts`): bands of the picture slip sideways and its colors come apart for 0.7 s, more when the blast is near the beam, and the drone is thrown and steadies in 0.9 s, its light with it. The board and the page's text don't move, and the light stays dimmed behind them. The `hologram` controller hears `bomb.exploded` and calls `disturb` with a point: the hologram knows no bomb. Under reduced motion nothing moves.
+
 ## The live board in its light
 
 The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, over the wing of the house on a wide page. It fades in as the picture arrives, and is the page's own board again as soon as the picture goes.
@@ -49,7 +51,7 @@ The board (`data-projectable`) is part of the picture while it is there: `data-p
 
 ## Its limits
 
-- **At rest it draws nothing.** It draws while the picture arrives or its light turns, and when the page or a marked text changes size, or the window comes to a sharper or a duller screen. The same frame driver as the game's stops it on a hidden tab.
+- **At rest it draws nothing.** It draws while the picture arrives, its light turns or a blast shakes it, and when the page or a marked text changes size, or the window comes to a sharper or a duller screen. The same frame driver as the game's stops it on a hidden tab.
 - **Resolution:** the screen's, up to 2 device pixels for each CSS pixel and as many in all as a 4K screen has.
 - **No hologram** without JavaScript, without WebGL2, on the lite tier ([architecture.md](architecture.md), Device tiers), or when its chunk or a shader fails (a warning in the console, and the graphics context is given back). The page is complete without it.
 - **A lost graphics context** (a phone takes it from a page in the background) removes the canvas and the drone. They come back when the browser gives the context back, and the picture arrives again; not if the shaders are refused this time.
@@ -62,5 +64,6 @@ The board (`data-projectable`) is part of the picture while it is there: `data-p
 - **The hologram by day is the same blue, over a darker veil** of the sky. A cyan glow alone is weak on a light sky.
 - **It waits for the game, and for its tier.** The first second belongs to the content and to the frame-rate probe, which a download and a scene to build would disturb. A device that reads as weak goes without: the hologram is the first thing to give up.
 - **It draws on demand, not all the time.** A shimmer that never stops would keep a graphics card awake for a background nobody looks at. When the drone moves, it will draw while it does.
+- **A blast moves the light and never dims it.** The study's picture also lost its light and got it back at random, which five bombs in a row would turn into a strobe. Here it tears another way every 340 ms at most, so at most two flashes a second where WCAG allows three, and a bomb in between waits for the next time instead of tearing it at once. The first one is felt at once. The drone answers every one, as nothing flashes when it moves.
 - **The projected board is HTML, not drawn by the shaders.** Text drawn with the scene's lines was rough at one pixel per pixel, and needed a second copy, hidden, for a screen reader. In HTML it is as sharp as the page, there is one copy of each number, and its contrast can be guaranteed over a day sky. When the drone moves, the panel will have to follow it from the page's side.
 - **Both looks of the board have the same size.** The hologram comes after the content: nothing may move when it does.

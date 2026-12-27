@@ -1,10 +1,12 @@
 import { Application } from '@hotwired/stimulus';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HologramController from '../../../assets/controllers/hologram_controller';
+import { EventBus } from '../../../assets/game/events/event_bus';
+import type { GameEvents } from '../../../assets/game/events/game_events';
 import { select } from '../game/dom';
 
 const mocks = vi.hoisted(() => {
-    const hologram = { stop: vi.fn(), turn: vi.fn() };
+    const hologram = { stop: vi.fn(), turn: vi.fn(), disturb: vi.fn() };
     return {
         hologram,
         startHologram:
@@ -26,7 +28,12 @@ const say = (name: string, detail?: unknown): void => {
 };
 const reshape = vi.fn<(change: () => void) => void>();
 const play = (tier = 'full'): void => {
-    say('game:started', { game: { tier, reshape } });
+    say('game:started', { game: { tier, reshape, events } });
+};
+let events: EventBus<GameEvents>;
+const explode = (): void => {
+    const at = { x: 500, y: 300 };
+    events.emit('bomb.exploded', { id: 1, at, radius: 260, freed: [] });
 };
 // The hologram says that it came or went.
 const shown = (on: boolean): void => {
@@ -39,6 +46,7 @@ const settle = async (): Promise<void> => {
 
 beforeEach(async () => {
     vi.clearAllMocks();
+    events = new EventBus();
     mocks.startHologram.mockReturnValue(mocks.hologram);
     html.dataset.timeOfDay = 'dusk';
     document.body.innerHTML = `
@@ -99,6 +107,34 @@ describe('the hologram controller', () => {
         html.dataset.timeOfDay = 'night';
         say('sky:changed');
         expect(mocks.hologram.turn).toHaveBeenCalledExactlyOnceWith('night');
+    });
+
+    it('feels each bomb, for as long as it is there', async () => {
+        play();
+        explode();
+        await settle();
+        expect(mocks.hologram.disturb).not.toHaveBeenCalled();
+        explode();
+        expect(mocks.hologram.disturb).toHaveBeenCalledExactlyOnceWith({
+            x: 500,
+            y: 300,
+        });
+        say('game:stopped');
+        explode();
+        expect(mocks.hologram.disturb).toHaveBeenCalledTimes(1);
+
+        // Once each, after another start too.
+        play();
+        await settle();
+        explode();
+        expect(mocks.hologram.disturb).toHaveBeenCalledTimes(2);
+    });
+
+    it('goes without the bombs where there is no hologram', async () => {
+        mocks.startHologram.mockReturnValue(undefined);
+        play();
+        await settle();
+        expect(explode).not.toThrow();
     });
 
     it('stops with the game, once, and starts again with it', async () => {

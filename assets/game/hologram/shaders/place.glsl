@@ -8,6 +8,20 @@ uniform vec2 uYaw;
 uniform vec2 uLens;
 // uCalm: the picture fades in instead of flying from the lens.
 uniform float uReveal, uBase, uCalm;
+// After a blast. uTear: how far the torn bands slip at most, in px, and which way they are torn.
+// uSlip: how far the color being drawn is from its place.
+uniform vec2 uTear;
+uniform float uSlip;
+
+float hash(float n) {
+    return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+// The bands are 26 px high, and about one in three slips. The light only moves: none is lost.
+float torn(float y) {
+    float band = floor(y / 26.0) * 7.3 + uTear.y;
+    return step(0.62, hash(band)) * (hash(band + 3.1) - 0.5) * uTear.x;
+}
 
 vec3 view(vec3 p) {
     vec3 d = p - uEye;
@@ -22,6 +36,7 @@ vec2 land(vec3 v) {
 // lands and cools down.
 vec3 arrive(vec3 v, float seed, out float flash) {
     vec2 at = land(v);
+    at.x += torn(at.y);
     flash = 0.0;
     if (uReveal >= 1.0) return vec3(at, 1.0);
     if (uCalm > 0.5) return vec3(at, uReveal);
@@ -37,7 +52,7 @@ float depthOf(float z) {
 }
 
 vec4 clip(vec2 at, float depth) {
-    return vec4(at.x / uPage.x * 2.0 - 1.0, 1.0 - at.y / uPage.y * 2.0, depth, 1.0);
+    return vec4((at.x + uSlip) / uPage.x * 2.0 - 1.0, 1.0 - at.y / uPage.y * 2.0, depth, 1.0);
 }
 
 const vec4 NOWHERE = vec4(2.0, 2.0, 2.0, 1.0);

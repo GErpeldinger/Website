@@ -1,0 +1,67 @@
+/* The sky (templates/partials/sky.html.twig): the night, and over it a layer for each other time
+   of day, so that a change is a cross-fade. */
+.sky,
+.sky-layer {
+    position: absolute;
+    inset: 0;
+}
+
+.sky {
+    background: var(--sky-night);
+}
+
+.sky-layer {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--sky-fade);
+}
+
+.sky-layer[data-sky='stars'] {
+    background: var(--sky-stars);
+}
+
+.sky-layer[data-sky='dusk'] {
+    background: var(--sky-glow), var(--sky-dusk);
+}
+
+.sky-layer[data-sky='day'] {
+    background: var(--sky-day);
+}
+
+.sky-layer[data-sky='weather'] {
+    color: var(--cloud);
+    fill: currentcolor;
+}
+
+[data-time-of-day='night'] .sky-layer[data-sky='stars'],
+[data-time-of-day='dusk'] .sky-layer[data-sky='dusk'],
+[data-time-of-day='day'] .sky-layer[data-sky='day'],
+[data-time-of-day='day'] .sky-layer[data-sky='weather'] {
+    opacity: 1;
+}
+
+.sun {
+    fill: var(--sun);
+}
+
+/* The sun and the clouds are placed for a narrow page, for a wide one, and for the margins of a broad one. */
+.sky [data-page='narrow'] {
+    display: none;
+}
+
+@media (width < 1400px) {
+    .sky [data-page='broad'] {
+        display: none;
+    }
+}
+
+@media (width <= 860px) {
+    .sky [data-page='wide'] {
+        display: none;
+    }
+
+    .sky [data-page='narrow'] {
+        display: inline;
+    }
+}

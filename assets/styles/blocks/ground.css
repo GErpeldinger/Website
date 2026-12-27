@@ -1,3 +1,4 @@
+/* The strip under the ground line: a road, with a lane marking just under its edge. */
 .ground {
     position: absolute;
     z-index: -1;
@@ -5,8 +6,12 @@
     bottom: 0;
     left: 0;
     height: var(--ground-size);
-    background: var(--ground);
-    border-top: 2px solid var(--line);
+    color: var(--road-edge);
+    background: var(--road);
+    border-top: 2px solid;
+    transition:
+        color var(--sky-fade),
+        background-color var(--sky-fade);
 }
 
 /* The dashed line just under the edge. */
@@ -19,7 +24,7 @@
     height: 4px;
     background-image: linear-gradient(
         90deg,
-        var(--line) 0 28px,
+        currentcolor 0 28px,
         transparent 28px 56px
     );
     background-size: 56px 4px;

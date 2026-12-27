@@ -22,6 +22,46 @@
     --blast-ember: #ffc35a;
     --tornado: #c3cddc;
 
+    /* What the time of day changes (the blocks below), here at night. */
+    --name: var(--accent);
+    --greeting: var(--muted);
+    --photo-ring: var(--accent);
+    --focus: var(--accent);
+    --road: var(--ground);
+    --road-edge: var(--line);
+
+    /* The sky: one picture for each time of day, and what is up there. */
+    --sky-fade: 700ms;
+    --sky-night: linear-gradient(#0e1116, #15171b 45%, #131a22 82%);
+    --sky-dusk: linear-gradient(
+        #27305e,
+        #453f78 34%,
+        #7d5280 56%,
+        #c26a6c 76%,
+        #f29a62 90%
+    );
+    --sky-day: linear-gradient(#1766b3, #2373c0 46%, #6db3e4 72%, #cfe8f6 90%);
+    --sky-glow: radial-gradient(
+        53% 28% at 78% 81%,
+        #ff9a55a3,
+        #e0605a5f 42%,
+        transparent 100%
+    );
+    --sky-stars:
+        radial-gradient(1.2px 1.2px at 8% 9%, #fff9, transparent),
+        radial-gradient(1px 1px at 17% 4%, #fff8, transparent),
+        radial-gradient(1.4px 1.4px at 33% 6%, #fffa, transparent),
+        radial-gradient(1px 1px at 41% 14%, #fff7, transparent),
+        radial-gradient(1.2px 1.2px at 58% 5%, #fff9, transparent),
+        radial-gradient(1px 1px at 66% 11%, #fff8, transparent),
+        radial-gradient(1.4px 1.4px at 79% 4%, #fffa, transparent),
+        radial-gradient(1px 1px at 91% 8%, #fff8, transparent),
+        radial-gradient(1.2px 1.2px at 96% 19%, #fff9, transparent),
+        radial-gradient(1px 1px at 4% 27%, #fff8, transparent),
+        radial-gradient(1.2px 1.2px at 55% 33%, #fff8, transparent);
+    --sun: #ffd84d;
+    --cloud: #fff;
+
     /* Type */
     --font:
         'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -77,9 +117,34 @@
     --monkey-super-print: #1b1d22;
 }
 
+/* The cyan of the night is too close to a bright sky: what sits right on the sky goes pale. */
+:root[data-time-of-day='dusk'] {
+    --name: #8fd9ff;
+    --greeting: #e6e4f0;
+    --photo-ring: #8fd9ff;
+    --focus: #fff;
+    --road: #2a2536;
+    --road-edge: #6a5a72;
+}
+
+:root[data-time-of-day='day'] {
+    --name: #fff;
+    --greeting: #fff;
+    --photo-ring: #fff;
+    --focus: #fff;
+    --road: #6f7f8e;
+    --road-edge: #a9bac8;
+}
+
 @media (width <= 860px) {
     :root {
         --photo-size: 112px;
         --ground-size: 84px;
+        --sky-glow: radial-gradient(
+            61% 16% at 72% 86%,
+            #ff9a55a3,
+            #e0605a5f 42%,
+            transparent 100%
+        );
     }
 }

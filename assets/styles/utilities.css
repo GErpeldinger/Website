@@ -1,6 +1,7 @@
 /* Single-purpose classes, built from the tokens. */
-.u-text-muted {
-    color: var(--muted);
+.u-text-greeting {
+    color: var(--greeting);
+    transition: color var(--sky-fade);
 }
 
 .u-step-1 {

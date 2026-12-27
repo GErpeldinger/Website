@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test';
+import { open, pages } from './pages.ts';
+
+// Axe can't judge text over a picture: this reads the pixels behind the text that sits right on
+// the sky, at each time of day, with whatever is drawn there.
+
+const HOUR = 3_600_000;
+const sizes = [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 700 },
+    { width: 375, height: 812 },
+    { width: 320, height: 640 },
+];
+
+// The browser's clock decides once the page is open: half an hour into the first such sky to come.
+const openAt = async (
+    page: Page,
+    path: string,
+    time: string,
+): Promise<void> => {
+    await page.goto(path);
+    const changes = await page.locator('html').evaluate(
+        ({ dataset }) =>
+            JSON.parse(dataset.skyChangesValue ?? '[]') as {
+                at: number;
+                time: string;
+            }[],
+    );
+    const at = changes.find((change) => change.time === time)?.at ?? NaN;
+    await page.clock.setFixedTime(at + HOUR / 2);
+    await open(page, path);
+    await expect(page.locator('html')).toHaveAttribute(
+        'data-time-of-day',
+        time,
+    );
+};
+
+// The contrast of each text with what is behind it: its colour against the pixels of its box, the
+// 1% worst left out (a star, a stray dot).
+const contrasts = async (
+    page: Page,
+): Promise<{ text: string; contrast: number; needed: number }[]> => {
+    const texts = await page.evaluate(() =>
+        [...document.querySelectorAll('h1, header > p')].map((element) => {
+            const { color, fontSize, fontWeight } = getComputedStyle(element);
+            const { x, y, width, height } = element.getBoundingClientRect();
+            const large =
+                parseFloat(fontSize) >= 24 ||
+                (parseFloat(fontSize) >= 18.66 && Number(fontWeight) >= 700);
+            return {
+                text: element.textContent,
+                colour: (color.match(/\d+/g) ?? []).map(Number),
+                box: { x, y, width, height },
+                needed: large ? 3 : 4.5,
+            };
+        }),
+    );
+    // A page of its own to read the picture: the site's policy allows no image from memory.
+    const reader = await page.context().newPage();
+    const results = [];
+    await page.addStyleTag({ content: 'main { visibility: hidden }' }).catch(
+        // The policy refuses an inline style: the content hides through the CSSOM instead.
+        () =>
+            page.locator('main').evaluate((main: HTMLElement) => {
+                main.style.visibility = 'hidden';
+            }),
+    );
+    for (const { text, colour, box, needed } of texts) {
+        const picture = await page.screenshot({ clip: box });
+        const contrast = await reader.evaluate(
+            async ({ png, ink }) => {
+                const bytes = Uint8Array.from(atob(png), (c) =>
+                    c.charCodeAt(0),
+                );
+                const image = await createImageBitmap(new Blob([bytes]));
+                const canvas = new OffscreenCanvas(image.width, image.height);
+                const context = canvas.getContext('2d');
+                context?.drawImage(image, 0, 0);
+                const { data } = context?.getImageData(
+                    0,
+                    0,
+                    image.width,
+                    image.height,
+                ) ?? { data: new Uint8ClampedArray() };
+                const luminance = (rgb: ArrayLike<number>): number => {
+                    const [r = 0, g = 0, b = 0] = [...Array(3).keys()].map(
+                        (i) => {
+                            const c = (rgb[i] ?? 0) / 255;
+                            return c <= 0.04045
+                                ? c / 12.92
+                                : ((c + 0.055) / 1.055) ** 2.4;
+                        },
+                    );
+                    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                const own = luminance(ink);
+                const all = [];
+                for (let i = 0; i < data.length; i += 4) {
+                    const behind = luminance(data.subarray(i, i + 3));
+                    all.push(
+                        (Math.max(own, behind) + 0.05) /
+                            (Math.min(own, behind) + 0.05),
+                    );
+                }
+                all.sort((a, b) => a - b);
+                return all[Math.floor(all.length / 100)] ?? 0;
+            },
+            { png: picture.toString('base64'), ink: colour },
+        );
+        results.push({ text, contrast, needed });
+    }
+    await reader.close();
+    return results;
+};
+
+for (const time of ['night', 'dusk', 'day']) {
+    for (const size of sizes) {
+        test(`the text on the sky is readable by ${time}, ${String(size.width)} px wide`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await openAt(page, pages[0], time);
+            // The change of colours is a cross-fade.
+            await page.waitForTimeout(1000);
+            const found = await contrasts(page);
+            expect(found).toHaveLength(3);
+            for (const { text, contrast, needed } of found) {
+                expect(contrast, text).toBeGreaterThanOrEqual(needed);
+            }
+        });
+    }
+}

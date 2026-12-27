@@ -1,0 +1,45 @@
+{# The real sky, behind everything: the stylesheet shows the layers of the time of day. #}
+<div class="sky">
+    <div class="sky-layer" data-sky="stars"></div>
+    <div class="sky-layer" data-sky="dusk"></div>
+    <div class="sky-layer" data-sky="day"></div>
+    <svg class="sky-layer" data-sky="weather">
+        <symbol id="cloud" overflow="visible">
+            <path d="M22 44a17 17 0 0 1 2-34 26 26 0 0 1 48-2 20 20 0 0 1 32 12 12 12 0 0 1 4 24z" opacity=".92" />
+        </symbol>
+        {# Across, a place is a share of the page. No cloud may pass behind the text on the sky, which is as
+           pale as they are: the one of the `broad` page sits in the margin beside the content. #}
+        {% for page, sky in {
+            wide: {
+                sun: {x: '83%', y: 78, size: 38},
+                clouds: [
+                    {x: '31.4%', y: 28, scale: 1.15},
+                    {x: '74%', y: 128, scale: 1},
+                    {x: '91.5%', y: 196, scale: 1.25},
+                ],
+            },
+            broad: {
+                clouds: [{x: '0.7%', y: 226, scale: 0.85}],
+            },
+            narrow: {
+                sun: {x: '93.3%', y: 142, size: 20},
+                clouds: [
+                    {x: '50%', y: 5, scale: 0.52},
+                    {x: '-7%', y: 372, scale: 0.6},
+                ],
+            },
+        } %}
+            <g data-page="{{ page }}">
+                {% if sky.sun is defined %}
+                    <circle class="sun" cx="{{ sky.sun.x }}" cy="{{ sky.sun.y }}" r="{{ sky.sun.size * 1.5 }}" opacity=".35" />
+                    <circle class="sun" cx="{{ sky.sun.x }}" cy="{{ sky.sun.y }}" r="{{ sky.sun.size }}" />
+                {% endif %}
+                {% for cloud in sky.clouds %}
+                    <svg x="{{ cloud.x }}" y="{{ cloud.y }}" overflow="visible">
+                        <use href="#cloud" transform="scale({{ cloud.scale }})" />
+                    </svg>
+                {% endfor %}
+            </g>
+        {% endfor %}
+    </svg>
+</div>

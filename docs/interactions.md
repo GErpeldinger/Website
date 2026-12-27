@@ -39,11 +39,17 @@ Next, each as new behaviour files on the same engine: hanging and climbing, then
 
 ## Time of day
 
-The scene follows the time at the owner's home in France (`Europe/Paris`), so a visitor sees his place as it is right now: day, dusk or night.
+The scene follows the sun over France, whoever looks at it: day while it is up, night once it is 12 degrees under the horizon, and dusk between the two, morning and evening (an hour to an hour and a half each).
+
+**Built:** the sky, the road and the colours of what sits right on the sky. The birds and the planes come later.
+
+- **The server decides.** `App\Sky\Service\Daylight` computes the sun's times from the date, for the middle of the country, and the page is rendered with `data-time-of-day` on `<html>`: the first paint has the right sky, with no script.
+- **The page follows.** It also carries the next four changes, a whole day of them. The `sky` controller turns the attribute at each one, and again when a sleeping tab wakes, then says `sky:changed`. It repeats the same day for as long as the tab is open, which drifts by 3 minutes a day at most.
+- **The stylesheet does the rest:** one layer for each sky (`blocks/sky.css`), cross-faded in 0.7 s, at once under reduced motion, and the tokens that change (`tokens.css`).
 
 | Time  | Sky                                 | Birds                                                    | Planes                                     |
 | ----- | ----------------------------------- | -------------------------------------------------------- | ------------------------------------------ |
-| Day   | Light                               | Sparrows and pigeons; a magpie now and then              | Airliners with contrails; the fighter jets |
+| Day   | Blue, with a sun and a few clouds   | Sparrows and pigeons; a magpie now and then              | Airliners with contrails; the fighter jets |
 | Dusk  | Warm, then darkening                | Swallows, then bats                                      | Airliners, lights coming on                |
 | Night | Dark, the hologram at its brightest | An owl on the house roof, turning its head to the cursor | Airliners as blinking lights only          |
 
@@ -147,7 +153,6 @@ The panel that fires any event or behaviour on demand, built for development, sh
 
 ## Open points
 
-- The clock: the owner's time in France (as above), or the visitor's own?
 - The hologram by day: a cyan glow reads strongly on a dark sky, weakly on a light one. A design question for the next step.
 - Patience as the backbone of the escalation, as above?
 - Pure sandbox, or something to discover (hidden reactions counted somewhere)? Proposed: sandbox.
@@ -160,6 +165,8 @@ The panel that fires any event or behaviour on demand, built for development, sh
 - **The drone is the source of the hologram**, over a stage rig or a pillar from orbit: it is a character the gags can use, and it only takes the top of the page. The study is in `design/scene/`.
 - **One voice.** Only the monkey talks; the drone and Naïa act. It keeps the copy to one character in two languages.
 - **The owner's real surroundings.** His car, his cat, the air route above his home and the fighter jets that pass make the scene his rather than a generic playground. The car is drawn without its badge, as the special forms carry no franchise marks.
+- **The sky is France's, not the visitor's.** Everyone sees the same scene, at the same moment. The visitor's own clock would show a night to nobody who visits by day, which is when most do.
+- **The sun's times come from the date, on the server.** PHP computes them (`date_sun_info`), so there is no table, no request and one computation: the client only counts down. It trusts the visitor's clock from then on, as a page restored from the browser's history says nothing true about the present. Rejected: fixed hours, wrong by hours in June or in December, and the same computation in TypeScript, for a first paint that would still need the server's.
 - **No tool reaches the planes.** Bombing or throwing things at aircraft, airliners above all, is not a joke the page makes.
 - **The director panel ships, local only.** One tool serves development and makes a reward for the curious. Keeping its events off the counters and the network means a visitor can't inflate the shared numbers or spam other players with it.
 - **Naïa is invincible.** A character the visitor cannot break gives the monkey something to protect, and the page a constant amid the chaos.

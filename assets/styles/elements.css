@@ -1,8 +1,9 @@
 /* The page's defaults, on bare elements: what a page without a class looks like. */
 
-/* The ground's colour: it shows under the scene when a phone's toolbar hides. */
+/* The road's colour: it shows under the scene when a phone's toolbar hides. */
 html {
-    background: var(--ground);
+    background: var(--road);
+    transition: background-color var(--sky-fade);
 
     /* A focused link scrolls clear of the fixed dock (about 80px with its margin). */
     scroll-padding-bottom: calc(
@@ -20,7 +21,7 @@ body {
 }
 
 :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -29,11 +30,12 @@ a {
 }
 
 h1 {
-    color: var(--accent);
+    color: var(--name);
     font-size: var(--step-name);
     font-weight: var(--weight-heavy);
     line-height: 0.96;
     letter-spacing: -0.02em;
+    transition: color var(--sky-fade);
 }
 
 /* The name reads one word per line, and a word never breaks between its letters. */

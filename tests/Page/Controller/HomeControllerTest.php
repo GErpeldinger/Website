@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Page\Controller\HomeController;
+use App\Sky\Enum\TimeOfDay;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -309,3 +310,13 @@ it('hands the game the lines of the page language', function (string $locale, ar
             'single' => ['Just one'],
         ], 'HELP!'],
 ]);
+
+it('renders the sky of the moment, behind the content, and hands the client the changes to come', function (): void {
+    $crawler = homePage(static::createClient(), 'en');
+    $html = $crawler->filter('html');
+
+    expect(TimeOfDay::tryFrom((string) $html->attr('data-time-of-day')))->not->toBeNull()
+        ->and($html->attr('data-controller'))->toBe('sky')
+        ->and(json_decode((string) $html->attr('data-sky-changes-value'), true, flags: JSON_THROW_ON_ERROR))->toHaveCount(4)
+        ->and($crawler->filter('.backdrop[aria-hidden="true"] .sky')->count())->toBe(1);
+});

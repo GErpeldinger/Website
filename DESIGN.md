@@ -177,9 +177,21 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 - **Chalk** (`fg`): text, and the speech bubble's fill.
 - **Ash** (`muted`): the greeting, the board's labels and note.
 
+### By time of day
+
+The sky behind the page is France's of the moment, and what sits right on it follows. Panels, the board, the dock and the monkey never change.
+
+- **Night:** near-black with a few stars. The name and the photo's ring in Screen-Light Cyan, the greeting in Ash, the road in Floor Black.
+- **Dusk:** indigo to orange, a glow low on the right. The name and the ring turn to a paler cyan (`#8fd9ff`), the greeting to a warm white (`#e6e4f0`), the road to a violet black.
+- **Day:** deep blue to pale, a flat sun and flat clouds. The name, the greeting and the ring are white, the road is grey.
+
+They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `road-edge`), which the night sets from the palette above. The focus ring is white by dusk and by day.
+
 ### Named Rules
 
 **The Token-Only Rule.** Every raw colour, length or font lives in `assets/styles/tokens.css`; a block file never holds a hex value. The monkey's own art (`assets/game/look/monkey.svg`) is the one exception, and its burnt state still goes through `--monkey-burnt-*` tokens.
+
+**The Clear-Text Rule.** No cloud, sun or bright patch of sky may pass behind the text that sits on it: the deep part of each sky is at the top, where the text is, and the end-to-end tests measure it.
 
 **The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold). Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text. A switch that is on (Zero gravity) is lit by the Cyan Glow tint inside a cyan border, never the solid fill.
 

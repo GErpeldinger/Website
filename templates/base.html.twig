@@ -1,5 +1,12 @@
+{% set sky = sky() %}
 <!DOCTYPE html>
-<html lang="{{ app.locale }}">
+<html
+    lang="{{ app.locale }}"
+    data-time-of-day="{{ sky.time }}"
+    data-controller="sky"
+    data-sky-changes-value="{{ sky.changes }}"
+    data-action="visibilitychange@document->sky#turn"
+>
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,7 +26,7 @@
     <body>
         <div class="scene">
             {# The slot for the game's background, behind the content. #}
-            <div class="backdrop" aria-hidden="true"></div>
+            <div class="backdrop" aria-hidden="true">{{ include('partials/sky.html.twig') }}</div>
             <div class="ground" aria-hidden="true" data-ground></div>
             {% block body %}{% endblock %}
         </div>

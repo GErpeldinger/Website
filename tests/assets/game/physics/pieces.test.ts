@@ -5,9 +5,11 @@ import {
     lay,
     loosen,
     place,
+    positionOf,
     setup,
     spec,
     withMonkey,
+    type Harness,
     type MonkeyHarness,
 } from './world_fixture';
 
@@ -34,6 +36,44 @@ describe('placements', () => {
         advance(30);
 
         expect(Math.abs(place(world, 1).angle)).toBeGreaterThan(0.01);
+    });
+});
+
+// The engine is still pushing piece 1 out from under a held block when the test takes over.
+const pressed = (): Harness => {
+    const harness = setup({
+        specs: [
+            spec(1, 150, 150),
+            spec(2, 600, 300, { width: 300, height: 200 }),
+        ],
+    });
+    const { world, advance } = harness;
+    loosen(world, 1);
+    lay(world, 1, { x: 600, y: 660 });
+    world.grab(2, { x: 600, y: 300 });
+    world.drag({ x: 600, y: 660 });
+    advance(2);
+    return harness;
+};
+
+describe('a push left over from the last step', () => {
+    it('does not move a piece that is home again', () => {
+        const { world, advance } = pressed();
+
+        world.restore(1);
+        advance(60);
+
+        expect(positionOf(world, 1)).toEqual({ x: 150, y: 150 });
+    });
+
+    it('does not move a piece the monkey has taken', () => {
+        const { world, advance } = pressed();
+
+        world.take(1);
+        world.carry(1, { x: 300, y: 300 });
+        advance(60);
+
+        expect(positionOf(world, 1)).toEqual({ x: 300, y: 300 });
     });
 });
 

@@ -12,6 +12,15 @@ export const limitSpeed = (body: Body, max: number): void => {
     }
 };
 
+// Makes a body static, its speed and spin gone. Matter also keeps the rest of its last push out of
+// an overlap (its types leave the field out), and would go on moving even a static body by it.
+export const freeze = (body: Body): void => {
+    Body.setStatic(body, true);
+    const { positionImpulse } = body as Body & { positionImpulse: Point };
+    positionImpulse.x = 0;
+    positionImpulse.y = 0;
+};
+
 export const FULL_TURN = 2 * Math.PI;
 
 // How far from upright an angle is, by the shortest way: -π to π, whole turns taken off.

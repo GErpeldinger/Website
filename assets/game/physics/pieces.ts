@@ -20,6 +20,7 @@ import { Deliveries } from './deliveries';
 import type { Spot } from './delivery';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
+import { freeze } from './motion';
 import { isCalm, isOnFloor, type Stillness } from './rules';
 
 const MAX_THROW = 32;
@@ -292,7 +293,7 @@ export class Pieces {
             return false;
         }
         piece.taken = true;
-        Body.setStatic(piece.body, true);
+        freeze(piece.body);
         piece.body.collisionFilter = takenFilter();
         return true;
     }
@@ -381,8 +382,7 @@ export class Pieces {
         }
         Body.setPosition(piece.body, piece.home);
         Body.setAngle(piece.body, 0);
-        // Pinning stops the body, speed and spin included.
-        Body.setStatic(piece.body, true);
+        freeze(piece.body);
         piece.body.collisionFilter = pinnedFilter();
         piece.pinned = true;
         piece.taken = false;

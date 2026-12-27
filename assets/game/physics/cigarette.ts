@@ -20,7 +20,7 @@ const SPIN = 0.6;
 const LIFT = { least: 3, spread: 3 };
 
 // His cigarette: in his mouth until it falls, then a body of its own until he picks it up and
-// lights it again. The world adds and removes the body this hands over.
+// lights it again. `DroppedCigarette` puts the body this hands over in the page.
 export class Cigarette {
     // Lit in his mouth, until it falls.
     #lit = true;

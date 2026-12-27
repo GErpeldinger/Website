@@ -30,6 +30,7 @@ import {
     isCalm,
 } from './rules';
 import { Tornado, type TornadoView } from './tornado';
+import { Watch } from './watch';
 
 // The engine runs at a fixed 60 Hz, whatever the display's rate.
 export const STEP = 1000 / 60;
@@ -54,25 +55,22 @@ export interface WorldOptions {
     reducedMotion: boolean;
 }
 
-// The physics of the page: pieces pinned in place until something frees them, a floor, two
-// walls and a ceiling, the visitor's hand, bombs, a tornado and zero gravity. Matter.js lives
-// here and nowhere else.
+// The physics of the page, in one engine: each part has its class, and this one orders the step and
+// answers for them all. Matter.js lives in this folder and nowhere else.
 export class PhysicsWorld {
     readonly #bounds: Bounds;
     readonly #options: WorldOptions;
     readonly #engine = Engine.create();
+    readonly #still = new Stillness(CALM_STEPS);
+    readonly #hand: Hand;
     readonly #pieces: Pieces;
     readonly #cigarette: DroppedCigarette;
     readonly #bombs: Bombs;
     readonly #tornado: Tornado;
     readonly #contacts: Contacts;
-    readonly #still = new Stillness(CALM_STEPS);
-    readonly #hand: Hand;
+    // The monkey out of the page, and the visitor keeping the cigarette out of his reach.
+    readonly #watches: Watch[];
     #monkey: MonkeyBody | undefined;
-    // Cancels the wait that ends in `monkey.left`, while he is out of the page and not held.
-    #leaving: (() => void) | undefined;
-    // Cancels the wait that ends in `cig.withheld`, while the visitor keeps it out of his reach.
-    #withholding: (() => void) | undefined;
     #zero = false;
     #backlog = 0;
 
@@ -80,6 +78,7 @@ export class PhysicsWorld {
         this.#bounds = bounds;
         this.#options = options;
         this.#engine.gravity.y = 1;
+        const { clock, events } = options;
         const space = this.#engine.world;
         const shared = { ...options, bounds, space, still: this.#still };
         const monkey = (): MonkeyBody | undefined => this.#monkey;
@@ -100,11 +99,29 @@ export class PhysicsWorld {
         });
         Composite.add(space, wallBodies(bounds));
         this.#contacts = new Contacts(this.#engine, {
-            events: options.events,
+            events,
             pieces: this.#pieces,
             bombs: this.#bombs,
             monkey,
         });
+        this.#watches = [
+            new Watch(clock, LEFT_AFTER, () => {
+                const side = this.monkeyHeld ? undefined : this.#outside();
+                return (
+                    side &&
+                    ((): void => {
+                        events.emit('monkey.left', { side });
+                    })
+                );
+            }),
+            new Watch(clock, WITHHELD_AFTER, () =>
+                this.cigaretteOutOfReach
+                    ? (): void => {
+                          events.emit('cig.withheld', undefined);
+                      }
+                    : undefined,
+            ),
+        ];
     }
 
     get holding(): boolean {
@@ -339,14 +356,15 @@ export class PhysicsWorld {
         this.release({ x: 0, y: 0 });
         this.#bombs.cancel();
         this.#pieces.ground();
-        this.#leaving?.();
-        this.#leaving = undefined;
-        this.#withholding?.();
-        this.#withholding = undefined;
+        for (const watch of this.#watches) {
+            watch.stop();
+        }
         this.#tornado.end();
         this.setZeroGravity(false);
     }
 
+    // One step of the engine. The order is behaviour: what a listener does at one event decides
+    // what the next line finds.
     #advance(): void {
         this.#contacts.begin();
         this.#tornado.blow();
@@ -364,42 +382,8 @@ export class PhysicsWorld {
             this.#options.events.emit('monkey.landed', landing);
         }
         this.#pieces.deliver(STEP);
-        this.#watchExit();
-        this.#watchCigarette();
-    }
-
-    // Starts the wait for `monkey.left` when he is out of the page and free, and drops it when he
-    // is back in or taken, and again each time it ends with him still out. The clock runs it, so
-    // the sleeping loop wakes for it.
-    #watchExit(): void {
-        if (this.#outside() !== undefined && !this.monkeyHeld) {
-            this.#leaving ??= this.#options.clock.after(LEFT_AFTER, () => {
-                this.#leaving = undefined;
-                // The next step starts the wait again if he is still out: whoever heard it may
-                // have been busy.
-                this.#sayLeft();
-            });
-        } else {
-            this.#leaving?.();
-            this.#leaving = undefined;
-        }
-    }
-
-    // The same wait for `cig.withheld`: within his reach for one step, or let go, it starts over.
-    #watchCigarette(): void {
-        if (this.cigaretteOutOfReach) {
-            this.#withholding ??= this.#options.clock.after(
-                WITHHELD_AFTER,
-                () => {
-                    this.#withholding = undefined;
-                    if (this.cigaretteOutOfReach) {
-                        this.#options.events.emit('cig.withheld', undefined);
-                    }
-                },
-            );
-        } else {
-            this.#withholding?.();
-            this.#withholding = undefined;
+        for (const watch of this.#watches) {
+            watch.step();
         }
     }
 
@@ -415,13 +399,6 @@ export class PhysicsWorld {
     #outside(): ExitSide | undefined {
         const monkey = this.#monkey;
         return monkey && exitSide(monkey.position, this.#bounds.width);
-    }
-
-    #sayLeft(): void {
-        const side = this.#outside();
-        if (side !== undefined && !this.monkeyHeld) {
-            this.#options.events.emit('monkey.left', { side });
-        }
     }
 
     #calm(): boolean {

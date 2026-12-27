@@ -11,7 +11,7 @@ interface Flight {
     spent: number;
 }
 
-// The pieces on their way home by themselves. It knows no body: the world moves each piece where
+// The pieces on their way home by themselves. It knows no body: `Pieces` moves each one where
 // it is told, pins the ones that got there, and stops the ones something turned loose.
 export class Deliveries {
     readonly #flights = new Map<number, Flight>();
@@ -33,7 +33,7 @@ export class Deliveries {
         this.#flights.delete(id);
     }
 
-    // Moves each piece on by `ms`, and gives back the ones that are home: the world stops them.
+    // Moves each piece on by `ms`, and gives back the ones that are home: `Pieces` stops them.
     step(ms: number, move: (id: number, at: Spot) => void): number[] {
         const home: number[] = [];
         for (const [id, flight] of this.#flights) {

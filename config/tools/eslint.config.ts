@@ -52,6 +52,20 @@ export default defineConfig(
             ],
         },
     },
+    {
+        // Every branch is tested (mutation testing), so the CRAP score comes down to the complexity.
+        files: ['assets/**/*.ts'],
+        rules: { complexity: ['error', 15] },
+    },
+    {
+        // Still to split. The limit is the worst function of the three: it only goes down.
+        files: [
+            'assets/game/activities/monkey/search.ts',
+            'assets/game/activities/monkey/rebuild/tidy.ts',
+            'assets/game/motor/moves.ts',
+        ],
+        rules: { complexity: ['error', 39] },
+    },
     architecture,
     // Last: switches off every rule that would fight Prettier.
     prettier,

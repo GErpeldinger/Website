@@ -1,10 +1,10 @@
 # Notice
 
-The code of this repository is under the MIT licence ([LICENSE](LICENSE)), except what this page lists.
+The code and the illustrations of this repository are all rights reserved ([LICENSE](LICENSE)), except the third-party files this page lists.
 
-## Not covered: the illustrations
+## The illustrations
 
-The illustrations are all rights reserved. They may not be copied, modified or redistributed without permission, and this holds for every copy of them, such as the built bundles.
+The same holds for every copy of them, such as the built bundles.
 
 - `assets/game/look/monkey.svg`: the monkey.
 - `assets/game/page/bomb.svg`: the bomb.
@@ -16,8 +16,18 @@ The illustrations are all rights reserved. They may not be copied, modified or r
 
 - `.claude/skills/impeccable/` and `.claude/agents/impeccable-*.md`: [Impeccable](https://github.com/pbakaus/impeccable), under the Apache License 2.0 (its own copyright). The licence text is in [.claude/skills/impeccable/LICENSE](.claude/skills/impeccable/LICENSE).
 - `.claude/skills/impeccable/scripts/modern-screenshot.umd.js`: [modern-screenshot](https://github.com/qq15725/modern-screenshot), a bundled build, under the MIT licence. Copyright (c) 2021-present wxm.
+- `Dockerfile`, `compose*.yaml` and `frankenphp/`: adapted from [symfony-docker](https://github.com/dunglas/symfony-docker), under the MIT licence. Copyright (c) Kévin Dunglas.
+- `bin/console`, `public/index.php` and the default files of `config/`: from the [Symfony recipes](https://github.com/symfony/recipes), under the MIT licence. Copyright (c) 2017-present Fabien Potencier.
 - `templates/partials/icons/grab.html.twig`: Lucide's `hand`, under the ISC licence below.
 - `templates/partials/icons/rebuild.html.twig`: adapted from Lucide's `hammer` (the handle is Lucide's, the head is ours), under the ISC licence below.
+
+### MIT licence
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### Lucide (ISC)
 

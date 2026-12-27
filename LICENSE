@@ -1,21 +1,17 @@
-MIT License
+Copyright (c) 2026 Guillaume Erpeldinger. All rights reserved.
 
-Copyright (c) 2026 Guillaume Erpeldinger
+This repository is public so that its source can be read. It is not open
+source.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+No one may use, copy, modify, publish, distribute, sublicense, sell or deploy
+this software or its artwork, in whole or in part, without the prior written
+permission of the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+What the law allows without permission stays allowed, and so does what GitHub's
+Terms of Service let its users do with a public repository, such as viewing it
+and forking it on GitHub.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+The third-party files listed in NOTICE.md stay under their own licences.
+
+The software is provided "as is", without warranty of any kind. The copyright
+holder is not liable for any claim or damage arising from it.

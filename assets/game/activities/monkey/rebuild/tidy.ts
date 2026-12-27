@@ -123,70 +123,80 @@ export function* tidy(
 
     let placed = 0;
     let waited = 0;
-    // One number, or one look at what is still in the air or held; true once there is nothing left to do.
-    function* turn(): Steps<boolean> {
-        const all = whole.context();
-        size = Math.max(size, piecesOut(all));
-        const context = act.context();
-        const {
-            loosePieces = [],
-            flyingPieces = [],
-            carrying = [],
-            pieceHeld,
-        } = context;
-        tries.forgetHome(all);
+
+    // What he can bring home now, if anything: what is in his hands, a number, or what is left for the
+    // end. `context` hides that from the numbers, and `all` does not.
+    const nextTrip = (
+        all: Context,
+        context: Context,
+    ): Steps<number> | undefined => {
+        const { loosePieces = [], carrying = [] } = context;
+        const top = carrying.at(-1);
+        if (top !== undefined) {
+            return order && carrying.length > 1 && showing(context)
+                ? deal(act)
+                : deliver(act, top, pace);
+        }
         const [first, ...others] = tries.least(loosePieces);
+        if (first) {
+            return fetch([first, ...others], context);
+        }
         const [last] = [
             ...tries.least(haulOf(all)),
             ...tries.least(all.loosePieces ?? []),
         ];
-        const top = carrying.at(-1);
-        const bring =
-            top !== undefined
-                ? order && carrying.length > 1 && showing(context)
-                    ? deal(act)
-                    : deliver(act, top, pace)
-                : first
-                  ? fetch([first, ...others], context)
-                  : last && bringLast(last, context);
-        let brought: number;
-        if (bring) {
-            waited = 0;
-            brought = yield* bring;
-        } else if (flyingPieces.length > 0) {
-            yield wait(LOOK_MS);
-            return false;
-        } else if (pieceHeld === true && waited < PATIENCE_MS) {
-            yield* askForIt(whole, waited);
-            waited += LOOK_MS;
-            return false;
-        } else {
-            const missing = piecesOut(all) > 0;
-            if (!missing && finale && deservesFinale(size)) {
-                act.emit('rebuild.finished', {
-                    // Unless the letter came last, he frames the page.
-                    finale:
-                        finale === 'letter' && flicked !== placed
-                            ? 'frame'
-                            : finale,
-                });
-                return true;
-            }
-            act.say(missing ? 'oneMissing' : done, undefined, { force: true });
-            return true;
-        }
+        return last && bringLast(last, context);
+    };
+
+    // Counts the pieces he `brought`, then has him say a word or rest, if there is more to do.
+    function* breathe(brought: number): Steps<void> {
         let rest: Pause | undefined;
         for (let n = 1; n <= brought; n++) {
             rest = pause(++placed) ?? rest;
         }
         if (tries.least(act.context().loosePieces ?? []).length === 0) {
-            return false;
+            return;
         }
         if (rest?.line !== undefined) {
             act.say(rest.line);
         }
         if (rest?.ms !== undefined) {
             yield wait(rest.ms);
+        }
+    }
+
+    // The last word: `monkey/finale` has it when the page is whole again after a job of some size.
+    const conclude = (missing: boolean): void => {
+        if (missing || !finale || !deservesFinale(size)) {
+            act.say(missing ? 'oneMissing' : done, undefined, { force: true });
+            return;
+        }
+        act.emit('rebuild.finished', {
+            // Unless the letter came last, he frames the page.
+            finale:
+                finale === 'letter' && flicked !== placed ? 'frame' : finale,
+        });
+    };
+
+    // One number, or one look at what is still in the air or held; true once there is nothing left to do.
+    function* turn(): Steps<boolean> {
+        const all = whole.context();
+        size = Math.max(size, piecesOut(all));
+        // After the size, which says whether a letter is hidden from it.
+        const context = act.context();
+        tries.forgetHome(all);
+        const trip = nextTrip(all, context);
+        if (trip) {
+            waited = 0;
+            yield* breathe(yield* trip);
+        } else if ((all.flyingPieces ?? []).length > 0) {
+            yield wait(LOOK_MS);
+        } else if (all.pieceHeld === true && waited < PATIENCE_MS) {
+            yield* askForIt(whole, waited);
+            waited += LOOK_MS;
+        } else {
+            conclude(piecesOut(all) > 0);
+            return true;
         }
         return false;
     }

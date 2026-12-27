@@ -58,11 +58,6 @@ export default defineConfig(
         rules: { complexity: ['error', 15] },
     },
     {
-        // Still to split. The limit only goes down.
-        files: ['assets/game/activities/monkey/rebuild/tidy.ts'],
-        rules: { complexity: ['error', 39] },
-    },
-    {
         // One case per request the Motor knows: the whole switch counts as one branch.
         files: ['assets/game/motor/moves.ts'],
         rules: { complexity: ['error', { max: 15, variant: 'modified' }] },

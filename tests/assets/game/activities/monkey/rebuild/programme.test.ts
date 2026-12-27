@@ -12,6 +12,7 @@ import type {
     RebuildNumber,
     RebuildWish,
 } from '../../../../../../assets/game/events/game_events';
+import { knowing } from '../acting';
 import { piece, pieces } from '../stage';
 
 const openers = repertoire.openers as RebuildNumber[];
@@ -234,18 +235,16 @@ describe('the programme of the rebuild that starts', () => {
     });
 
     it('is the first one of a page it knows nothing of', () => {
-        expect(programmeFor({ actor: 'monkey', now: 0 })).toEqual(
+        expect(programmeFor(knowing())).toEqual(
             programme(0, 0, { ...bomb, pieces: 0 }),
         );
+        expect(programmeFor(knowing({ flyingPieces: [1] })).size).toBe('one');
         expect(
-            programmeFor({ actor: 'monkey', now: 0, flyingPieces: [1] }).size,
-        ).toBe('one');
-        expect(
-            programmeFor({
-                actor: 'monkey',
-                now: 0,
-                trigger: { name: 'visitor.idle', payload: undefined },
-            }).key,
+            programmeFor(
+                knowing({
+                    trigger: { name: 'visitor.idle', payload: undefined },
+                }),
+            ).key,
         ).toBe('0/0');
     });
 

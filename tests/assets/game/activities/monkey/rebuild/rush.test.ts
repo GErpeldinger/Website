@@ -1,55 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { rushHome } from '../../../../../../assets/game/activities/monkey/rebuild/rush';
-import type {
-    Act,
-    Context,
-} from '../../../../../../assets/game/brain/behaviour';
-import { CutShort } from '../../../../../../assets/game/brain/cut_short';
-import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { answering, type Changing } from '../acting';
 import { piece } from '../stage';
-
-type Fields = { -readonly [Key in keyof Context]?: Context[Key] };
 
 const letter = (id: number, x: number): ReturnType<typeof piece> =>
     piece(id, x, { light: true });
 const board = piece(9, 300, { homeX: 100, heavy: true, area: 50_000 });
 
-// The rush, answered by hand: `next` says what changed meanwhile and how the last request ended.
+// The rush, answered step by step, and the `first` of them.
 const script = (
-    fields: Fields,
-): {
-    first: unknown;
-    next: (changed?: Fields, outcome?: Outcome) => unknown;
-    cut: () => unknown;
-    say: ReturnType<typeof vi.fn>;
-} => {
-    const now: Fields = {
-        actor: 'monkey',
-        now: 0,
+    fields: Changing,
+): ReturnType<typeof answering> & { first: unknown } => {
+    const run = answering(rushHome, {
         monkeyX: 500,
         grounded: true,
         zeroGravity: false,
         reducedMotion: false,
         ...fields,
-    };
-    const say = vi.fn();
-    const act: Act = {
-        say,
-        emit: vi.fn(),
-        context: () => ({ ...now }) as Context,
-    };
-    const steps = rushHome(act);
-    const shown = ({ done, value }: IteratorResult<unknown>): unknown =>
-        done === true ? 'end' : value;
-    return {
-        first: shown(steps.next()),
-        next: (changed = {}, outcome = 'done'): unknown => {
-            Object.assign(now, changed);
-            return shown(steps.next(outcome));
-        },
-        cut: () => shown(steps.throw(new CutShort())),
-        say,
-    };
+    });
+    return { ...run, first: run.next() };
 };
 
 describe('what is left of a rebuild, in a rush', () => {

@@ -4,11 +4,12 @@ import {
     type Sweep,
     type SweepSize,
 } from '../../../../../../assets/game/activities/monkey/rebuild/sweep';
+import { knowing } from '../acting';
 import { pieces } from '../stage';
 
 const size: SweepSize = { least: 2, most: 3, reach: 300 };
 const from500 = (...xs: number[]): Sweep | undefined =>
-    sweep(pieces(...xs), { actor: 'monkey', now: 0, monkeyX: 500 }, size);
+    sweep(pieces(...xs), knowing({ monkeyX: 500 }), size);
 // The ids he would run past.
 const order = (...xs: number[]): number[] | undefined =>
     from500(...xs)?.pieces.map(({ id }) => id);
@@ -40,7 +41,7 @@ it('goes the way that suits him better, and to the right when both do as well', 
 });
 
 it('measures from the origin when it is not told where he stands', () => {
-    const swept = sweep(pieces(-10, 5, 9), { actor: 'monkey', now: 0 }, size);
+    const swept = sweep(pieces(-10, 5, 9), knowing(), size);
 
     expect(swept?.pieces.map(({ id }) => id)).toEqual([1, 2]);
 });

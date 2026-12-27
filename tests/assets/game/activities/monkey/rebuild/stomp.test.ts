@@ -4,20 +4,12 @@ import {
     stomp,
     stompCrowd,
 } from '../../../../../../assets/game/activities/monkey/rebuild/stomp';
-import type {
-    Act,
-    Context,
-} from '../../../../../../assets/game/brain/behaviour';
+import type { Context } from '../../../../../../assets/game/brain/behaviour';
+import { acting, knowing, play } from '../acting';
 import { piece } from '../stage';
 
-const context = (fields: Partial<Context> = {}): Context => ({
-    actor: 'monkey',
-    now: 0,
-    monkeyX: 400,
-    grounded: true,
-    zeroGravity: false,
-    ...fields,
-});
+const context = (fields: Partial<Context> = {}): Context =>
+    knowing({ monkeyX: 400, grounded: true, zeroGravity: false, ...fields });
 const light = (...xs: number[]): ReturnType<typeof piece>[] =>
     xs.map((x, id) => piece(id, x, { light: true }));
 const ids = (pieces: readonly { id: number }[]): number[] =>
@@ -56,7 +48,7 @@ describe('a crowd worth a stomp', () => {
     });
 
     it('is around the origin when it does not know where he stands', () => {
-        const nowhere: Context = { actor: 'monkey', now: 0, grounded: true };
+        const nowhere = knowing({ grounded: true });
 
         expect(crowd(light(0, 1, 2, 250), nowhere)).toHaveLength(4);
         expect(crowd(light(0, 1, 2, 251), nowhere)).toEqual([]);
@@ -64,18 +56,15 @@ describe('a crowd worth a stomp', () => {
 });
 
 describe('a stomp', () => {
-    const acting = (now: () => Context): Act => ({
-        say: () => true,
-        emit: () => undefined,
-        context: now,
-    });
-
     it('jumps on the spot, then sends the crowd it finds as he lands, 60 ms apart', () => {
-        let pieces = light(390, 400, 410, 420);
-        const steps = stomp(acting(() => context({ loosePieces: pieces })));
+        const world = {
+            ...context(),
+            loosePieces: light(390, 400, 410, 420),
+        };
+        const steps = stomp(acting(world));
 
         expect(steps.next().value).toEqual({ type: 'jump', vx: 0, vy: -6 });
-        pieces = light(390, 400, 410, 420, 430);
+        world.loosePieces = light(390, 400, 410, 420, 430);
         expect(steps.next('done').value).toEqual({
             type: 'send',
             pieces: [1, 0, 2, 3, 4],
@@ -86,25 +75,25 @@ describe('a stomp', () => {
     });
 
     it('sends nothing when he cannot jump', () => {
-        const steps = stomp(acting(() => context()));
-        steps.next();
-
-        expect(steps.next('failed')).toEqual({ done: true, value: 0 });
+        expect(play(stomp(acting(context())), 'failed')).toEqual({
+            asked: [{ type: 'jump', vx: 0, vy: -6 }],
+            end: 0,
+        });
     });
 
     it('counts none when none could leave', () => {
-        const steps = stomp(acting(() => context()));
-        steps.next();
+        const stomping = (...xs: number[]): unknown =>
+            play(
+                stomp(acting(context({ loosePieces: light(...xs) }))),
+                'done',
+                'failed',
+            );
 
-        expect(steps.next('done').value).toMatchObject({ pieces: [] });
-        expect(steps.next('failed')).toEqual({ done: true, value: 0 });
-
-        const gone = stomp(
-            acting(() => context({ loosePieces: light(390, 400, 410, 420) })),
-        );
-        gone.next();
-        gone.next('done');
-        expect(gone.next('failed')).toEqual({ done: true, value: 0 });
+        expect(stomping()).toMatchObject({
+            asked: [{ type: 'jump' }, { type: 'send', pieces: [] }],
+            end: 0,
+        });
+        expect(stomping(390, 400, 410, 420)).toMatchObject({ end: 0 });
     });
 });
 

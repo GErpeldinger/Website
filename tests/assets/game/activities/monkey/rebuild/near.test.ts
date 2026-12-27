@@ -6,20 +6,17 @@ import {
     nearest,
 } from '../../../../../../assets/game/activities/monkey/rebuild/near';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
+import { knowing } from '../acting';
 import { pieces } from '../stage';
 
-const at = (monkeyX?: number): Context => ({
-    actor: 'monkey',
-    now: 0,
-    ...(monkeyX === undefined ? {} : { monkeyX }),
-});
+const at = (monkeyX: number): Context => knowing({ monkeyX });
 
 it('measures from where he stands, on either side, or from the origin', () => {
     const [left, right] = pieces(100, 700);
 
     expect(left && away(left, at(400))).toBe(300);
     expect(right && away(right, at(400))).toBe(300);
-    expect(right && away(right, at())).toBe(700);
+    expect(right && away(right, knowing())).toBe(700);
 });
 
 it('puts the nearest first, and leaves two at the same distance in their order', () => {

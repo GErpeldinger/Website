@@ -1,26 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
     armful as number,
     deal,
 } from '../../../../../../assets/game/activities/monkey/rebuild/armful';
-import type {
-    Offer,
-    Steps,
-} from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
+import type { Offer } from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
 import type {
     Act,
     Context,
 } from '../../../../../../assets/game/brain/behaviour';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
-import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { acting, knowing, play } from '../acting';
 import { piece } from '../stage';
+import { playing } from './playing';
 
-const here: Context = {
-    actor: 'monkey',
-    now: 0,
-    monkeyX: 400,
-    zeroGravity: false,
-};
+const here = knowing({ monkeyX: 400, zeroGravity: false });
 const light = (homeX: number, ...xs: number[]): LoosePiece[] =>
     xs.map((x, id) => piece(id, x, { homeX, light: true }));
 // The pieces he would try are all that is loose.
@@ -28,23 +21,7 @@ const armful = (
     pieces: readonly LoosePiece[],
     context: Context,
 ): Offer | undefined => number(pieces, { ...context, loosePieces: pieces });
-const say = vi.fn(() => true);
-const acting = (fields: Partial<Context>): Act => ({
-    say,
-    emit: vi.fn(),
-    context: () => ({ ...here, ...fields }),
-});
-
-// Everything asked of him, with how each request ended; the last entry is what it gave back.
-const play = (steps: Steps<number>, ...outcomes: Outcome[]): unknown[] => {
-    const asked: unknown[] = [];
-    let step = steps.next('done');
-    while (step.done !== true) {
-        asked.push(step.value);
-        step = steps.next(outcomes.shift() ?? 'done');
-    }
-    return [...asked, step.value];
-};
+const scoop = { type: 'scoop', pieces: [0, 1, 2], pace: 'run' };
 const sent = {
     type: 'send',
     pieces: [2, 1, 0],
@@ -52,26 +29,15 @@ const sent = {
     gap: 100,
     held: true,
 };
-// He stands there, and has them all before he deals them.
-const scooping = (fields: Partial<Context>): Act => {
-    const held = { carrying: [0, 1, 2] };
-    const contexts = [{}, held, held];
-    return {
-        say,
-        emit: vi.fn(),
-        context: () => ({ ...here, ...fields, ...contexts.shift() }),
-    };
-};
 // He holds three, then `after` once they are dealt.
 const dealing = (
     after: Partial<Context>,
     fields: Partial<Context> = {},
 ): Act => {
-    const contexts = [{ carrying: [0, 1, 2] }, after];
+    const looks = [{ carrying: [0, 1, 2] }, after];
     return {
-        say,
-        emit: vi.fn(),
-        context: () => ({ ...here, ...fields, ...contexts.shift() }),
+        ...acting(),
+        context: () => knowing({ ...fields, ...looks.shift() }),
     };
 };
 
@@ -136,68 +102,60 @@ describe('an armful', () => {
     });
 
     it.each([
-        ['left', 480],
-        ['right', 481],
+        ['left', 399],
+        ['right', 400],
     ])(
         'scoops them up, turns to their home on the %s and deals them out',
         (direction, homeX) => {
-            const offer = armful(light(homeX, 410, 420, 430), here);
-
-            expect(
-                offer && play(offer.run(scooping({ monkeyX: 481 }))),
-            ).toEqual([
-                { type: 'scoop', pieces: [0, 1, 2], pace: 'run' },
+            expect(playing(number, light(homeX, 410, 420, 430))).toEqual([
+                'armful',
+                scoop,
                 { type: 'face', direction },
                 sent,
                 3,
             ]);
-            expect(say).toHaveBeenLastCalledWith('armful');
         },
     );
 
     it('turns to the home of the last one, which leaves first', () => {
-        const [first, second, last] = light(0, 410, 420, 430);
-        const offer =
-            first && second && last
-                ? armful([first, second, { ...last, homeX: 900 }], here)
-                : undefined;
+        const last = piece(2, 430, { homeX: 900, light: true });
 
-        expect(
-            offer && play(offer.run(acting({ monkeyX: 430 }))),
-        ).toContainEqual({ type: 'face', direction: 'right' });
+        expect(playing(number, [...light(0, 410, 420), last])).toContainEqual({
+            type: 'face',
+            direction: 'right',
+        });
     });
 
     it('is over when he got none', () => {
-        const offer = armful(light(0, 410, 420, 430), here);
-
-        expect(offer && play(offer.run(acting({})), 'failed')).toEqual([
-            { type: 'scoop', pieces: [0, 1, 2], pace: 'run' },
-            0,
-        ]);
+        expect(
+            playing(number, light(0, 410, 420, 430), { failing: ['scoop'] }),
+        ).toEqual(['armful', scoop, 0]);
     });
 });
 
 describe('dealing the stack in his hands', () => {
     it('gives back how many left', () => {
-        expect(play(deal(dealing({})))).toEqual([sent, 3]);
+        expect(play(deal(dealing({})))).toEqual({ asked: [sent], end: 3 });
         expect(
             play(deal(dealing({ loosePieces: light(0, 410, 420) }))),
-        ).toEqual([sent, 1]);
-        expect(play(deal(dealing({ carrying: [0] })))).toEqual([sent, 2]);
+        ).toEqual({ asked: [sent], end: 1 });
+        expect(play(deal(dealing({ carrying: [0] })))).toEqual({
+            asked: [sent],
+            end: 2,
+        });
     });
 
     it('pushes them straight home where nothing weighs', () => {
-        expect(play(deal(dealing({}, { zeroGravity: true })))).toEqual([
-            { ...sent, path: 'straight' },
-            3,
-        ]);
+        expect(play(deal(dealing({}, { zeroGravity: true })))).toEqual({
+            asked: [{ ...sent, path: 'straight' }],
+            end: 3,
+        });
     });
 
     it('lets them fall when none could leave', () => {
-        expect(play(deal(dealing({})), 'failed')).toEqual([
-            sent,
-            { type: 'drop' },
-            0,
-        ]);
+        expect(play(deal(dealing({})), 'failed')).toEqual({
+            asked: [sent, { type: 'drop' }],
+            end: 0,
+        });
     });
 });

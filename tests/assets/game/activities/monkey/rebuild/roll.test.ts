@@ -3,14 +3,11 @@ import { rollHome } from '../../../../../../assets/game/activities/monkey/rebuil
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { acting, knowing } from '../acting';
 import { piece } from '../stage';
 
-const context = (monkeyX?: number, zeroGravity = false): Context => ({
-    actor: 'monkey',
-    now: 0,
-    zeroGravity,
-    ...(monkeyX === undefined ? {} : { monkeyX }),
-});
+const context = (monkeyX?: number, zeroGravity = false): Context =>
+    knowing({ zeroGravity, ...(monkeyX === undefined ? {} : { monkeyX }) });
 const wheel = (homeX: number, over: Partial<LoosePiece> = {}): LoosePiece =>
     piece(4, 500, { homeX, round: true, onFloor: true, ...over });
 const say = vi.fn(() => true);
@@ -25,14 +22,13 @@ const play = (
         meanwhile = wheel(homeX),
     }: { outcomes?: Outcome[]; meanwhile?: LoosePiece } = {},
 ): unknown[] => {
-    let now: Context = {
+    const world = {
         ...context(monkeyX),
         loosePieces: [piece(1, 500), wheel(homeX)],
     };
-    const steps = rollHome([wheel(homeX)], now)?.run({
+    const steps = rollHome([wheel(homeX)], world)?.run({
+        ...acting(world),
         say,
-        emit: vi.fn(),
-        context: () => now,
     });
     const asked: unknown[] = [];
     let step = steps?.next('done');
@@ -41,11 +37,10 @@ const play = (
         asked.push(value);
         const outcome = outcomes.shift() ?? 'done';
         if (value.type === 'walk' && outcome === 'done') {
-            now = {
-                ...now,
+            Object.assign(world, {
                 monkeyX: value.x,
                 loosePieces: [piece(1, 500), meanwhile],
-            };
+            });
         }
         step = steps?.next(outcome);
     }

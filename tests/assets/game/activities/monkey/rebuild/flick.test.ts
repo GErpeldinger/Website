@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { flick } from '../../../../../../assets/game/activities/monkey/rebuild/flick';
-import type { Act } from '../../../../../../assets/game/brain/behaviour';
-import { piece, type LiveContext } from '../stage';
+import { acting, play } from '../acting';
+import { piece } from '../stage';
 
-const acting = (world: LiveContext & { now: number }): Act => ({
-    say: () => true,
-    emit: () => undefined,
-    context: () => ({ actor: 'monkey', ...world }),
-});
 const letter = piece(3, 50, { homeX: 500, light: true });
 
 describe('flicking the forgotten letter in', () => {
     it('picks it up, turns his back to its home, lets it go, and holds the pose until it lands', () => {
         const world = {
-            now: 0,
             monkeyX: 60,
             reducedMotion: false,
             flyingPieces: [] as number[],
@@ -55,18 +49,8 @@ describe('flicking the forgotten letter in', () => {
             monkeyX: number | undefined,
             homeX: number,
         ): unknown => {
-            const steps = flick(
-                acting({
-                    now: 0,
-                    ...(monkeyX === undefined ? {} : { monkeyX }),
-                }),
-                {
-                    ...letter,
-                    homeX,
-                },
-            );
-            steps.next();
-            return steps.next('done').value;
+            const world = monkeyX === undefined ? {} : { monkeyX };
+            return play(flick(acting(world), { ...letter, homeX })).asked[1];
         };
 
         expect(turned(501, 500)).toEqual({ type: 'face', direction: 'right' });
@@ -79,27 +63,27 @@ describe('flicking the forgotten letter in', () => {
 
     it('sends it without a spin under reduced motion, or when it does not know', () => {
         for (const over of [{ reducedMotion: true }, {}]) {
-            const steps = flick(acting({ now: 0, ...over }), letter);
-            steps.next();
-            steps.next('done');
-            steps.next('done');
-
-            expect(steps.next('done').value).toMatchObject({
+            expect(play(flick(acting(over), letter)).asked[3]).toMatchObject({
                 path: 'straight',
             });
         }
     });
 
     it('fails when he could not pick it up, or when it did not leave', () => {
-        const kept = flick(acting({ now: 0 }), letter);
-        kept.next();
-        expect(kept.next('failed')).toEqual({ done: true, value: 'failed' });
+        const kept = play(flick(acting(), letter), 'failed');
+        expect(kept).toMatchObject({
+            asked: [{ type: 'carry' }],
+            end: 'failed',
+        });
 
-        const stuck = flick(acting({ now: 0 }), letter);
-        stuck.next();
-        stuck.next('done');
-        stuck.next('done');
-        stuck.next('done');
-        expect(stuck.next('failed')).toEqual({ done: true, value: 'failed' });
+        const stuck = play(
+            flick(acting(), letter),
+            'done',
+            'done',
+            'done',
+            'failed',
+        );
+        expect(stuck.asked.at(-1)).toMatchObject({ type: 'send' });
+        expect(stuck.end).toBe('failed');
     });
 });

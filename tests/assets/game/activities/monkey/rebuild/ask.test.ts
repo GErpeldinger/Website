@@ -1,26 +1,14 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import {
     ASK_LINES,
     askForIt,
     LOOK_MS,
     PATIENCE_MS,
 } from '../../../../../../assets/game/activities/monkey/rebuild/ask';
-import type { Act } from '../../../../../../assets/game/brain/behaviour';
-
-const act = (): { act: Act; say: ReturnType<typeof vi.fn> } => {
-    const say = vi.fn();
-    return {
-        act: {
-            say,
-            emit: vi.fn(),
-            context: () => ({ actor: 'monkey', now: 0 }),
-        },
-        say,
-    };
-};
+import { acting } from '../acting';
 
 it('taps his foot for a look at a time', () => {
-    const steps = askForIt(act().act, 200);
+    const steps = askForIt(acting(), 200);
 
     expect(steps.next().value).toEqual({
         type: 'pose',
@@ -32,14 +20,17 @@ it('taps his foot for a look at a time', () => {
 });
 
 it('asks for it at once, asks again half way, and says nothing else in 6 s', () => {
-    const { act: his, say } = act();
+    const act = acting();
     const asked: [number, unknown][] = [];
 
     for (let waited = 0; waited < PATIENCE_MS; waited += LOOK_MS) {
-        say.mockClear();
-        askForIt(his, waited).next();
+        act.say.mockClear();
+        askForIt(act, waited).next();
         asked.push(
-            ...say.mock.calls.map((call): [number, unknown] => [waited, call]),
+            ...act.say.mock.calls.map((call): [number, unknown] => [
+                waited,
+                call,
+            ]),
         );
     }
 

@@ -4,15 +4,11 @@ import {
     throwHome,
 } from '../../../../../../assets/game/activities/monkey/rebuild/throw';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
+import { knowing, play } from '../acting';
 import { piece } from '../stage';
 
-const at = (monkeyX: number, over: Partial<Context> = {}): Context => ({
-    actor: 'monkey',
-    now: 0,
-    monkeyX,
-    zeroGravity: false,
-    ...over,
-});
+const at = (monkeyX: number, over: Partial<Context> = {}): Context =>
+    knowing({ monkeyX, zeroGravity: false, ...over });
 const letter = piece(3, 50, { homeX: 500, light: true });
 
 describe('how a piece in his hands flies home', () => {
@@ -36,29 +32,23 @@ describe('how a piece in his hands flies home', () => {
     });
 
     it('is measured from the origin when it does not know where he stands', () => {
-        const nowhere: Context = { actor: 'monkey', now: 0 };
-
-        expect(flightHome({ ...letter, homeX: 180 }, nowhere)).toBe('disc');
-        expect(flightHome({ ...letter, homeX: 179 }, nowhere)).toBeUndefined();
+        expect(flightHome({ ...letter, homeX: 180 }, knowing())).toBe('disc');
+        expect(
+            flightHome({ ...letter, homeX: 179 }, knowing()),
+        ).toBeUndefined();
     });
 });
 
 describe('throwing a piece home', () => {
     it('turns him to its home, lets it go, and leaves him so for a moment', () => {
-        const steps = throwHome(letter, 'disc', at(320));
-
-        expect(steps.next().value).toEqual({
-            type: 'face',
-            direction: 'right',
+        expect(play(throwHome(letter, 'disc', at(320)))).toEqual({
+            asked: [
+                { type: 'face', direction: 'right' },
+                { type: 'send', pieces: [3], path: 'disc', gap: 0 },
+                { type: 'wait', ms: 100 },
+            ],
+            end: 'done',
         });
-        expect(steps.next('done').value).toEqual({
-            type: 'send',
-            pieces: [3],
-            path: 'disc',
-            gap: 0,
-        });
-        expect(steps.next('done').value).toEqual({ type: 'wait', ms: 100 });
-        expect(steps.next('done')).toEqual({ done: true, value: 'done' });
     });
 
     it('turns him left when home is there, right when it is straight above', () => {
@@ -71,19 +61,13 @@ describe('throwing a piece home', () => {
             direction: 'right',
         });
         expect(
-            throwHome({ ...letter, homeX: -1 }, 'disc', {
-                actor: 'monkey',
-                now: 0,
-            }).next().value,
+            throwHome({ ...letter, homeX: -1 }, 'disc', knowing()).next().value,
         ).toEqual({ type: 'face', direction: 'left' });
     });
 
     it('says when it could not leave his hands', () => {
         const steps = throwHome(letter, 'disc', at(320));
-        steps.next();
-        steps.next('done');
-        steps.next('failed');
 
-        expect(steps.next('done')).toEqual({ done: true, value: 'failed' });
+        expect(play(steps, 'done', 'failed').end).toBe('failed');
     });
 });

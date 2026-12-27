@@ -4,22 +4,16 @@ import {
     finaleFor,
     forgotten,
 } from '../../../../../../assets/game/activities/monkey/rebuild/finale';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { Finale } from '../../../../../../assets/game/events/game_events';
+import { knowing } from '../acting';
 import { piece, pieces } from '../stage';
-
-const context = (fields: Partial<Context> = {}): Context => ({
-    actor: 'monkey',
-    now: 0,
-    ...fields,
-});
 
 describe('how a rebuild ends', () => {
     it('is the frame the first time, then never the same twice running', () => {
         const order = (seed?: number): Finale[] =>
             Array.from({ length: 9 }, (_, turn) =>
                 finaleFor(
-                    context({
+                    knowing({
                         ...(seed === undefined ? {} : { seed }),
                         starts: { 'monkey/rebuild': turn + 1 },
                     }),
@@ -39,13 +33,13 @@ describe('how a rebuild ends', () => {
         ]);
         expect(order(0.8)).not.toEqual(order(0.3));
         expect(order()).toEqual(order(0));
-        expect(finaleFor(context())).toBe('frame');
+        expect(finaleFor(knowing())).toBe('frame');
     });
 
     it('is what the director asked for, if there is such an ending', () => {
         const asked = (finale: string): Finale =>
             finaleFor(
-                context({
+                knowing({
                     trigger: {
                         name: 'rebuild.requested',
                         payload: { finale: finale as Finale },
@@ -77,12 +71,12 @@ describe('the forgotten letter', () => {
         ];
 
         expect(
-            forgotten('letter', context({ loosePieces, monkeyX: 390 })),
+            forgotten('letter', knowing({ loosePieces, monkeyX: 390 })),
         ).toEqual([loosePieces[1]]);
         expect(
-            forgotten('letter', context({ loosePieces, monkeyX: 410 })),
+            forgotten('letter', knowing({ loosePieces, monkeyX: 410 })),
         ).toEqual([loosePieces[0]]);
-        expect(forgotten('letter', context({ loosePieces }))).toEqual([
+        expect(forgotten('letter', knowing({ loosePieces }))).toEqual([
             loosePieces[1],
         ]);
     });
@@ -97,21 +91,21 @@ describe('the forgotten letter', () => {
         ];
 
         expect(
-            forgotten('letter', context({ loosePieces, monkeyX: 690 })),
+            forgotten('letter', knowing({ loosePieces, monkeyX: 690 })),
         ).toEqual([loosePieces[1]]);
     });
 
     it('is none for another ending, in zero gravity, or when no light piece is left', () => {
         const loosePieces = [light(0, 100)];
 
-        expect(forgotten('bow', context({ loosePieces }))).toEqual([]);
-        expect(forgotten(undefined, context({ loosePieces }))).toEqual([]);
+        expect(forgotten('bow', knowing({ loosePieces }))).toEqual([]);
+        expect(forgotten(undefined, knowing({ loosePieces }))).toEqual([]);
         expect(
-            forgotten('letter', context({ loosePieces, zeroGravity: true })),
+            forgotten('letter', knowing({ loosePieces, zeroGravity: true })),
         ).toEqual([]);
         expect(
-            forgotten('letter', context({ loosePieces: pieces(1, 2) })),
+            forgotten('letter', knowing({ loosePieces: pieces(1, 2) })),
         ).toEqual([]);
-        expect(forgotten('letter', context())).toEqual([]);
+        expect(forgotten('letter', knowing())).toEqual([]);
     });
 });

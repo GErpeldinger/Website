@@ -3,14 +3,9 @@ import {
     SURE_AFTER,
     Tries,
 } from '../../../../../../assets/game/activities/monkey/rebuild/tries';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
+import { knowing } from '../acting';
 import { piece } from '../stage';
 
-const context = (fields: Partial<Context>): Context => ({
-    actor: 'monkey',
-    now: 0,
-    ...fields,
-});
 const times = (count: number, ids: number[], tries: Tries): void => {
     for (let i = 0; i < count; i++) {
         tries.add(ids);
@@ -52,14 +47,14 @@ describe('a piece that got home', () => {
         tries.add([1, 2, 3, 4]);
 
         tries.forgetHome(
-            context({
+            knowing({
                 loosePieces: [piece(1, 10)],
                 flyingPieces: [2],
                 carrying: [4],
             }),
         );
         expect([1, 2, 3, 4].map((id) => tries.of(id))).toEqual([1, 1, 0, 1]);
-        tries.forgetHome(context({}));
+        tries.forgetHome(knowing({}));
         expect([1, 2].map((id) => tries.of(id))).toEqual([0, 0]);
     });
 
@@ -67,17 +62,17 @@ describe('a piece that got home', () => {
         const tries = new Tries();
         tries.add([1]);
 
-        tries.forgetHome(context({ pieceHeld: true }));
+        tries.forgetHome(knowing({ pieceHeld: true }));
         expect(tries.of(1)).toBe(1);
-        tries.forgetHome(context({ pieceHeld: false }));
+        tries.forgetHome(knowing({ pieceHeld: false }));
         expect(tries.of(1)).toBe(0);
     });
 });
 
 describe('the tries at the others while the visitor has a piece in hand', () => {
     const lying = [piece(1, 10), piece(2, 20)];
-    const holding = context({ loosePieces: lying, pieceHeld: true });
-    const empty = context({ loosePieces: lying, pieceHeld: false });
+    const holding = knowing({ loosePieces: lying, pieceHeld: true });
+    const empty = knowing({ loosePieces: lying, pieceHeld: false });
     const counts = (tries: Tries): number[] => [tries.of(1), tries.of(2)];
 
     it('are struck off a piece he would leave, once his hand is empty, unlike those before', () => {
@@ -115,13 +110,13 @@ describe('the tries at the others while the visitor has a piece in hand', () => 
         const tries = new Tries();
         tries.forgetHome(holding);
         times(6, [1], tries);
-        tries.forgetHome(context({ loosePieces: [], pieceHeld: false }));
+        tries.forgetHome(knowing({ loosePieces: [], pieceHeld: false }));
         expect(counts(tries)).toEqual([0, 0]);
 
         times(6, [1], tries);
         tries.forgetHome(empty);
         expect(counts(tries)).toEqual([6, 0]);
-        tries.forgetHome(context({ loosePieces: [], pieceHeld: false }));
+        tries.forgetHome(knowing({ loosePieces: [], pieceHeld: false }));
         tries.forgetHome(holding);
         times(6, [1], tries);
         tries.forgetHome(empty);

@@ -4,6 +4,7 @@ import type {
     Context,
     Step,
 } from '../../../../../assets/game/brain/behaviour';
+import { CutShort } from '../../../../../assets/game/brain/cut_short';
 import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
 import type { Outcome } from '../../../../../assets/game/ports/motor';
 
@@ -41,4 +42,32 @@ export const play = <Result>(
         step = steps.next(outcomes.shift() ?? 'done');
     }
     return { asked, end: step.value };
+};
+
+// A world a test changes between two steps.
+export type Changing = { -readonly [Key in keyof Context]?: Context[Key] };
+
+interface Answering extends Acting {
+    readonly next: (changed?: Changing, outcome?: Outcome) => unknown;
+    readonly cut: () => unknown;
+}
+
+// Steps answered one by one: `next` says what changed in the world meanwhile and how the last request
+// ended, `cut` that a bomb cut it short. Both give back the next request, or 'end'.
+export const answering = (
+    steps: (act: Act) => Generator<Step<MonkeyRequest>, unknown, Outcome>,
+    world: Changing,
+): Answering => {
+    const act = acting(world);
+    const run = steps(act);
+    const shown = ({ done, value }: IteratorResult<unknown>): unknown =>
+        done === true ? 'end' : value;
+    return {
+        ...act,
+        next: (changed = {}, outcome = 'done'): unknown => {
+            Object.assign(world, changed);
+            return shown(run.next(outcome));
+        },
+        cut: () => shown(run.throw(new CutShort())),
+    };
 };

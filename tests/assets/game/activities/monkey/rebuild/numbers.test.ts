@@ -4,6 +4,7 @@ import {
     numbers,
 } from '../../../../../../assets/game/activities/monkey/rebuild/numbers';
 import repertoire from '../../../../../../assets/game/activities/monkey/rebuild/repertoire.json';
+import { knowing } from '../acting';
 import { piece } from '../stage';
 
 const names = Object.keys(numbers).toSorted();
@@ -46,12 +47,7 @@ describe('any piece, wherever it lies', () => {
         for (const homeX of [0, 100, 179, 180, 1000]) {
             for (const zeroGravity of [true, false]) {
                 const alone = [piece(1, 0, { homeX, light })];
-                const context = {
-                    actor: 'monkey',
-                    now: 0,
-                    monkeyX: 600,
-                    zeroGravity,
-                };
+                const context = knowing({ monkeyX: 600, zeroGravity });
 
                 expect(
                     Object.values(numbers).filter(

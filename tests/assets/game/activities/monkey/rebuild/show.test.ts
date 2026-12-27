@@ -5,7 +5,7 @@ import {
 } from '../../../../../../assets/game/activities/monkey/rebuild/programme';
 import { show } from '../../../../../../assets/game/activities/monkey/rebuild/show';
 import type { Pause } from '../../../../../../assets/game/activities/monkey/rebuild/tidy';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
+import { knowing } from '../acting';
 import { piece, pieces, type LiveContext } from '../stage';
 
 const programmeOf = (
@@ -47,7 +47,7 @@ const play = (
             emit: (name) => {
                 emitted.push(name);
             },
-            context: (): Context => ({ actor: 'monkey', now, ...context }),
+            context: () => knowing({ now, ...context }),
         },
         plan,
         pause,

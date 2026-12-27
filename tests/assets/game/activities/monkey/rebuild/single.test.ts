@@ -4,18 +4,10 @@ import {
     carryOne,
     throwOne,
 } from '../../../../../../assets/game/activities/monkey/rebuild/single';
-import type {
-    Act,
-    Context,
-} from '../../../../../../assets/game/brain/behaviour';
+import { acting, knowing, play } from '../acting';
 import { piece } from '../stage';
 
-const context: Context = {
-    actor: 'monkey',
-    now: 0,
-    monkeyX: 400,
-    zeroGravity: false,
-};
+const context = knowing({ monkeyX: 400, zeroGravity: false });
 const far = piece(1, 1000, { homeX: 100, light: true });
 const farNearer = piece(2, 700, { homeX: 100, light: true });
 const near = piece(3, 550, { homeX: 700, light: true });
@@ -27,21 +19,13 @@ const offered = (
     ...pieces: ReturnType<typeof piece>[]
 ): unknown[] => {
     const offer = number(pieces, context);
-    if (!offer) {
-        return [];
-    }
-    const act: Act = {
-        say: () => true,
-        emit: () => undefined,
-        context: () => context,
-    };
-    const steps = offer.run(act);
-    return [
-        offer.pieces.map(({ id }) => id),
-        offer.fit,
-        steps.next('done').value,
-        steps.next('done').value,
-    ];
+    return offer
+        ? [
+              offer.pieces.map(({ id }) => id),
+              offer.fit,
+              ...play(offer.run(acting(context))).asked.slice(0, 2),
+          ]
+        : [];
 };
 
 describe('throwing one piece', () => {

@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { kickRun } from '../../../../../../assets/game/activities/monkey/rebuild/kick_run';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { acting, knowing, play } from '../acting';
 import { piece } from '../stage';
 
-const here: Context = {
-    actor: 'monkey',
-    now: 0,
-    monkeyX: 400,
-    zeroGravity: false,
-};
+const here = knowing({ monkeyX: 400, zeroGravity: false });
 const floor = (...xs: number[]): LoosePiece[] =>
     xs.map((x, id) => piece(id, x, { light: true, onFloor: true }));
 
@@ -48,22 +43,22 @@ describe('a kick run', () => {
         'boots them home on the run (%s, %j left: %d)',
         (outcome, left, count) => {
             const pieces = floor(500, 600, 700);
-            const steps = kickRun(pieces, here)?.run({
-                say: () => true,
-                emit: () => undefined,
-                context: () => ({
-                    ...here,
-                    loosePieces: pieces.filter(({ x }) => left.includes(x)),
-                }),
-            });
+            const after = pieces.filter(({ x }) => left.includes(x));
+            const steps = kickRun(pieces, here)?.run(
+                acting({ loosePieces: after }),
+            );
 
-            expect(steps?.next('done').value).toEqual({
-                type: 'kick',
-                pieces: [0, 1, 2],
-                path: 'arc',
-                pace: 'run',
+            expect(steps && play(steps, outcome)).toEqual({
+                asked: [
+                    {
+                        type: 'kick',
+                        pieces: [0, 1, 2],
+                        path: 'arc',
+                        pace: 'run',
+                    },
+                ],
+                end: count,
             });
-            expect(steps?.next(outcome)).toEqual({ done: true, value: count });
         },
     );
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { whistle } from '../../../../../../assets/game/activities/monkey/rebuild/whistle';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
+import { knowing } from '../acting';
 import { piece } from '../stage';
 import { playing } from './playing';
 
@@ -24,12 +24,7 @@ describe('the whistle', () => {
     });
 
     it('is about every loose letter, wherever it lies', () => {
-        const context: Context = {
-            actor: 'monkey',
-            now: 0,
-            grounded: true,
-            zeroGravity: false,
-        };
+        const context = knowing({ grounded: true, zeroGravity: false });
         const offer = whistle(
             [piece(0, 50, { light: true }), ...eight],
             context,

@@ -1,13 +1,9 @@
 import { expect, it } from 'vitest';
 import { hold } from '../../../../../../assets/game/activities/monkey/rebuild/hold';
-import type { Act } from '../../../../../../assets/game/brain/behaviour';
+import { acting } from '../acting';
 
 const world = { now: 1000, free: true };
-const act: Act = {
-    say: () => true,
-    emit: () => undefined,
-    context: () => ({ actor: 'monkey', ...world }),
-};
+const act = acting(world);
 
 it('holds the pose for its time, looking every 100 ms whether it should', () => {
     world.now = 1000;

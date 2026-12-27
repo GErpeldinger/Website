@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
     deservesStruggle,
     gagFor,
@@ -8,13 +8,9 @@ import {
 } from '../../../../../../assets/game/activities/monkey/rebuild/haul';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { Gag } from '../../../../../../assets/game/events/game_events';
+import { acting, knowing, play } from '../acting';
 import { piece } from '../stage';
 
-const context = (fields: Partial<Context> = {}): Context => ({
-    actor: 'monkey',
-    now: 0,
-    ...fields,
-});
 const heavy = (
     id: number,
     area: number,
@@ -34,20 +30,20 @@ describe('the piece he keeps for last', () => {
             heavy(3, 50_000),
         ];
 
-        expect(haulOf(context({ loosePieces }))).toEqual([loosePieces[1]]);
+        expect(haulOf(knowing({ loosePieces }))).toEqual([loosePieces[1]]);
         expect(
-            haulOf(context({ loosePieces: [heavy(0, 40_000)] })),
+            haulOf(knowing({ loosePieces: [heavy(0, 40_000)] })),
         ).toHaveLength(1);
     });
 
     it('is none without such a piece, or where nothing weighs', () => {
-        expect(haulOf(context())).toEqual([]);
-        expect(haulOf(context({ loosePieces: [heavy(0, 39_999)] }))).toEqual(
+        expect(haulOf(knowing())).toEqual([]);
+        expect(haulOf(knowing({ loosePieces: [heavy(0, 39_999)] }))).toEqual(
             [],
         );
         expect(
             haulOf(
-                context({ loosePieces: [heavy(0, 60_000)], zeroGravity: true }),
+                knowing({ loosePieces: [heavy(0, 60_000)], zeroGravity: true }),
             ),
         ).toEqual([]);
     });
@@ -62,7 +58,7 @@ describe('how he struggles', () => {
     const order = (away: number, seed?: number): string[] =>
         Array.from({ length: 7 }, (_, turn) =>
             gagFor(
-                context({
+                knowing({
                     ...(seed === undefined ? {} : { seed }),
                     starts: { 'monkey/rebuild': turn + 1 },
                 }),
@@ -104,9 +100,9 @@ describe('how he struggles', () => {
     it('is what the director asked for, wherever it lies', () => {
         const under = heavy(1, 60_000);
 
-        expect(gagFor(context(asking('drag')), under)).toBe('drag');
-        expect(gagFor(context(asking('fail')), under)).toBe('fail');
-        expect(gagFor(context(asking('dance')), under)).toBe('count');
+        expect(gagFor(knowing(asking('drag')), under)).toBe('drag');
+        expect(gagFor(knowing(asking('fail')), under)).toBe('fail');
+        expect(gagFor(knowing(asking('dance')), under)).toBe('count');
     });
 
     it('may say these lines', () => {
@@ -117,23 +113,13 @@ describe('how he struggles', () => {
 describe('struggling', () => {
     const board = heavy(9, 60_000);
     // What he asks, every request answered, and what he says.
-    const play = (
+    const struggle = (
         size: number,
         fields: Partial<Context> = {},
-    ): { steps: unknown[]; said: unknown[][]; end: unknown } => {
-        const say = vi.fn(() => true);
-        const run = haul(
-            { say, emit: vi.fn(), context: () => context(fields) },
-            board,
-            size,
-        );
-        const steps: unknown[] = [];
-        let step = run.next();
-        while (!step.done) {
-            steps.push(step.value);
-            step = run.next('done');
-        }
-        return { steps, said: say.mock.calls, end: step.value };
+    ): { asked: unknown[]; said: unknown[][]; end: unknown } => {
+        const act = acting(fields);
+        const played = play(haul(act, board, size));
+        return { ...played, said: act.say.mock.calls };
     };
     // Turn 1 of a board under its home is the failure.
     const second = { starts: { 'monkey/rebuild': 2 } };
@@ -144,8 +130,8 @@ describe('struggling', () => {
         [14, 800, []],
         [15, 1400, [{ type: 'wait', ms: 700 }]],
     ])('counts to three, of %i pieces', (size, ms, pause) => {
-        expect(play(size)).toEqual({
-            steps: [
+        expect(struggle(size)).toEqual({
+            asked: [
                 {
                     type: 'strain',
                     piece: 9,
@@ -166,8 +152,8 @@ describe('struggling', () => {
         [6, 700, []],
         [15, 1300, [{ type: 'wait', ms: 500 }]],
     ])('heaves and fails, of %i pieces', (size, ms, pause) => {
-        expect(play(size, second)).toEqual({
-            steps: [
+        expect(struggle(size, second)).toEqual({
+            asked: [
                 {
                     type: 'strain',
                     piece: 9,
@@ -185,25 +171,21 @@ describe('struggling', () => {
     });
 
     it('gives up, without the pause, when he could not even strain at it', () => {
-        const run = haul(
-            { say: () => true, emit: vi.fn(), context: () => context() },
-            board,
-            15,
-        );
-        run.next();
-
-        expect(run.next('failed')).toEqual({ done: true, value: 'failed' });
+        expect(play(haul(acting(), board, 15), 'failed')).toMatchObject({
+            asked: [{ type: 'strain' }],
+            end: 'failed',
+        });
     });
 
     it('drags it, and has it in his hands', () => {
-        expect(play(6, asking('drag'))).toEqual({
-            steps: [{ type: 'drag', piece: 9, pace: 'walk' }],
+        expect(struggle(6, asking('drag'))).toEqual({
+            asked: [{ type: 'drag', piece: 9, pace: 'walk' }],
             said: [['heavy', undefined, { force: true }]],
             end: 'done',
         });
     });
 
     it('is in full when the director asked for it, however few they are', () => {
-        expect(play(6, asking('count')).steps).toHaveLength(3);
+        expect(struggle(6, asking('count')).asked).toHaveLength(3);
     });
 });

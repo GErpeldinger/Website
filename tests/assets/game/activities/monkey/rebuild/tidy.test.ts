@@ -1,183 +1,123 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Programme } from '../../../../../../assets/game/activities/monkey/rebuild/programme';
 import {
     tidy,
     type Tidying,
 } from '../../../../../../assets/game/activities/monkey/rebuild/tidy';
-import type {
-    Act,
-    Context,
-} from '../../../../../../assets/game/brain/behaviour';
 import type { Finale } from '../../../../../../assets/game/events/game_events';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
-import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { answering, type Changing } from '../acting';
 import { piece } from '../stage';
 
-type Fields = { -readonly [Key in keyof Context]?: Context[Key] };
+type Script = ReturnType<typeof answering>;
 
-const actWith = (
-    fields: Partial<Context>,
-): { act: Act; say: ReturnType<typeof vi.fn> } => {
-    const say = vi.fn();
-    const context = { actor: 'monkey', now: 0, ...fields } as Context;
-    return {
-        act: { say, emit: vi.fn(), context: () => context },
-        say,
-    };
-};
+// A tidy, answered step by step: at a run, with nothing to say on the way, unless told otherwise.
+const tidying = (world: Changing, options: Partial<Tidying> = {}): Script =>
+    answering(
+        (act) =>
+            tidy(act, {
+                pace: 'run',
+                done: 'done',
+                pause: () => undefined,
+                ...options,
+            }),
+        world,
+    );
+const said = ({ say }: Script): string[] => say.mock.calls.map(([key]) => key);
 
 // Waiting for the last piece, in the visitor's hand.
 const ASKING = { type: 'pose', pose: 'impatient', ms: 100 };
 
 describe('tidying the broken pieces', () => {
     it('ends at once when it does not know of any', () => {
-        const { act } = actWith({});
-
-        expect(
-            tidy(act, {
-                pace: 'walk',
-                done: 'done',
-                pause: () => undefined,
-            }).next().done,
-        ).toBe(true);
+        expect(tidying({}).next()).toBe('end');
     });
 
     it('takes the nearest to the origin when it does not know where he stands', () => {
-        const { act } = actWith({
-            loosePieces: [piece(0, 300), piece(1, 100)],
-        });
+        const run = tidying(
+            { loosePieces: [piece(0, 300), piece(1, 100)] },
+            { pace: 'walk' },
+        );
 
-        const first = tidy(act, {
-            pace: 'walk',
-            done: 'done',
-            pause: () => undefined,
-        }).next();
-
-        expect(first.value).toEqual({ type: 'carry', piece: 1, pace: 'walk' });
+        expect(run.next()).toEqual({ type: 'carry', piece: 1, pace: 'walk' });
     });
 
     it('keeps the first of two pieces at the same distance', () => {
-        const { act } = actWith({
+        const run = tidying({
             monkeyX: 200,
             loosePieces: [piece(4, 100), piece(5, 300)],
         });
 
-        const first = tidy(act, {
-            pace: 'walk',
-            done: 'done',
-            pause: () => undefined,
-        }).next();
-
-        expect(first.value).toMatchObject({ piece: 4 });
+        expect(run.next()).toMatchObject({ piece: 4 });
     });
 
     it('says the pause’s line without resting when it has no duration, and rests without a line', () => {
-        const { act, say } = actWith({ loosePieces: [piece(0, 10)] });
-        const steps = tidy(act, {
-            pace: 'run',
-            done: 'done',
-            pause: (placed) => (placed === 1 ? { line: 'build' } : { ms: 500 }),
-        });
-        steps.next();
-        steps.next('done');
-        const next = steps.next('done');
+        const run = tidying(
+            { loosePieces: [piece(0, 10)] },
+            {
+                pause: (placed) =>
+                    placed === 1 ? { line: 'build' } : { ms: 500 },
+            },
+        );
+        run.next();
+        run.next();
 
-        expect(say).toHaveBeenCalledWith('build');
-        expect(next.value).toEqual({ type: 'carry', piece: 0, pace: 'run' });
+        expect(run.next()).toEqual({ type: 'carry', piece: 0, pace: 'run' });
+        expect(run.say).toHaveBeenCalledWith('build');
     });
 
     it('rests for the pause’s duration', () => {
-        const { act, say } = actWith({ loosePieces: [piece(0, 10)] });
-        const steps = tidy(act, {
-            pace: 'run',
-            done: 'done',
-            pause: () => ({ ms: 500 }),
-        });
-        steps.next();
-        steps.next('done');
+        const run = tidying(
+            { loosePieces: [piece(0, 10)] },
+            { pause: () => ({ ms: 500 }) },
+        );
+        run.next();
+        run.next();
 
-        expect(steps.next('done').value).toEqual({ type: 'wait', ms: 500 });
-        expect(say).not.toHaveBeenCalled();
+        expect(run.next()).toEqual({ type: 'wait', ms: 500 });
+        expect(run.say).not.toHaveBeenCalled();
     });
 
     it('asks for the piece in the visitor’s hand for 6 s, then says who has it', () => {
-        const { act, say } = actWith({ loosePieces: [], pieceHeld: true });
-        const steps = tidy(act, {
-            pace: 'run',
-            done: 'done',
-            pause: () => undefined,
-        });
+        const run = tidying({ loosePieces: [], pieceHeld: true });
 
         for (let look = 0; look < 60; look++) {
-            expect(steps.next('done').value).toEqual(ASKING);
+            expect(run.next()).toEqual(ASKING);
         }
-        expect(say.mock.calls.map(([key]) => key as unknown)).toEqual([
-            'give',
-            'giveAgain',
-        ]);
-        say.mockClear();
-        expect(steps.next('done').done).toBe(true);
-        expect(say.mock.calls).toEqual([
+        expect(said(run)).toEqual(['give', 'giveAgain']);
+        run.say.mockClear();
+        expect(run.next()).toBe('end');
+        expect(run.say.mock.calls).toEqual([
             ['oneMissing', undefined, { force: true }],
         ]);
     });
 
     it('takes the piece the visitor lets go of, and waits as long for the next', () => {
-        const fields: Fields = {
-            loosePieces: [],
-            pieceHeld: true,
-        };
-        const say = vi.fn();
-        const steps = tidy(
-            {
-                say,
-                emit: vi.fn(),
-                context: () => ({ actor: 'monkey', now: 0, ...fields }),
-            },
-            { pace: 'run', done: 'done', pause: () => undefined },
-        );
+        const run = tidying({ loosePieces: [], pieceHeld: true });
         for (let look = 0; look < 60; look++) {
-            steps.next('done');
+            run.next();
         }
-        fields.pieceHeld = false;
-        fields.loosePieces = [piece(3, 10)];
 
-        expect(steps.next('done').value).toMatchObject({
-            type: 'carry',
-            piece: 3,
-        });
+        expect(
+            run.next({ pieceHeld: false, loosePieces: [piece(3, 10)] }),
+        ).toMatchObject({ type: 'carry', piece: 3 });
 
         // Taken again before he got to it.
-        fields.pieceHeld = true;
-        fields.loosePieces = [];
-        expect(steps.next('failed').value).toEqual(ASKING);
-        fields.pieceHeld = false;
-        expect(steps.next('done').done).toBe(true);
+        expect(
+            run.next({ pieceHeld: true, loosePieces: [] }, 'failed'),
+        ).toEqual(ASKING);
+        expect(run.next({ pieceHeld: false })).toBe('end');
         // He asks as he did the first time.
-        expect(say.mock.calls.map(([key]) => key as unknown)).toEqual([
-            'give',
-            'giveAgain',
-            'give',
-            'done',
-        ]);
-        expect(say).toHaveBeenLastCalledWith('done', undefined, {
+        expect(said(run)).toEqual(['give', 'giveAgain', 'give', 'done']);
+        expect(run.say).toHaveBeenLastCalledWith('done', undefined, {
             force: true,
         });
     });
 
     it('goes on with the other pieces while the visitor holds one', () => {
-        const { act } = actWith({
-            loosePieces: [piece(0, 10)],
-            pieceHeld: true,
-        });
+        const run = tidying({ loosePieces: [piece(0, 10)], pieceHeld: true });
 
-        expect(
-            tidy(act, {
-                pace: 'run',
-                done: 'done',
-                pause: () => undefined,
-            }).next().value,
-        ).toMatchObject({ type: 'carry', piece: 0 });
+        expect(run.next()).toMatchObject({ type: 'carry', piece: 0 });
     });
 });
 
@@ -191,61 +131,27 @@ const programme: Programme = {
     surprise: undefined,
 };
 
-// Steps through `tidy` as a script: each `next` is given how the request before it ended, and
-// what the world has become.
-const script = (
-    fields: Fields,
-    options: Partial<Tidying> = {},
-): {
-    next: (after?: Fields, outcome?: Outcome) => unknown;
-    say: ReturnType<typeof vi.fn>;
-    emit: ReturnType<typeof vi.fn>;
-} => {
-    const say = vi.fn();
-    const emit = vi.fn();
-    const world: Fields = {
-        monkeyX: 0,
-        grounded: true,
-        reducedMotion: false,
-        zeroGravity: false,
-        loosePieces: [],
-        flyingPieces: [],
-        pieceHeld: false,
-        ...fields,
-    };
-    const steps = tidy(
+// The same as a show, by a monkey on his feet who may move.
+const script = (fields: Changing, options: Partial<Tidying> = {}): Script =>
+    tidying(
         {
-            say,
-            emit,
-            context: () => ({ actor: 'monkey', now: 0, ...world }),
+            monkeyX: 0,
+            grounded: true,
+            reducedMotion: false,
+            zeroGravity: false,
+            loosePieces: [],
+            flyingPieces: [],
+            pieceHeld: false,
+            ...fields,
         },
-        {
-            pace: 'run',
-            programme,
-            done: 'done',
-            pause: () => undefined,
-            ...options,
-        },
+        { programme, ...options },
     );
-    return {
-        next: (after = {}, outcome = 'done'): unknown => {
-            Object.assign(world, after);
-            const step = steps.next(outcome);
-            return step.done ? 'end' : step.value;
-        },
-        say,
-        emit,
-    };
-};
 // The finales he leaves the page to.
-const finales = ({ emit }: { emit: ReturnType<typeof vi.fn> }): unknown[] =>
-    emit.mock.calls;
+const finales = ({ emit }: Script): unknown[] => emit.mock.calls;
 const finaleOf = (finale: Finale): unknown[] => [
     'rebuild.finished',
     { finale },
 ];
-const said = ({ say }: { say: ReturnType<typeof vi.fn> }): unknown[] =>
-    say.mock.calls.map(([key]) => key as unknown);
 const light = (id: number, x: number, homeX = x): LoosePiece =>
     piece(id, x, { homeX, light: true });
 
@@ -298,7 +204,7 @@ describe('a hurried tidy', () => {
         expect(said(run)).toEqual(['give']);
     });
 
-    it.each<[string, Fields, Partial<Tidying>]>([
+    it.each<[string, Changing, Partial<Tidying>]>([
         ['under reduced motion', { reducedMotion: true }, {}],
         ['when he does it on his own', {}, { programme: undefined }],
     ])(
@@ -370,7 +276,7 @@ describe('a hurried tidy', () => {
         expect(run.next()).toMatchObject({ path: 'straight', pieces: [9] });
     });
 
-    it.each<[string, Fields, Partial<Tidying>]>([
+    it.each<[string, Changing, Partial<Tidying>]>([
         ['under reduced motion', { reducedMotion: true }, {}],
         ['when he does it on his own', {}, { programme: undefined }],
     ])('carries each piece all the way %s', (_when, fields, options) => {
@@ -440,7 +346,7 @@ describe('the end of a tidy', () => {
     });
 
     // One piece lies about, and the visitor takes it each time he comes for it, then drops it.
-    const takenThrice = (fields: Fields = {}): ReturnType<typeof script> => {
+    const takenThrice = (fields: Changing = {}): Script => {
         const run = script({ loosePieces: [piece(1, 50)], ...fields });
         run.next();
         for (let time = 1; time <= 3; time++) {
@@ -481,7 +387,7 @@ describe('the end of a tidy', () => {
         expect(said(run)).toEqual(['give', 'give', 'give', 'done']);
     });
 
-    it.each<[string, Fields]>([
+    it.each<[string, Changing]>([
         ['reduced motion', { reducedMotion: true }],
         ['zero gravity', { zeroGravity: true }],
     ])('sends it without a spin under %s', (_when, fields) => {
@@ -490,7 +396,7 @@ describe('the end of a tidy', () => {
 
     it('is worth a word when it left, not when the visitor had it', () => {
         const sending = (): {
-            run: ReturnType<typeof script>;
+            run: Script;
             asked: number[];
         } => {
             const asked: number[] = [];
@@ -550,7 +456,7 @@ describe('the end of a tidy', () => {
 });
 
 describe('the finale of a hurried tidy', () => {
-    const ask = (finale: Finale): Pick<Fields, 'trigger' | 'now'> => ({
+    const ask = (finale: Finale): Pick<Changing, 'trigger' | 'now'> => ({
         now: 0,
         trigger: { name: 'rebuild.requested', payload: { finale } },
     });
@@ -582,7 +488,7 @@ describe('the finale of a hurried tidy', () => {
         expect(finales(run)).toEqual([finaleOf('bow')]);
     });
 
-    it.each<[string, Fields, Partial<Tidying>, string]>([
+    it.each<[string, Changing, Partial<Tidying>, string]>([
         ['fewer pieces', { loosePieces: six.slice(1) }, {}, 'done'],
         [
             'a rebuild of his own accord',
@@ -643,7 +549,7 @@ describe('the finale of a hurried tidy', () => {
         });
 
         // The letter was flicked in, then piece 9 broke, or came back from the visitor's hand.
-        it.each<[string, Fields]>([
+        it.each<[string, Changing]>([
             ['lying about', { loosePieces: [piece(9, 900)] }],
             ['left in his hands', { carrying: [9] }],
         ])(
@@ -755,9 +661,9 @@ describe('the board, in a hurried tidy', () => {
     // Everything else is home: he is left with the board.
     const alone = (
         count: number,
-        fields: Fields = {},
+        fields: Changing = {},
         options: Partial<Tidying> = {},
-    ): ReturnType<typeof script> & { step: unknown } => {
+    ): Script & { step: unknown } => {
         const run = script(
             { loosePieces: [board, ...others(count - 1)], ...fields },
             options,
@@ -797,7 +703,7 @@ describe('the board, in a hurried tidy', () => {
         expect(said(run)).toEqual(['onThree']);
     });
 
-    it.each<[string, number, Fields]>([
+    it.each<[string, number, Changing]>([
         ['fewer than six pieces', 5, {}],
         ['reduced motion', 6, { reducedMotion: true }],
     ])('is just carried, last, with %s', (_when, count, fields) => {

@@ -6,6 +6,7 @@ import type {
 } from '../../../../../../assets/game/ports/monkey';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
+import { knowing } from '../acting';
 
 type World = Context & { loosePieces: readonly LoosePiece[] };
 
@@ -82,11 +83,7 @@ export const playing = (
     }: Playing = {},
 ): unknown[] | undefined => {
     let world: World = {
-        actor: 'monkey',
-        now: 0,
-        monkeyX,
-        grounded: true,
-        zeroGravity: false,
+        ...knowing({ monkeyX, grounded: true, zeroGravity: false }),
         loosePieces: pieces,
     };
     const log: unknown[] = [];

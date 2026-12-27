@@ -5,11 +5,10 @@ import repertoire from '../../../../../../assets/game/activities/monkey/rebuild/
 import { RunningOrder } from '../../../../../../assets/game/activities/monkey/rebuild/running_order';
 import type { ShowNumber } from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
 import { surprises } from '../../../../../../assets/game/activities/monkey/rebuild/surprises';
-import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { RebuildNumber } from '../../../../../../assets/game/events/game_events';
+import { knowing } from '../acting';
 import { piece, pieces } from '../stage';
 
-const context: Context = { actor: 'monkey', now: 0 };
 const names = Object.keys(numbers) as RebuildNumber[];
 const { weights, styles, seen } = repertoire;
 const never = (): never => {
@@ -38,7 +37,7 @@ const show = (over: Partial<Programme> = {}): Programme => ({
     ...over,
 });
 const next = (order: RunningOrder): string | undefined =>
-    names[order.next([], context)?.pieces[0]?.id ?? -1];
+    names[order.next([], knowing())?.pieces[0]?.id ?? -1];
 const played = (
     count: number,
     over: Partial<Programme> = {},
@@ -155,10 +154,8 @@ describe('what goes wrong on the way', () => {
         );
     // What comes next with this many pieces away from home: 99 for the typo.
     const at = (running: RunningOrder, out: number): number | undefined =>
-        running.next([], {
-            ...context,
-            loosePieces: pieces(...Array(out).keys()),
-        })?.pieces[0]?.id;
+        running.next([], knowing({ loosePieces: pieces(...Array(out).keys()) }))
+            ?.pieces[0]?.id;
     const typoFits = (does: boolean): void => {
         vi.spyOn(surprises.typo, 'number').mockImplementation(() =>
             does ? { pieces: [piece(99, 0)], fit: 1, run: never } : undefined,

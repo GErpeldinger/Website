@@ -66,89 +66,23 @@ export class Input {
         this.#hooks = hooks;
         this.#scroll = scroll ?? scrollOffset;
 
-        root.addEventListener(
-            'pointerdown',
-            (event) => {
-                this.#press(event);
-            },
-            { signal },
-        );
-        root.addEventListener(
-            'dragstart',
-            (event) => {
-                if (hooks.pick(event.target as Element | null) !== undefined) {
-                    event.preventDefault();
-                }
-            },
-            { signal },
-        );
-        root.addEventListener(
-            'contextmenu',
-            (event) => {
-                // A long press opens the menu on touch: a gesture of ours.
-                if (this.#gesture) {
-                    event.preventDefault();
-                }
-            },
-            { signal },
-        );
-        window.addEventListener(
-            'click',
-            (event) => {
-                this.#click(event);
-            },
-            { signal, capture: true },
-        );
-        window.addEventListener(
-            'pointermove',
-            (event) => {
-                this.#move(event);
-            },
-            { signal },
-        );
-        window.addEventListener(
-            'pointerup',
-            (event) => {
-                this.#lift(event, true);
-            },
-            { signal },
-        );
-        window.addEventListener(
-            'pointercancel',
-            (event) => {
-                this.#lift(event, false);
-            },
-            { signal },
-        );
-        window.addEventListener(
-            'blur',
-            () => {
-                this.#end({ x: 0, y: 0 });
-            },
-            { signal },
-        );
-        // A scroll under a still pointer moves the point the piece is held at.
-        window.addEventListener(
-            'scroll',
-            () => {
-                const gesture = this.#gesture;
-                if (gesture?.held) {
-                    hooks.drag(this.#toPage(gesture.client));
-                }
-            },
-            { signal },
-        );
-        // Once a piece is held, a touch must drag it and not scroll the page. Not passive: the
-        // browser only lets a listener cancel the scroll if it says so.
-        window.addEventListener(
-            'touchmove',
-            (event) => {
-                if (this.#gesture?.held) {
-                    event.preventDefault();
-                }
-            },
-            { signal, passive: false },
-        );
+        root.addEventListener('pointerdown', this.#press, { signal });
+        root.addEventListener('dragstart', this.#refuseDrag, { signal });
+        root.addEventListener('contextmenu', this.#refuseMenu, { signal });
+        window.addEventListener('click', this.#click, {
+            signal,
+            capture: true,
+        });
+        window.addEventListener('pointermove', this.#move, { signal });
+        window.addEventListener('pointerup', this.#lift, { signal });
+        window.addEventListener('pointercancel', this.#lose, { signal });
+        window.addEventListener('blur', this.#blur, { signal });
+        window.addEventListener('scroll', this.#follow, { signal });
+        // Not passive: the browser only lets a listener cancel the scroll if it says so.
+        window.addEventListener('touchmove', this.#refuseScroll, {
+            signal,
+            passive: false,
+        });
     }
 
     // A press or a hold is going on: the loop must run (a long press is timed by the clock).
@@ -168,7 +102,8 @@ export class Input {
         return { x: client.x + scroll.x, y: client.y + scroll.y };
     }
 
-    #press(event: PointerEvent): void {
+    // The listeners are properties, handed over as they are.
+    readonly #press = (event: PointerEvent): void => {
         // Ctrl-click is a right click on a Mac.
         if (this.#gesture || event.button !== 0 || event.ctrlKey) {
             return;
@@ -202,9 +137,37 @@ export class Input {
             // No text selection, no native drag.
             event.preventDefault();
         }
-    }
+    };
 
-    #move(event: PointerEvent): void {
+    // The browser's own drag of a link or an image.
+    readonly #refuseDrag = (event: DragEvent): void => {
+        if (this.#hooks.pick(event.target as Element | null) !== undefined) {
+            event.preventDefault();
+        }
+    };
+
+    // A long press opens the menu on touch: a gesture of ours.
+    readonly #refuseMenu = (event: MouseEvent): void => {
+        if (this.#gesture) {
+            event.preventDefault();
+        }
+    };
+
+    // Once a piece is held, a touch must drag it and not scroll the page.
+    readonly #refuseScroll = (event: TouchEvent): void => {
+        if (this.held) {
+            event.preventDefault();
+        }
+    };
+
+    // A scroll under a still pointer moves the point the piece is held at.
+    readonly #follow = (): void => {
+        if (this.#gesture?.held) {
+            this.#hooks.drag(this.#toPage(this.#gesture.client));
+        }
+    };
+
+    readonly #move = (event: PointerEvent): void => {
         const client = { x: event.clientX, y: event.clientY };
         const page = this.#toPage(client);
         this.#hooks.aim(page.x);
@@ -226,11 +189,11 @@ export class Input {
             return;
         }
         if (gesture.touch) {
-            this.#abandon();
+            this.cancel();
         } else {
             this.#grab(gesture);
         }
-    }
+    };
 
     #grab(gesture: Gesture): void {
         if (!this.#hooks.grab(gesture.id, gesture.startPage)) {
@@ -242,38 +205,42 @@ export class Input {
         this.#hooks.wake();
     }
 
-    #abandon(): void {
-        this.#gesture?.cancelPress?.();
-        this.#gesture = undefined;
-    }
-
-    #lift(event: PointerEvent, released: boolean): void {
-        if (this.#gesture?.pointerId !== event.pointerId) {
-            return;
+    readonly #lift = (event: PointerEvent): void => {
+        if (this.#gesture?.pointerId === event.pointerId) {
+            this.#end(this.#tracker.velocity(event.timeStamp), event.timeStamp);
         }
-        this.#end(
-            released ? this.#tracker.velocity(event.timeStamp) : { x: 0, y: 0 },
-            released ? event.timeStamp : undefined,
-        );
-    }
+    };
+
+    // The browser took the gesture over.
+    readonly #lose = (event: PointerEvent): void => {
+        if (this.#gesture?.pointerId === event.pointerId) {
+            this.#end();
+        }
+    };
+
+    readonly #blur = (): void => {
+        this.#end();
+    };
 
     // The gesture is over: a held piece is let go with `velocity`.
     // A touch has no click to swallow. `releasedAt` is the pointerup's timestamp.
-    #end(velocity: Point, releasedAt?: number): void {
+    #end(velocity: Point = { x: 0, y: 0 }, releasedAt?: number): void {
         const gesture = this.#gesture;
-        this.#abandon();
+        this.cancel();
         if (gesture?.held) {
             this.#hooks.release(velocity);
             this.#releasedAt = gesture.touch ? undefined : releasedAt;
         }
     }
 
-    // The game let go of the gesture (the page was measured again): nothing is held any more.
+    // Forgets the gesture without a release: a swipe, or the game let go of it (the page was
+    // measured again).
     cancel(): void {
-        this.#abandon();
+        this.#gesture?.cancelPress?.();
+        this.#gesture = undefined;
     }
 
-    #click(event: MouseEvent): void {
+    readonly #click = (event: MouseEvent): void => {
         const releasedAt = this.#releasedAt;
         this.#releasedAt = undefined;
         if (
@@ -283,5 +250,5 @@ export class Input {
             event.preventDefault();
             event.stopPropagation();
         }
-    }
+    };
 }

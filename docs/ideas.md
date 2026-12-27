@@ -22,6 +22,7 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
 - Idle life: smoke rings, polishing his sunglasses, sitting on a word with his legs dangling, watching the cursor, straightening a slightly crooked letter, checking the time.
 - A hammock strung between two elements as his bed.
 - Ghost monkeys for other players' cursors in multiplayer.
+- A life in the projected house, for later: he goes in by the front door to sleep, take a shower, watch TV or sit at the computer. Seen from outside through the windows: a light that goes on in the room he is in, his shadow behind the curtain, the blue flicker of a screen, steam on the glass. A bomb, or a cigarette taken from him, brings him out. The drone going out leaves him standing where the house was, in whatever he was doing.
 - After the burnt line "That was my last cigarette.", he takes his car to go and buy cigarettes. It ties in with the planned car, and perhaps with the cigarette arc.
 - In a multiplayer session, players' screens differ in size: he can walk off a smaller screen while the player with the largest one still sees him, and comments on the small-screen player.
 - Remarks when the page size changes: the visitor resizes the window, or opens the developer tools.

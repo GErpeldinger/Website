@@ -30,5 +30,5 @@
 # The front-end build (Vite): dev writes entrypoints.json there, `vite build` the hashed assets
 /public/build/
 
-# The owner's own documents (photos, plans): never in the repo, nor in an image (.dockerignore)
+# Local documents: never in the repo, nor in an image (.dockerignore)
 /private/

@@ -30,7 +30,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 - Desktop (mouse) and touch (long press to grab) visitors, on any device tier; the experience scales down by tier, chosen from feature checks and a frame-rate probe ([docs/architecture.md](docs/architecture.md), Device tiers).
 - French and English on locale routes ([docs/i18n.md](docs/i18n.md)).
 - The page is readable without JavaScript; that HTML is the site for search engines, assistive technology and old devices.
-- The scene follows the time at the owner's home (`Europe/Paris`): day, dusk or night.
+- The scene follows the sun over France: day, dusk or night.
 - Until launch, a client-IP allowlist keeps the site to its owner.
 
 ## Capabilities and Constraints
@@ -48,7 +48,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 - **The owner's voice is sober.** His own text (role, intro) is plain and professional, and contrasts with the monkey; it never jokes.
 - **The monkey is the only humorous voice**, cheeky and dry, in French and English. He is the owner's avatar, redrawn as an original design: sunglasses, cigarette, a gold Zippo like the owner's own, a dark hoodie with a small `>_` print ("a dev, not a sheriff"). His look and why are in [docs/monkey-art.md](docs/monkey-art.md).
 - **Tropes, not borrowed IP:** the caped super-monkey and the golden-haired rage form are drawn as tropes only: no Superman shield or colours, no "Saiyan" or "Kamehameha" names on the public site.
-- **Real things from the owner's life:** Naïa is the owner's cat; the car is the owner's red 2022 Peugeot 308 hybrid, drawn without its badge; the airliners follow the air route above the owner's home.
+- **The rest of the cast:** Naïa, the owner's cat; the monkey's red car, with no make or model; airliners, high in the sky.
 
 ## Evidence on Hand
 

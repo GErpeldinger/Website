@@ -17,17 +17,17 @@ Next, each as new behaviour files on the same engine: hanging and climbing, then
 
 ## Cast
 
-| Who          | What it is                                                                                                                                 | Can the visitor grab it?       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| Content      | The real website, in front: name, role, links, photo, intro, live counters. Real colours, always readable, made of physics pieces.         | Yes, every piece               |
-| Background   | A hologram the drone projects behind the content: a house and its garden, where the monkey lives, trees, the drive.                        | No, it follows the drone       |
-| Monkey       | Real. Looks after the site, comments on everything, walks on both planes. The only voice, in French and English.                           | Yes                            |
-| Drone        | Real. Hovers at the top and projects the background. Mute: it reacts with its eyes and small beeps drawn as cues.                          | Yes                            |
-| Naïa         | The owner's cat. Real and invincible.                                                                                                      | No, she is always one step off |
-| Car          | The monkey's, parked on the drive: the owner's red 2022 Peugeot 308 hybrid, drawn without its badge. How he leaves when he has had enough. | No                             |
-| Birds        | Real, a different kind for each time of day. Fly over, land on the content, the drone or the sleeping monkey.                              | No, they fly off               |
-| Airliners    | Real, high in the sky behind the hologram, on the air route above the owner's home. Slow, blinking lights, a contrail.                     | No                             |
-| Fighter jets | Real, rare: low and fast, with a rumble that shakes the whole page.                                                                        | No                             |
+| Who          | What it is                                                                                                                         | Can the visitor grab it?       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Content      | The real website, in front: name, role, links, photo, intro, live counters. Real colours, always readable, made of physics pieces. | Yes, every piece               |
+| Background   | A hologram the drone projects behind the content: a house and its garden, where the monkey lives, trees, the drive.                | No, it follows the drone       |
+| Monkey       | Real. Looks after the site, comments on everything, walks on both planes. The only voice, in French and English.                   | Yes                            |
+| Drone        | Real. Hovers at the top and projects the background. Mute: it reacts with its eyes and small beeps drawn as cues.                  | Yes                            |
+| Naïa         | The owner's cat. Real and invincible.                                                                                              | No, she is always one step off |
+| Car          | The monkey's, red, parked on the drive. How he leaves when he has had enough.                                                      | No                             |
+| Birds        | Real, a different kind for each time of day. Fly over, land on the content, the drone or the sleeping monkey.                      | No, they fly off               |
+| Airliners    | Real, high in the sky behind the hologram. Slow, blinking lights, a contrail.                                                      | No                             |
+| Fighter jets | Real, rare: low and fast, with a rumble that shakes the whole page.                                                                | No                             |
 
 ## Two planes
 
@@ -161,9 +161,9 @@ The panel that fires any event or behaviour on demand, built for development, sh
 ## Decisions
 
 - **The content is a real website, the background a hologram.** The page stays readable and accessible whatever happens, and the fiction explains why the background can vanish while the content only breaks.
-- **The drone is the source of the hologram**, over a stage rig or a pillar from orbit: it is a character the gags can use, and it only takes the top of the page. The study is in `design/scene/`.
+- **The drone is the source of the hologram**, over a stage rig or a pillar from orbit: it is a character the gags can use, and it only takes the top of the page.
 - **One voice.** Only the monkey talks; the drone and Naïa act. It keeps the copy to one character in two languages.
-- **The owner's real surroundings.** His car, his cat, the air route above his home and the fighter jets that pass make the scene his rather than a generic playground. The car is drawn without its badge, as the special forms carry no franchise marks.
+- **No brands.** The car has no make or model, and the special forms carry no franchise marks.
 - **The sky is France's, not the visitor's.** Everyone sees the same scene, at the same moment. The visitor's own clock would show a night to nobody who visits by day, which is when most do.
 - **The sun's times come from the date, on the server.** PHP computes them (`date_sun_info`), so there is no table, no request and one computation: the client only counts down. It trusts the visitor's clock from then on, as a page restored from the browser's history says nothing true about the present. Rejected: fixed hours, wrong by hours in June or in December, and the same computation in TypeScript, for a first paint that would still need the server's.
 - **No tool reaches the planes.** Bombing or throwing things at aircraft, airliners above all, is not a joke the page makes.

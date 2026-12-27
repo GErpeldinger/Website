@@ -18,6 +18,7 @@ import {
 import { Bombs, type BombView } from './bombs';
 import type { CigaretteState, CigaretteView } from './cigarette';
 import { Contacts } from './contacts';
+import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
@@ -52,6 +53,7 @@ export type {
     PieceInfo,
     PieceSpec,
     Placement,
+    Spot,
     TornadoView,
 };
 
@@ -311,14 +313,20 @@ export class PhysicsWorld {
         this.#pieces.carry(id, at, angle);
     }
 
-    // Sends a loose piece, or the one in the monkey's hands, flying home. False if it can't.
-    send(id: number, path: DeliveryPath): boolean {
-        return this.#pieces.send(id, path);
+    // Sends a loose piece, or the one in the monkey's hands, flying home, by way of `stop` if told
+    // so. False if it can't.
+    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
+        return this.#pieces.send(id, path, stop);
     }
 
-    // Turns a taken piece loose where it is.
-    letGo(id: number): void {
-        this.#pieces.letGo(id);
+    // It stopped on its way home, and waits to be sent on, or for its time.
+    astray(id: number): boolean {
+        return this.#pieces.astray(id);
+    }
+
+    // Turns a taken piece loose where it is, at rest or at this speed.
+    letGo(id: number, velocity?: Point): void {
+        this.#pieces.letGo(id, velocity);
     }
 
     // Back to its home, pinned again, for the Rebuild.

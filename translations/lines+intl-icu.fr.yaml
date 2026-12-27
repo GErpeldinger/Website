@@ -74,6 +74,15 @@ armful:
     - 'Une pièce à la fois… Ou cinq.'
     - 'Un seul voyage. Je suis pas ton déménageur.'
 roll: 'Et ça roule.'
+typo:
+    - 'Et mer… credi. Personne n’a rien vu.'
+    - 'Ça s’écrit pas comme ça, idiot. Non, pas toi.'
+crooked:
+    - 'C’est droit, ça ? Non.'
+    - 'Tiens-toi droite, toi.'
+topple:
+    - 'C’était voulu.'
+    - 'Un seul voyage, qu’il disait.'
 build:
     - 'Ça, ça va là.'
     - 'Hop.'

@@ -73,6 +73,33 @@ describe('jumping', () => {
         });
     });
 
+    it('ends at the top when told so', () => {
+        const harness = setup();
+        harness.frame(30);
+        const { outcomes } = harness.ask({
+            type: 'jump',
+            vx: 0,
+            vy: -8,
+            top: true,
+        });
+        const ys: number[] = [];
+        // A frame of a fast display, in which the world does not step.
+        harness.frame(1, 0);
+        expect(outcomes).toEqual([]);
+
+        harness.until(() => {
+            ys.push(harness.monkey.position.y);
+            return outcomes.length > 0;
+        });
+
+        expect(outcomes).toEqual(['done']);
+        expect(harness.monkey.grounded).toBe(false);
+        // The first step that brought him down.
+        expect(ys.at(-1)).toBeGreaterThan(ys.at(-2) ?? 0);
+        expect(ys.at(-2)).toBeLessThanOrEqual(ys.at(-3) ?? 0);
+        expect(Math.min(...ys)).toBeLessThan(600);
+    });
+
     it('is neither a tumble nor a fall, however high', () => {
         const harness = setup();
         harness.frame(30);

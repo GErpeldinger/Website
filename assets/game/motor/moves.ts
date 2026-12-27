@@ -6,9 +6,11 @@ import { lose } from './cigarette';
 import { enter } from './enter';
 import { drag, strain } from './hauling';
 import { kick } from './kick';
+import { misplace } from './misplace';
 import type { Move, MoveContext, SteppedMove } from './move';
 import { scoop } from './scoop';
 import { send } from './send';
+import { topple } from './topple';
 import { stand, walkTo } from './walking';
 
 const doneIf = (carriedOut: boolean): Outcome =>
@@ -107,11 +109,15 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
                 }),
             };
         }
+        case 'misplace':
+            return { steps: misplace(context, request) };
         case 'drop':
             // It is let go overlapping his head: solid at once, it would crush or throw him.
             passThrough();
             hands.drop();
             return 'done';
+        case 'topple':
+            return passingThrough(topple(context, request.ms));
         case 'lose':
             return lose(context, request.cause);
         case 'pickup':

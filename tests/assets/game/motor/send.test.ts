@@ -127,7 +127,7 @@ describe('sending pieces home', () => {
 
         harness.ask({ type: 'send', pieces: [1], path: 'disc', gap: 0 });
 
-        expect(send.mock.calls).toEqual([[1, 'disc']]);
+        expect(send.mock.calls).toEqual([[1, 'disc', undefined]]);
         expect(harness.motor.carrying).toEqual([]);
         expect(harness.last().pose).toBe('stand');
         expect(harness.at(1)).toEqual(from);

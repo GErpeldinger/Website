@@ -362,13 +362,35 @@
         transform: rotate(-88deg);
     }
 
-    /* The board is too much for him: teeth clenched, whatever the mood. */
-    .monkey:is([data-pose='strain'], [data-pose='drag']) .mouth {
+    /* The board is too much for him, or a letter is not where it should be: teeth clenched, whatever the
+       mood. */
+    .monkey:is([data-pose='strain'], [data-pose='drag'], [data-pose='swat'])
+        .mouth {
         display: none;
     }
 
-    .monkey:is([data-pose='strain'], [data-pose='drag']) .mouth-cross {
+    .monkey:is([data-pose='strain'], [data-pose='drag'], [data-pose='swat'])
+        .mouth-cross {
         display: block;
+    }
+
+    /* A slap at something over his head: the arm in front is up, at the end of its swing. */
+    .monkey[data-pose='swat'] .arms-up {
+        display: block;
+    }
+
+    .monkey[data-pose='swat'] .up-l,
+    .monkey[data-pose='swat'] .arm-r {
+        display: none;
+    }
+
+    .monkey[data-pose='swat'] .up-r {
+        transform-origin: 46px 26px;
+        transform: rotate(35deg);
+    }
+
+    .monkey[data-pose='swat'] .arm-l .upper {
+        transform: rotate(50deg);
     }
 
     /* Straining at its edge: bent over it, knees apart, both arms down at it. */
@@ -666,6 +688,11 @@
         .monkey[data-pose='kick'] .pose {
             transform-origin: 28px 70px;
             animation: monkey-boot-lean 0.18s ease-out;
+        }
+
+        /* A slap, once, as long as the behaviours hold it. */
+        .monkey[data-pose='swat'] .up-r {
+            animation: monkey-swat 0.2s ease-out;
         }
 
         /* Standing and walking: the arms swing, and two bobs per stride. */
@@ -2069,6 +2096,16 @@
     @keyframes monkey-boot-lean {
         45% {
             transform: rotate(-14deg);
+        }
+    }
+
+    @keyframes monkey-swat {
+        0% {
+            transform: rotate(-50deg);
+        }
+
+        40% {
+            transform: rotate(60deg);
         }
     }
 

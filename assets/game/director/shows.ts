@@ -2,6 +2,7 @@ import type {
     RebuildNumber,
     RebuildWish,
     RebuildStyle,
+    Surprise,
 } from '../events/game_events';
 
 export interface Show {
@@ -23,8 +24,14 @@ const styles: Record<RebuildStyle, string> = {
     foreman: 'a foreman',
     grump: 'a grump',
 };
+const surprises: Record<Surprise, string> = {
+    typo: 'a typo in the name',
+    crooked: 'a crooked letter',
+    topple: 'a stack that topples',
+};
 
-// The rebuilds to watch on purpose: one for each opener, and one for each style.
+// The rebuilds to watch on purpose: one for each opener, each style and each surprise, which comes
+// once half of the page is home.
 export const shows: readonly Show[] = [
     ...Object.entries(openers).map(([opener, name]) => ({
         label: `Rebuild opening with ${name}`,
@@ -33,5 +40,9 @@ export const shows: readonly Show[] = [
     ...Object.entries(styles).map(([style, name]) => ({
         label: `Rebuild as ${name}`,
         wish: { style: style as RebuildStyle },
+    })),
+    ...Object.entries(surprises).map(([surprise, name]) => ({
+        label: `Rebuild with ${name}`,
+        wish: { surprise: surprise as Surprise },
     })),
 ];

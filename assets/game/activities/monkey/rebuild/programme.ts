@@ -1,9 +1,14 @@
 import type { Context } from '../../../brain/behaviour';
-import type { RebuildNumber, RebuildStyle } from '../../../events/game_events';
+import type {
+    RebuildNumber,
+    RebuildStyle,
+    Surprise,
+} from '../../../events/game_events';
 import { drawFrom } from './bag';
 import { numbers } from './numbers';
 import repertoire from './repertoire.json';
 import { placeOf, piecesOut, wishOf } from './state';
+import { surpriseOf } from './surprise';
 
 // How much show a rebuild is worth, by how many pieces are away from home.
 export type Size = 'one' | 'few' | 'some' | 'full';
@@ -13,9 +18,13 @@ export interface Programme {
     // Seeds what is drawn on the way.
     readonly key: string;
     readonly size: Size;
+    // How many were away from home, which gives the size.
+    readonly pieces: number;
     readonly style: RebuildStyle;
     // The first number, if it still fits by then. None for a small job.
     readonly opener: RebuildNumber | undefined;
+    // What goes wrong on the way, in a full show, now and then.
+    readonly surprise: Surprise | undefined;
 }
 
 export interface Scene {
@@ -60,20 +69,28 @@ export const programme = (
     return {
         key: `${seed.toString()}/${count.toString()}`,
         size,
+        pieces,
         style: wreckedAgain
             ? 'grump'
             : drawFrom(styles, seed + SHIFTS.style, count),
         opener:
             opener &&
             drawFrom([opener, ...others], seed + SHIFTS.opener, count),
+        surprise: size === 'full' ? surpriseOf(seed, count) : undefined,
     };
 };
 
 // The programme of the rebuild that has just started. The director replays another one by its seed and
-// number, or names its style and its opener.
+// number, or names its style, its opener and what goes wrong.
 export const programmeFor = (context: Context): Programme => {
     const { seed, turn } = placeOf(context);
-    const { seed: replayed, count, style, opener } = wishOf(context) ?? {};
+    const {
+        seed: replayed,
+        count,
+        style,
+        opener,
+        surprise,
+    } = wishOf(context) ?? {};
     const { loosePieces = [] } = context;
     const own = programme(seed, turn, {
         pieces: piecesOut(context),
@@ -88,5 +105,6 @@ export const programmeFor = (context: Context): Programme => {
         ...own,
         style: style ?? own.style,
         opener: opener ?? own.opener,
+        surprise: surprise ?? own.surprise,
     };
 };

@@ -31,6 +31,7 @@ export const piece = (
     id,
     x,
     homeX: x,
+    letter: false,
     light: false,
     heavy: false,
     area: 0,

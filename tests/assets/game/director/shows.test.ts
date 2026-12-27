@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { shows } from '../../../../assets/game/director/shows';
 
-it('orders a rebuild for each opener and for each style', () => {
+it('orders a rebuild for each opener, each style and each surprise', () => {
     expect(shows).toEqual([
         { label: 'Rebuild opening with a stomp', wish: { opener: 'stomp' } },
         {
@@ -24,5 +24,17 @@ it('orders a rebuild for each opener and for each style', () => {
         { label: 'Rebuild as a showman', wish: { style: 'showman' } },
         { label: 'Rebuild as a foreman', wish: { style: 'foreman' } },
         { label: 'Rebuild as a grump', wish: { style: 'grump' } },
+        {
+            label: 'Rebuild with a typo in the name',
+            wish: { surprise: 'typo' },
+        },
+        {
+            label: 'Rebuild with a crooked letter',
+            wish: { surprise: 'crooked' },
+        },
+        {
+            label: 'Rebuild with a stack that topples',
+            wish: { surprise: 'topple' },
+        },
     ]);
 });

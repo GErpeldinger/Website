@@ -1,7 +1,7 @@
 import type { Point } from '../events/game_events';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { tilt } from '../physics/motion';
-import type { PhysicsWorld } from '../physics/world';
+import type { PhysicsWorld, Spot } from '../physics/world';
 import type { DeliveryPath } from '../ports/monkey';
 import { OVERHEAD, slots, sway } from './stack';
 
@@ -106,16 +106,17 @@ export class Hands {
         this.#stack = this.#stack.filter((carried) => carried.id !== id);
     }
 
-    drop(): void {
-        for (const id of this.pieces) {
-            this.#world().letGo(id);
+    // At rest, or at this speed for the piece at that level.
+    drop(speed?: (level: number) => Point): void {
+        for (const [level, id] of this.pieces.entries()) {
+            this.#world().letGo(id, speed?.(level));
         }
         this.#stack = [];
     }
 
-    // Lets a piece fly home, out of his hands if he had it.
-    send(id: number, path: DeliveryPath): boolean {
-        const sent = this.#world().send(id, path);
+    // Lets a piece fly home, by way of `stop` if told so, out of his hands if he had it.
+    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
+        const sent = this.#world().send(id, path, stop);
         if (sent) {
             this.free(id);
         }

@@ -6,6 +6,7 @@ import {
     type Scene,
 } from '../../../../../../assets/game/activities/monkey/rebuild/programme';
 import repertoire from '../../../../../../assets/game/activities/monkey/rebuild/repertoire.json';
+import { surpriseOf } from '../../../../../../assets/game/activities/monkey/rebuild/surprise';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type {
     RebuildNumber,
@@ -22,8 +23,10 @@ describe('the programme of a rebuild', () => {
             expect(programme(seed, 0, bomb)).toEqual({
                 key: `${seed.toString()}/0`,
                 size: 'full',
+                pieces: 27,
                 style: 'showman',
                 opener: 'stomp',
+                surprise: undefined,
             });
         }
     });
@@ -115,6 +118,18 @@ describe('the programme of a rebuild', () => {
         expect(of(15)).toEqual(['full', 'stomp']);
     });
 
+    it('goes wrong now and then, in a full show', () => {
+        const counts = Array.from({ length: 30 }, (_, count) => count);
+        const of = (pieces: number): unknown[] =>
+            counts.map(
+                (count) => programme(1, count, { ...bomb, pieces }).surprise,
+            );
+
+        expect(of(15)).toEqual(counts.map((count) => surpriseOf(1, count)));
+        expect(new Set(of(15)).size).toBe(4);
+        expect(new Set(of(14))).toEqual(new Set([undefined]));
+    });
+
     it('opens with one that fits, the first of them the first time', () => {
         const opening = (count: number, fitting: RebuildNumber[]): unknown =>
             programme(3, count, { ...bomb, openers: fitting }).opener;
@@ -167,7 +182,7 @@ describe('the programme of the rebuild that starts', () => {
         grounded: true,
         zeroGravity: false,
         // Every opener fits: light pieces on the floor around him, to throw home from there.
-        loosePieces: Array.from({ length: 20 }, (_, x) => ({
+        loosePieces: Array.from({ length: 27 }, (_, x) => ({
             ...piece(x, x, { light: true, onFloor: true }),
             homeX: 900,
         })),
@@ -244,6 +259,13 @@ describe('the programme of the rebuild that starts', () => {
         expect(programmeFor(ordered({ count: 3 }))).toEqual(
             programme(42, 3, bomb),
         );
+    });
+
+    it('goes wrong the way it is told', () => {
+        expect(
+            programmeFor(ordered({ count: 0, surprise: 'topple' })),
+        ).toMatchObject({ surprise: 'topple' });
+        expect(programmeFor(ordered({ count: 0 })).surprise).toBeUndefined();
     });
 
     it('takes a style and an opener by name', () => {

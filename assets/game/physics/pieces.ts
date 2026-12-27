@@ -17,6 +17,7 @@ import {
     type PieceSpec,
 } from './bodies';
 import { Deliveries } from './deliveries';
+import type { Spot } from './delivery';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
 import { isOnFloor, type Stillness } from './rules';
@@ -114,6 +115,11 @@ export class Pieces {
         return this.#deliveries.running;
     }
 
+    // It stopped on its way home, and waits to be sent on.
+    astray(id: number): boolean {
+        return this.#deliveries.astray(id);
+    }
+
     // The visitor has one in hand.
     get held(): boolean {
         return [...this.#pieces.keys()].some((id) => this.#isHeld(id));
@@ -172,10 +178,11 @@ export class Pieces {
     loose(): LoosePiece[] {
         return this.#unpinned()
             .filter(({ id, taken }) => !taken && !this.#isHeld(id))
-            .map(({ id, body, home, traits }) => ({
+            .map(({ id, kind, body, home, traits }) => ({
                 id,
                 x: body.position.x,
                 homeX: home.x,
+                letter: kind === 'letter',
                 light: traits.weight === 'light',
                 heavy: traits.weight === 'heavy',
                 area: body.area,
@@ -299,23 +306,28 @@ export class Pieces {
     }
 
     // Sends a loose piece home, from where it lies or from the monkey's hands: it flies there by
-    // itself, colliding with nothing. False if it is pinned, held by the visitor or on its way.
-    send(id: number, path: DeliveryPath): boolean {
+    // itself, colliding with nothing, or goes to `stop` first and stays there a while. False if it is
+    // pinned, held by the visitor or on its way, unless it is astray.
+    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
         const piece = this.#pieces.get(id);
         if (
             !piece ||
-            this.#deliveries.has(id) ||
+            (this.#deliveries.has(id) && !this.astray(id)) ||
             !(piece.taken || this.take(id))
         ) {
             return false;
         }
         const { body, home } = piece;
-        this.#deliveries.start(id, {
-            from: { ...centre(body), angle: body.angle },
-            home,
-            path,
-            radius: piece.height / 2,
-        });
+        this.#deliveries.start(
+            id,
+            {
+                from: { ...centre(body), angle: body.angle },
+                home,
+                path,
+                radius: piece.height / 2,
+            },
+            stop,
+        );
         return true;
     }
 
@@ -329,8 +341,9 @@ export class Pieces {
         }
     }
 
-    // Turns a taken piece loose: the monkey drops it, or something breaks its flight home.
-    letGo(id: number): void {
+    // Turns a taken piece loose, at rest or at this speed: the monkey drops it, or something breaks its
+    // flight home.
+    letGo(id: number, velocity?: Point): void {
         const piece = this.#pieces.get(id);
         if (!piece?.taken) {
             return;
@@ -338,6 +351,9 @@ export class Pieces {
         piece.taken = false;
         this.#deliveries.stop(id);
         this.#simulate(piece);
+        if (velocity) {
+            Body.setVelocity(piece.body, velocity);
+        }
         this.#options.still.disturb();
     }
 

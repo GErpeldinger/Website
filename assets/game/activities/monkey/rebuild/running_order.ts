@@ -7,6 +7,8 @@ import { numbers } from './numbers';
 import type { Programme, Size } from './programme';
 import repertoire from './repertoire.json';
 import type { Offer } from './show_number';
+import { piecesOut } from './state';
+import { surprises } from './surprises';
 
 type Weights = Partial<Record<RebuildNumber, number>>;
 
@@ -22,6 +24,7 @@ export class RunningOrder {
     readonly #programme: Programme;
     readonly #roll: () => number;
     readonly #played: RebuildNumber[] = [];
+    #surprised = false;
 
     constructor(programme: Programme) {
         this.#programme = programme;
@@ -29,6 +32,13 @@ export class RunningOrder {
     }
 
     next(pieces: readonly LoosePiece[], context: Context): Offer | undefined {
+        const surprise = this.#surprise(pieces, context);
+        if (surprise) {
+            this.#surprised = true;
+            // An armful is what it looks like.
+            this.#played.push('armful');
+            return surprise;
+        }
         const chosen = choose(
             names.flatMap((name) => {
                 const offer = numbers[name](pieces, context);
@@ -49,6 +59,17 @@ export class RunningOrder {
             this.#played.push(chosen.name);
         }
         return chosen?.offer;
+    }
+
+    // Once, as soon as it fits, when half of the job is done.
+    #surprise(
+        pieces: readonly LoosePiece[],
+        context: Context,
+    ): Offer | undefined {
+        const { surprise, pieces: all } = this.#programme;
+        return surprise && !this.#surprised && piecesOut(context) <= all / 2
+            ? surprises[surprise](pieces, context)
+            : undefined;
     }
 
     #priority(name: RebuildNumber): number {

@@ -29,6 +29,14 @@
         "reach": 400,
         "gap": 100
     },
+    "surprise": {
+        "slots": ["", "typo", "", "crooked", "", "topple", ""],
+        "typo": { "from": 2, "oneIn": 2 }
+    },
+    "typo": { "alike": 0.02, "back": 40, "notice": 700 },
+    "crooked": { "reach": 200, "notice": 250, "upright": 200, "speed": 7 },
+    "slip": { "swat": 200 },
+    "topple": { "sway": 250, "look": 400, "reach": 110 },
     "kick": { "least": 3, "most": 3, "reach": 500 },
     "roll": { "across": 120, "beside": 90 },
     "throw": { "across": 180, "rest": 100 },

@@ -12,6 +12,7 @@ interface Leap {
     vx: number;
     vy: number;
     reach?: number;
+    top?: true;
 }
 
 // The cigarette in the visitor's hand is within `reach` of the top of his head.
@@ -29,19 +30,28 @@ const holdsWithin = (
     );
 };
 
-// Leaves his feet at this speed and ends once he is back on them. He can only jump from them.
+// Leaves his feet at this speed and ends once he is back on them, or in the air when told so. He can
+// only jump from them.
 export function* jump(
     { world, body }: MoveContext,
-    { vx, vy, reach }: Leap,
+    { vx, vy, reach, top }: Leap,
 ): Generator<void, Outcome> {
     if (!body().grounded) {
         return 'failed';
     }
     body().launch(vx, vy);
     // The world's step comes before the next poll: he has left the ground by then.
+    let { y } = body().position;
     for (;;) {
         yield;
-        if (body().grounded || holdsWithin(world(), body(), reach)) {
+        const before = y;
+        ({ y } = body().position);
+        if (
+            body().grounded ||
+            holdsWithin(world(), body(), reach) ||
+            // Not when he has not moved: a fast display polls between two steps.
+            (top === true && y > before)
+        ) {
             return 'done';
         }
         // Nothing brings him down any more.

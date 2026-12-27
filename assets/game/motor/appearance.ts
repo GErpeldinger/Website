@@ -27,6 +27,7 @@ const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
     'bow',
     'kick',
     'impatient',
+    'swat',
 ]);
 
 // How he holds himself, kept until a request changes it. The pace is that of the walk he drives,

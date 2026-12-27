@@ -228,6 +228,7 @@ describe('a piece the monkey takes', () => {
                 id: 1,
                 x: 600,
                 homeX: 600,
+                letter: false,
                 light: false,
                 heavy: true,
                 area: expect.closeTo(3941, 0) as number,
@@ -238,6 +239,7 @@ describe('a piece the monkey takes', () => {
                 id: 2,
                 x: 250,
                 homeX: 200,
+                letter: true,
                 light: true,
                 heavy: false,
                 area: expect.closeTo(3941, 0) as number,
@@ -250,6 +252,23 @@ describe('a piece the monkey takes', () => {
         expect(world.loose().map(({ id }) => id)).toEqual([1]);
         world.restore(1);
         expect(world.loose()).toEqual([]);
+    });
+
+    it('lets go of a piece at rest, or at a speed', () => {
+        const { world, advance } = withMonkey({
+            specs: [spec(1, 300, 300), spec(2, 600, 300)],
+        });
+        for (const id of [1, 2]) {
+            loosen(world, id);
+            world.take(id);
+        }
+
+        world.letGo(1);
+        world.letGo(2, { x: 3, y: 0 });
+        advance(3);
+
+        expect(world.piece(1)?.position.x).toBeCloseTo(300);
+        expect(world.piece(2)?.position.x).toBeGreaterThan(602);
     });
 
     it('says when the visitor has a piece in hand, and only a piece', () => {

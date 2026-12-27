@@ -185,8 +185,10 @@ describe('tidying the broken pieces', () => {
 const programme: Programme = {
     key: '1/0',
     size: 'full',
+    pieces: 27,
     style: 'showman',
     opener: 'stomp',
+    surprise: undefined,
 };
 
 // Steps through `tidy` as a script: each `next` is given how the request before it ended, and

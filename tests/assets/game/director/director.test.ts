@@ -607,6 +607,7 @@ describe('the motor console', () => {
             'jump',
             'kick',
             'lose',
+            'misplace',
             'mood',
             'pickup',
             'place',
@@ -617,6 +618,7 @@ describe('the motor console', () => {
             'stand',
             'stop',
             'strain',
+            'topple',
             'walk',
         ]);
         expect(JSON.parse(field('payload').value)).toEqual(
@@ -1030,7 +1032,7 @@ describe('the poses tab', () => {
                 section.querySelectorAll('button').length,
             ]),
         ).toEqual([
-            ['Poses', 11],
+            ['Poses', 12],
             ['Moods', 5],
             ['Walks', 6],
         ]);

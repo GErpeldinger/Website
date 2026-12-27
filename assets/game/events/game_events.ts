@@ -39,6 +39,8 @@ export type Gag = 'drag' | 'fail' | 'count';
 // A number of the monkey's rebuild, and the style he plays it in (docs/rebuild.md).
 export type RebuildNumber =
     'stomp' | 'armful' | 'kick' | 'roll' | 'throw' | 'carry';
+// What may go wrong in a rebuild, on purpose and never for long.
+export type Surprise = 'typo' | 'crooked' | 'topple';
 export type RebuildStyle = 'showman' | 'foreman' | 'grump';
 
 // What a rebuild is asked to be, by the director panel: that of a seed and a number (from 0), which
@@ -50,6 +52,7 @@ export interface RebuildWish {
     opener?: RebuildNumber;
     finale?: Finale;
     gag?: Gag;
+    surprise?: Surprise;
 }
 
 export type BehaviourKind = 'reflex' | 'activity' | 'ambient' | 'line';

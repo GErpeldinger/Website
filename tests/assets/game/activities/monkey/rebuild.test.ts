@@ -7,6 +7,7 @@ import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import type {
     RebuildNumber,
     RebuildWish,
+    Surprise,
 } from '../../../../../assets/game/events/game_events';
 import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
 import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
@@ -444,7 +445,7 @@ describe('a bomb in the middle of a number', () => {
     // A world as simple as can be: what he is asked, he does at once, on the pieces that are still
     // there; the blast spills what he holds and breaks one more piece.
     const interrupted = (
-        opener: RebuildNumber,
+        wish: RebuildWish,
         cut: MonkeyRequest['type'],
         loosePieces: LoosePiece[],
     ): { log: string[]; left: LiveContext; stale: MonkeyRequest[] } => {
@@ -461,7 +462,10 @@ describe('a bomb in the middle of a number', () => {
         );
         const stale: MonkeyRequest[] = [];
         const away = new Map(loosePieces.map((each) => [each.id, each]));
+        // Out of place, on their way home.
+        let astray: readonly number[] = [];
         const has = (id: number): boolean =>
+            astray.includes(id) ||
             context.carrying.includes(id) ||
             context.loosePieces.some((each) => each.id === id);
         const leave = (ids: readonly number[]): Outcome => {
@@ -474,6 +478,17 @@ describe('a bomb in the middle of a number', () => {
             );
             return there.length > 0 ? 'done' : 'failed';
         };
+        // Everything he holds, and what is out of place, falls where it was.
+        const spill = (): void => {
+            context.loosePieces = [
+                ...context.loosePieces,
+                ...[...context.carrying, ...astray].flatMap(
+                    (id) => away.get(id) ?? [],
+                ),
+            ];
+            context.carrying = [];
+            astray = [];
+        };
         const carryOut = (request: MonkeyRequest): Outcome => {
             switch (request.type) {
                 case 'walk':
@@ -484,11 +499,20 @@ describe('a bomb in the middle of a number', () => {
                     context.carrying = [...request.pieces];
                     return outcome;
                 }
+                case 'misplace': {
+                    const outcome = leave(request.pieces);
+                    astray = request.pieces;
+                    return outcome;
+                }
+                case 'topple':
+                    spill();
+                    return 'done';
                 case 'send':
                 case 'kick':
                     if (!request.pieces.every(has)) {
                         stale.push(request);
                     }
+                    astray = [];
                     return leave(request.pieces);
                 case 'carry': {
                     const outcome = leave([request.piece]);
@@ -505,14 +529,12 @@ describe('a bomb in the middle of a number', () => {
             events.emit('bomb.placed', { id: 1, at: { x: 500, y: 700 } });
             const another = piece(9, 700, { light: true });
             away.set(9, another);
-            context.loosePieces = [
-                ...context.loosePieces,
-                ...context.carrying.flatMap((id) => away.get(id) ?? []),
-                another,
-            ].map((each) => ({ ...each, x: each.x + 150 }));
-            context.carrying = [];
+            spill();
+            context.loosePieces = [...context.loosePieces, another].map(
+                (each) => ({ ...each, x: each.x + 150 }),
+            );
         };
-        events.emit('rebuild.requested', { opener });
+        events.emit('rebuild.requested', wish);
         let bombed = false;
         for (let turn = 0; turn < 200 && log.at(-1) !== OVER; turn++) {
             const [request] = motor.pending as MonkeyRequest[];
@@ -544,9 +566,43 @@ describe('a bomb in the middle of a number', () => {
     ])(
         'has every piece home in the end, a %s cut as he is told to %s',
         (opener, cut, loosePieces) => {
-            const { log, left, stale } = interrupted(opener, cut, loosePieces);
+            const { log, left, stale } = interrupted(
+                { opener },
+                cut,
+                loosePieces,
+            );
 
             expect(log.slice(-2)).toEqual(['done', OVER]);
+            expect(left).toMatchObject({ loosePieces: [], carrying: [] });
+            expect(stale).toEqual([]);
+        },
+    );
+
+    // Five of them leave with the opener, and something goes wrong with the others.
+    const name = Array.from({ length: 8 }, (_, id) =>
+        piece(id, 420 + id * 20, {
+            homeX: 100,
+            area: 100 + id * 10,
+            letter: true,
+            light: true,
+        }),
+    );
+
+    it.each<[Surprise, MonkeyRequest['type']]>([
+        ['typo', 'misplace'],
+        ['typo', 'walk'],
+        ['crooked', 'jump'],
+        ['topple', 'topple'],
+    ])(
+        'has every piece home in the end, a %s cut as he is told to %s',
+        (surprise, cut) => {
+            const { log, left, stale } = interrupted(
+                { opener: 'armful', surprise },
+                cut,
+                name,
+            );
+
+            expect(log.at(-1)).toBe(OVER);
             expect(left).toMatchObject({ loosePieces: [], carrying: [] });
             expect(stale).toEqual([]);
         },

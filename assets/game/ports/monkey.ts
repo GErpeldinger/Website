@@ -15,6 +15,7 @@ export type Pose =
     | 'bow'
     | 'kick'
     | 'impatient'
+    | 'swat'
     | 'carry'
     | 'strain'
     | 'drag'
@@ -46,6 +47,9 @@ export const WALL_MARGIN = 20;
 // How a piece sent home gets there: thrown up and falling into place, flat and spinning like a
 // frisbee, pushed straight in zero gravity, or rolling along the floor and hopping up at the end.
 export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll';
+
+// How he puts pieces in the wrong place: each in the other's, or in its own but tilted.
+export type Misplaced = 'swapped' | 'crooked';
 
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
@@ -93,6 +97,14 @@ export type MonkeyRequest =
           gap: number;
           held?: true;
       }
+    // Sends pieces in his hands home the wrong way, `gap` ms apart. `done` once they are all there,
+    // `failed` if one is not. Each then goes home by itself after a while, or as soon as it is sent.
+    | {
+          type: 'misplace';
+          pieces: readonly number[];
+          how: Misplaced;
+          gap: number;
+      }
     // Runs past loose pieces and kicks each home on the way. `done` once the last kick is over, not
     // when they land; `failed` if none left.
     | {
@@ -103,6 +115,9 @@ export type MonkeyRequest =
       }
     // Lets what he carries fall.
     | { type: 'drop' }
+    // What he carries comes apart over his head for `ms`, then falls on both sides of him; `failed` if
+    // he carries nothing.
+    | { type: 'topple'; ms: number }
     // Puts him back in the page after he left it by `from`: just under the top for the top, on the
     // floor just inside the edge for a side. Answers `done` at once; he falls or floats from there.
     | { type: 'enter'; from: ExitSide }
@@ -111,8 +126,9 @@ export type MonkeyRequest =
     | { type: 'lose'; cause: CigaretteLoss }
     // Jumps, at this speed in pixels per step, and ends once he is back on his feet; `failed` if
     // he is not on them to begin with, or if gravity goes on the way. With a `reach`, it ends in the
-    // air as soon as the cigarette the visitor holds is within that many px of the top of his head.
-    | { type: 'jump'; vx: number; vy: number; reach?: number }
+    // air as soon as the cigarette the visitor holds is within that many px of the top of his head;
+    // with `top`, as soon as he goes no higher.
+    | { type: 'jump'; vx: number; vy: number; reach?: number; top?: true }
     // Flies at the cigarette he dropped, in the visitor's hand or not, until he is upon it; `failed`
     // if there is none (any more), or if a blast throws him.
     | { type: 'fly' }

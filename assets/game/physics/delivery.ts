@@ -12,6 +12,8 @@ export interface Spot extends Point {
 export interface Delivery {
     from: Spot;
     home: Point;
+    // How it leans once there: upright when not said.
+    lean?: number;
     path: DeliveryPath;
     // Half its height: how much it turns as it rolls.
     radius: number;
@@ -73,13 +75,13 @@ const progress = (
     }
 };
 
-// Where it is `ms` after it left: at home and upright, exactly, from the end of its flight on. It
-// spins the way it goes, and takes the short way back upright.
+// Where it is `ms` after it left: at home, exactly, from the end of its flight on. It spins the
+// way it goes, and takes the short way back upright.
 export const deliveredAt = (delivery: Delivery, ms: number): Spot => {
-    const { from, home, path, radius } = delivery;
+    const { from, home, lean: end = 0, path, radius } = delivery;
     const time = ms / deliveryTime(delivery);
     if (time >= 1) {
-        return { ...home, angle: 0 };
+        return { ...home, angle: end };
     }
     const { part, y } = progress(delivery, ms, time);
     const across = home.x - from.x;
@@ -92,6 +94,6 @@ export const deliveredAt = (delivery: Delivery, ms: number): Spot => {
     return {
         x: from.x + across * part,
         y,
-        angle: (lean - spin * turns * FULL_TURN) * (1 - part),
+        angle: (lean - spin * turns * FULL_TURN) * (1 - part) + end * part,
     };
 };

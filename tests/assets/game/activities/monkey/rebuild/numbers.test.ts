@@ -28,7 +28,13 @@ describe('the repertoire', () => {
 });
 
 it('lists what he may say as he plays', () => {
-    expect(NUMBER_LINES).toEqual(['armful', 'roll']);
+    expect(NUMBER_LINES).toEqual([
+        'armful',
+        'roll',
+        'typo',
+        'crooked',
+        'topple',
+    ]);
 });
 
 describe('any piece, wherever it lies', () => {

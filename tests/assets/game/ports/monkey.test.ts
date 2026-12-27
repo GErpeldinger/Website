@@ -6,6 +6,7 @@ import {
     type ChosenPose,
     type DeliveryPath,
     type Facing,
+    type Misplaced,
     type Mood,
     type MonkeyRequest,
     type MonkeyRequestType,
@@ -28,6 +29,7 @@ describe('the monkey requests', () => {
             | 'bow'
             | 'kick'
             | 'impatient'
+            | 'swat'
             | 'carry'
             | 'strain'
             | 'drag'
@@ -54,10 +56,11 @@ describe('the monkey requests', () => {
             | 'bow'
             | 'kick'
             | 'impatient'
+            | 'swat'
         >();
     });
 
-    it('are the twenty-one the Motor understands', () => {
+    it('are the twenty-three the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
             | 'walk'
             | 'face'
@@ -72,7 +75,9 @@ describe('the monkey requests', () => {
             | 'strain'
             | 'drag'
             | 'send'
+            | 'misplace'
             | 'drop'
+            | 'topple'
             | 'enter'
             | 'lose'
             | 'jump'
@@ -110,7 +115,19 @@ describe('the monkey requests', () => {
             vx: number;
             vy: number;
             reach?: number;
+            top?: true;
         }>();
+        expectTypeOf<
+            Extract<MonkeyRequest, { type: 'misplace' }>
+        >().toEqualTypeOf<{
+            type: 'misplace';
+            pieces: readonly number[];
+            how: Misplaced;
+            gap: number;
+        }>();
+        expectTypeOf<
+            Extract<MonkeyRequest, { type: 'topple' }>
+        >().toEqualTypeOf<{ type: 'topple'; ms: number }>();
     });
 });
 

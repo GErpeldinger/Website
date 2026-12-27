@@ -161,6 +161,63 @@ describe('a piece sent home', () => {
     });
 });
 
+describe('a piece that stops astray', () => {
+    const stop = { x: 700, y: 200, angle: 0.4 };
+    // It is there, and stays for 2 s.
+    const astray = (): DeliveryHarness => {
+        const harness = withLoose();
+        harness.world.send(1, 'disc', stop);
+        expect(harness.world.astray(1)).toBe(false);
+        harness.advance(60);
+        expect(harness.world.astray(1)).toBe(true);
+        return harness;
+    };
+
+    it('is on its way home all along: out of reach, not home, and the loop goes on', () => {
+        const { world, advance, restored } = astray();
+
+        expect(world.piece(1)).toMatchObject({
+            position: { x: 700, y: 200 },
+            angle: 0.4,
+            pinned: false,
+        });
+        expect(world.flying).toEqual([1]);
+        expect(world.loose()).toEqual([]);
+        expect(world.resting).toBe(false);
+        expect(world.take(1)).toBe(false);
+        advance(60);
+        expect(restored).toEqual([]);
+        advance(120);
+        expect(restored).toEqual([1]);
+        expect(world.piece(1)).toMatchObject({
+            position: { x: 500, y: 300 },
+            angle: 0,
+        });
+    });
+
+    it('goes home at once when it is sent, and only once', () => {
+        const { world, advance, restored } = astray();
+
+        expect(world.send(1, 'straight')).toBe(true);
+        expect(world.astray(1)).toBe(false);
+        expect(world.send(1, 'straight')).toBe(false);
+        advance(30);
+
+        expect(restored).toEqual([1]);
+    });
+
+    it('is caught by the hand like any other in the air', () => {
+        const { world, advance, restored } = astray();
+
+        expect(world.grab(1, { x: 700, y: 200 })).toBe(true);
+        world.release({ x: 0, y: 0 });
+        advance(300);
+
+        expect(restored).toEqual([]);
+        expect(world.loose()).toHaveLength(1);
+    });
+});
+
 describe('a flight broken in the air', () => {
     // Sent, and 10 steps on its way: some 150 px over the floor.
     const inFlight = (): DeliveryHarness => {

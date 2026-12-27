@@ -24,6 +24,13 @@ export const slots = (heights: readonly number[]): readonly Point[] => {
     });
 };
 
+// Where the piece at `level` of a stack that comes apart ends up, from its place, and how it leans: to
+// one side then the other, so that no two of them touch and hold each other up.
+export const apart = (level: number): { x: number; angle: number } => {
+    const side = level % 2 === 0 ? -1 : 1;
+    return { x: side * (30 + 5 * level), angle: side * 0.5 };
+};
+
 // How far the piece at `level` (from 0, which he holds) leans out of the stack after `ms`.
 export const sway = (
     level: number,

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { OVERHEAD, slots, sway } from '../../../../assets/game/motor/stack';
+import {
+    apart,
+    OVERHEAD,
+    slots,
+    sway,
+} from '../../../../assets/game/motor/stack';
 
 describe('a stack', () => {
     it('has its bottom piece where he holds a single one, and the others on it, overlapping', () => {
@@ -13,6 +18,18 @@ describe('a stack', () => {
         expect(ys[1]).toBeCloseTo(-52 - 18);
         expect(ys[2]).toBeCloseTo(-52 - 18 - 24);
         expect(slots([40, 20, 60]).map(({ x }) => x)).toEqual([0, 0, 0]);
+    });
+});
+
+describe('a stack that comes apart', () => {
+    it('goes to one side then the other, the higher the further', () => {
+        expect([0, 1, 2, 3, 4].map(apart)).toEqual([
+            { x: -30, angle: -0.5 },
+            { x: 35, angle: 0.5 },
+            { x: -40, angle: -0.5 },
+            { x: 45, angle: 0.5 },
+            { x: -50, angle: -0.5 },
+        ]);
     });
 });
 

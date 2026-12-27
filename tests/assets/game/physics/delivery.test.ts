@@ -51,6 +51,43 @@ describe('a piece sent home', () => {
         },
     );
 
+    it.each<DeliveryPath>(['arc', 'disc', 'straight', 'roll'])(
+        'ends tilted when told so, all of it by then (%s)',
+        (path) => {
+            const sent = delivery(path);
+            const tilted = { ...sent, lean: 0.4 };
+            const time = deliveryTime(sent);
+
+            expect(deliveryTime(tilted)).toBe(time);
+            expect(deliveredAt(tilted, 0)).toEqual(deliveredAt(sent, 0));
+            const { x, angle } = deliveredAt(sent, time / 2);
+            const part = (x - 100) / 400;
+            expect(deliveredAt(tilted, time / 2).angle).toBeCloseTo(
+                angle + 0.4 * part,
+                6,
+            );
+            expect(deliveredAt(tilted, time)).toEqual({
+                x: 500,
+                y: 200,
+                angle: 0.4,
+            });
+        },
+    );
+
+    it('is exactly at home once its time is up', () => {
+        const sent = {
+            ...delivery('straight'),
+            from: { x: 0.7, y: 0.7, angle: 0 },
+            home: { x: 0.1, y: 0.1 },
+        };
+
+        expect(deliveredAt(sent, deliveryTime(sent))).toEqual({
+            x: 0.1,
+            y: 0.1,
+            angle: 0,
+        });
+    });
+
     it('covers the distance across at a constant speed', () => {
         const sent = delivery('arc');
 

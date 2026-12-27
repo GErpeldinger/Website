@@ -4,9 +4,10 @@ import type { Programme } from '../../../../../../assets/game/activities/monkey/
 import repertoire from '../../../../../../assets/game/activities/monkey/rebuild/repertoire.json';
 import { RunningOrder } from '../../../../../../assets/game/activities/monkey/rebuild/running_order';
 import type { ShowNumber } from '../../../../../../assets/game/activities/monkey/rebuild/show_number';
+import { surprises } from '../../../../../../assets/game/activities/monkey/rebuild/surprises';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { RebuildNumber } from '../../../../../../assets/game/events/game_events';
-import { piece } from '../stage';
+import { piece, pieces } from '../stage';
 
 const context: Context = { actor: 'monkey', now: 0 };
 const names = Object.keys(numbers) as RebuildNumber[];
@@ -30,8 +31,10 @@ const fits = (by: Partial<Record<RebuildNumber, number>>): void => {
 const show = (over: Partial<Programme> = {}): Programme => ({
     key: '42/7',
     size: 'full',
+    pieces: 27,
     style: 'showman',
     opener: undefined,
+    surprise: undefined,
     ...over,
 });
 const next = (order: RunningOrder): string | undefined =>
@@ -142,6 +145,60 @@ describe('the running order of a rebuild', () => {
 
         expect(played(8)).toEqual(played(8));
         expect(orders.size).toBeGreaterThan(5);
+    });
+});
+
+describe('what goes wrong on the way', () => {
+    const order = (size = 27): RunningOrder =>
+        new RunningOrder(
+            show({ pieces: size, surprise: 'typo', opener: 'throw' }),
+        );
+    // What comes next with this many pieces away from home: 99 for the typo.
+    const at = (running: RunningOrder, out: number): number | undefined =>
+        running.next([], {
+            ...context,
+            loosePieces: pieces(...Array(out).keys()),
+        })?.pieces[0]?.id;
+    const typoFits = (does: boolean): void => {
+        vi.spyOn(surprises, 'typo').mockImplementation(() =>
+            does ? { pieces: [piece(99, 0)], fit: 1, run: never } : undefined,
+        );
+    };
+
+    it('comes once half of the pieces are home, and only once', () => {
+        fits({ throw: 1, carry: 1 });
+        typoFits(true);
+
+        const odd = order();
+        expect(at(odd, 14)).not.toBe(99);
+        expect(at(odd, 13)).toBe(99);
+        expect(at(odd, 12)).not.toBe(99);
+        expect(at(order(20), 11)).not.toBe(99);
+        expect(at(order(20), 10)).toBe(99);
+    });
+
+    it('waits until it fits, and is only what was drawn', () => {
+        fits({ throw: 1 });
+        typoFits(false);
+        const running = order();
+        expect(at(running, 9)).not.toBe(99);
+
+        typoFits(true);
+        expect(at(running, 5)).toBe(99);
+        expect(at(new RunningOrder(show()), 5)).not.toBe(99);
+    });
+
+    it('counts as an armful, which does not follow it', () => {
+        fits({ armful: 1, carry: 0.001 });
+        typoFits(true);
+
+        for (let count = 0; count < 20; count++) {
+            const running = new RunningOrder(
+                show({ key: `1/${count.toString()}`, surprise: 'typo' }),
+            );
+            expect(at(running, 5)).toBe(99);
+            expect(next(running)).toBe('carry');
+        }
     });
 });
 

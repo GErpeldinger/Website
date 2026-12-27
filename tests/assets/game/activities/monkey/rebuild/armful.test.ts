@@ -54,7 +54,8 @@ const sent = {
 };
 // He stands there, and has them all before he deals them.
 const scooping = (fields: Partial<Context>): Act => {
-    const contexts = [{}, { carrying: [0, 1, 2] }];
+    const held = { carrying: [0, 1, 2] };
+    const contexts = [{}, held, held];
     return {
         say,
         emit: vi.fn(),

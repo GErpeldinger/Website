@@ -227,11 +227,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             reshapeOnceWhole();
         },
         idle: (): boolean =>
-            scene.world.resting &&
-            !input.busy &&
-            !shake.active &&
-            !resizing &&
-            !monkey.busy,
+            scene.world.resting && !shake.active && !resizing && !monkey.busy,
     });
 
     const wake = (): void => {
@@ -280,7 +276,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     // The scene holds the content and the monkey, so a press on either reaches the hand.
     const input = new Input({
         root: stage,
-        clock,
         signal: abort.signal,
         hooks: {
             pick: (target, at): number | undefined => {

@@ -75,7 +75,7 @@ export class DroppedCigarette {
     // Puts it in the visitor's empty hand. False if it does not lie near `at`.
     grab(at: Point): boolean {
         const { body } = this.#cigarette;
-        // On touch the grab comes a long press after the press: it may have rolled away.
+        // The grab waits for the pointer to move: it may have rolled away since the press.
         if (!body || !this.isNear(at)) {
             return false;
         }

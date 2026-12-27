@@ -28,6 +28,8 @@ export default class extends Controller {
     start({ detail }: CustomEvent<{ game: Game; root: HTMLElement }>): void {
         this.#game = detail.game;
         this.#root = detail.root;
+        // For the CSS: a finger on a piece takes it, but scrolls with a tool in hand.
+        detail.root.setAttribute('data-tool', this.#tool);
         // A rotation or a resize builds the world again, with gravity back on.
         this.#unsubscribe = detail.game.events.on(
             'gravity.changed',
@@ -44,9 +46,10 @@ export default class extends Controller {
         this.#unsubscribe?.();
         this.#unsubscribe = undefined;
         this.#game = undefined;
-        this.#root = undefined;
         this.#tap = false;
         this.#highlight('grab');
+        this.#root?.removeAttribute('data-tool');
+        this.#root = undefined;
         show(this.gravityTarget, false);
         this.element.removeAttribute('data-ready');
         this.element.removeAttribute('data-calm');
@@ -128,6 +131,7 @@ export default class extends Controller {
 
     #highlight(tool: Tool): void {
         this.#tool = tool;
+        this.#root?.setAttribute('data-tool', tool);
         for (const button of this.toolTargets) {
             show(button, button.dataset.dockToolParam === tool);
         }

@@ -9,7 +9,7 @@ How the page plays: who is on it, what the visitor can do, and how everyone reac
 This page is the target. The first version is the prototype's game in the real codebase, without the new cast:
 
 - **Look:** two columns, the ground strip and the dock, under the sky of the moment, with the hologram behind ([hologram.md](hologram.md)). The drone that projects it doesn't move yet.
-- **Visitor:** grab and throw any content piece (a long press on touch), bomb, tornado, zero gravity, Rebuild.
+- **Visitor:** grab and throw any content piece (with a finger as with a mouse), bomb, tornado, zero gravity, Rebuild.
 - **Monkey:** walks, smokes in idle time, comments on grabs, drops and hits (French and English lines), flinches when hit, flees a bomb and is burnt when it catches him, loses his cigarette (a hit, a hard fall, a sneeze), searches for it and relights it, chases it and snatches it back when the visitor holds it, turns super-monkey and flies at it when it is held where he can't jump, and puts every piece back on Rebuild.
 - **Development:** the director panel, in development builds only.
 

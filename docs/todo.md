@@ -11,7 +11,7 @@ It ends with the site open to everyone. Everything below this section comes afte
 ### Missing
 
 - The contact form's mail: the three settings on the VPS, then a test ([deploy.md](deploy.md), The contact form, Turning it on). SPF and DKIM are set. Until then the page says that the site can't send. By the owner. **S**
-- A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A long press on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a swipe still scrolls, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
+- A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
 
 ### Opening
 

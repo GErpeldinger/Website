@@ -38,6 +38,7 @@ describe('the director’s hand', () => {
         expect(heard).toHaveLength(1);
         expect(heard[0]).toMatchObject({
             pointerId: 1,
+            isPrimary: true,
             pointerType: 'mouse',
             button: 0,
             clientX: 12,

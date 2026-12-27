@@ -1,8 +1,6 @@
 import { describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
-import { Clock } from '../../../../assets/game/clock/clock';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { Input, type InputHooks } from '../../../../assets/game/input/input';
-import { pass } from '../clock/pass';
 import { byId, click, lift, move, pointer, press, select, take } from '../dom';
 
 interface Harness {
@@ -10,7 +8,6 @@ interface Harness {
     other: HTMLElement;
     // Hears the clicks that reach the piece.
     clicked: Mock;
-    clock: Clock;
     hooks: { [Name in keyof InputHooks]: Mock<InputHooks[Name]> };
     view: { scroll: Point };
     input: Input;
@@ -24,7 +21,6 @@ const setup = (): Harness => {
     const piece = byId('piece');
     const clicked = vi.fn();
     piece.addEventListener('click', clicked);
-    const clock = new Clock();
     const abort = new AbortController();
     onTestFinished(() => {
         abort.abort();
@@ -41,7 +37,6 @@ const setup = (): Harness => {
     const view = { scroll: { x: 0, y: 0 } };
     const input = new Input({
         root: select('main'),
-        clock,
         hooks,
         signal: abort.signal,
         scroll: (): Point => view.scroll,
@@ -51,7 +46,6 @@ const setup = (): Harness => {
         piece,
         other: byId('other'),
         clicked,
-        clock,
         hooks,
         view,
         input,
@@ -59,10 +53,10 @@ const setup = (): Harness => {
     };
 };
 
-// A finger rests on the piece at (100, 100) for longer than the long press: it has it in hand.
-const holdByTouch = ({ piece, clock }: Harness): void => {
+// A finger moves by `distance` px to the right from the piece at (100, 100).
+const drag = ({ piece }: Harness, distance: number): void => {
     press(piece, { pointerType: 'touch', x: 100, y: 100 });
-    pass(clock, 500);
+    move({ pointerType: 'touch', x: 100 + distance, y: 100, time: 10 });
 };
 
 // Sends a plain event, and says whether the browser was kept from its own answer to it.
@@ -90,30 +84,27 @@ describe('a mouse press', () => {
     });
 
     it('lets a press on something else go through', () => {
-        const { other, hooks, input } = setup();
+        const { other, hooks } = setup();
 
         const down = press(other);
 
         expect(down.defaultPrevented).toBe(false);
-        expect(input.busy).toBe(false);
         expect(hooks.wake).not.toHaveBeenCalled();
     });
 
     it('ignores a button other than the main one', () => {
-        const { piece, hooks, input } = setup();
+        const { piece, hooks } = setup();
 
         const down = press(piece, { button: 2 });
 
         expect(down.defaultPrevented).toBe(false);
         expect(hooks.pick).not.toHaveBeenCalled();
-        expect(input.busy).toBe(false);
     });
 
     it('grabs where it was pressed once the pointer moved more than 4 px', () => {
-        const { piece, hooks, input } = setup();
+        const { piece, hooks } = setup();
         take(piece, { x: 100, y: 100 }, { x: 104, y: 100 });
         expect(hooks.grab).not.toHaveBeenCalled();
-        expect(input.busy).toBe(true);
 
         move({ x: 104, y: 101 });
         expect(hooks.grab).toHaveBeenCalledExactlyOnceWith(7, {
@@ -211,7 +202,7 @@ describe('a mouse press', () => {
         // 60 px right and 20 up in 20 ms, per 16.67 ms step.
         expect(velocity?.x).toBeCloseTo(50);
         expect(velocity?.y).toBeCloseTo(-16.667);
-        expect(input.busy).toBe(false);
+        expect(input.held).toBe(false);
     });
 
     it('throws nothing when the pointer rested before the release', () => {
@@ -256,7 +247,7 @@ describe('a mouse press', () => {
     });
 
     it('swallows a click 50 ms after the release, not 51', () => {
-        const drag = (): ReturnType<typeof setup> => {
+        const dragged = (): ReturnType<typeof setup> => {
             const s = setup();
             press(s.piece, { x: 100, y: 100, time: 0 });
             move({ x: 160, y: 100, time: 10 });
@@ -264,8 +255,12 @@ describe('a mouse press', () => {
             return s;
         };
 
-        expect(click(drag().piece, { time: 61 }).defaultPrevented).toBe(false);
-        expect(click(drag().piece, { time: 60 }).defaultPrevented).toBe(true);
+        expect(click(dragged().piece, { time: 61 }).defaultPrevented).toBe(
+            false,
+        );
+        expect(click(dragged().piece, { time: 60 }).defaultPrevented).toBe(
+            true,
+        );
     });
 
     it('does not start a grab on a Ctrl-click, which is a right click on a Mac', () => {
@@ -283,7 +278,7 @@ describe('a mouse press', () => {
         input.cancel();
         lift({ x: 160, y: 100 });
 
-        expect(input.busy).toBe(false);
+        expect(input.held).toBe(false);
         expect(hooks.release).not.toHaveBeenCalled();
     });
 
@@ -350,7 +345,7 @@ describe('a mouse press', () => {
         expect(hooks.grab).toHaveBeenCalledTimes(1);
         expect(hooks.drag).not.toHaveBeenCalled();
         expect(hooks.release).not.toHaveBeenCalled();
-        expect(input.busy).toBe(false);
+        expect(input.held).toBe(false);
     });
 });
 
@@ -375,18 +370,19 @@ describe('losing the pointer', () => {
         const event = click(piece);
 
         expect(hooks.release).toHaveBeenCalledExactlyOnceWith({ x: 0, y: 0 });
-        expect(input.busy).toBe(false);
+        expect(input.held).toBe(false);
         expect(event.defaultPrevented).toBe(false);
     });
 
     it('drops a press that never became a grab', () => {
-        const { piece, hooks, input } = setup();
+        const { piece, hooks } = setup();
         press(piece, { x: 100, y: 100 });
 
         window.dispatchEvent(new Event('blur'));
 
         expect(hooks.release).not.toHaveBeenCalled();
-        expect(input.busy).toBe(false);
+        move({ x: 200, y: 100 });
+        expect(hooks.grab).not.toHaveBeenCalled();
     });
 
     it('has nothing to drop when nothing is going on', () => {
@@ -399,62 +395,45 @@ describe('losing the pointer', () => {
     });
 
     it('ignores a cancel from another pointer', () => {
-        const { piece, input } = setup();
+        const { piece, hooks } = setup();
         press(piece, { x: 100, y: 100, pointerId: 1 });
 
         pointer(window, 'pointercancel', { pointerId: 2 });
 
-        expect(input.busy).toBe(true);
+        move({ x: 200, y: 100, pointerId: 1 });
+        expect(hooks.grab).toHaveBeenCalledTimes(1);
     });
 });
 
+// What the browser hears before it scrolls, with `fingers` on the screen. True if it is kept from it.
+const scrollPrevented = (target: Element, fingers = 1): boolean => {
+    const event = new Event('touchmove', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'touches', { value: { length: fingers } });
+    return !target.dispatchEvent(event);
+};
+
 describe('a touch', () => {
-    it('grabs after a long press of 450 ms, where the finger is', () => {
-        const { piece, clock, hooks, input } = setup();
-
+    it('grabs once the finger moved more than 10 px, where it was pressed', () => {
+        const { piece, hooks, input } = setup();
         const down = press(piece, { pointerType: 'touch', x: 100, y: 100 });
-
-        // The browser keeps the gesture: a swipe still scrolls.
+        // The browser keeps the press: it may be a tap or the start of a pinch.
         expect(down.defaultPrevented).toBe(false);
-        expect(hooks.wake).toHaveBeenCalled();
-        clock.tick(249);
-        clock.tick(200);
+
+        move({ pointerType: 'touch', x: 100, y: 90 });
         expect(hooks.grab).not.toHaveBeenCalled();
-        clock.tick(1);
+        move({ pointerType: 'touch', x: 100, y: 89 });
 
         expect(hooks.grab).toHaveBeenCalledExactlyOnceWith(7, {
             x: 100,
             y: 100,
         });
-        expect(hooks.drag).toHaveBeenCalledExactlyOnceWith({ x: 100, y: 100 });
-        expect(input.busy).toBe(true);
-    });
-
-    it('is a swipe when the finger moves more than 10 px first', () => {
-        const { piece, clock, hooks, input } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
-
-        move({ pointerType: 'touch', x: 110, y: 100 });
-        expect(input.busy).toBe(true);
-        move({ pointerType: 'touch', x: 110, y: 101 });
-
-        expect(input.busy).toBe(false);
-        pass(clock, 500);
-        expect(hooks.grab).not.toHaveBeenCalled();
-    });
-
-    it('measures a swipe up as well as sideways', () => {
-        const { piece, input } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
-
-        move({ pointerType: 'touch', x: 100, y: 89 });
-
-        expect(input.busy).toBe(false);
+        expect(hooks.drag).toHaveBeenCalledExactlyOnceWith({ x: 100, y: 89 });
+        expect(input.held).toBe(true);
     });
 
     it('drags what it holds, and throws it when it lets go', () => {
         const harness = setup();
-        holdByTouch(harness);
+        drag(harness, 20);
 
         move({ pointerType: 'touch', x: 140, y: 100, time: 500 });
         move({ pointerType: 'touch', x: 180, y: 100, time: 520 });
@@ -468,56 +447,107 @@ describe('a touch', () => {
         );
     });
 
-    it('leaves the click after a long press alone: a touch release has none to swallow', () => {
+    it('swallows the click a browser still makes of a short drag', () => {
         const harness = setup();
-        holdByTouch(harness);
-        lift({ pointerType: 'touch', x: 100, y: 100 });
+        drag(harness, 12);
+        lift({ pointerType: 'touch', x: 112, y: 100, time: 10 });
 
-        const event = click(harness.piece);
-
-        expect(event.defaultPrevented).toBe(false);
+        expect(click(harness.piece, { time: 12 }).defaultPrevented).toBe(true);
     });
 
-    it('is a tap when the finger lifts before the press is long enough', () => {
-        const { piece, clock, hooks, input, clicked } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
+    it('is a tap when the finger hardly moved, however long it rested', () => {
+        const harness = setup();
+        const { hooks, clicked, piece } = harness;
+        drag(harness, 10);
 
-        lift({ pointerType: 'touch', x: 100, y: 100 });
-        pass(clock, 500);
-        click(piece);
+        lift({ pointerType: 'touch', x: 110, y: 100, time: 900 });
+        click(piece, { time: 901 });
 
-        expect(input.busy).toBe(false);
         expect(hooks.grab).not.toHaveBeenCalled();
         expect(clicked).toHaveBeenCalledTimes(1);
     });
 
-    it('is a swipe when the browser takes the gesture over to scroll', () => {
-        const { piece, clock, hooks, input } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
+    it('lets go of the piece when the browser takes the gesture over, for a pinch', () => {
+        const harness = setup();
+        drag(harness, 60);
 
         pointer(window, 'pointercancel', { pointerType: 'touch' });
-        pass(clock, 500);
 
-        expect(input.busy).toBe(false);
-        expect(hooks.grab).not.toHaveBeenCalled();
+        expect(harness.hooks.release).toHaveBeenCalledExactlyOnceWith({
+            x: 0,
+            y: 0,
+        });
+        expect(harness.input.held).toBe(false);
     });
 
-    it('does not stop the scroll before the piece is held', () => {
-        const { piece, clock } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
+    it('lets go of the piece when a second finger comes, wherever it lands', () => {
+        for (const on of ['piece', 'other'] as const) {
+            const harness = setup();
+            const { hooks } = harness;
+            drag(harness, 60);
 
-        expect(prevented(window, 'touchmove')).toBe(false);
-        pass(clock, 500);
-        expect(prevented(window, 'touchmove')).toBe(true);
+            const second = { pointerType: 'touch', isPrimary: false };
+            press(harness[on], { ...second, pointerId: 2 });
+            move({ ...second, x: 300, pointerId: 2 });
+            move({ pointerType: 'touch', x: 200, y: 100 });
+
+            expect(hooks.release).toHaveBeenCalledExactlyOnceWith({
+                x: 0,
+                y: 0,
+            });
+            expect(hooks.grab).toHaveBeenCalledTimes(1);
+            expect(hooks.drag).toHaveBeenCalledTimes(1);
+        }
     });
 
-    it('does not open the context menu of a long press', () => {
-        const { piece, other, clock } = setup();
+    it('takes nothing when a second finger came before it moved', () => {
+        const harness = setup();
+        drag(harness, 5);
+
+        press(harness.piece, {
+            pointerType: 'touch',
+            isPrimary: false,
+            pointerId: 2,
+        });
+        move({ pointerType: 'touch', x: 200, y: 100 });
+        move({ pointerType: 'touch', x: 200, y: 100, pointerId: 2 });
+
+        expect(harness.hooks.grab).not.toHaveBeenCalled();
+        expect(harness.hooks.release).not.toHaveBeenCalled();
+    });
+
+    it('leaves the scroll to the CSS of the piece it is on', () => {
+        const harness = setup();
+        drag(harness, 5);
+        expect(scrollPrevented(harness.piece)).toBe(false);
+        drag(harness, 60);
+
+        expect(scrollPrevented(harness.piece)).toBe(false);
+    });
+
+    it('keeps the page from scrolling when it takes by place, from the first move', () => {
+        const { other, hooks } = setup();
+        // The page itself, near what is taken by its place.
+        hooks.pick.mockImplementation((_, at) => (at ? 7 : undefined));
+        expect(scrollPrevented(other)).toBe(false);
+
+        press(other, { pointerType: 'touch', x: 100, y: 100 });
+        expect(scrollPrevented(other)).toBe(true);
+        move({ pointerType: 'touch', x: 160, y: 100 });
+        expect(scrollPrevented(other)).toBe(true);
+        // A pinch is the browser's.
+        expect(scrollPrevented(other, 2)).toBe(false);
+
+        lift({ pointerType: 'touch', x: 160, y: 100 });
+        expect(scrollPrevented(other)).toBe(false);
+    });
+
+    it('does not open the context menu of a finger that rests', () => {
+        const { piece, other } = setup();
         expect(prevented(other, 'contextmenu')).toBe(false);
 
         press(piece, { pointerType: 'touch', x: 100, y: 100 });
-        expect(prevented(piece, 'contextmenu')).toBe(true);
-        pass(clock, 500);
+
         expect(prevented(piece, 'contextmenu')).toBe(true);
     });
 });
@@ -534,17 +564,18 @@ describe('the browser own drag of a link', () => {
 describe('stopping', () => {
     it('removes every listener when the signal aborts', () => {
         const harness = setup();
-        const { piece, hooks, abort } = harness;
-        holdByTouch(harness);
+        const { piece, other, hooks, abort } = harness;
+        drag(harness, 60);
         vi.clearAllMocks();
 
         abort.abort();
         press(piece, { x: 100, y: 100 });
         move({ pointerType: 'touch', x: 300, y: 100 });
         window.dispatchEvent(new Event('scroll'));
-        for (const type of ['dragstart', 'contextmenu', 'touchmove']) {
+        for (const type of ['dragstart', 'contextmenu']) {
             expect(prevented(piece, type), type).toBe(false);
         }
+        expect(scrollPrevented(other)).toBe(false);
         lift({ pointerType: 'touch' });
         pointer(window, 'pointercancel', { pointerType: 'touch' });
         window.dispatchEvent(new Event('blur'));

@@ -1,4 +1,3 @@
-import type { ClockView } from '../clock/clock';
 import type { Point } from '../events/game_events';
 import { scrollOffset } from '../page/page';
 import { PointerTracker } from './pointer_tracker';
@@ -19,7 +18,6 @@ export interface InputHooks {
 
 export interface InputOptions {
     root: HTMLElement;
-    clock: ClockView;
     hooks: InputHooks;
     // Every listener is attached with it: aborting it detaches them all.
     signal: AbortSignal;
@@ -30,12 +28,10 @@ export interface InputOptions {
 // A mouse grabs as soon as it moves past this, in CSS pixels. Not before, or a click on a link
 // would free it and let it fall.
 const MOUSE_SLOP = 4;
-// A finger that moves further than this before the long press is swiping to scroll.
+// A finger is less steady: a tap on a link may move it this far.
 const TOUCH_SLOP = 10;
 // The click of a release comes within this many ms of it.
 const CLICK_WINDOW = 50;
-// A touch grabs after this long a press, in ms of game time.
-const LONG_PRESS = 450;
 
 interface Gesture {
     pointerId: number;
@@ -46,23 +42,20 @@ interface Gesture {
     startPage: Point;
     client: Point;
     held: boolean;
-    cancelPress: (() => void) | undefined;
 }
 
-// Turns pointer events into grabs, drags and throws. Pointer events cover mouse, pen and touch;
-// a touch grabs after a long press so that a swipe still scrolls the page.
+// Turns pointer events into grabs, drags and throws. Pointer events cover mouse, pen and touch: a
+// finger takes a piece as a mouse does, since the CSS keeps a piece from scrolling the page.
 export class Input {
-    readonly #clock: ClockView;
     readonly #hooks: InputHooks;
     readonly #scroll: () => Point;
     readonly #tracker = new PointerTracker();
     #gesture: Gesture | undefined;
-    // When a mouse or pen drag ended, by the event's own clock: the click it produces, right
-    // after, must not follow a link or press a button. A click long after is the keyboard's.
+    // When a drag ended, by the event's own clock: the click it produces, right after, must not
+    // follow a link or press a button. A click long after is the keyboard's.
     #releasedAt: number | undefined;
 
-    constructor({ root, clock, hooks, signal, scroll }: InputOptions) {
-        this.#clock = clock;
+    constructor({ root, hooks, signal, scroll }: InputOptions) {
         this.#hooks = hooks;
         this.#scroll = scroll ?? scrollOffset;
 
@@ -85,11 +78,6 @@ export class Input {
         });
     }
 
-    // A press or a hold is going on: the loop must run (a long press is timed by the clock).
-    get busy(): boolean {
-        return this.#gesture !== undefined;
-    }
-
     // The visitor has something in hand (not a press that has yet to take hold).
     get held(): boolean {
         return this.#gesture?.held === true;
@@ -104,6 +92,11 @@ export class Input {
 
     // The listeners are properties, handed over as they are.
     readonly #press = (event: PointerEvent): void => {
+        // A second finger is a pinch: it takes nothing, and what the first one had is let go.
+        if (!event.isPrimary) {
+            this.#end();
+            return;
+        }
         // Ctrl-click is a right click on a Mac.
         if (this.#gesture || event.button !== 0 || event.ctrlKey) {
             return;
@@ -117,7 +110,7 @@ export class Input {
         const touch = event.pointerType === 'touch';
         this.#tracker.reset();
         this.#tracker.add(startPage, event.timeStamp);
-        const gesture: Gesture = {
+        this.#gesture = {
             pointerId: event.pointerId,
             id,
             touch,
@@ -125,15 +118,8 @@ export class Input {
             startPage,
             client,
             held: false,
-            cancelPress: undefined,
         };
-        this.#gesture = gesture;
-        if (touch) {
-            gesture.cancelPress = this.#clock.after(LONG_PRESS, () => {
-                this.#grab(gesture);
-            });
-            this.#hooks.wake();
-        } else {
+        if (!touch) {
             // No text selection, no native drag.
             event.preventDefault();
         }
@@ -146,16 +132,21 @@ export class Input {
         }
     };
 
-    // A long press opens the menu on touch: a gesture of ours.
+    // A finger that rests opens the menu: on a piece, it is about to take it.
     readonly #refuseMenu = (event: MouseEvent): void => {
         if (this.#gesture) {
             event.preventDefault();
         }
     };
 
-    // Once a piece is held, a touch must drag it and not scroll the page.
+    // What is taken by its place may lie on the page itself, which scrolls: from the first move, or
+    // it is too late. On a piece the CSS sees to it, and a second finger is a pinch.
     readonly #refuseScroll = (event: TouchEvent): void => {
-        if (this.held) {
+        if (
+            this.#gesture &&
+            event.touches.length === 1 &&
+            this.#hooks.pick(event.target as Element | null) === undefined
+        ) {
             event.preventDefault();
         }
     };
@@ -188,11 +179,7 @@ export class Input {
         if (moved <= (gesture.touch ? TOUCH_SLOP : MOUSE_SLOP)) {
             return;
         }
-        if (gesture.touch) {
-            this.cancel();
-        } else {
-            this.#grab(gesture);
-        }
+        this.#grab(gesture);
     };
 
     #grab(gesture: Gesture): void {
@@ -222,21 +209,19 @@ export class Input {
         this.#end();
     };
 
-    // The gesture is over: a held piece is let go with `velocity`.
-    // A touch has no click to swallow. `releasedAt` is the pointerup's timestamp.
+    // The gesture is over: a held piece is let go with `velocity`. `releasedAt` is the pointerup's
+    // timestamp.
     #end(velocity: Point = { x: 0, y: 0 }, releasedAt?: number): void {
         const gesture = this.#gesture;
         this.cancel();
         if (gesture?.held) {
             this.#hooks.release(velocity);
-            this.#releasedAt = gesture.touch ? undefined : releasedAt;
+            this.#releasedAt = releasedAt;
         }
     }
 
-    // Forgets the gesture without a release: a swipe, or the game let go of it (the page was
-    // measured again).
+    // Forgets the gesture without a release: the game let go of it (the page was measured again).
     cancel(): void {
-        this.#gesture?.cancelPress?.();
         this.#gesture = undefined;
     }
 

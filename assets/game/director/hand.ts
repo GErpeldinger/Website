@@ -17,6 +17,7 @@ export const fire = (
         new PointerEvent(type, {
             bubbles: true,
             pointerId: 1,
+            isPrimary: true,
             pointerType: 'mouse',
             button: 0,
             clientX: x,

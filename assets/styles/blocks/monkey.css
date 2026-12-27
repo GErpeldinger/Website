@@ -19,6 +19,11 @@
         -webkit-touch-callout: none;
     }
 
+    /* As the pieces (exceptions.css): a finger takes him, unless a tool is in hand. */
+    [data-tool='grab'] .monkey {
+        touch-action: pinch-zoom;
+    }
+
     .monkey[data-state='held'] {
         z-index: 2;
         cursor: grabbing;

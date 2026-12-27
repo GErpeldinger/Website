@@ -84,14 +84,14 @@ describe('grabbing and throwing', () => {
         expect(heard('item.grabbed')).toHaveLength(1);
     });
 
-    it('wakes the loop for a touch press, which has a long-press timer to run', () => {
-        const { browser, run, heard } = play();
-        expect(browser.pending).toBe(false);
-
+    it('takes a piece at the first move of a finger, as with a mouse', () => {
+        const { browser, heard } = play();
         press(byId('block'), { x: 500, y: 300, pointerType: 'touch' });
-        expect(browser.pending).toBe(true);
-        run(60);
+        expect(heard('item.grabbed')).toEqual([]);
 
+        move({ x: 540, y: 300, pointerType: 'touch' });
+
+        expect(browser.pending).toBe(true);
         expect(heard('item.grabbed')).toHaveLength(1);
     });
 

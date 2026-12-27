@@ -27,7 +27,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 
 ## Operating Context
 
-- Desktop (mouse) and touch (long press to grab) visitors, on any device tier; the experience scales down by tier, chosen from feature checks and a frame-rate probe ([docs/architecture.md](docs/architecture.md), Device tiers).
+- Desktop (mouse) and touch (drag to grab) visitors, on any device tier; the experience scales down by tier, chosen from feature checks and a frame-rate probe ([docs/architecture.md](docs/architecture.md), Device tiers).
 - French and English on locale routes ([docs/i18n.md](docs/i18n.md)).
 - The page is readable without JavaScript; that HTML is the site for search engines, assistive technology and old devices.
 - The scene follows the sun over France: day, dusk or night.

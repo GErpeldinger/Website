@@ -184,8 +184,9 @@ describe('the cigarette', () => {
 
         expect(playing.heard('cig.snatched')).toEqual([undefined]);
         expect(dropped()).toHaveLength(0);
-        // The press ended with the snatch: the loop is not kept awake by a hand that holds nothing.
-        expect(playing.browser.pending).toBe(false);
+        // The press ended with the snatch: a hand that still held something would take nothing else.
+        take(byId('block'), { x: 500, y: 300 }, { x: 540, y: 300 });
+        expect(playing.heard('item.grabbed')).toHaveLength(1);
     });
 
     it('is taken back by super-monkey after 8 s in a hand held out of his reach, then lit', () => {
@@ -244,6 +245,8 @@ describe('the cigarette', () => {
         expect(heard('cig.snatched')).toEqual([]);
         finish();
         expect(playing.browser.pending).toBe(false);
+        take(byId('block'), { x: 500, y: 300 }, { x: 540, y: 300 });
+        expect(heard('item.grabbed')).toHaveLength(1);
     });
 
     it('leaves a press that has not taken hold alone when he gives up on a cigarette', () => {
@@ -252,6 +255,7 @@ describe('the cigarette', () => {
 
         game.events.emit('cig.discarded', { at: { x: 300, y: 700 } });
         run(60);
+        move({ x: 540, y: 300, pointerType: 'touch' });
 
         expect(heard('item.grabbed')).toHaveLength(1);
     });

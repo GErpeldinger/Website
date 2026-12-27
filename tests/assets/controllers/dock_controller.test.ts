@@ -123,6 +123,27 @@ it('stays hidden until the game runs, and again when it stops', async () => {
     expect(dock().hasAttribute('data-ready')).toBe(false);
 });
 
+// The CSS keeps a finger on a piece for the hand only when no tool is.
+it('tells the scene which tool is in hand while the game runs', async () => {
+    const inHand = (): string | null =>
+        select('#root').getAttribute('data-tool');
+    await connect();
+    pick('bomb');
+    expect(inHand()).toBeNull();
+    start();
+    expect(inHand()).toBe('bomb');
+
+    pick('tornado');
+    expect(inHand()).toBe('tornado');
+    key('Escape');
+    expect(inHand()).toBe('grab');
+
+    stop();
+    expect(inHand()).toBeNull();
+    start();
+    expect(inHand()).toBe('grab');
+});
+
 it('does nothing before the game runs', async () => {
     await connect();
 

@@ -137,7 +137,7 @@ describe('the scenarios that place something by him', () => {
             .querySelector('svg')
             ?.addEventListener('pointerdown', (event) => {
                 expect(event.bubbles).toBe(true);
-                // A touch would wait for a long press: the hand has to see a mouse.
+                // A touch would move further before it takes him: the hand has to see a mouse.
                 expect(event.pointerType).toBe('mouse');
                 press.push([event.clientX, event.clientY]);
             });

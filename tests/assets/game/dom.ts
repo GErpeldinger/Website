@@ -65,6 +65,7 @@ export const pointer = (
             clientX: x,
             clientY: y,
             pointerId: 1,
+            isPrimary: true,
             pointerType: 'mouse',
             button: 0,
             ...init,

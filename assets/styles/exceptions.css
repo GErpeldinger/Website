@@ -5,11 +5,16 @@
     display: inline-block;
 }
 
-/* Once the game runs: no text selection, no callout on a long press, and a pinch still zooms. */
+/* Once the game runs: no text selection, and no callout under a finger that rests. */
 [data-physics][data-state] {
     -webkit-touch-callout: none;
     user-select: none;
     touch-action: manipulation;
+}
+
+/* A finger that moves takes the piece instead of scrolling the page. A pinch still zooms. */
+[data-tool='grab'] [data-physics][data-state] {
+    touch-action: pinch-zoom;
 }
 
 [data-physics][data-state='pinned'],

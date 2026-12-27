@@ -74,7 +74,7 @@ export interface PiecesOptions {
 
 const centre = ({ position: { x, y } }: Body): Point => ({ x, y });
 
-// On touch the grab comes a long press after the press: the piece may have flown home since.
+// The grab waits for the pointer to move: the piece may have flown home since the press.
 const isNear = (body: Body, { x, y }: Point): boolean =>
     Query.collides(Bodies.circle(x, y, GRAB), [body]).length > 0;
 

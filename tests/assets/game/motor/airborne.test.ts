@@ -1,7 +1,13 @@
-import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { MONKEY, type PieceSpec } from '../../../../assets/game/physics/world';
-import { holdCigarette, setup, spec, type Harness } from './motor_fixture';
+import {
+    holdCigarette,
+    put,
+    setup,
+    spec,
+    underway,
+    type Harness,
+} from './motor_fixture';
 
 describe('jumping', () => {
     it('leaves the ground at the speed asked and ends once he is back on it', () => {
@@ -54,24 +60,14 @@ describe('jumping', () => {
 
             const loose = holdingOverhead();
             loose.world.release({ x: 0, y: 0 });
-            loose.carryOut({
-                type: 'jump',
-                vx: 0,
-                vy: -9,
-                reach: 30,
-            });
+            loose.carryOut({ type: 'jump', vx: 0, vy: -9, reach: 30 });
             expect(loose.monkey.grounded).toBe(true);
         });
 
         it('keeps jumping while it is further than the reach', () => {
             const harness = holdingOverhead();
 
-            harness.carryOut({
-                type: 'jump',
-                vx: 0,
-                vy: -6,
-                reach: 10,
-            });
+            harness.carryOut({ type: 'jump', vx: 0, vy: -6, reach: 10 });
 
             expect(harness.monkey.grounded).toBe(true);
         });
@@ -106,8 +102,7 @@ describe('jumping', () => {
     it('fails when he is not on his feet', () => {
         const harness = setup();
         harness.frame(30);
-        Body.setPosition(harness.monkey.body, { x: 300, y: 300 });
-        Body.setVelocity(harness.monkey.body, { x: 0, y: 3 });
+        put(harness.monkey, { x: 300, y: 300 }, { x: 0, y: 3 });
 
         const jump = harness.ask({ type: 'jump', vx: 0, vy: -10 });
 
@@ -146,6 +141,9 @@ describe('flying at the cigarette', () => {
         holdCigarette(harness, () => ({ x: 700, y: 40 }));
         return harness;
     };
+    // He has been flying at it for `frames`.
+    const flying = (frames: number): ReturnType<typeof underway> =>
+        underway(heldHigh(), { type: 'fly' }, frames);
     const gap = ({ world, monkey }: Harness): number => {
         const view = world.cigarette();
         return Math.hypot(
@@ -203,14 +201,12 @@ describe('flying at the cigarette', () => {
     });
 
     it('goes down to one the visitor let go of, lying on the floor', () => {
-        const harness = heldHigh();
-        const fly = harness.ask({ type: 'fly' });
-        harness.frame(30);
+        const { harness, outcomes } = flying(30);
 
         harness.world.release({ x: 0, y: 0 });
-        harness.until(() => fly.outcomes.length > 0);
+        harness.until(() => outcomes.length > 0);
 
-        expect(fly.outcomes).toEqual(['done']);
+        expect(outcomes).toEqual(['done']);
         expect(harness.world.cigarette()).toBeDefined();
     });
 
@@ -258,35 +254,29 @@ describe('flying at the cigarette', () => {
     });
 
     it('fails, and stops him, when the cigarette goes on the way', () => {
-        const harness = heldHigh();
-        const fly = harness.ask({ type: 'fly' });
-        harness.frame(20);
+        const { harness, outcomes } = flying(20);
 
         harness.world.pickUpCigarette(true);
         harness.frame();
 
-        expect(fly.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(harness.monkey.flying).toBe(false);
     });
 
     it('fails when a blast throws him, and does not take off again', () => {
-        const harness = heldHigh();
-        const fly = harness.ask({ type: 'fly' });
-        harness.frame(20);
+        const { harness, outcomes } = flying(20);
 
         harness.monkey.struck();
         harness.frame();
 
-        expect(fly.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(harness.monkey.flying).toBe(false);
     });
 
     it('stops him where he is when it is cut short', () => {
-        const harness = heldHigh();
-        const fly = harness.ask({ type: 'fly' });
-        harness.frame(20);
+        const { harness, task } = flying(20);
 
-        fly.task.cancel();
+        task.cancel();
 
         expect(harness.monkey.flying).toBe(false);
         expect(harness.monkey.body.speed).toBe(0);
@@ -295,14 +285,12 @@ describe('flying at the cigarette', () => {
     });
 
     it('fails when the page is measured again', () => {
-        const harness = heldHigh();
-        const fly = harness.ask({ type: 'fly' });
-        harness.frame(20);
+        const { harness, outcomes } = flying(20);
 
         harness.rebuild();
         harness.frame();
 
-        expect(fly.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(harness.monkey.flying).toBe(false);
     });
 });

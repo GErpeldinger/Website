@@ -1,3 +1,4 @@
+import { Body } from 'matter-js';
 import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type {
@@ -32,53 +33,84 @@ export const spec = (
     ...over,
 });
 
-interface Options {
-    specs?: PieceSpec[];
+// The clock and the bus of a page, and what is heard there.
+export interface Page {
+    clock: Clock;
+    bus: EventBus<GameEvents>;
+    // The payloads of the events of that name, oldest first.
+    events: <Name extends keyof GameEvents>(name: Name) => GameEvents[Name][];
+    log: { name: string; payload: unknown }[];
+}
+
+export const openPage = (): Page => {
+    const bus = new EventBus<GameEvents>();
+    const log: Page['log'] = [];
+    bus.onAny((name, payload) => {
+        log.push({ name, payload });
+    });
+    return {
+        clock: new Clock(),
+        bus,
+        events: <Name extends keyof GameEvents>(
+            name: Name,
+        ): GameEvents[Name][] =>
+            log
+                .filter((entry) => entry.name === name)
+                .map(({ payload }) => payload as GameEvents[Name]),
+        log,
+    };
+};
+
+interface WorldOptions {
     bounds?: Bounds;
     reducedMotion?: boolean;
     random?: () => number;
 }
 
-export interface Harness {
+// The pieces on a page 1000 px wide whose ground starts at 700.
+export const worldOn = (
+    { bus, clock }: Page,
+    specs: PieceSpec[],
+    {
+        bounds = { width: 1000, floor: 700 },
+        reducedMotion = false,
+        random = (): number => 0.5,
+    }: WorldOptions = {},
+): PhysicsWorld =>
+    new PhysicsWorld(bounds, specs, {
+        events: bus,
+        clock,
+        random,
+        reducedMotion,
+    });
+
+interface Options extends WorldOptions {
+    specs?: PieceSpec[];
+}
+
+export interface Harness extends Page {
     world: PhysicsWorld;
-    clock: Clock;
-    bus: EventBus<GameEvents>;
     // `steps` frames of 60 Hz, the clock and the physics together.
     advance: (steps: number) => void;
     // Game time only.
     tickClock: (ms: number) => void;
-    // The payloads of the events of that name, oldest first.
-    events: <Name extends keyof GameEvents>(name: Name) => GameEvents[Name][];
-    log: { name: string; payload: unknown }[];
 }
 
 export interface MonkeyHarness extends Harness {
     monkey: MonkeyBody;
 }
 
-// A page 1000 px wide whose ground starts at 700, with one block pinned at (500, 300).
+// The page and its world, with one block pinned at (500, 300).
 export const setup = ({
     specs = [spec(1, 500, 300)],
-    bounds = { width: 1000, floor: 700 },
-    reducedMotion = false,
-    random = (): number => 0.5,
+    ...options
 }: Options = {}): Harness => {
-    const bus = new EventBus<GameEvents>();
-    const clock = new Clock();
-    const log: Harness['log'] = [];
-    bus.onAny((name, payload) => {
-        log.push({ name, payload });
-    });
-    const world = new PhysicsWorld(bounds, specs, {
-        events: bus,
-        clock,
-        random,
-        reducedMotion,
-    });
+    const page = openPage();
+    const { clock } = page;
+    const world = worldOn(page, specs, options);
     return {
+        ...page,
         world,
-        clock,
-        bus,
         advance: (steps): void => {
             for (let i = 0; i < steps; i++) {
                 clock.tick(STEP);
@@ -88,13 +120,6 @@ export const setup = ({
         tickClock: (ms): void => {
             pass(clock, ms);
         },
-        events: <Name extends keyof GameEvents>(
-            name: Name,
-        ): GameEvents[Name][] =>
-            log
-                .filter((entry) => entry.name === name)
-                .map(({ payload }) => payload as GameEvents[Name]),
-        log,
     };
 };
 
@@ -109,16 +134,52 @@ export const withMonkey = ({
     return { ...harness, monkey: harness.world.addMonkey(monkeyAt) };
 };
 
+// Where a piece is.
+export const positionOf = (world: PhysicsWorld, id: number): Point => {
+    const piece = world.piece(id);
+    if (!piece) {
+        throw new Error(`There is no piece ${String(id)}.`);
+    }
+    return piece.position;
+};
+
 // The visitor takes a piece by its middle and lets it go, at rest unless told how fast.
 export const loosen = (
     world: PhysicsWorld,
     id: number,
     velocity: Point = { x: 0, y: 0 },
 ): void => {
-    world.grab(id, world.piece(id)?.position ?? { x: 0, y: 0 });
+    world.grab(id, positionOf(world, id));
     world.release(velocity);
 };
 
+// Puts a loose piece somewhere else, turned by `angle`.
+export const lay = (
+    world: PhysicsWorld,
+    id: number,
+    at: Point,
+    angle?: number,
+): void => {
+    world.take(id);
+    world.carry(id, at, angle);
+    world.letGo(id);
+};
+
+// Puts him somewhere, still unless told how fast he goes.
+export const put = (
+    { body }: MonkeyBody,
+    at: Point,
+    velocity: Point = { x: 0, y: 0 },
+): void => {
+    Body.setPosition(body, at);
+    Body.setVelocity(body, velocity);
+};
+
+// Whether he collides with the loose pieces: 8 is their category.
+export const solid = ({ body }: MonkeyBody): boolean =>
+    ((body.collisionFilter.mask ?? 0) & 8) === 8;
+
+// How far a loose piece is from its home.
 export const place = (world: PhysicsWorld, id: number): Placement => {
     const found = world.placements().find((placement) => placement.id === id);
     if (!found) {

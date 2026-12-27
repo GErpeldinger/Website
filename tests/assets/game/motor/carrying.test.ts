@@ -1,25 +1,20 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { sideOf } from '../../../../assets/game/motor/carrying';
-import type { Point } from '../../../../assets/game/events/game_events';
 import type { Outcome } from '../../../../assets/game/ports/motor';
 import {
     BESIDE,
     carrying,
     expectOverhead,
     floating,
+    lay,
+    lifting,
     pieces,
     setup,
     spec,
+    throwing,
     type Harness,
 } from './motor_fixture';
-
-// Puts piece 1, which is loose, somewhere else, turned by `angle`.
-const lay = ({ world }: Harness, at: Point, angle?: number): void => {
-    world.take(1);
-    world.carry(1, at, angle);
-    world.letGo(1);
-};
 
 describe('carrying a piece', () => {
     it('walks up to it, lifts it over his head, and ends', () => {
@@ -34,35 +29,28 @@ describe('carrying a piece', () => {
         expectOverhead(harness);
     });
 
-    it('stops beside it, on the side he came from, and does not push it', () => {
-        const harness = setup({ specs: pieces, loose: [1] });
-        const before = harness.at(1).x;
+    it.each([
+        ['left', 300, 1],
+        ['right', 900, -1],
+    ])(
+        'stops beside it, on the %s he came from, and does not push it',
+        (_side, monkeyAt, way) => {
+            const harness = setup({ specs: pieces, monkeyAt, loose: [1] });
+            const before = harness.at(1).x;
 
-        harness.ask({ type: 'carry', piece: 1 });
-        harness.until(() => harness.world.piece(1)?.taken === true);
+            harness.ask({ type: 'carry', piece: 1 });
+            harness.until(() => harness.world.piece(1)?.taken === true);
 
-        // The piece is 100 wide and he is 40: their centres are 70 px apart, he on its left, give
-        // or take the 10 px of his arrival.
-        expect(before - harness.monkey.position.x).toBeGreaterThanOrEqual(60);
-        expect(before - harness.monkey.position.x).toBeLessThanOrEqual(80);
-    });
-
-    it('comes from the right as well', () => {
-        const harness = setup({ specs: pieces, monkeyAt: 900, loose: [1] });
-        const before = harness.at(1).x;
-
-        harness.ask({ type: 'carry', piece: 1 });
-        harness.until(() => harness.world.piece(1)?.taken === true);
-
-        expect(harness.monkey.position.x - before).toBeGreaterThanOrEqual(60);
-        expect(harness.monkey.position.x - before).toBeLessThanOrEqual(80);
-    });
+            // The piece is 100 wide and he is 40: their centres are 70 px apart, give or take the
+            // 10 px of his arrival.
+            const gap = way * (before - harness.monkey.position.x);
+            expect(gap).toBeGreaterThanOrEqual(60);
+            expect(gap).toBeLessThanOrEqual(80);
+        },
+    );
 
     it('lifts it in a quarter of a second, easing in and out', () => {
-        const harness = setup({ specs: pieces, monkeyAt: BESIDE, loose: [1] });
-        const carry = harness.ask({ type: 'carry', piece: 1 });
-        // He is already beside it: one step of the world and he has arrived, with no time spent.
-        harness.arrive();
+        const { harness, outcomes } = lifting();
         const start = harness.at(1);
         const monkey = harness.monkey.position;
         expect(harness.world.piece(1)?.taken).toBe(true);
@@ -71,11 +59,11 @@ describe('carrying a piece', () => {
         harness.motor.step(125);
         const middle = harness.at(1);
         harness.motor.step(124);
-        expect(carry.outcomes).toEqual([]);
+        expect(outcomes).toEqual([]);
         harness.motor.step(1);
         const end = harness.at(1);
 
-        expect(carry.outcomes).toEqual(['done']);
+        expect(outcomes).toEqual(['done']);
         expect(middle.y).toBeCloseTo((start.y + (monkey.y - 52)) / 2, 0);
         expect(middle.x).toBeCloseTo((start.x + monkey.x) / 2, 0);
         expect(end.y).toBeCloseTo(monkey.y - 52, 5);
@@ -94,7 +82,7 @@ describe('carrying a piece', () => {
     // Lies on the floor, turned by `angle`.
     const lean = (angle: number): Harness => {
         const harness = setup({ specs: pieces, loose: [1] });
-        lay(harness, harness.at(1), angle);
+        lay(harness.world, 1, harness.at(1), angle);
         return harness;
     };
 
@@ -201,15 +189,13 @@ describe('carrying a piece', () => {
     });
 
     it('is cut short while lifting: he keeps what he took, held overhead, not frozen half way', () => {
-        const harness = setup({ specs: pieces, monkeyAt: BESIDE, loose: [1] });
-        const carry = harness.ask({ type: 'carry', piece: 1 });
-        harness.arrive();
+        const { harness, task, outcomes } = lifting();
         harness.motor.step(100);
 
-        carry.task.cancel();
+        task.cancel();
         harness.frame(2);
 
-        expect(carry.outcomes).toEqual([]);
+        expect(outcomes).toEqual([]);
         expect(harness.world.piece(1)?.taken).toBe(true);
         expectOverhead(harness);
         expect(harness.last().pose).toBe('carry');
@@ -241,7 +227,7 @@ describe('beside a piece', () => {
         harness.ask({ type: 'carry', piece: 1 });
         harness.motor.step(0);
 
-        lay(harness, { x: x + moved, y });
+        lay(harness.world, 1, { x: x + moved, y });
         Body.setPosition(harness.monkey.body, { x: x + moved + 1, y: 665 });
         harness.motor.step(0);
 
@@ -298,20 +284,16 @@ describe('putting a piece back', () => {
     });
 
     it('throws it in 0.3 s, in an arc', () => {
-        const harness = carrying();
-        // He is as near its home as he needs to be: one step of the world and he has arrived.
-        Body.setPosition(harness.monkey.body, { x: 600, y: 665 });
-        const place = harness.ask({ type: 'place', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = throwing(600);
         const from = harness.at(1);
 
         harness.motor.step(150);
         const middle = harness.at(1);
         harness.motor.step(149);
-        expect(place.outcomes).toEqual([]);
+        expect(outcomes).toEqual([]);
         harness.motor.step(1);
 
-        expect(place.outcomes).toEqual(['done']);
+        expect(outcomes).toEqual(['done']);
         expect(from.y).toBeCloseTo(665 - 52, 0);
         expect(middle.x).toBeCloseTo((from.x + 600) / 2, 0);
         // Half way up the straight line to home, and the arc's 54 px above it.
@@ -364,15 +346,12 @@ describe('putting a piece back', () => {
 
 describe('putting a piece back, when things change', () => {
     it('lands the piece on its home from where he stands, a few pixels off', () => {
-        const harness = carrying();
-        Body.setPosition(harness.monkey.body, { x: 595, y: 665 });
-        const place = harness.ask({ type: 'place', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = throwing(595);
 
         harness.motor.step(150);
         const middle = harness.at(1);
 
-        expect(place.outcomes).toEqual([]);
+        expect(outcomes).toEqual([]);
         // The 5 px between him and home are covered along with the rest.
         expect(middle.x).toBeCloseTo(harness.monkey.position.x + 2.5, 0);
     });
@@ -452,11 +431,11 @@ describe('in zero gravity', () => {
         const high = floating(pieces);
         const goTo = vi.spyOn(high.monkey, 'goTo');
 
-        lay(high, { x: 600, y: -300 });
+        lay(high.world, 1, { x: 600, y: -300 });
         high.ask({ type: 'carry', piece: 1 });
         expect(goTo.mock.calls[0]?.[2]).toBe(35);
 
-        lay(high, { x: 600, y: 900 });
+        lay(high.world, 1, { x: 600, y: 900 });
         high.ask({ type: 'carry', piece: 1 });
         expect(goTo.mock.calls.at(-1)?.[2]).toBe(665);
     });
@@ -467,11 +446,11 @@ describe('in zero gravity', () => {
         const { x, y } = harness.at(1);
         harness.ask({ type: 'carry', piece: 1 });
 
-        lay(harness, { x, y: y - 5 });
+        lay(harness.world, 1, { x, y: y - 5 });
         harness.motor.step(0);
         expect(goTo).toHaveBeenCalledTimes(1);
 
-        lay(harness, { x, y: y - 20 });
+        lay(harness.world, 1, { x, y: y - 20 });
         harness.motor.step(0);
         expect(goTo).toHaveBeenCalledTimes(2);
     });
@@ -551,7 +530,7 @@ describe('in zero gravity', () => {
             900,
         );
         harness.world.restore(3);
-        lay(harness, { x: 600, y: 300 });
+        lay(harness.world, 1, { x: 600, y: 300 });
         const wall = harness.at(3);
 
         const carry = harness.carryOut(

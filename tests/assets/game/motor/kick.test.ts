@@ -1,7 +1,7 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { setup, spec, type Harness } from './motor_fixture';
+import { lay, setup, solid, spec, type Harness } from './motor_fixture';
 
 const specs = [450, 650, 850].map((x, index) => spec(index + 1, x, 300));
 const kick: Extract<MonkeyRequest, { type: 'kick' }> = {
@@ -14,10 +14,7 @@ const kick: Extract<MonkeyRequest, { type: 'kick' }> = {
 const scene = (mostFlying?: number, xs = [450, 650, 850]): Harness => {
     const harness = setup({ specs, loose: [1, 2, 3], mostFlying });
     for (const [index, x] of xs.entries()) {
-        const id = index + 1;
-        harness.world.take(id);
-        harness.world.carry(id, { x, y: 680 });
-        harness.world.letGo(id);
+        lay(harness.world, index + 1, { x, y: 680 });
     }
     return harness;
 };
@@ -163,9 +160,8 @@ describe('kicking pieces home', () => {
         const harness = scene();
         harness.ask(kick);
         harness.frame(2);
-        const LOOSE = 8;
 
-        expect((harness.monkey.body.collisionFilter.mask ?? 0) & LOOSE).toBe(0);
+        expect(solid(harness.monkey)).toBe(false);
     });
 
     it('stops where he is when it is cut short, and goes on with those left', () => {
@@ -184,9 +180,7 @@ describe('kicking pieces home', () => {
 
     it('rolls a piece along the floor when it is asked to', () => {
         const harness = setup({ specs: [spec(1, 900, 300)], loose: [1] });
-        harness.world.take(1);
-        harness.world.carry(1, { x: 450, y: 680 });
-        harness.world.letGo(1);
+        lay(harness.world, 1, { x: 450, y: 680 });
         harness.ask({ ...kick, pieces: [1], path: 'roll' });
         harness.until(() => harness.world.flying.length > 0);
         const { x, y } = harness.at(1);

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import type { MotorTask, Outcome } from '../../../../assets/game/ports/motor';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { pieces, setup, spec, type Harness } from './motor_fixture';
+import { lay, pieces, setup, spec, type Harness } from './motor_fixture';
 
 // The board: 300 px wide, home 200 px above the floor, lying on it at `x`, he at `monkeyAt`.
 const board = (monkeyAt: number, x = 500, home = 500): Harness => {
@@ -12,9 +12,7 @@ const board = (monkeyAt: number, x = 500, home = 500): Harness => {
         monkeyAt,
         loose: [1],
     });
-    harness.world.take(1);
-    harness.world.carry(1, { x, y: 650 });
-    harness.world.letGo(1);
+    lay(harness.world, 1, { x, y: 650 });
     harness.until(() => harness.world.resting, 600);
     return harness;
 };
@@ -249,9 +247,7 @@ describe('dragging a piece under its home', () => {
 
     it('takes the right edge of one that lies right under its home', () => {
         const harness = board(500);
-        harness.world.take(1);
-        harness.world.carry(1, { x: 500, y: 650 });
-        harness.world.letGo(1);
+        lay(harness.world, 1, { x: 500, y: 650 });
         const goTo = vi.spyOn(harness.monkey, 'goTo');
 
         harness.ask(drag);

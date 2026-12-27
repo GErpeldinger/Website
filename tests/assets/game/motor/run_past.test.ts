@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MoveContext } from '../../../../assets/game/motor/move';
 import { looseNow, runPast } from '../../../../assets/game/motor/run_past';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { setup, spec, type Harness } from './motor_fixture';
+import { lay, put, setup, spec, type Harness } from './motor_fixture';
 
 const specs = [spec(1, 400, 680), spec(2, 600, 680), spec(3, 800, 680)];
 
@@ -94,9 +94,7 @@ describe('running past pieces', () => {
     it('counts the distance to the pixel', () => {
         const harness = setup({ specs, loose: [1] });
         Body.setPosition(harness.monkey.body, { x: 370, y: 665 });
-        harness.world.take(1);
-        harness.world.carry(1, { x: 400, y: 680 });
-        harness.world.letGo(1);
+        lay(harness.world, 1, { x: 400, y: 680 });
 
         expect(run(harness, [1])).toMatchObject({ passed: [1], speeds: [] });
     });
@@ -158,8 +156,7 @@ describe('running past pieces', () => {
         const { passed, thrown } = run(harness, [2], (frame) => {
             if (frame === 0) {
                 monkey.struck();
-                Body.setPosition(monkey.body, { x: 320, y: 620 });
-                Body.setVelocity(monkey.body, { x: 14, y: -3 });
+                put(monkey, { x: 320, y: 620 }, { x: 14, y: -3 });
             }
             if (Math.abs(monkey.position.x - 600) <= 30) {
                 over.push(monkey.tumbling);
@@ -192,20 +189,15 @@ describe('running past pieces', () => {
         [61, false],
     ])('has one %d px under him within reach: %s', (below, atOnce) => {
         const harness = setup({ specs, loose: [1] });
-        const { monkey, world } = harness;
-        Body.setPosition(monkey.body, { x: 300, y: 500 });
-        world.take(1);
-        world.carry(1, { x: 300, y: 500 + below });
-        world.letGo(1);
+        Body.setPosition(harness.monkey.body, { x: 300, y: 500 });
+        lay(harness.world, 1, { x: 300, y: 500 + below });
 
         expect(run(harness, [1]).speeds.length === 0).toBe(atOnce);
     });
 
     it('reaches one that lies higher, as he does to carry it', () => {
         const harness = setup({ specs, loose: [1] });
-        harness.world.take(1);
-        harness.world.carry(1, { x: 300, y: 300 });
-        harness.world.letGo(1);
+        lay(harness.world, 1, { x: 300, y: 300 });
 
         expect(run(harness, [1])).toMatchObject({ passed: [1], speeds: [] });
     });

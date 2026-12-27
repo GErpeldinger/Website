@@ -1,13 +1,12 @@
-import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { lerp } from '../../../../assets/game/motor/tween';
 import { STEP } from '../../../../assets/game/physics/world';
 import {
     BESIDE,
-    carrying,
     expectOverhead,
     pieces,
     setup,
+    throwing,
 } from './motor_fixture';
 
 describe('lerp', () => {
@@ -34,14 +33,10 @@ describe('a tween', () => {
     });
 
     it('puts a piece cut short while it is thrown back overhead', () => {
-        const harness = carrying();
-        Body.setPosition(harness.monkey.body, { x: 595, y: 665 });
-        const place = harness.ask({ type: 'place', piece: 1 });
-        harness.world.step(STEP);
-        harness.motor.step(0);
+        const { harness, task } = throwing(595);
         harness.motor.step(150);
 
-        place.task.cancel();
+        task.cancel();
         harness.motor.step(0);
 
         expectOverhead(harness);

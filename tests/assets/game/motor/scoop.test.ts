@@ -2,17 +2,14 @@ import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { setup, spec, type Harness } from './motor_fixture';
+import { row, setup, solid, taken, type Harness } from './motor_fixture';
 
-const specs = [400, 500, 600].map((x, index) => spec(index + 1, x, 680));
 const scoop: MonkeyRequest = {
     type: 'scoop',
     pieces: [1, 2, 3],
     pace: 'run',
 };
-const scene = (): Harness => setup({ specs, loose: [1, 2, 3] });
-const taken = ({ world }: Harness): boolean[] =>
-    [1, 2, 3].map((id) => world.piece(id)?.taken === true);
+const scene = (): Harness => setup({ specs: row, loose: [1, 2, 3] });
 // How high each piece is over his centre.
 const heights = (harness: Harness): number[] =>
     [1, 2, 3].map((id) =>
@@ -51,9 +48,8 @@ describe('scooping pieces up', () => {
         const harness = scene();
         harness.ask(scoop);
         harness.frame(2);
-        const LOOSE = 8;
 
-        expect((harness.monkey.body.collisionFilter.mask ?? 0) & LOOSE).toBe(0);
+        expect(solid(harness.monkey)).toBe(false);
     });
 
     it('goes on from what he has when it is asked again', () => {
@@ -77,7 +73,7 @@ describe('scooping pieces up', () => {
         expect(harness.carryOut(scoop)).toEqual(['done']);
         expect(harness.motor.carrying).toEqual([1, 3]);
 
-        expect(setup({ specs }).carryOut(scoop)).toEqual(['failed']);
+        expect(setup({ specs: row }).carryOut(scoop)).toEqual(['failed']);
     });
 
     it('ends with what he holds once nothing weighs, or fails with none', () => {

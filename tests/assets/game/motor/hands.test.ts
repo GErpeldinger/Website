@@ -4,12 +4,17 @@ import { Hands } from '../../../../assets/game/motor/hands';
 import { sway } from '../../../../assets/game/motor/stack';
 import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import {
-    BESIDE,
     carrying,
     expectOverhead,
+    lifting,
+    loosen,
     pieces,
+    row,
     setup,
+    solid,
     spec,
+    taken,
+    throwing,
     type Harness,
 } from './motor_fixture';
 
@@ -124,12 +129,8 @@ describe('dropping a piece', () => {
 });
 
 describe('a stack', () => {
-    const specs = [400, 500, 600].map((x, index) => spec(index + 1, x, 680));
-    const LOOSE = 8;
-    const solid = ({ monkey }: Harness): boolean =>
-        ((monkey.body.collisionFilter.mask ?? 0) & LOOSE) === LOOSE;
     const stacked = (count = 3): Harness => {
-        const harness = setup({ specs, loose: [1, 2, 3] });
+        const harness = setup({ specs: row, loose: [1, 2, 3] });
         harness.carryOut({
             type: 'scoop',
             pieces: [1, 2, 3].slice(0, count),
@@ -137,8 +138,6 @@ describe('a stack', () => {
         });
         return harness;
     };
-    const taken = ({ world }: Harness): boolean[] =>
-        [1, 2, 3].map((id) => world.piece(id)?.taken === true);
 
     it('sways: the top one leans further than the one under it', () => {
         const harness = stacked();
@@ -161,7 +160,7 @@ describe('a stack', () => {
     });
 
     it('leans as far as the time says, each piece by its place', () => {
-        const { world, monkey } = setup({ specs, loose: [1, 2] });
+        const { world, monkey } = setup({ specs: row, loose: [1, 2] });
         const hands = new Hands(
             () => world,
             () => monkey,
@@ -194,7 +193,7 @@ describe('a stack', () => {
         harness.until(() => harness.monkey.position.x < 200);
 
         expect(outcomes).toEqual([]);
-        expect(solid(harness)).toBe(false);
+        expect(solid(harness.monkey)).toBe(false);
     });
 
     it('is dealt from the top, each piece leaving the others where they are', () => {
@@ -236,11 +235,11 @@ describe('a stack', () => {
         expect(taken(harness)).toEqual([false, false, false]);
         expect(harness.motor.carrying).toEqual([]);
         expect(harness.last().pose).not.toBe('carry');
-        expect(solid(harness)).toBe(false);
+        expect(solid(harness.monkey)).toBe(false);
         harness.world.release({ x: 0, y: 0 });
         Body.setPosition(harness.monkey.body, { x: 100, y: 665 });
         harness.frame(2);
-        expect(solid(harness)).toBe(true);
+        expect(solid(harness.monkey)).toBe(true);
         expect(harness.heard('monkey.hit')).toEqual([]);
     });
 
@@ -255,7 +254,7 @@ describe('a stack', () => {
 
         expect(harness.motor.carrying).toEqual([]);
         // The walk goes on, through what he dropped.
-        expect(solid(harness)).toBe(false);
+        expect(solid(harness.monkey)).toBe(false);
         expect(harness.motor.busy).toBe(true);
     });
 
@@ -280,33 +279,27 @@ describe('a stack', () => {
 
 describe('the page measured again while he carries', () => {
     it('does not make a carry of a piece he no longer holds', () => {
-        const harness = setup({ specs: pieces, monkeyAt: BESIDE, loose: [1] });
-        const carry = harness.ask({ type: 'carry', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = lifting();
         harness.motor.step(100);
 
         harness.rebuild();
         harness.frame(40);
 
-        expect(carry.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(harness.last().pose).toBe('stand');
     });
 
     it('does not put back a piece the visitor freed since, nor say it was restored', () => {
-        const harness = carrying();
-        Body.setPosition(harness.monkey.body, { x: 595, y: 665 });
-        const place = harness.ask({ type: 'place', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = throwing(595);
         harness.motor.step(100);
         const restored = (): number => harness.heard('item.restored').length;
         const before = restored();
 
         harness.rebuild();
-        harness.world.grab(1, { x: 600, y: 680 });
-        harness.world.release({ x: 0, y: 0 });
+        loosen(harness.world, 1);
         harness.frame(40);
 
-        expect(place.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(restored()).toBe(before);
         expect(harness.world.piece(1)?.pinned).toBe(false);
     });
@@ -314,27 +307,21 @@ describe('the page measured again while he carries', () => {
 
 describe('the page measured again on the frame a tween ends', () => {
     it('does not put back a piece the visitor freed since', () => {
-        const harness = carrying();
-        Body.setPosition(harness.monkey.body, { x: 595, y: 665 });
-        const place = harness.ask({ type: 'place', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = throwing(595);
         harness.motor.step(100);
         harness.rebuild();
-        harness.world.grab(1, { x: 600, y: 680 });
-        harness.world.release({ x: 0, y: 0 });
+        loosen(harness.world, 1);
 
         harness.world.step(STEP);
         harness.motor.step(400);
         harness.frame(40);
 
-        expect(place.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
         expect(harness.world.piece(1)?.pinned).toBe(false);
     });
 
     it('does not answer done for a piece he no longer holds', () => {
-        const harness = setup({ specs: pieces, monkeyAt: BESIDE, loose: [1] });
-        const carry = harness.ask({ type: 'carry', piece: 1 });
-        harness.arrive();
+        const { harness, outcomes } = lifting();
         harness.motor.step(100);
         harness.rebuild();
 
@@ -342,6 +329,6 @@ describe('the page measured again on the frame a tween ends', () => {
         harness.motor.step(400);
         harness.frame(40);
 
-        expect(carry.outcomes).toEqual(['failed']);
+        expect(outcomes).toEqual(['failed']);
     });
 });

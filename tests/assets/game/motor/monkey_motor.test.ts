@@ -1,6 +1,5 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { pass } from '../clock/pass';
 import { setup } from './motor_fixture';
 
 describe('the loop', () => {
@@ -123,47 +122,45 @@ describe('a pose or a mood', () => {
         expect(last().mood).toBe('proud');
     });
 
-    it('lasts as long as it is told to, then gives way to the usual, and ends', () => {
-        const { last, ask, clock, wait } = setup();
+    it.each([
+        ['pose', { type: 'pose', pose: 'smoke', ms: 1000 }, 'smoke', 'stand'],
+        ['mood', { type: 'mood', mood: 'proud', ms: 1000 }, 'proud', 'calm'],
+    ] as const)(
+        'lasts as long as it is told to, then gives way to the usual, and ends (%s)',
+        (kind, request, shown, usual) => {
+            const { last, ask, clock, wait } = setup();
 
-        const pose = ask({ type: 'pose', pose: 'smoke', ms: 1000 });
-        expect(last().pose).toBe('smoke');
-        wait(999);
-        expect(pose.outcomes).toEqual([]);
-        expect(last().pose).toBe('smoke');
-        wait(1);
-        expect(pose.outcomes).toEqual(['done']);
-        expect(last().pose).toBe('stand');
-        expect(clock.next()).toBeUndefined();
+            const { outcomes } = ask(request);
+            expect(last()[kind]).toBe(shown);
+            wait(999);
+            expect(outcomes).toEqual([]);
+            expect(last()[kind]).toBe(shown);
+            // The clock alone gives it back: the loop may sleep.
+            clock.tick(1);
 
-        const moody = setup();
-        const mood = moody.ask({ type: 'mood', mood: 'cross', ms: 500 });
-        expect(moody.last().mood).toBe('cross');
-        moody.wait(499);
-        expect(mood.outcomes).toEqual([]);
-        moody.wait(1);
-        expect(mood.outcomes).toEqual(['done']);
-        expect(moody.last().mood).toBe('calm');
-        expect(moody.clock.next()).toBeUndefined();
-    });
+            expect(outcomes).toEqual(['done']);
+            expect(last()[kind]).toBe(usual);
+            expect(clock.next()).toBeUndefined();
+        },
+    );
 
-    it('is given back to the usual if the request is cut short, and the timer goes', () => {
-        const { last, ask, clock, wait } = setup();
-        const pose = ask({ type: 'pose', pose: 'smoke', ms: 1000 });
+    it.each([
+        ['pose', { type: 'pose', pose: 'smoke', ms: 1000 }, 'stand'],
+        ['mood', { type: 'mood', mood: 'proud', ms: 1000 }, 'calm'],
+    ] as const)(
+        'is given back to the usual if the request is cut short, and the timer goes (%s)',
+        (kind, request, usual) => {
+            const { last, ask, clock, wait } = setup();
+            const { task, outcomes } = ask(request);
 
-        pose.task.cancel();
-        expect(last().pose).toBe('stand');
-        wait(1200);
-        expect(pose.outcomes).toEqual([]);
-        expect(clock.next()).toBeUndefined();
+            task.cancel();
+            expect(last()[kind]).toBe(usual);
+            expect(clock.next()).toBeUndefined();
+            wait(1200);
 
-        const moody = setup();
-        const mood = moody.ask({ type: 'mood', mood: 'proud', ms: 1000 });
-        mood.task.cancel();
-        expect(moody.last().mood).toBe('calm');
-        moody.wait(1200);
-        expect(mood.outcomes).toEqual([]);
-    });
+            expect(outcomes).toEqual([]);
+        },
+    );
 
     it('cuts the request before it short, leaving the one that took its place alone', () => {
         const { last, ask } = setup();
@@ -175,17 +172,6 @@ describe('a pose or a mood', () => {
         expect(last().pose).toBe('talk');
         // Answered once, when the second came: cutting it again says nothing more.
         expect(first.outcomes).toEqual(['failed']);
-    });
-});
-
-describe('the time given to a pose', () => {
-    it('is taken back when the request is cut short, not left to run out', () => {
-        const { ask, clock } = setup();
-        const pose = ask({ type: 'pose', pose: 'smoke', ms: 1000 });
-
-        pose.task.cancel();
-
-        expect(clock.next()).toBeUndefined();
     });
 });
 
@@ -230,20 +216,5 @@ describe('a request that has ended', () => {
         expect(monkey.destination).toBe(900);
         until(() => second.outcomes.length > 0);
         expect(second.outcomes).toEqual(['done']);
-    });
-
-    it('gives a pose back even when the loop sleeps and only the clock runs', () => {
-        const { last, ask, clock } = setup();
-        const pose = ask({ type: 'pose', pose: 'smoke', ms: 1000 });
-        const mood = setup();
-        const moody = mood.ask({ type: 'mood', mood: 'proud', ms: 1000 });
-
-        pass(clock, 1000);
-        pass(mood.clock, 1000);
-
-        expect(pose.outcomes).toEqual(['done']);
-        expect(last().pose).toBe('stand');
-        expect(moody.outcomes).toEqual(['done']);
-        expect(mood.last().mood).toBe('calm');
     });
 });

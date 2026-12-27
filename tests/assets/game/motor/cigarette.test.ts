@@ -158,15 +158,4 @@ describe('finding the cigarette again', () => {
         expect(relight.outcomes).toEqual(['failed']);
         expect(Math.abs(harness.monkey.position.x - 600)).toBeLessThan(11);
     });
-
-    it('is shown lighting up, and a line does not make him gesture over it', () => {
-        const harness = setup();
-        harness.ask({ type: 'pose', pose: 'light', ms: 1900 });
-
-        harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
-
-        expect(harness.last().pose).toBe('light');
-        harness.wait(1900);
-        expect(harness.last().pose).toBe('stand');
-    });
 });

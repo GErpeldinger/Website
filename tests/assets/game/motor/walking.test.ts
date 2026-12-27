@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { retargets } from '../../../../assets/game/motor/walking';
 import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { floating, pieces, setup, spec } from './motor_fixture';
+import { floating, pieces, put, setup, spec } from './motor_fixture';
 
 describe('walking', () => {
     it('goes to the spot, steps all the way, and ends within 10 px of it', () => {
@@ -22,18 +22,26 @@ describe('walking', () => {
         expect(monkey.body.velocity.x).toBeCloseTo(0, 0);
     });
 
-    it('runs his legs when the walk is a run, and walks them when it is not', () => {
-        const gait = (request: MonkeyRequest): string | undefined => {
-            const { last, ask, frame } = setup();
-            ask(request);
-            frame(5);
-            return last().gait;
-        };
+    // The director's free JSON may hold a null.
+    it.each<[string | null | undefined, number, string]>([
+        [undefined, 3, 'walk'],
+        [null, 3, 'walk'],
+        ['walk', 3, 'walk'],
+        ['run', 6.5, 'run'],
+        ['chase', 4.2, 'chase'],
+    ])(
+        'goes, when the pace is %s, at %d px per step, his legs at a %s',
+        (pace, speed, gait) => {
+            const { monkey, last, ask, frame } = setup();
+            const goTo = vi.spyOn(monkey, 'goTo');
 
-        expect(gait({ type: 'walk', x: 800 })).toBe('walk');
-        expect(gait({ type: 'walk', x: 800, pace: 'walk' })).toBe('walk');
-        expect(gait({ type: 'walk', x: 800, pace: 'run' })).toBe('run');
-    });
+            ask({ type: 'walk', x: 800, pace } as MonkeyRequest);
+            frame(5);
+
+            expect(goTo.mock.calls).toEqual([[800, speed, undefined]]);
+            expect(last().gait).toBe(gait);
+        },
+    );
 
     it('walks again after a run', () => {
         const { last, ask, frame, carryOut } = setup();
@@ -42,43 +50,6 @@ describe('walking', () => {
         ask({ type: 'walk', x: 100 });
         frame(5);
 
-        expect(last().gait).toBe('walk');
-    });
-
-    it('walks at 3 px per step, runs at 6.5 and chases at 4.2', () => {
-        const pace = (request: MonkeyRequest): (number | undefined)[] => {
-            const { monkey, ask } = setup();
-            const goTo = vi.spyOn(monkey, 'goTo');
-            ask(request);
-            return goTo.mock.calls[0] ?? [];
-        };
-
-        expect(pace({ type: 'walk', x: 800 })).toEqual([800, 3, undefined]);
-        expect(pace({ type: 'walk', x: 800, pace: 'walk' })).toEqual([
-            800,
-            3,
-            undefined,
-        ]);
-        expect(pace({ type: 'walk', x: 800, pace: 'run' })).toEqual([
-            800,
-            6.5,
-            undefined,
-        ]);
-        expect(pace({ type: 'walk', x: 800, pace: 'chase' })).toEqual([
-            800,
-            4.2,
-            undefined,
-        ]);
-    });
-
-    it('walks when the pace is null, as the director’s free JSON may say', () => {
-        const { monkey, ask, frame, last } = setup();
-        const goTo = vi.spyOn(monkey, 'goTo');
-
-        ask({ type: 'walk', x: 800, pace: null } as unknown as MonkeyRequest);
-        frame(5);
-
-        expect(goTo.mock.calls).toEqual([[800, 3, undefined]]);
         expect(last().gait).toBe('walk');
     });
 
@@ -231,8 +202,7 @@ describe('walking in zero gravity', () => {
 
     it('swims at 0.6 of his pace: 3.9 px per step at a run', () => {
         const harness = floating([spec(1, 600, 300)]);
-        Body.setPosition(harness.monkey.body, { x: 100, y: 400 });
-        Body.setVelocity(harness.monkey.body, { x: 0, y: 0 });
+        put(harness.monkey, { x: 100, y: 400 });
         const walk = harness.ask({ type: 'walk', x: 900, pace: 'run' });
         const from = harness.monkey.position;
 
@@ -311,8 +281,7 @@ describe('standing', () => {
 
     it('waits until he is on his feet', () => {
         const { monkey, ask, motor } = setup();
-        Body.setPosition(monkey.body, { x: 300, y: 300 });
-        Body.setVelocity(monkey.body, { x: 0, y: 5 });
+        put(monkey, { x: 300, y: 300 }, { x: 0, y: 5 });
         const stand = ask({ type: 'stand' });
 
         motor.step(STEP);

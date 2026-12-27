@@ -109,33 +109,18 @@ describe('what he looks like as he carries or flies', () => {
     });
 });
 
-describe('kicking', () => {
-    it('is a pose a line’s gesture does not cover', () => {
-        const harness = setup();
-        harness.ask({ type: 'pose', pose: 'kick', ms: 180 });
-
-        harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
-
-        expect(harness.last().pose).toBe('kick');
-    });
-});
-
-describe('turning into super-monkey', () => {
-    it('is a pose a line’s gesture does not cover', () => {
-        const harness = setup();
-        harness.ask({ type: 'pose', pose: 'transform', ms: 1600 });
-
-        harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
-
-        expect(harness.last().pose).toBe('transform');
-        harness.wait(1600);
-        expect(harness.last().pose).toBe('stand');
-    });
-});
-
-describe('the poses of the end of a rebuild', () => {
-    it.each(['flick', 'frame', 'dust', 'bow', 'impatient'] as const)(
-        'does not give up %s for a line’s gesture',
+describe('a pose that keeps both his hands busy', () => {
+    it.each([
+        'light',
+        'kick',
+        'transform',
+        'flick',
+        'frame',
+        'dust',
+        'bow',
+        'impatient',
+    ] as const)(
+        'does not give up %s for a line’s gesture, and stands again after',
         (pose) => {
             const harness = setup();
             harness.ask({ type: 'pose', pose, ms: 1000 });
@@ -143,6 +128,8 @@ describe('the poses of the end of a rebuild', () => {
             harness.ask({ type: 'pose', pose: 'talk', ms: 800 }, 'overlay');
 
             expect(harness.last().pose).toBe(pose);
+            harness.wait(1000);
+            expect(harness.last().pose).toBe('stand');
         },
     );
 });

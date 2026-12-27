@@ -3,7 +3,7 @@ import { send } from '../../../../assets/game/motor/send';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import type { Outcome } from '../../../../assets/game/ports/motor';
-import { setup, spec, type Harness } from './motor_fixture';
+import { setup, spec, taken, type Harness } from './motor_fixture';
 
 // Sends the pieces with frames of `frame` ms; `left` says when each was let go.
 const run = (
@@ -94,27 +94,22 @@ it('ends as soon as there is nothing left to send, whatever it was waiting for',
 describe('sending pieces home', () => {
     const pieces = [spec(1, 500, 300), spec(2, 700, 300), spec(3, 850, 300)];
     const scene = (): Harness => setup({ specs: pieces, loose: [1, 2, 3] });
-    const flying = ({ world }: Harness): boolean[] =>
-        pieces.map(({ id }) => world.piece(id)?.taken === true);
+    // At once, in an arc.
+    const home = { type: 'send', path: 'arc', gap: 0 } as const;
 
     it('lets them go one after the other, and ends once the last has left, not landed', () => {
         const harness = scene();
 
-        const { outcomes } = harness.ask({
-            type: 'send',
-            pieces: [2, 3],
-            path: 'arc',
-            gap: 60,
-        });
+        const { outcomes } = harness.ask({ ...home, pieces: [2, 3], gap: 60 });
 
-        expect(flying(harness)).toEqual([false, true, false]);
+        expect(taken(harness)).toEqual([false, true, false]);
         expect(harness.motor.busy).toBe(true);
         harness.frame(3);
         expect(outcomes).toEqual([]);
-        expect(flying(harness)).toEqual([false, true, false]);
+        expect(taken(harness)).toEqual([false, true, false]);
         harness.frame();
         expect(outcomes).toEqual(['done']);
-        expect(flying(harness)).toEqual([false, true, true]);
+        expect(taken(harness)).toEqual([false, true, true]);
         expect(harness.motor.busy).toBe(false);
 
         harness.until(() => harness.world.resting);
@@ -144,16 +139,11 @@ describe('sending pieces home', () => {
         const harness = scene();
         harness.carryOut({ type: 'carry', piece: 1 });
 
-        harness.ask({ type: 'send', pieces: [2], path: 'arc', gap: 0 });
+        harness.ask({ ...home, pieces: [2] });
         expect(harness.motor.carrying).toEqual([1]);
 
         vi.spyOn(harness.world, 'send').mockReturnValue(false);
-        const refused = harness.ask({
-            type: 'send',
-            pieces: [1],
-            path: 'arc',
-            gap: 0,
-        });
+        const refused = harness.ask({ ...home, pieces: [1] });
         expect(refused.outcomes).toEqual(['failed']);
         expect(harness.motor.carrying).toEqual([1]);
     });
@@ -164,13 +154,8 @@ describe('sending pieces home', () => {
             loose: [1, 2, 3],
             mostFlying: 2,
         });
-        const { outcomes } = harness.ask({
-            type: 'send',
-            pieces: [1, 2, 3],
-            path: 'arc',
-            gap: 0,
-        });
-        expect(flying(harness)).toEqual([true, true, false]);
+        const { outcomes } = harness.ask({ ...home, pieces: [1, 2, 3] });
+        expect(taken(harness)).toEqual([true, true, false]);
 
         let most = 0;
         harness.until(() => {
@@ -186,9 +171,8 @@ describe('sending pieces home', () => {
     it('is cut short: what has left flies on, what has not stays', () => {
         const harness = scene();
         const { task, outcomes } = harness.ask({
-            type: 'send',
+            ...home,
             pieces: [2, 3],
-            path: 'arc',
             gap: 60,
         });
 
@@ -203,12 +187,7 @@ describe('sending pieces home', () => {
     it('fails when none can leave: they are home', () => {
         const harness = setup({ specs: pieces });
 
-        const { outcomes } = harness.ask({
-            type: 'send',
-            pieces: [1, 2],
-            path: 'arc',
-            gap: 0,
-        });
+        const { outcomes } = harness.ask({ ...home, pieces: [1, 2] });
 
         expect(outcomes).toEqual(['failed']);
     });
@@ -228,6 +207,12 @@ describe('sending pieces home', () => {
             return harness;
         };
 
+        const looseIds = ({ world }: Harness): number[] =>
+            world
+                .loose()
+                .map(({ id }) => id)
+                .toSorted();
+
         it('deals them out', () => {
             const harness = stacked();
 
@@ -245,12 +230,7 @@ describe('sending pieces home', () => {
 
             expect(outcomes).toEqual(['done']);
             expect(harness.world.flying).toEqual([3]);
-            expect(
-                harness.world
-                    .loose()
-                    .map(({ id }) => id)
-                    .toSorted(),
-            ).toEqual([1, 2]);
+            expect(looseIds(harness)).toEqual([1, 2]);
         });
 
         it('sends none that lies about', () => {
@@ -258,12 +238,7 @@ describe('sending pieces home', () => {
             harness.carryOut({ type: 'carry', piece: 1 });
 
             expect(harness.carryOut(deal)).toEqual(['done']);
-            expect(
-                harness.world
-                    .loose()
-                    .map(({ id }) => id)
-                    .toSorted(),
-            ).toEqual([2, 3]);
+            expect(looseIds(harness)).toEqual([2, 3]);
         });
     });
 });

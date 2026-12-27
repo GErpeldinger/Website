@@ -140,6 +140,24 @@ test.describe('a finger', () => {
         await expect(page.locator('[data-state="held"]')).toHaveCount(0);
     });
 
+    test('scrolls a long page of text to its end', async ({ page }) => {
+        await open(page, '/fr/legal');
+        const fingers = await Fingers.on(page);
+        const left = (): Promise<number> =>
+            page.evaluate(
+                () =>
+                    document.documentElement.scrollHeight -
+                    window.innerHeight -
+                    window.scrollY,
+            );
+        expect(await left()).toBeGreaterThan(1000);
+
+        await expect(async () => {
+            await fingers.swipe({ x: 195, y: 440 }, { x: 195, y: 40 });
+            expect(await left()).toBeLessThan(2);
+        }).toPass();
+    });
+
     test('that moves on the monkey takes him, and the page stays', async ({
         page,
     }) => {

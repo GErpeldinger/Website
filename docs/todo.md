@@ -33,8 +33,9 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - The monkey's next moves, in this order, as each builds on the one before:
   1. One contact rule: only a violent shock breaks a piece, whatever brings it (a jump, a fall, a throw, super-monkey's flight). A normal jump, a landing or a grip only makes the piece give a little. Today a jump can free a piece and his flight never does.
   2. Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it.
-  3. Climbing: he pulls himself up and goes from one piece to the next. Super-monkey is then for what he really can't reach.
-  4. The tornado: he flees it, holds on to a piece, lets go and is swept up, then lands dizzy.
+  3. Climbing: he pulls himself up and goes from one piece to the next.
+  4. The cigarette by the new moves: he climbs, hangs and jumps from piece to piece to get it back. The 8 s rule of super-monkey has to be rethought with it, as "out of reach" is one height over the floor today: it becomes "no way there from the pieces still in place". To settle with the owner: whether failed climbs, when the visitor moves the cigarette away each time, also end in super-monkey, and after how many.
+  5. The tornado: he flees it, holds on to a piece, lets go and is swept up, then lands dizzy.
 - The director's tornado scenarios should report "the game is calm" instead of doing nothing.
 - Rename the `reducedMotion` option of `PhysicsWorld`, `Blasts`, `Bombs` and `LostCigarette` to `calm` (a refactor of its own), then keep only the `[data-calm]` rule hiding the dock's Tornado button, so it matches what the world does.
 - Device tiers, what is left: the downgrade during play when the frame rate collapses (the monkey says so), words instead of letters on the lite tier, and solo-only with multiplayer.

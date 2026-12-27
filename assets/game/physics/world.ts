@@ -1,22 +1,12 @@
-import {
-    Bodies,
-    Body,
-    Composite,
-    Engine,
-    Events,
-    Query,
-    Vector,
-    type Pair,
-} from 'matter-js';
+import type { Body } from 'matter-js';
+import { Composite, Engine, Events, Vector, type Pair } from 'matter-js';
 import type { ClockView } from '../clock/clock';
 import type { EventBus } from '../events/event_bus';
 import type {
     CigaretteLoss,
     ExitSide,
-    FreedBy,
     GameEvents,
     HitAgainst,
-    PieceKind,
     Point,
 } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
@@ -25,10 +15,6 @@ import {
     GROUND,
     MONKEY_WIDTH,
     bombBody,
-    looseFilter,
-    pieceBody,
-    pinnedFilter,
-    takenFilter,
     wallBodies,
     type Bounds,
     type PieceSpec,
@@ -38,11 +24,10 @@ import {
     type CigaretteState,
     type CigaretteView,
 } from './cigarette';
-import { Deliveries } from './deliveries';
 import { CIGARETTE, Hand, MONKEY } from './hand';
-import type { Traits } from './kinds';
 import { MonkeyBody } from './monkey_body';
 import { kick } from './motion';
+import { Pieces, type Piece, type PieceInfo, type Placement } from './pieces';
 import {
     LEFT_AFTER,
     outOfJump,
@@ -67,12 +52,8 @@ const MAX_BACKLOG = 50;
 const MAX_BOMBS = 5;
 const FUSE = 1500;
 const TORNADO_DURATION = 5200;
-const MAX_THROW = 32;
 const MAX_MONKEY_THROW = 26;
 const MAX_CIGARETTE_THROW = 30;
-// How far from a piece a press still takes it: room for a letter's line box, taller than its body,
-// and for what a falling piece moves between a mouse's press and its grab.
-const PIECE_GRAB = 40;
 // A press this close to the dropped cigarette takes it, whatever lies under the pointer.
 const CIGARETTE_GRAB = 22;
 // Weak enough that everything floats for seconds before it reaches the ceiling.
@@ -82,15 +63,7 @@ const CALM_STEPS = 30;
 const CIGARETTE_KICK = 0.4;
 
 export { CIGARETTE, MONKEY };
-export type { Bounds, PieceSpec };
-
-// Where a loose piece is now, as an offset and a turn from its home.
-export interface Placement {
-    id: number;
-    dx: number;
-    dy: number;
-    angle: number;
-}
+export type { Bounds, PieceInfo, PieceSpec, Placement };
 
 // A bomb waiting to blow, as the effects layer draws it. `fuse` is how far it has burnt, 0 to 1.
 export interface BombView {
@@ -114,33 +87,6 @@ export interface WorldOptions {
     random: () => number;
     // Off: no tornado.
     reducedMotion: boolean;
-}
-
-interface Piece {
-    id: number;
-    kind: PieceKind;
-    traits: Traits;
-    body: Body;
-    home: Point;
-    pinned: boolean;
-    // Lifted by the monkey, or on its way home: out of the simulation, he or its flight places it.
-    taken: boolean;
-}
-
-// On touch the grab comes a long press after the press: the piece may have flown home since.
-const isNear = (body: Body, { x, y }: Point): boolean =>
-    Query.collides(Bodies.circle(x, y, PIECE_GRAB), [body]).length > 0;
-
-// Where a piece is, for the monkey to walk to it and put it back.
-export interface PieceInfo {
-    position: Point;
-    angle: number;
-    home: Point;
-    // How wide it is now, turned as it is.
-    width: number;
-    pinned: boolean;
-    taken: boolean;
-    held: boolean;
 }
 
 interface Bomb {
@@ -176,13 +122,11 @@ export class PhysicsWorld {
     readonly #bounds: Bounds;
     readonly #options: WorldOptions;
     readonly #engine = Engine.create();
-    readonly #pieces = new Map<number, Piece>();
-    readonly #pieceOf = new WeakMap<Body, Piece>();
+    readonly #pieces: Pieces;
     readonly #bombs = new Map<Body, Bomb>();
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
     readonly #cigarette = new Cigarette();
-    readonly #deliveries = new Deliveries();
     // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
     readonly #loosened = new Set<Piece>();
     // Something held the monkey up during the step, seen by the contacts the engine reports.
@@ -204,16 +148,11 @@ export class PhysicsWorld {
         this.#bounds = bounds;
         this.#options = options;
         this.#engine.gravity.y = 1;
-        this.#hand = new Hand({
-            bounds,
-            space: this.#engine.world,
-            still: this.#still,
-        });
-
-        for (const spec of specs) {
-            this.#add(spec);
-        }
-        Composite.add(this.#engine.world, wallBodies(bounds));
+        const space = this.#engine.world;
+        const shared = { ...options, bounds, space, still: this.#still };
+        this.#hand = new Hand(shared);
+        this.#pieces = new Pieces(specs, { ...shared, hand: this.#hand });
+        Composite.add(space, wallBodies(bounds));
         Events.on(this.#engine, 'collisionStart', (event) => {
             for (const pair of event.pairs) {
                 this.#collide(pair);
@@ -277,7 +216,7 @@ export class PhysicsWorld {
             this.#still.holds &&
             !this.#hand.holding &&
             this.#bombs.size === 0 &&
-            this.#deliveries.running.length === 0 &&
+            this.#pieces.flying.length === 0 &&
             this.#vortex === undefined
         );
     }
@@ -292,14 +231,7 @@ export class PhysicsWorld {
 
     // Every loose piece's offset from home. A pinned one is not listed: its element is untouched.
     placements(): Placement[] {
-        return [...this.#pieces.values()]
-            .filter((piece) => !piece.pinned)
-            .map(({ id, body, home }) => ({
-                id,
-                dx: body.position.x - home.x,
-                dy: body.position.y - home.y,
-                angle: body.angle,
-            }));
+        return this.#pieces.placements();
     }
 
     // Every bomb whose fuse is burning.
@@ -346,7 +278,7 @@ export class PhysicsWorld {
         if (id === CIGARETTE) {
             return this.#grabCigarette(at);
         }
-        return this.#grabPiece(id, at);
+        return this.#pieces.grab(id, at);
     }
 
     // The pointer moved: what is held follows it.
@@ -423,138 +355,57 @@ export class PhysicsWorld {
 
     // Where a piece is, or undefined for an id that is none.
     piece(id: number): PieceInfo | undefined {
-        const piece = this.#pieces.get(id);
-        return (
-            piece && {
-                position: {
-                    x: piece.body.position.x,
-                    y: piece.body.position.y,
-                },
-                angle: piece.body.angle,
-                home: { ...piece.home },
-                width: piece.body.bounds.max.x - piece.body.bounds.min.x,
-                pinned: piece.pinned,
-                taken: piece.taken,
-                held: this.#hand.holds(id),
-            }
-        );
+        return this.#pieces.info(id);
     }
 
-    // Where every piece is now, whatever it is doing: one held or carried is still on screen.
+    // Where every piece is now, whatever it is doing.
     centres(): Point[] {
-        return [...this.#pieces.values()].map(({ body }) => ({
-            x: body.position.x,
-            y: body.position.y,
-        }));
+        return this.#pieces.centres();
     }
 
-    // The loose pieces he could bring home now, with where each lies and belongs: not held by the
-    // visitor, in his hands or on its way.
+    // The loose pieces the monkey could bring home now.
     loose(): LoosePiece[] {
-        return [...this.#pieces.values()]
-            .filter(
-                ({ id, pinned, taken }) =>
-                    !pinned && !taken && !this.#hand.holds(id),
-            )
-            .map(({ id, body, home, traits }) => ({
-                id,
-                x: body.position.x,
-                homeX: home.x,
-                light: traits.weight === 'light',
-            }));
+        return this.#pieces.loose();
     }
 
     // The pieces on their way home by themselves.
     get flying(): number[] {
-        return this.#deliveries.running;
+        return this.#pieces.flying;
     }
 
     // The visitor has a piece in hand.
     get pieceHeld(): boolean {
-        return [...this.#pieces.keys()].some((id) => this.#hand.holds(id));
+        return this.#pieces.held;
     }
 
-    // Every piece is back at home and pinned: none loose, held or carried.
+    // Every piece is back at home and pinned.
     allHome(): boolean {
-        return [...this.#pieces.values()].every((piece) => piece.pinned);
+        return this.#pieces.allHome;
     }
 
-    // The monkey lifts a loose piece: it collides with nothing and goes where `carry` puts it.
-    // False if it is pinned, held by the visitor or already taken.
+    // The monkey lifts a loose piece. False if he can't.
     take(id: number): boolean {
-        const piece = this.#pieces.get(id);
-        if (!piece || piece.pinned || piece.taken || this.#hand.holds(id)) {
-            return false;
-        }
-        piece.taken = true;
-        Body.setStatic(piece.body, true);
-        piece.body.collisionFilter = takenFilter();
-        return true;
+        return this.#pieces.take(id);
     }
 
-    // Moves a taken piece, for the monkey to carry it, upright unless told how it leans.
-    carry(id: number, at: Point, angle = 0): void {
-        const piece = this.#pieces.get(id);
-        if (piece?.taken) {
-            Body.setPosition(piece.body, at);
-            Body.setAngle(piece.body, angle);
-        }
+    // Moves a taken piece, upright unless told how it leans.
+    carry(id: number, at: Point, angle?: number): void {
+        this.#pieces.carry(id, at, angle);
     }
 
-    // Sends a loose piece home, from where it lies or from the monkey's hands: it flies there by
-    // itself, colliding with nothing. False if it is pinned, held by the visitor or on its way.
+    // Sends a loose piece, or the one in the monkey's hands, flying home. False if it can't.
     send(id: number, path: DeliveryPath): boolean {
-        const piece = this.#pieces.get(id);
-        if (
-            !piece ||
-            this.#deliveries.has(id) ||
-            !(piece.taken || this.take(id))
-        ) {
-            return false;
-        }
-        const { position, angle } = piece.body;
-        this.#deliveries.start(id, {
-            from: { x: position.x, y: position.y, angle },
-            home: piece.home,
-            path,
-        });
-        return true;
+        return this.#pieces.send(id, path);
     }
 
-    // Turns a taken piece loose: the monkey drops it, or something breaks its flight home.
+    // Turns a taken piece loose where it is.
     letGo(id: number): void {
-        const piece = this.#pieces.get(id);
-        if (!piece?.taken) {
-            return;
-        }
-        piece.taken = false;
-        this.#deliveries.stop(id);
-        Body.setStatic(piece.body, false);
-        piece.body.collisionFilter = looseFilter();
-        this.#still.disturb();
+        this.#pieces.letGo(id);
     }
 
     // Back to its home, pinned again, for the Rebuild.
     restore(id: number): void {
-        const piece = this.#pieces.get(id);
-        if (!piece || piece.pinned) {
-            return;
-        }
-        this.#deliveries.stop(id);
-        if (this.#hand.holds(id)) {
-            this.release({ x: 0, y: 0 });
-        }
-        Body.setPosition(piece.body, piece.home);
-        Body.setAngle(piece.body, 0);
-        // Pinning stops the body, speed and spin included.
-        Body.setStatic(piece.body, true);
-        piece.body.collisionFilter = pinnedFilter();
-        piece.pinned = true;
-        piece.taken = false;
-        this.#options.events.emit('item.restored', {
-            id,
-            kind: piece.kind,
-        });
+        this.#pieces.restore(id);
     }
 
     get zeroGravity(): boolean {
@@ -566,25 +417,12 @@ export class PhysicsWorld {
             return;
         }
         this.#zero = on;
-        this.#breakFlights();
+        this.#pieces.ground();
         this.#engine.gravity.y = on ? ZERO_GRAVITY : 1;
         this.#still.disturb();
         this.#options.events.emit('gravity.changed', { zero: on });
-        if (!on) {
-            return;
-        }
-        const { random } = this.#options;
-        for (const piece of this.#pieces.values()) {
-            // What the monkey holds is out of the simulation: nothing moves it but him.
-            if (piece.taken) {
-                continue;
-            }
-            this.#free(piece, 'gravity');
-            Body.setVelocity(piece.body, {
-                x: (random() - 0.5) * 3,
-                y: -1 - random() * 2,
-            });
-            Body.setAngularVelocity(piece.body, (random() - 0.5) * 0.05);
+        if (on) {
+            this.#pieces.setAdrift(this.#options.random);
         }
     }
 
@@ -646,7 +484,7 @@ export class PhysicsWorld {
             this.#options.events.emit('bomb.cancelled', { id: bomb.id });
         }
         this.#bombs.clear();
-        this.#breakFlights();
+        this.#pieces.ground();
         this.#leaving?.();
         this.#leaving = undefined;
         this.#withholding?.();
@@ -654,48 +492,6 @@ export class PhysicsWorld {
         this.#vortex?.cancelEnd();
         this.#endTornado();
         this.setZeroGravity(false);
-    }
-
-    #breakFlights(): void {
-        for (const id of this.#deliveries.running) {
-            this.letGo(id);
-        }
-    }
-
-    // The monkey holds it: nothing moves it but him.
-    #inHands({ id, taken }: Piece): boolean {
-        return taken && !this.#deliveries.has(id);
-    }
-
-    #add(spec: PieceSpec): void {
-        const { id, kind, traits, x, y } = spec;
-        const body = pieceBody(spec);
-        const piece = {
-            id,
-            kind,
-            traits,
-            body,
-            home: { x, y },
-            pinned: true,
-            taken: false,
-        };
-        this.#pieces.set(id, piece);
-        this.#pieceOf.set(body, piece);
-        Composite.add(this.#engine.world, body);
-    }
-
-    #free(piece: Piece, by: FreedBy): void {
-        if (!piece.pinned) {
-            return;
-        }
-        piece.pinned = false;
-        Body.setStatic(piece.body, false);
-        piece.body.collisionFilter = looseFilter();
-        this.#options.events.emit('item.freed', {
-            id: piece.id,
-            kind: piece.kind,
-            by,
-        });
     }
 
     #collide({ bodyA, bodyB }: Pair): void {
@@ -706,7 +502,7 @@ export class PhysicsWorld {
             [bodyA, bodyB],
             [bodyB, bodyA],
         ] as const) {
-            const piece = this.#pieceOf.get(self);
+            const piece = this.#pieces.of(self);
             if (!piece) {
                 this.#collideMonkey(self, other, speed);
                 continue;
@@ -733,7 +529,7 @@ export class PhysicsWorld {
         }
         const against = this.#against(other);
         const solid =
-            against === 'floor' || this.#pieceOf.get(other)?.pinned === true;
+            against === 'floor' || this.#pieces.of(other)?.pinned === true;
         // A jump he meant comes down on the floor or on text: that is no fall to be hurt by.
         if (solid && this.#monkey.leaping) {
             return;
@@ -744,7 +540,7 @@ export class PhysicsWorld {
     }
 
     #against(other: Body): HitAgainst {
-        if (this.#pieceOf.has(other)) {
+        if (this.#pieces.of(other)) {
             return 'piece';
         }
         if (this.#bombs.has(other)) {
@@ -758,18 +554,19 @@ export class PhysicsWorld {
 
     #advance(): void {
         for (const piece of this.#loosened) {
-            this.#free(piece, 'impact');
+            this.#pieces.free(piece, 'impact');
         }
         this.#loosened.clear();
         this.#blow();
         const held = this.monkeyHeld;
-        this.#monkey?.closeIn(this.#zero, this.#monkeyFits());
-        this.#monkey?.rejoin((pinned) => this.#overlapsPieces(pinned));
-        this.#monkey?.beforeStep(held, this.#zero);
+        const monkey = this.#monkey;
+        monkey?.closeIn(this.#zero, this.#fits(monkey));
+        monkey?.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
+        monkey?.beforeStep(held, this.#zero);
         Engine.update(this.#engine, STEP);
-        this.#monkey?.support(this.#supported);
+        monkey?.support(this.#supported);
         this.#supported = false;
-        const landing = this.#monkey?.afterStep(held);
+        const landing = monkey?.afterStep(held);
         this.#still.observe(this.#calm());
         const { events } = this.#options;
         const hits = this.#hits;
@@ -790,18 +587,9 @@ export class PhysicsWorld {
         if (landing) {
             events.emit('monkey.landed', landing);
         }
-        this.#deliver();
+        this.#pieces.deliver(STEP);
         this.#watchExit();
         this.#watchCigarette();
-    }
-
-    #deliver(): void {
-        const home = this.#deliveries.step(STEP, (id, at) => {
-            this.carry(id, at, at.angle);
-        });
-        for (const id of home) {
-            this.restore(id);
-        }
     }
 
     // Starts the wait for `monkey.left` when he is out of the page and free, and drops it when he
@@ -840,13 +628,11 @@ export class PhysicsWorld {
     }
 
     // His whole body is inside the page: the walls can close on him without pushing him anywhere.
-    #monkeyFits(): boolean {
-        const monkey = this.#monkey;
+    #fits({ body: { bounds } }: MonkeyBody): boolean {
         return (
-            monkey !== undefined &&
-            monkey.body.bounds.min.x >= 0 &&
-            monkey.body.bounds.max.x <= this.#bounds.width &&
-            monkey.body.bounds.min.y >= 0
+            bounds.min.x >= 0 &&
+            bounds.max.x <= this.#bounds.width &&
+            bounds.min.y >= 0
         );
     }
 
@@ -873,60 +659,14 @@ export class PhysicsWorld {
         return holdsUp(collision.normal.y, other.position.y, monkey.position.y);
     }
 
-    // The loose pieces, and the pinned ones when `pinned`.
-    #overlapsPieces(pinned: boolean): boolean {
-        const monkey = this.#monkey?.body;
-        const pieces = [...this.#pieces.values()]
-            .filter((piece) => (pinned || !piece.pinned) && !piece.taken)
-            .map((piece) => piece.body);
-        return (
-            monkey !== undefined && Query.collides(monkey, pieces).length > 0
-        );
-    }
-
     #calm(): boolean {
-        const monkey = this.#monkey;
+        const monkey = this.#monkey?.body;
         const lying = this.#cigarette.body;
-        return (
-            (!monkey || isCalm(monkey.speed, monkey.angularSpeed)) &&
-            (!lying || isCalm(lying.speed, lying.angularSpeed)) &&
-            [...this.#pieces.values()].every(
-                ({ pinned, body }) =>
-                    pinned || isCalm(body.speed, body.angularSpeed),
-            )
-        );
-    }
-
-    #grabPiece(id: number, at: Point): boolean {
-        const piece = this.#pieces.get(id);
-        if (
-            !piece?.traits.grabbable ||
-            this.#inHands(piece) ||
-            !isNear(piece.body, at)
-        ) {
-            return false;
-        }
-        const { kind, body } = piece;
-        const { events } = this.#options;
-        this.letGo(id);
-        this.#free(piece, 'grab');
-        this.#hand.take(
-            {
-                id,
-                body,
-                maxThrow: MAX_THROW,
-                released: (speed, thrown) => {
-                    if (thrown) {
-                        events.emit('item.thrown', { id, kind, speed });
-                    } else {
-                        events.emit('item.dropped', { id, kind });
-                    }
-                },
-            },
-            at,
-        );
-        events.emit('item.grabbed', { id, kind, at: { x: at.x, y: at.y } });
-        return true;
+        return [
+            ...(monkey ? [monkey] : []),
+            ...(lying ? [lying] : []),
+            ...this.#pieces.unpinnedBodies,
+        ].every((body) => isCalm(body.speed, body.angularSpeed));
     }
 
     // The Motor hears whether he was thrown or only put down.
@@ -983,10 +723,9 @@ export class PhysicsWorld {
         }
         const { vortex } = this.#vortex;
         vortex.step(this.#aim);
-        for (const piece of this.#pieces.values()) {
-            if (!this.#inHands(piece) && vortex.reaches(piece.body)) {
-                this.letGo(piece.id);
-                this.#free(piece, 'tornado');
+        for (const piece of this.#pieces.exposed()) {
+            if (vortex.reaches(piece.body)) {
+                this.#pieces.loosen(piece, 'tornado');
                 vortex.pull(piece.body);
             }
         }
@@ -1018,18 +757,15 @@ export class PhysicsWorld {
         const { random } = this.#options;
         const freed: number[] = [];
 
-        for (const piece of this.#pieces.values()) {
-            const reach = this.#inHands(piece)
-                ? undefined
-                : this.#reach(piece.body, at, radius);
+        for (const piece of this.#pieces.exposed()) {
+            const reach = this.#reach(piece.body, at, radius);
             if (!reach) {
                 continue;
             }
             if (piece.pinned) {
                 freed.push(piece.id);
             }
-            this.letGo(piece.id);
-            this.#free(piece, 'bomb');
+            this.#pieces.loosen(piece, 'bomb');
             kick(piece.body, reach.nx, reach.ny, reach.strength, random);
         }
         for (const other of this.#bombs.keys()) {

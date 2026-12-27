@@ -1,0 +1,367 @@
+import { Bodies, Body, Composite, Query } from 'matter-js';
+import type { EventBus } from '../events/event_bus';
+import type {
+    FreedBy,
+    GameEvents,
+    PieceKind,
+    Point,
+} from '../events/game_events';
+import type { DeliveryPath } from '../ports/monkey';
+import type { LoosePiece } from '../ports/monkey_pieces';
+import {
+    looseFilter,
+    pieceBody,
+    pinnedFilter,
+    takenFilter,
+    type PieceSpec,
+} from './bodies';
+import { Deliveries } from './deliveries';
+import type { Hand } from './hand';
+import type { Traits } from './kinds';
+import type { Stillness } from './rules';
+
+const MAX_THROW = 32;
+// How far from a piece a press still takes it: room for a letter's line box, taller than its body,
+// and for what a falling piece moves between a mouse's press and its grab.
+const GRAB = 40;
+
+// Where a loose piece is now, as an offset and a turn from its home.
+export interface Placement {
+    id: number;
+    dx: number;
+    dy: number;
+    angle: number;
+}
+
+// Where a piece is, for the monkey to walk to it and put it back.
+export interface PieceInfo {
+    position: Point;
+    angle: number;
+    home: Point;
+    // How wide it is now, turned as it is.
+    width: number;
+    pinned: boolean;
+    taken: boolean;
+    held: boolean;
+}
+
+export interface Piece {
+    readonly id: number;
+    readonly kind: PieceKind;
+    readonly traits: Traits;
+    readonly body: Body;
+    readonly home: Point;
+    pinned: boolean;
+    // Lifted by the monkey, or on its way home: out of the simulation, he or its flight places it.
+    taken: boolean;
+}
+
+export interface PiecesOptions {
+    events: EventBus<GameEvents>;
+    space: Composite;
+    still: Pick<Stillness, 'disturb'>;
+    hand: Pick<Hand, 'holds' | 'release' | 'take'>;
+}
+
+const centre = ({ position: { x, y } }: Body): Point => ({ x, y });
+
+// On touch the grab comes a long press after the press: the piece may have flown home since.
+const isNear = (body: Body, { x, y }: Point): boolean =>
+    Query.collides(Bodies.circle(x, y, GRAB), [body]).length > 0;
+
+// The page's pieces: each pinned at home until something frees it, then loose, in the visitor's
+// hand, in the monkey's or flying home, where it is pinned again.
+export class Pieces {
+    readonly #options: PiecesOptions;
+    readonly #pieces = new Map<number, Piece>();
+    readonly #pieceOf = new WeakMap<Body, Piece>();
+    readonly #deliveries = new Deliveries();
+
+    constructor(specs: PieceSpec[], options: PiecesOptions) {
+        this.#options = options;
+        for (const spec of specs) {
+            this.#add(spec);
+        }
+    }
+
+    #add(spec: PieceSpec): void {
+        const { id, kind, traits, x, y } = spec;
+        const body = pieceBody(spec);
+        const piece = {
+            id,
+            kind,
+            traits,
+            body,
+            home: { x, y },
+            pinned: true,
+            taken: false,
+        };
+        this.#pieces.set(id, piece);
+        this.#pieceOf.set(body, piece);
+        Composite.add(this.#options.space, body);
+    }
+
+    // The pieces on their way home by themselves.
+    get flying(): number[] {
+        return this.#deliveries.running;
+    }
+
+    // The visitor has one in hand.
+    get held(): boolean {
+        return [...this.#pieces.keys()].some((id) => this.#isHeld(id));
+    }
+
+    // Every one is back at home and pinned: none loose, held or carried.
+    get allHome(): boolean {
+        return this.#unpinned().length === 0;
+    }
+
+    // The bodies of those off their home, whatever they are doing.
+    get unpinnedBodies(): Body[] {
+        return this.#unpinned().map(({ body }) => body);
+    }
+
+    // The piece a body is, if it is one.
+    of(body: Body): Piece | undefined {
+        return this.#pieceOf.get(body);
+    }
+
+    // Every loose piece's offset from home. A pinned one is not listed: its element is untouched.
+    placements(): Placement[] {
+        return this.#unpinned().map(({ id, body, home }) => ({
+            id,
+            dx: body.position.x - home.x,
+            dy: body.position.y - home.y,
+            angle: body.angle,
+        }));
+    }
+
+    // Where a piece is, or undefined for an id that is none.
+    info(id: number): PieceInfo | undefined {
+        const piece = this.#pieces.get(id);
+        return (
+            piece && {
+                position: centre(piece.body),
+                angle: piece.body.angle,
+                home: { ...piece.home },
+                width: piece.body.bounds.max.x - piece.body.bounds.min.x,
+                pinned: piece.pinned,
+                taken: piece.taken,
+                held: this.#isHeld(id),
+            }
+        );
+    }
+
+    // Where every piece is now, whatever it is doing: one held or carried is still on screen.
+    centres(): Point[] {
+        return [...this.#pieces.values()].map(({ body }) => centre(body));
+    }
+
+    // The loose pieces the monkey could bring home now, with where each lies and belongs: not held
+    // by the visitor, in his hands or on its way.
+    loose(): LoosePiece[] {
+        return this.#unpinned()
+            .filter(({ id, taken }) => !taken && !this.#isHeld(id))
+            .map(({ id, body, home, traits }) => ({
+                id,
+                x: body.position.x,
+                homeX: home.x,
+                light: traits.weight === 'light',
+            }));
+    }
+
+    // Those a blast or the air can move: all but the ones in the monkey's hands.
+    *exposed(): Generator<Piece> {
+        for (const piece of this.#pieces.values()) {
+            if (!this.#inHands(piece)) {
+                yield piece;
+            }
+        }
+    }
+
+    // A body overlaps a loose piece, or a pinned one when `pinned`.
+    overlap(body: Body, pinned: boolean): boolean {
+        const solid = [...this.#pieces.values()]
+            .filter((piece) => (pinned || !piece.pinned) && !piece.taken)
+            .map((piece) => piece.body);
+        return Query.collides(body, solid).length > 0;
+    }
+
+    // Puts a piece in the visitor's empty hand, at a point of the page. False if it can't be held.
+    grab(id: number, at: Point): boolean {
+        const piece = this.#pieces.get(id);
+        if (
+            !piece?.traits.grabbable ||
+            this.#inHands(piece) ||
+            !isNear(piece.body, at)
+        ) {
+            return false;
+        }
+        const { kind, body } = piece;
+        const { events, hand } = this.#options;
+        this.loosen(piece, 'grab');
+        hand.take(
+            {
+                id,
+                body,
+                maxThrow: MAX_THROW,
+                released: (speed, thrown) => {
+                    if (thrown) {
+                        events.emit('item.thrown', { id, kind, speed });
+                    } else {
+                        events.emit('item.dropped', { id, kind });
+                    }
+                },
+            },
+            at,
+        );
+        events.emit('item.grabbed', { id, kind, at: { x: at.x, y: at.y } });
+        return true;
+    }
+
+    // Unpins a piece: it is loose from here on.
+    free(piece: Piece, by: FreedBy): void {
+        if (!piece.pinned) {
+            return;
+        }
+        piece.pinned = false;
+        this.#simulate(piece);
+        this.#options.events.emit('item.freed', {
+            id: piece.id,
+            kind: piece.kind,
+            by,
+        });
+    }
+
+    // The same, for one that may be flying home: its flight ends there.
+    loosen(piece: Piece, by: FreedBy): void {
+        this.letGo(piece.id);
+        this.free(piece, by);
+    }
+
+    // Zero gravity: every piece floats off.
+    setAdrift(random: () => number): void {
+        for (const piece of this.#pieces.values()) {
+            // What the monkey holds is out of the simulation: nothing moves it but him.
+            if (piece.taken) {
+                continue;
+            }
+            this.free(piece, 'gravity');
+            Body.setVelocity(piece.body, {
+                x: (random() - 0.5) * 3,
+                y: -1 - random() * 2,
+            });
+            Body.setAngularVelocity(piece.body, (random() - 0.5) * 0.05);
+        }
+    }
+
+    // The monkey lifts a loose piece: it collides with nothing and goes where `carry` puts it.
+    // False if it is pinned, held by the visitor or already taken.
+    take(id: number): boolean {
+        const piece = this.#pieces.get(id);
+        if (!piece || piece.pinned || piece.taken || this.#isHeld(id)) {
+            return false;
+        }
+        piece.taken = true;
+        Body.setStatic(piece.body, true);
+        piece.body.collisionFilter = takenFilter();
+        return true;
+    }
+
+    // Moves a taken piece, for the monkey to carry it, upright unless told how it leans.
+    carry(id: number, at: Point, angle = 0): void {
+        const piece = this.#pieces.get(id);
+        if (piece?.taken) {
+            Body.setPosition(piece.body, at);
+            Body.setAngle(piece.body, angle);
+        }
+    }
+
+    // Sends a loose piece home, from where it lies or from the monkey's hands: it flies there by
+    // itself, colliding with nothing. False if it is pinned, held by the visitor or on its way.
+    send(id: number, path: DeliveryPath): boolean {
+        const piece = this.#pieces.get(id);
+        if (
+            !piece ||
+            this.#deliveries.has(id) ||
+            !(piece.taken || this.take(id))
+        ) {
+            return false;
+        }
+        const { body, home } = piece;
+        this.#deliveries.start(id, {
+            from: { ...centre(body), angle: body.angle },
+            home,
+            path,
+        });
+        return true;
+    }
+
+    // Moves those flying home on by `ms`, and pins the ones that got there.
+    deliver(ms: number): void {
+        const home = this.#deliveries.step(ms, (id, at) => {
+            this.carry(id, at, at.angle);
+        });
+        for (const id of home) {
+            this.restore(id);
+        }
+    }
+
+    // Turns a taken piece loose: the monkey drops it, or something breaks its flight home.
+    letGo(id: number): void {
+        const piece = this.#pieces.get(id);
+        if (!piece?.taken) {
+            return;
+        }
+        piece.taken = false;
+        this.#deliveries.stop(id);
+        this.#simulate(piece);
+        this.#options.still.disturb();
+    }
+
+    // Breaks every flight home.
+    ground(): void {
+        for (const id of this.#deliveries.running) {
+            this.letGo(id);
+        }
+    }
+
+    // Back to its home, pinned again, for the Rebuild.
+    restore(id: number): void {
+        const piece = this.#pieces.get(id);
+        if (!piece || piece.pinned) {
+            return;
+        }
+        this.#deliveries.stop(id);
+        if (this.#isHeld(id)) {
+            this.#options.hand.release({ x: 0, y: 0 });
+        }
+        Body.setPosition(piece.body, piece.home);
+        Body.setAngle(piece.body, 0);
+        // Pinning stops the body, speed and spin included.
+        Body.setStatic(piece.body, true);
+        piece.body.collisionFilter = pinnedFilter();
+        piece.pinned = true;
+        piece.taken = false;
+        this.#options.events.emit('item.restored', { id, kind: piece.kind });
+    }
+
+    #unpinned(): Piece[] {
+        return [...this.#pieces.values()].filter(({ pinned }) => !pinned);
+    }
+
+    #isHeld(id: number): boolean {
+        return this.#options.hand.holds(id);
+    }
+
+    // The monkey holds it: nothing moves it but him.
+    #inHands({ id, taken }: Piece): boolean {
+        return taken && !this.#deliveries.has(id);
+    }
+
+    // Under the engine's laws from now on, colliding with everything.
+    #simulate({ body }: Piece): void {
+        Body.setStatic(body, false);
+        body.collisionFilter = looseFilter();
+    }
+}

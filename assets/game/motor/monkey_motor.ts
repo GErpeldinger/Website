@@ -341,6 +341,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 this.#poll(task, this.#stand());
                 break;
             case 'walk':
+                if (request.through === true) {
+                    this.#passThrough();
+                }
                 this.#poll(
                     task,
                     this.#walkTo(

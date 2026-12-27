@@ -307,8 +307,30 @@ describe('walking to the cigarette', () => {
 
         s.motor.finish('failed');
 
-        expect(s.motor.requests.at(-1)).toEqual({ type: 'walk', x: 600 });
+        expect(s.motor.requests.at(-1)).toMatchObject({ type: 'walk', x: 600 });
         expect(s.log.at(-1)).not.toContain('-monkey/search');
+    });
+
+    it('squeezes past the fallen pieces once they have held him up, and not before', () => {
+        const context = world();
+        const s = arrive(context);
+        expect(s.motor.requests.at(-1)).toEqual({ type: 'walk', x: 600 });
+
+        s.motor.finish('failed');
+        const past = { type: 'walk', x: 600, through: true };
+        expect(s.motor.requests.at(-1)).toEqual(past);
+        // Past them, he may meet others: he does not start over.
+        s.motor.finish();
+        expect(s.motor.requests.at(-1)).toEqual(past);
+
+        context.cigaretteHeld = true;
+        s.motor.finish();
+        expect(s.motor.requests.at(-1)).toEqual({
+            type: 'walk',
+            x: 340,
+            pace: 'chase',
+            through: true,
+        });
     });
 
     it('reaches it within 10 px, standing', () => {

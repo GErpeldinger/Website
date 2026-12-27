@@ -10,6 +10,7 @@ import {
     WALL_MARGIN,
     type Facing,
     type MonkeyRequest,
+    type Pace,
 } from '../../ports/monkey';
 import { withinReach } from '../../ports/monkey_cigarette';
 import { jumpFor } from './search/jump';
@@ -194,6 +195,19 @@ export default defineBehaviour<MonkeyRequest>({
 
         let jumpedAt = -Infinity;
         let hold: Hold = 'none';
+        // Held up by fallen pieces once, he squeezes past them from then on.
+        let squeeze = false;
+        const go = function* (to: {
+            x: number;
+            pace?: Pace;
+        }): Run<MonkeyRequest> {
+            const outcome = yield {
+                type: 'walk',
+                ...to,
+                ...(squeeze ? { through: true } : {}),
+            };
+            squeeze ||= outcome === 'failed';
+        };
         for (;;) {
             // The context read again at each step: the cigarette rolls, and so does he.
             const context = act.context();
@@ -268,13 +282,12 @@ export default defineBehaviour<MonkeyRequest>({
                     ...(seen.held ? { reach: SNATCH } : {}),
                 };
             } else if (seen.held && Math.abs(dx) > REACHED) {
-                yield {
-                    type: 'walk',
+                yield* go({
                     x: seen.monkeyX + clamp(dx, -CHASE_STEP, CHASE_STEP),
                     pace: 'chase',
-                };
+                });
             } else if (Math.abs(dx) > REACHED) {
-                yield { type: 'walk', x };
+                yield* go({ x });
             } else {
                 yield wait(WAIT_UNDER);
             }

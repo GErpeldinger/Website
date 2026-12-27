@@ -38,7 +38,8 @@ export const WALL_MARGIN = 20;
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
     // the way he cannot climb).
-    | { type: 'walk'; x: number; pace?: Pace }
+    // `through` lets him past the loose pieces.
+    | { type: 'walk'; x: number; pace?: Pace; through?: boolean }
     | { type: 'face'; direction: Facing }
     // Stops walking and stays still, upright on his feet; ends once he is.
     | { type: 'stand' }

@@ -1703,6 +1703,19 @@ describe('passing through the loose pieces', () => {
         expect(solid(harness.monkey)).toBe(true);
     });
 
+    it('does so on a walk told to, and no longer once it is done', () => {
+        const harness = setup({ specs: pieces });
+
+        const walk = harness.ask({ type: 'walk', x: 400, through: true });
+        harness.frame(5);
+        expect(solid(harness.monkey)).toBe(false);
+        harness.until(() => walk.outcomes.length > 0);
+
+        expect(walk.outcomes).toEqual(['done']);
+        harness.frame(2);
+        expect(solid(harness.monkey)).toBe(true);
+    });
+
     it('is given back when the request is cut short', () => {
         const harness = setup({ specs: pieces });
         harness.loosen(1);

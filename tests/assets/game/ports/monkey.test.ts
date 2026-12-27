@@ -65,6 +65,7 @@ describe('the monkey requests', () => {
             type: 'walk';
             x: number;
             pace?: Pace;
+            through?: boolean;
         }>();
         expectTypeOf<
             Extract<MonkeyRequest, { type: 'carry' }>

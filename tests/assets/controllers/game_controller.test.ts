@@ -31,23 +31,6 @@ const mocks = vi.hoisted(() => {
             stop: () => void;
         }
     >(() => ({ result: Promise.resolve(fps.value), stop: stopProbe }));
-    const gate = {
-        promise: Promise.resolve(),
-        release: (): void => undefined,
-    };
-    const directorGate = {
-        promise: Promise.resolve(),
-        release: (): void => undefined,
-    };
-    // A new import waits for a new gate: the test opens it when the game "arrives".
-    const arm = (): void => {
-        gate.promise = new Promise<void>((resolve) => {
-            gate.release = resolve;
-        });
-        directorGate.promise = new Promise<void>((resolve) => {
-            directorGate.release = resolve;
-        });
-    };
     return {
         stop,
         game,
@@ -60,9 +43,6 @@ const mocks = vi.hoisted(() => {
         fps,
         probe,
         stopProbe,
-        gate,
-        directorGate,
-        arm,
     };
 });
 
@@ -70,6 +50,17 @@ vi.mock('../../../assets/game/frame/probe', () => ({
     probeFrameRate: mocks.probe,
 }));
 
+// Holds an import until the test opens it.
+const gate = (): { promise: Promise<void>; open: () => void } => {
+    let open = (): void => undefined;
+    const promise = new Promise<void>((resolve) => {
+        open = resolve;
+    });
+    return { promise, open };
+};
+
+let gameGate = gate();
+let directorGate = gate();
 let application: Application | undefined;
 
 // happy-dom has none of the CSS rule classes the feature checks look for.
@@ -83,11 +74,11 @@ const stubFeatures = (): void => {
 
 beforeEach(() => {
     vi.resetModules();
-    mocks.arm();
+    vi.clearAllMocks();
+    gameGate = gate();
+    directorGate = gate();
     mocks.chunk.gone = false;
     mocks.fps.value = 60;
-    mocks.probe.mockClear();
-    mocks.stopProbe.mockClear();
     stubFeatures();
     // Not vi.mock: its factory would run once, and the gate only holds the first import.
     vi.doMock('../../../assets/game/game', async () => {
@@ -95,12 +86,12 @@ beforeEach(() => {
         if (mocks.chunk.gone) {
             throw new Error('Failed to fetch the chunk');
         }
-        await mocks.gate.promise;
+        await gameGate.promise;
         return { startGame: mocks.startGame };
     });
     vi.doMock('../../../assets/game/director/director', async () => {
         mocks.directorImports();
-        await mocks.directorGate.promise;
+        await directorGate.promise;
         return { mountDirector: mocks.mountDirector };
     });
     vi.useFakeTimers();
@@ -109,12 +100,6 @@ beforeEach(() => {
         configurable: true,
         value: { ready: Promise.resolve() },
     });
-    mocks.startGame.mockClear();
-    mocks.imports.mockClear();
-    mocks.directorImports.mockClear();
-    mocks.mountDirector.mockClear();
-    mocks.unmountDirector.mockClear();
-    mocks.stop.mockClear();
 });
 
 afterEach(() => {
@@ -127,13 +112,38 @@ afterEach(() => {
     Reflect.deleteProperty(document, 'fonts');
 });
 
-const connect = async (attributes = ''): Promise<Element> => {
-    document.body.innerHTML = `<main data-controller="game"${attributes}></main>`;
+// Stimulus connects on the next microtask after the registration.
+const show = async (html: string): Promise<HTMLElement> => {
+    document.body.innerHTML = html;
     application = Application.start();
     application.register('game', GameController);
-    // Stimulus connects on the next microtask after the registration.
     await Promise.resolve();
-    return document.querySelector('main') as Element;
+    return select('main');
+};
+
+const connect = (attributes = ''): Promise<HTMLElement> =>
+    show(`<main data-controller="game"${attributes}></main>`);
+
+// Lets what the last import was waiting for run.
+const settle = async (): Promise<void> => {
+    await vi.dynamicImportSettled();
+    await vi.advanceTimersByTimeAsync(0);
+};
+
+const arrive = async (): Promise<void> => {
+    gameGate.open();
+    await vi.advanceTimersByTimeAsync(100);
+    await settle();
+};
+
+const directorArrives = async (): Promise<void> => {
+    directorGate.open();
+    await settle();
+};
+
+const leave = async (element: Element): Promise<void> => {
+    element.remove();
+    await vi.advanceTimersByTimeAsync(0);
 };
 
 it('connects to its element and leaves it untouched', async () => {
@@ -152,9 +162,8 @@ it('starts the game on its element once the page has painted and the game loaded
     await vi.advanceTimersByTimeAsync(100);
     expect(mocks.startGame).not.toHaveBeenCalled();
 
-    mocks.gate.release();
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    gameGate.open();
+    await settle();
 
     expect(mocks.startGame).toHaveBeenCalledExactlyOnceWith(element, {
         lines: {},
@@ -167,10 +176,7 @@ it('gives the game the lines the server rendered', async () => {
     const element = await connect(
         ` data-game-lines-value='${JSON.stringify(lines)}'`,
     );
-    mocks.gate.release();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await arrive();
 
     expect(mocks.startGame).toHaveBeenCalledExactlyOnceWith(element, {
         lines,
@@ -180,13 +186,9 @@ it('gives the game the lines the server rendered', async () => {
 
 it('stops the game when the element leaves the page', async () => {
     const element = await connect();
-    mocks.gate.release();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await arrive();
 
-    element.remove();
-    await vi.advanceTimersByTimeAsync(0);
+    await leave(element);
 
     expect(mocks.stop).toHaveBeenCalledTimes(1);
 });
@@ -205,15 +207,11 @@ it('tells the page when the game runs and when it stops', async () => {
         );
     }
     const element = await connect();
-    mocks.gate.release();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await arrive();
     expect(heard).toEqual(['game:started']);
     expect(details[0]).toEqual({ game: mocks.game, root: document.body });
 
-    element.remove();
-    await vi.advanceTimersByTimeAsync(0);
+    await leave(element);
 
     expect(heard).toEqual(['game:started', 'game:stopped']);
 });
@@ -232,12 +230,9 @@ it('never says the game stopped when it never started', async () => {
 
 it('never starts the game of an element that left before the first paint', async () => {
     const element = await connect();
-    mocks.gate.release();
 
     element.remove();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await arrive();
 
     // The game was not even fetched.
     expect(mocks.imports).not.toHaveBeenCalled();
@@ -249,11 +244,9 @@ it('never starts the game of an element that left while the game was loading', a
     const element = await connect();
     await vi.advanceTimersByTimeAsync(100);
 
-    element.remove();
-    await vi.advanceTimersByTimeAsync(0);
-    mocks.gate.release();
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await leave(element);
+    gameGate.open();
+    await settle();
 
     expect(mocks.startGame).not.toHaveBeenCalled();
 });
@@ -261,37 +254,23 @@ it('never starts the game of an element that left while the game was loading', a
 it('leaves the static page alone when the game chunk is gone, as after a deploy', async () => {
     mocks.chunk.gone = true;
     const element = await connect();
-    mocks.gate.release();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
+    await arrive();
 
     expect(mocks.imports).toHaveBeenCalledTimes(1);
     expect(mocks.startGame).not.toHaveBeenCalled();
     expect(element.outerHTML).toBe('<main data-controller="game"></main>');
 });
 
-// The game arrives, and then the director panel's chunk.
-const arrive = async (): Promise<void> => {
-    mocks.gate.release();
-    await vi.advanceTimersByTimeAsync(100);
-    await vi.dynamicImportSettled();
-    await vi.advanceTimersByTimeAsync(0);
-};
-
 describe('the director panel', () => {
     it('is mounted on the game in development, and removed with it', async () => {
         const element = await connect();
         await arrive();
-        mocks.directorGate.release();
-        await vi.dynamicImportSettled();
-        await vi.advanceTimersByTimeAsync(0);
+        await directorArrives();
 
         expect(mocks.mountDirector).toHaveBeenCalledExactlyOnceWith(mocks.game);
         expect(mocks.unmountDirector).not.toHaveBeenCalled();
 
-        element.remove();
-        await vi.advanceTimersByTimeAsync(0);
+        await leave(element);
 
         expect(mocks.unmountDirector).toHaveBeenCalledTimes(1);
         expect(mocks.stop).toHaveBeenCalledTimes(1);
@@ -301,9 +280,7 @@ describe('the director panel', () => {
         vi.stubEnv('DEV', false);
         await connect();
         await arrive();
-        mocks.directorGate.release();
-        await vi.dynamicImportSettled();
-        await vi.advanceTimersByTimeAsync(0);
+        await directorArrives();
 
         expect(mocks.startGame).toHaveBeenCalledTimes(1);
         expect(mocks.directorImports).not.toHaveBeenCalled();
@@ -314,11 +291,8 @@ describe('the director panel', () => {
         const element = await connect();
         await arrive();
 
-        element.remove();
-        await vi.advanceTimersByTimeAsync(0);
-        mocks.directorGate.release();
-        await vi.dynamicImportSettled();
-        await vi.advanceTimersByTimeAsync(0);
+        await leave(element);
+        await directorArrives();
 
         expect(mocks.mountDirector).not.toHaveBeenCalled();
         expect(mocks.stop).toHaveBeenCalledTimes(1);
@@ -337,10 +311,7 @@ describe('the director panel', () => {
 describe('the static tier', () => {
     const FALLBACK = '<p data-game-target="fallback">Old browser</p>';
     const page = async (): Promise<HTMLElement> => {
-        document.body.innerHTML = `<main data-controller="game">${FALLBACK}</main>`;
-        application = Application.start();
-        application.register('game', GameController);
-        await Promise.resolve();
+        await show(`<main data-controller="game">${FALLBACK}</main>`);
         return select('[data-game-target="fallback"]');
     };
 
@@ -361,7 +332,7 @@ describe('the static tier', () => {
                 }
             });
             const message = await page();
-            mocks.gate.release();
+            gameGate.open();
             await vi.advanceTimersByTimeAsync(1100);
             await vi.dynamicImportSettled();
 
@@ -373,10 +344,9 @@ describe('the static tier', () => {
     );
 
     it('hides every message the page carries', async () => {
-        document.body.innerHTML = `<main data-controller="game">${FALLBACK}${FALLBACK}</main>`;
-        application = Application.start();
-        application.register('game', GameController);
-        await Promise.resolve();
+        await show(
+            `<main data-controller="game">${FALLBACK}${FALLBACK}</main>`,
+        );
 
         expect(
             [
@@ -387,10 +357,7 @@ describe('the static tier', () => {
 
     it('works on a page with no message', async () => {
         await connect();
-        mocks.gate.release();
-        await vi.advanceTimersByTimeAsync(100);
-        await vi.dynamicImportSettled();
-        await vi.advanceTimersByTimeAsync(0);
+        await arrive();
 
         expect(mocks.startGame).toHaveBeenCalledTimes(1);
     });
@@ -444,11 +411,9 @@ describe('the frame-rate probe', () => {
         expect(mocks.probe).toHaveBeenCalledTimes(1);
         expect(mocks.stopProbe).not.toHaveBeenCalled();
 
-        element.remove();
-        await vi.advanceTimersByTimeAsync(0);
-        mocks.gate.release();
-        await vi.dynamicImportSettled();
-        await vi.advanceTimersByTimeAsync(0);
+        await leave(element);
+        gameGate.open();
+        await settle();
 
         expect(mocks.stopProbe).toHaveBeenCalledTimes(1);
         expect(mocks.startGame).not.toHaveBeenCalled();

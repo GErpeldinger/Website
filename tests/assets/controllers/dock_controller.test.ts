@@ -1,5 +1,5 @@
 import { Application } from '@hotwired/stimulus';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest';
 import DockController from '../../../assets/controllers/dock_controller';
 import { click as clickOn, press, select } from '../game/dom';
 
@@ -86,37 +86,29 @@ const key = (name: string): void => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: name }));
 };
 
+// What an element hears of the events the dock lets through.
+const heardBy = (target: Element, type: string): Mock => {
+    const heard = vi.fn();
+    target.addEventListener(type, heard);
+    return heard;
+};
+
 const scrollTo = (x: number, y: number): void => {
-    Object.defineProperty(window, 'scrollX', { configurable: true, value: x });
-    Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
+    vi.stubGlobal('scrollX', x);
+    vi.stubGlobal('scrollY', y);
 };
 
 beforeEach(() => {
     game.calm = false;
-    for (const mock of [
-        game.events.emit,
-        game.events.on,
-        unsubscribe,
-        game.aim,
-        game.bomb,
-        game.tornado,
-        game.setZeroGravity,
-        game.rebuild,
-    ]) {
-        mock.mockClear();
-    }
+    vi.clearAllMocks();
     gravityListeners.length = 0;
-    scrollTo(0, 0);
-    window.innerWidth = 1000;
-    window.innerHeight = 600;
 });
 
 afterEach(() => {
     application?.stop();
     application = undefined;
     document.body.innerHTML = '';
-    Reflect.deleteProperty(window, 'scrollX');
-    Reflect.deleteProperty(window, 'scrollY');
+    vi.unstubAllGlobals();
 });
 
 it('stays hidden until the game runs, and again when it stops', async () => {
@@ -202,8 +194,7 @@ it.each(['bomb', 'tornado'] as const)(
 
 it('leaves a press alone while Grab is the tool, so the hand can take pieces', async () => {
     await play();
-    const stray = vi.fn();
-    scene().addEventListener('pointerdown', stray);
+    const stray = heardBy(scene(), 'pointerdown');
 
     const event = press(scene());
 
@@ -216,8 +207,7 @@ it('leaves a press alone while Grab is the tool, so the hand can take pieces', a
 it('keeps a placing press from reaching the hand', async () => {
     await play();
     pick('bomb');
-    const stray = vi.fn();
-    scene().addEventListener('pointerdown', stray);
+    const stray = heardBy(scene(), 'pointerdown');
 
     press(scene());
 
@@ -246,8 +236,7 @@ it('ignores a press with another button than the main one', async () => {
 it('keeps a pointer click on the scene from following a link while placing', async () => {
     await play();
     pick('bomb');
-    const stray = vi.fn();
-    scene().addEventListener('click', stray);
+    const stray = heardBy(scene(), 'click');
 
     const clicked = click(scene());
 
@@ -261,8 +250,7 @@ it.each([
 ] as const)('lets %s through', async (_, tool, detail) => {
     await play();
     pick(tool);
-    const stray = vi.fn();
-    scene().addEventListener('click', stray);
+    const stray = heardBy(scene(), 'click');
 
     const clicked = click(scene(), detail);
 
@@ -273,8 +261,7 @@ it.each([
 it('lets a pointer click on the dock through while placing', async () => {
     await play();
     pick('bomb');
-    const stray = vi.fn();
-    dock().addEventListener('click', stray);
+    const stray = heardBy(dock(), 'click');
 
     pick('rebuild');
 
@@ -377,8 +364,7 @@ it('only counts a touch as a placement when a click follows, not for a scroll or
     await play();
     scrollTo(30, 400);
     pick('bomb');
-    const stray = vi.fn();
-    scene().addEventListener('pointerdown', stray);
+    const stray = heardBy(scene(), 'pointerdown');
 
     const down = press(scene(), { pointerType: 'touch' });
     scene().dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));

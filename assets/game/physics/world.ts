@@ -19,18 +19,14 @@ import {
     type Bounds,
     type PieceSpec,
 } from './bodies';
-import {
-    Cigarette,
-    type CigaretteState,
-    type CigaretteView,
-} from './cigarette';
+import type { CigaretteState, CigaretteView } from './cigarette';
+import { DroppedCigarette } from './dropped_cigarette';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
 import { kick } from './motion';
 import { Pieces, type Piece, type PieceInfo, type Placement } from './pieces';
 import {
     LEFT_AFTER,
-    outOfJump,
     WITHHELD_AFTER,
     Stillness,
     blastRadius,
@@ -53,9 +49,6 @@ const MAX_BOMBS = 5;
 const FUSE = 1500;
 const TORNADO_DURATION = 5200;
 const MAX_MONKEY_THROW = 26;
-const MAX_CIGARETTE_THROW = 30;
-// A press this close to the dropped cigarette takes it, whatever lies under the pointer.
-const CIGARETTE_GRAB = 22;
 // Weak enough that everything floats for seconds before it reaches the ceiling.
 const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
@@ -123,10 +116,10 @@ export class PhysicsWorld {
     readonly #options: WorldOptions;
     readonly #engine = Engine.create();
     readonly #pieces: Pieces;
+    readonly #cigarette: DroppedCigarette;
     readonly #bombs = new Map<Body, Bomb>();
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
-    readonly #cigarette = new Cigarette();
     // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
     readonly #loosened = new Set<Piece>();
     // Something held the monkey up during the step, seen by the contacts the engine reports.
@@ -151,7 +144,9 @@ export class PhysicsWorld {
         const space = this.#engine.world;
         const shared = { ...options, bounds, space, still: this.#still };
         this.#hand = new Hand(shared);
-        this.#pieces = new Pieces(specs, { ...shared, hand: this.#hand });
+        const reachable = { ...shared, hand: this.#hand };
+        this.#pieces = new Pieces(specs, reachable);
+        this.#cigarette = new DroppedCigarette(reachable);
         Composite.add(space, wallBodies(bounds));
         Events.on(this.#engine, 'collisionStart', (event) => {
             for (const pair of event.pairs) {
@@ -182,17 +177,12 @@ export class PhysicsWorld {
 
     // The visitor has the dropped cigarette in hand.
     get cigaretteHeld(): boolean {
-        return this.#hand.holds(CIGARETTE);
+        return this.#cigarette.held;
     }
 
     // ... and higher than he can jump.
     get cigaretteOutOfReach(): boolean {
-        const view = this.#cigarette.view();
-        return (
-            this.cigaretteHeld &&
-            view !== undefined &&
-            outOfJump(view.y, this.#bounds.floor)
-        );
+        return this.#cigarette.outOfReach;
     }
 
     // The monkey's body, once he is added.
@@ -259,11 +249,7 @@ export class PhysicsWorld {
 
     // The dropped cigarette lies within reach of a press at `at`.
     cigaretteNear(at: Point): boolean {
-        const view = this.#cigarette.view();
-        return (
-            view !== undefined &&
-            Math.hypot(view.x - at.x, view.y - at.y) <= CIGARETTE_GRAB
-        );
+        return this.#cigarette.isNear(at);
     }
 
     // Takes hold of a piece at a point of the page, of the monkey (`MONKEY`) or of the dropped
@@ -276,7 +262,7 @@ export class PhysicsWorld {
             return this.#grabMonkey(at);
         }
         if (id === CIGARETTE) {
-            return this.#grabCigarette(at);
+            return this.#cigarette.grab(at);
         }
         return this.#pieces.grab(id, at);
     }
@@ -306,51 +292,20 @@ export class PhysicsWorld {
     // His cigarette falls from his mouth, in front of him as he faces `facing`. False if he has
     // none lit, or no body.
     loseCigarette(facing: 1 | -1, cause: CigaretteLoss): boolean {
-        const monkey = this.#monkey;
-        const body =
-            monkey &&
-            this.#cigarette.lose(monkey.body, facing, this.#options.random);
-        if (!body) {
-            return false;
-        }
-        Composite.add(this.#engine.world, body);
-        this.#still.disturb();
-        this.#options.events.emit('cig.lost', {
-            cause,
-            at: { x: body.position.x, y: body.position.y },
-        });
-        return true;
+        return (
+            this.#monkey !== undefined &&
+            this.#cigarette.lose(this.#monkey.body, facing, cause)
+        );
     }
 
-    // He picks the dropped cigarette up (it is in his mouth, unlit), or gives up on it, which
-    // says where it lay. The hand that holds it lets go. False if none lies.
+    // He picks the dropped cigarette up, or gives up on it (`discard`). False if none lies.
     pickUpCigarette(discard: boolean): boolean {
-        const body = this.#cigarette.take();
-        if (!body) {
-            return false;
-        }
-        const held = this.cigaretteHeld;
-        if (held) {
-            this.#hand.open();
-        }
-        Composite.remove(this.#engine.world, body);
-        if (discard) {
-            this.#options.events.emit('cig.discarded', {
-                at: { x: body.position.x, y: body.position.y },
-            });
-        } else if (held) {
-            this.#options.events.emit('cig.snatched', undefined);
-        }
-        return true;
+        return this.#cigarette.pickUp(discard);
     }
 
     // He lights the cigarette in his mouth. False if it is not waiting for it.
     lightCigarette(): boolean {
-        if (!this.#cigarette.light()) {
-            return false;
-        }
-        this.#options.events.emit('cig.lit', undefined);
-        return true;
+        return this.#cigarette.light();
     }
 
     // Where a piece is, or undefined for an id that is none.
@@ -660,11 +615,10 @@ export class PhysicsWorld {
     }
 
     #calm(): boolean {
-        const monkey = this.#monkey?.body;
-        const lying = this.#cigarette.body;
+        const { monkey } = this;
         return [
-            ...(monkey ? [monkey] : []),
-            ...(lying ? [lying] : []),
+            ...(monkey ? [monkey.body] : []),
+            ...this.#cigarette.bodies,
             ...this.#pieces.unpinnedBodies,
         ].every((body) => isCalm(body.speed, body.angularSpeed));
     }
@@ -696,26 +650,6 @@ export class PhysicsWorld {
         return true;
     }
 
-    #grabCigarette(at: Point): boolean {
-        const { body } = this.#cigarette;
-        // On touch the grab comes a long press after the press: it may have rolled away.
-        if (!body || !this.cigaretteNear(at)) {
-            return false;
-        }
-        // Held by its middle, not by the point pressed: it hangs level from the hand.
-        this.#hand.take(
-            {
-                id: CIGARETTE,
-                body,
-                maxThrow: MAX_CIGARETTE_THROW,
-                released: () => undefined,
-            },
-            body.position,
-        );
-        this.#options.events.emit('cig.grabbed', { at: { x: at.x, y: at.y } });
-        return true;
-    }
-
     // One step of the tornado's air on everything in its reach.
     #blow(): void {
         if (!this.#vortex) {
@@ -729,10 +663,7 @@ export class PhysicsWorld {
                 vortex.pull(piece.body);
             }
         }
-        for (const body of [
-            ...this.#bombs.keys(),
-            ...(this.#cigarette.body ? [this.#cigarette.body] : []),
-        ]) {
+        for (const body of [...this.#bombs.keys(), ...this.#cigarette.bodies]) {
             if (vortex.reaches(body)) {
                 vortex.pull(body);
             }
@@ -777,16 +708,17 @@ export class PhysicsWorld {
         }
 
         // A blast kicks the cigarette on the floor, on a weaker falloff than a piece's.
-        const lying = this.#cigarette.body;
-        const nudge = lying && this.#reach(lying, at, radius);
-        if (lying && nudge) {
-            kick(
-                lying,
-                nudge.nx,
-                nudge.ny,
-                CIGARETTE_KICK * nudge.strength,
-                random,
-            );
+        for (const lying of this.#cigarette.bodies) {
+            const nudge = this.#reach(lying, at, radius);
+            if (nudge) {
+                kick(
+                    lying,
+                    nudge.nx,
+                    nudge.ny,
+                    CIGARETTE_KICK * nudge.strength,
+                    random,
+                );
+            }
         }
 
         const monkey = this.#monkey;

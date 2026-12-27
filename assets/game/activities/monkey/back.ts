@@ -34,6 +34,8 @@ export default defineBehaviour<MonkeyRequest>({
             yield {
                 type: 'walk',
                 x: monkeyX + (side === 'left' ? WALK_IN : -WALK_IN),
+                // A fallen piece as wide as the page would push him out again, for ever.
+                through: true,
             };
         }
     },

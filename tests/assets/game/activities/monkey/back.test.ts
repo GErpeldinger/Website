@@ -22,7 +22,7 @@ describe('the monkey coming back into the page', () => {
         expect(log.at(-1)).toBe('-monkey/back:done');
     });
 
-    it('says another line for a side, puts him on the floor inside it and walks him in', () => {
+    it('says another line for a side, puts him on the floor inside it and walks him in, past what lies there', () => {
         const context: LiveContext = { monkeyX: -300 };
         const { events, motor, log } = stage({ back }, { context });
 
@@ -33,7 +33,12 @@ describe('the monkey coming back into the page', () => {
         // The world now puts him inside.
         context.monkeyX = 30;
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({ type: 'walk', x: 120 });
+        // On a phone one fallen piece fills the page: walked against, it kept him out for ever.
+        expect(motor.requests.at(-1)).toEqual({
+            type: 'walk',
+            x: 120,
+            through: true,
+        });
 
         motor.finish();
         expect(log.at(-1)).toBe('-monkey/back:done');
@@ -47,7 +52,11 @@ describe('the monkey coming back into the page', () => {
         context.monkeyX = 970;
         motor.finish();
 
-        expect(motor.requests.at(-1)).toEqual({ type: 'walk', x: 880 });
+        expect(motor.requests.at(-1)).toEqual({
+            type: 'walk',
+            x: 880,
+            through: true,
+        });
     });
 
     it('does not walk when the world does not say where he is', () => {
@@ -65,11 +74,17 @@ describe('the monkey coming back into the page', () => {
         const { events, motor, log } = stage({ back }, { context });
         events.emit('monkey.left', { side: 'left' });
         motor.finish();
-        expect(motor.requests.at(-1)).toEqual({ type: 'walk', x: 120 });
+        expect(motor.requests.at(-1)).toEqual({
+            type: 'walk',
+            x: 120,
+            through: true,
+        });
 
         events.emit('monkey.left', { side: 'right' });
 
-        expect(motor.cancelled).toEqual([{ type: 'walk', x: 120 }]);
+        expect(motor.cancelled).toEqual([
+            { type: 'walk', x: 120, through: true },
+        ]);
         expect(motor.requests.at(-1)).toEqual({ type: 'enter', from: 'right' });
         expect(log).toEqual([
             '+monkey/back',

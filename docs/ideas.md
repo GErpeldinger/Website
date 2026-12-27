@@ -30,6 +30,12 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
 - The live stats projected by the drone as part of the scene, in place of the board, which takes too much room. The figures would go out when the drone falls, so they stay in the HTML for a screen reader and for a browser without the game; the page loses a heavy piece to throw, and the `boardGrab` line with it.
 - Several scenes the drone switches between: a scene is data (its shapes, and the spots where the monkey can stand), the projector is shared.
 
+## The dock
+
+- Rework it once the hologram and the drone are in: it was drawn for five tools and will have more to offer.
+- A button that shows and hides the projected stats.
+- More interactions. Candidates: the time of day, the scene the drone projects, the monkey's own tools. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button.
+
 ## Physics
 
 - The physics steps at a fixed 60 Hz with no interpolation between steps, so a piece may judder on a 144 Hz screen. Interpolating the drawn position between the last two steps would fix it.

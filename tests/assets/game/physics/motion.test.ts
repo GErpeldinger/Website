@@ -4,9 +4,21 @@ import {
     capSpeed,
     kick,
     limitSpeed,
+    tilt,
 } from '../../../../assets/game/physics/motion';
 
 const box = (): Body => Bodies.rectangle(100, 100, 20, 20);
+
+describe('tilt', () => {
+    it('is how far from upright an angle is, by the shortest way', () => {
+        expect(tilt(0.5)).toBe(0.5);
+        expect(tilt(-0.5)).toBe(-0.5);
+        expect(tilt(2 * Math.PI - 0.5)).toBeCloseTo(-0.5);
+        expect(tilt(-6 * Math.PI + 1)).toBeCloseTo(1);
+        expect(tilt(3)).toBe(3);
+        expect(tilt(3.5)).toBeCloseTo(3.5 - 2 * Math.PI);
+    });
+});
 
 describe('capSpeed', () => {
     it('scales a faster velocity down to the limit', () => {

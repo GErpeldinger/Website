@@ -128,10 +128,10 @@ interface Piece {
 // Where a piece is, for the monkey to walk to it and put it back.
 export interface PieceInfo {
     position: Point;
+    angle: number;
     home: Point;
     // How wide it is now, turned as it is.
     width: number;
-
     pinned: boolean;
     taken: boolean;
     held: boolean;
@@ -472,6 +472,7 @@ export class PhysicsWorld {
                     x: piece.body.position.x,
                     y: piece.body.position.y,
                 },
+                angle: piece.body.angle,
                 home: { ...piece.home },
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
                 pinned: piece.pinned,
@@ -530,11 +531,12 @@ export class PhysicsWorld {
         return true;
     }
 
-    // Moves a taken piece, for the monkey to carry it.
-    carry(id: number, at: Point): void {
+    // Moves a taken piece, for the monkey to carry it, upright unless told how it leans.
+    carry(id: number, at: Point, angle = 0): void {
         const piece = this.#pieces.get(id);
         if (piece?.taken) {
             Body.setPosition(piece.body, at);
+            Body.setAngle(piece.body, angle);
         }
     }
 

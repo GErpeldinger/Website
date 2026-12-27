@@ -4,6 +4,7 @@ import type { Appearance } from '../look/look';
 import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
 import type { CigaretteState } from '../physics/cigarette';
 import type { MonkeyBody } from '../physics/monkey_body';
+import { tilt } from '../physics/motion';
 import type { PhysicsWorld } from '../physics/world';
 import {
     WALL_MARGIN,
@@ -14,6 +15,7 @@ import {
     type Mood,
     type MonkeyRequest,
     type Pace,
+    type Pose,
 } from '../ports/monkey';
 import { withinReach } from '../ports/monkey_cigarette';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
@@ -95,11 +97,13 @@ const smooth = (t: number): number => t * t * (3 - 2 * t);
 export const lerp = (from: number, to: number, t: number): number =>
     from + (to - from) * t;
 
-// What he holds overhead: the piece, where it belongs, and where he holds it from his centre.
+// What he holds overhead: the piece, where it belongs, where he holds it from his centre, and how
+// it leans.
 interface Carried {
     id: number;
     home: Point;
     offset: Point;
+    angle: number;
 }
 
 // Carries out the monkey's requests on his body in the world, and tells the Look what to show:
@@ -599,7 +603,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         }
         const at = this.#options.body().position;
         const from = { x: piece.position.x - at.x, y: piece.position.y - at.y };
-        const carried = { id, home: piece.home, offset: from };
+        const angle = tilt(piece.angle);
+        const carried = { id, home: piece.home, offset: from, angle };
         this.#carried = carried;
         yield* this.#tween(LIFT_TIME, (t) => {
             // The page measured again: the piece is not his, and he does not take it back.
@@ -612,6 +617,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                     x: lerp(from.x, OVERHEAD.x, t),
                     y: lerp(from.y, OVERHEAD.y, t),
                 },
+                // Upright by the time it is overhead: he puts it home the right way up.
+                angle: lerp(angle, 0, t),
             };
         });
         return this.#holds() ? 'done' : 'failed';
@@ -686,7 +693,11 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     #settle(): void {
         if (this.#carried) {
-            this.#carried = { ...this.#carried, offset: { ...OVERHEAD } };
+            this.#carried = {
+                ...this.#carried,
+                offset: { ...OVERHEAD },
+                angle: 0,
+            };
         }
     }
 
@@ -714,10 +725,14 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             return;
         }
         const at = this.#options.body().position;
-        this.#options.world().carry(carried.id, {
-            x: at.x + carried.offset.x,
-            y: at.y + carried.offset.y,
-        });
+        this.#options.world().carry(
+            carried.id,
+            {
+                x: at.x + carried.offset.x,
+                y: at.y + carried.offset.y,
+            },
+            carried.angle,
+        );
     }
 
     #show(): void {
@@ -735,14 +750,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             undefined,
         );
         this.#options.look.show({
-            pose: body.flying
-                ? 'fly'
-                : ((OWN_HANDS.has(this.#pose) ? this.#pose : overlayPose) ??
-                  (body.tumbling
-                      ? 'tumble'
-                      : this.#carried
-                        ? 'carry'
-                        : this.#pose)),
+            pose: this.#shownPose(body, overlayPose),
             mood: overlayMood ?? this.#mood,
             facing: this.#facing,
             gait:
@@ -752,5 +760,19 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             held,
             cigarette: CIGARETTE_LOOKS[this.#options.world().cigaretteState],
         });
+    }
+
+    #shownPose(body: MonkeyBody, overlay: ChosenPose | undefined): Pose {
+        if (body.flying) {
+            return 'fly';
+        }
+        if (OWN_HANDS.has(this.#pose)) {
+            return this.#pose;
+        }
+        // A line's gesture would leave what he carries in the air, unheld.
+        if (this.#carried && !body.tumbling) {
+            return 'carry';
+        }
+        return overlay ?? (body.tumbling ? 'tumble' : this.#pose);
     }
 }

@@ -531,6 +531,7 @@ describe('a piece he takes', () => {
 
         expect(info).toEqual({
             position: { x: 600, y: 300 },
+            angle: 0,
             home: { x: 600, y: 300 },
             width: 100,
             pinned: true,
@@ -642,6 +643,18 @@ describe('a piece he takes', () => {
         expect(world.piece(1)?.position.y).toBeCloseTo(650);
         expect(monkey.position.y).toBeCloseTo(665, 0);
         expect(monkey.position.x).toBeCloseTo(300, 0);
+    });
+
+    it('is turned as he is told, upright unless he says', () => {
+        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        world.grab(1, { x: 600, y: 300 });
+        world.release({ x: 0, y: 0 });
+        world.take(1);
+
+        world.carry(1, { x: 300, y: 650 }, 1.5);
+        expect(world.piece(1)?.angle).toBe(1.5);
+        world.carry(1, { x: 300, y: 650 });
+        expect(world.piece(1)?.angle).toBe(0);
     });
 
     it('is moved only if it is taken', () => {

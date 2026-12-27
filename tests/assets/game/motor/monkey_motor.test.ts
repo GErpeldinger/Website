@@ -476,7 +476,7 @@ describe('an overlay', () => {
         expect(last().mood).toBe('proud');
     });
 
-    it('wins over the body’s own pose: tumbling, carrying', () => {
+    it('wins over the body’s own pose while he tumbles', () => {
         const { monkey, last, frame, ask } = setup();
         Body.setVelocity(monkey.body, { x: 8, y: -14 });
         frame(2);
@@ -919,6 +919,84 @@ describe('carrying a piece', () => {
         harness.ask({ type: 'carry', piece: 1, pace: 'run' });
 
         expect(goTo).toHaveBeenCalledWith(expect.any(Number), 6.5, 665);
+    });
+
+    // Lies on the floor, turned by `angle`.
+    const lean = (harness: Harness, angle: number): void => {
+        harness.loosen(1);
+        const at = harness.world.piece(1)?.position ?? { x: 0, y: 0 };
+        harness.world.take(1);
+        harness.world.carry(1, at, angle);
+    };
+
+    it.each([
+        ['to the left', 2 * Math.PI + 1.5, 1.5],
+        ['to the right', 2 * Math.PI - 1.5, -1.5],
+    ])(
+        'turns it upright the short way as he lifts it (%s)',
+        (_way, lying, short) => {
+            const harness = setup({ specs: pieces });
+            lean(harness, lying);
+            harness.world.letGo(1);
+            const angles: number[] = [];
+
+            const { outcomes } = harness.ask({ type: 'carry', piece: 1 });
+            harness.until(() => {
+                const piece = harness.world.piece(1);
+                if (piece?.taken) {
+                    angles.push(piece.angle * Math.sign(short));
+                }
+                return outcomes.length > 0;
+            });
+
+            expect(outcomes).toEqual(['done']);
+            // It settled on the floor a little on the way to him.
+            expect(angles[0]).toBeGreaterThan(1);
+            expect(angles[0]).toBeLessThan(Math.PI);
+            expect(angles).toEqual(angles.toSorted((a, b) => b - a));
+            expect(harness.world.piece(1)?.angle).toBe(0);
+        },
+    );
+
+    it('holds it upright when the lift is cut short', () => {
+        const harness = setup({ specs: pieces });
+        lean(harness, 1.5);
+        harness.world.letGo(1);
+        const { task } = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => harness.motor.carrying === 1);
+        harness.frame(2);
+        expect(harness.world.piece(1)?.angle).not.toBe(0);
+
+        task.cancel();
+        harness.frame();
+
+        expect(harness.world.piece(1)?.angle).toBe(0);
+    });
+
+    it('keeps his arms up when a line would make him gesture, unless both hands are busy', () => {
+        const harness = setup({ specs: pieces });
+        harness.loosen(1);
+        const { outcomes } = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => outcomes.length > 0);
+
+        harness.ask({ type: 'pose', pose: 'talk', ms: 500 }, 'overlay');
+        expect(harness.last().pose).toBe('carry');
+
+        harness.ask({ type: 'pose', pose: 'light' });
+        expect(harness.last().pose).toBe('light');
+    });
+
+    it('is shown tumbling with it when he is sent flying', () => {
+        const harness = setup({ specs: pieces });
+        harness.loosen(1);
+        const { outcomes } = harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => outcomes.length > 0);
+
+        Body.setVelocity(harness.monkey.body, { x: 8, y: -14 });
+        harness.frame(2);
+
+        expect(harness.motor.carrying).toBe(1);
+        expect(harness.last().pose).toBe('tumble');
     });
 
     it('runs his legs while he carries at a run', () => {

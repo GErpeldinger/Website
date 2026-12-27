@@ -10,6 +10,12 @@ export const limitSpeed = (body: Body, max: number): void => {
     Body.setVelocity(body, capSpeed(body.velocity, max));
 };
 
+const FULL_TURN = 2 * Math.PI;
+
+// How far from upright an angle is, by the shortest way: -π to π, whole turns taken off.
+export const tilt = (angle: number): number =>
+    angle - Math.round(angle / FULL_TURN) * FULL_TURN;
+
 // A blast's push: along (nx, ny), a little upward, with a random spin. `strength` is 0 to 1.
 export const kick = (
     body: Body,

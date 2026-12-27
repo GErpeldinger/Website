@@ -145,6 +145,8 @@ const knockOff = (game: ScenarioGame): string | undefined =>
 
 // How long things float before the rebuild of the scenario that has him swim.
 const FLOAT_MS = 1500;
+// He has noticed that his cigarette is gone, and looks about.
+const LOOKING_MS = 3000;
 const UP: Point = { x: 0, y: -70 };
 const SIDEWAYS = 140;
 
@@ -344,6 +346,20 @@ export const scenarios: readonly Scenario[] = [
                   },
               },
     ),
+    {
+        label: 'Rebuild while he looks for his cigarette',
+        note: 'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
+        run: (game): string | undefined => {
+            const refusal = knockOff(game);
+            if (refusal === undefined) {
+                wreck(game);
+                after(LOOKING_MS, () => {
+                    game.rebuild();
+                });
+            }
+            return refusal;
+        },
+    },
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
         label: `The board: ${gags[gag]}`,
         note: 'Breaks the board and five pieces, and struggles in full, however few they are.',

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import finale from '../../../../../assets/game/activities/monkey/finale';
 import flee from '../../../../../assets/game/activities/monkey/flee';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import search from '../../../../../assets/game/activities/monkey/search';
-import { stage, type LiveContext, type Stage } from './stage';
+import { pieces, stage, type LiveContext, type Stage } from './stage';
 
 // A 1000 px page, the monkey on the floor at 300 facing right, his head at 630, and a cigarette
 // lying 300 px away on the floor.
@@ -92,11 +93,50 @@ describe('when it starts', () => {
         ).toBe(true);
     });
 
-    it('is stronger than the rebuild and weaker than the flee and the way back', () => {
-        expect(search.priority).toBeGreaterThan(rebuild.priority);
+    it('is weaker than the flee and the way back', () => {
         expect(search.priority).toBeLessThan(flee.priority);
         expect(search.priority).toBeLessThan(90);
         expect(search.resumes).toBe(true);
+    });
+});
+
+describe('a Rebuild pressed while he looks for it', () => {
+    it('goes first, at once, with its finale; then he looks for it again', () => {
+        const { s, context } = searching(
+            world({
+                loosePieces: pieces(100, 200, 300, 400, 500, 600),
+                free: true,
+                grounded: true,
+            }),
+            { rebuild, finale },
+        );
+        fall(s);
+        looked(s);
+
+        s.events.emit('rebuild.requested', undefined);
+
+        expect(s.brain.snapshot()).toMatchObject({
+            body: 'monkey/rebuild',
+            suspended: ['monkey/search'],
+        });
+        expect(s.motor.pending).toEqual([
+            { type: 'carry', piece: 2, pace: 'run' },
+        ]);
+        // The page is whole again.
+        s.motor.finish();
+        context.loosePieces = [];
+        s.motor.finish();
+        expect(s.brain.snapshot().body).toBe('monkey/finale');
+        s.motor.finish();
+        context.grounded = false;
+        s.motor.finish();
+
+        expect(s.log.slice(-2)).toEqual([
+            '-monkey/finale:done',
+            '+monkey/search',
+        ]);
+        // On his way where he was.
+        expect(s.motor.pending).toEqual([{ type: 'walk', x: 190 }]);
     });
 });
 

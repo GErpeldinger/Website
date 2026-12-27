@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import cigTheft from '../../../../../assets/game/activities/monkey/cig_theft';
 import flee from '../../../../../assets/game/activities/monkey/flee';
+import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import search from '../../../../../assets/game/activities/monkey/search';
 import superMonkey from '../../../../../assets/game/activities/monkey/super';
-import { stage, type LiveContext, type Stage } from './stage';
+import { pieces, stage, type LiveContext, type Stage } from './stage';
 
 // The visitor holds his cigarette near the top of a 700 px high page.
 const denied = (over: LiveContext = {}): LiveContext => ({
@@ -56,6 +57,30 @@ describe('when he turns super-monkey', () => {
     it('does not under reduced motion or on a weak device', () => {
         expect(withheld(denied({ reducedMotion: true })).s.log).toEqual([]);
         expect(withheld(denied({ deviceTier: 'lite' })).s.log).toEqual([]);
+    });
+
+    it('cuts a rebuild for it, which goes on afterwards, before he lights it', () => {
+        const context = denied({ loosePieces: pieces(100) });
+        const s = stage({ super: superMonkey, search, rebuild }, { context });
+        s.events.emit('cig.lost', { cause: 'hit', at: { x: 600, y: 40 } });
+        s.events.emit('rebuild.requested', undefined);
+
+        s.events.emit('cig.withheld', undefined);
+
+        expect(s.motor.pending).toEqual([drop]);
+        for (let request = 0; request < 3; request++) {
+            s.motor.finish();
+        }
+        Object.assign(context, { cigarette: undefined, cigaretteHeld: false });
+        s.motor.finish();
+        expect(s.brain.snapshot()).toMatchObject({
+            body: 'monkey/rebuild',
+            suspended: ['monkey/search'],
+        });
+        s.motor.finish();
+        context.loosePieces = [];
+        s.motor.finish();
+        expect(s.brain.snapshot().body).toBe('monkey/search');
     });
 
     it('is stronger than the search, weaker than the flee, and does not resume', () => {

@@ -459,6 +459,34 @@ describe('the cigarette scenarios', () => {
         );
     });
 
+    it('asks for the rebuild 3 s after his cigarette fell, on a wrecked page', () => {
+        const { game, start } = setup();
+        const frames = framesEvery(100);
+
+        expect(
+            run('Rebuild while he looks for his cigarette', game),
+        ).toBeUndefined();
+
+        expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
+        expect(game.setZeroGravity).toHaveBeenCalledTimes(3);
+        frames.step(29);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(game.rebuild).toHaveBeenCalledOnce();
+    });
+
+    it('asks for no rebuild when he has no cigarette to look for', () => {
+        const { game } = setup(false);
+        const frames = framesEvery(100);
+
+        expect(run('Rebuild while he looks for his cigarette', game)).toBe(
+            'He has no Brain, or the reflex is already running.',
+        );
+
+        expect(game.setZeroGravity).not.toHaveBeenCalled();
+        expect(frames.pending()).toBe(0);
+    });
+
     it('says when the reflex did not start', () => {
         const { game } = setup(false);
 
@@ -756,6 +784,7 @@ describe('the list', () => {
             ['Rebuild', false],
             ['Rebuild in zero gravity', false],
             ...shows.map(({ label }) => [label, true]),
+            ['Rebuild while he looks for his cigarette', true],
             ['The board: he drags it', true],
             ['The board: he heaves it and fails', true],
             ['The board: he counts to three', true],
@@ -778,6 +807,7 @@ describe('the list', () => {
             'Zero gravity off, on, then off: every piece is freed and falls.',
             'Wrecks the page, then wishes for {"opener":"stomp"} once it has settled.',
             ...shows.slice(1).map(() => expect.any(String) as string),
+            'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
             ...Array.from(
                 { length: 3 },
                 () =>

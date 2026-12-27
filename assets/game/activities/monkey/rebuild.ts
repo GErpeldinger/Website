@@ -11,11 +11,12 @@ import { hasWork, isHurrying, isLazy } from './rebuild/state';
 const SAYS_BUILD_EVERY = 7;
 const SAYS_BUILD_AT = 3;
 
-// Stronger than smoking and the lazy rebuild, weaker than fleeing a bomb, which it resumes after.
+// Just above the search for his cigarette (60), which waits: a button pressed must be seen to work.
+// Weaker than fleeing a bomb, which it resumes after.
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
     kind: 'activity',
-    priority: 50,
+    priority: 62,
     triggers: ['rebuild.requested'],
     resumes: 'choosing',
     // `monkey/hurry` takes the request when he is already tidying, slowly. With nothing to bring home

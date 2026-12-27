@@ -35,25 +35,35 @@ const undisturbed = (context: Context): boolean =>
     (context.grounded !== false || context.zeroGravity === true);
 
 // The page is whole after a hurried rebuild: he says so and takes his pose, facing the page, until
-// it is over or something happens. It does not resume, and a pressed Rebuild (50) cuts it: what
-// breaks from here on is another rebuild.
+// it is over or something happens. It does not resume, and a pressed Rebuild (62) cuts it: what
+// breaks from here on is another rebuild. The search for his cigarette (60) comes after.
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
     kind: 'activity',
-    priority: 45,
+    priority: 61,
     triggers: ['rebuild.finished'],
     canStart: isWhole,
     lines: Object.values(ENDINGS).map(({ line }) => line),
     *run(
-        { trigger, zeroGravity, deviceTier, monkeyX = 0, pageWidth = 0 },
+        {
+            trigger,
+            zeroGravity,
+            deviceTier,
+            hasCigarette,
+            monkeyX = 0,
+            pageWidth = 0,
+        },
         act,
     ) {
-        // The frame when the director starts it with no event, and where nothing weighs.
+        const asked =
+            trigger?.name === 'rebuild.finished' && zeroGravity !== true
+                ? trigger.payload.finale
+                : 'frame';
+        // The frame when the director starts it with no event, where nothing weighs, and when he has
+        // no cigarette to light: he goes back to looking for it.
         const { line, poses } =
             ENDINGS[
-                trigger?.name === 'rebuild.finished' && zeroGravity !== true
-                    ? trigger.payload.finale
-                    : 'frame'
+                asked === 'light' && hasCigarette === false ? 'frame' : asked
             ];
         act.say(line, undefined, { force: true });
         for (const [pose, ms] of poses) {

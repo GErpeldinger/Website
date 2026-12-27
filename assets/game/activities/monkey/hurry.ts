@@ -13,7 +13,7 @@ import { isLazy } from './rebuild/state';
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
     kind: 'activity',
-    priority: 50,
+    priority: 62,
     triggers: ['rebuild.requested'],
     resumes: 'choosing',
     canStart: isLazy,

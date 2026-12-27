@@ -87,6 +87,17 @@ describe('the finale', () => {
         ).toMatchObject({ poses: ['frame'], time: 1800 });
     });
 
+    it('is the frame rather than the lighter while his cigarette is not in his mouth, lit', () => {
+        const without = { hasCigarette: false };
+
+        expect(play('light', without)).toMatchObject({ poses: ['frame'] });
+        expect(play('bow', without)).toMatchObject({ poses: ['bow'] });
+        expect(play('light', { hasCigarette: true }).poses).toEqual([
+            'dust',
+            'light',
+        ]);
+    });
+
     it('is the frame when the director starts it by itself', () => {
         const { brain, motor } = set();
 

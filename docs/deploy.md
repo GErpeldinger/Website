@@ -49,7 +49,7 @@ The file lasts as long as the container. It survives a restart of the container 
 
 The hub stays open to a visitor who is let in: an `EventSource` that gets a 503 never tries again, and his counts would stay still until he reloads.
 
-In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/en/_error/404` in English. `make prod-test` checks each case on the production image (`deploy/error-pages-test.sh`).
+In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/en/_error/404` in English. `make prod-test` checks each case on the production image (`deploy/error-pages-test.sh`), and `make e2e` how the pages look ([testing.md](testing.md)).
 
 ## The live board: hub, counts and streams
 

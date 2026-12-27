@@ -457,6 +457,8 @@ e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the p
 	trap "$$compose down -v >/dev/null 2>&1" EXIT; \
 	trap 'exit 130' INT TERM; \
 	$$compose up $(PROD_BUILD) --wait; \
+	mkdir -p $(CACHE)/errors; \
+	$$compose cp php:/app/errors/. $(CACHE)/errors; \
 	docker run --rm --init --ipc=host --network "container:$$($$compose ps -q php)" \
 		-v "$(CURDIR):/app" -w /app $(PLAYWRIGHT_IMAGE) \
 		node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts

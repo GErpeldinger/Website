@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import {
     monkeyAt,
     scenarios,
@@ -9,7 +9,13 @@ import type { Engine } from '../../../../assets/game/brain/engine';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { rect } from '../dom';
-import { framesEvery, pointerLog, type Seen } from './hand_fixture';
+import {
+    cleanUpAfterEach,
+    framesEvery,
+    place,
+    pointerLog,
+    type Seen,
+} from './hand_fixture';
 
 // The Brain of the monkey, which the scenarios start behaviours on; `starts` is what it answers.
 const setup = (
@@ -17,7 +23,7 @@ const setup = (
 ): {
     game: ScenarioGame;
     events: EventBus<GameEvents>;
-    start: ReturnType<typeof vi.fn>;
+    start: Mock;
 } => {
     const events = new EventBus<GameEvents>();
     const start = vi.fn(() => starts);
@@ -62,11 +68,7 @@ const pageWidth = (width: number): void => {
     );
 };
 
-afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-});
+cleanUpAfterEach();
 
 describe('where the monkey is', () => {
     it('is the centre of his picture, in page coordinates', () => {
@@ -273,9 +275,7 @@ describe('the rehearsals', () => {
         const { game } = setup();
         const frames = framesEvery(100);
         for (let id = 0; id < count; id++) {
-            const element = document.createElement('i');
-            element.dataset.physics = 'letter';
-            document.body.append(element);
+            place({ physics: 'letter' });
         }
         const back: number[] = [];
         vi.mocked(game.restore).mockImplementation((id) => {
@@ -319,55 +319,33 @@ describe('the rehearsals', () => {
     it('The board: he drags it: has the hand pull it aside first', () => {
         const { game } = setup();
         const frames = framesEvery(100);
-        const first = document.createElement('p');
-        const second = document.createElement('p');
-        const board = document.createElement('p');
-        for (const element of [first, second, board]) {
-            element.dataset.physics = 'block';
-            document.body.append(element);
-        }
-        const heard: string[] = [];
-        const at: number[][] = [];
-        const listen = (event: Event): void => {
-            const { type, clientX, clientY } = event as PointerEvent;
-            heard.push(type);
-            at.push([clientX, clientY]);
-        };
-        first.addEventListener('pointerdown', () => heard.push('wrong'));
-        board.addEventListener('pointerdown', listen);
-        window.addEventListener('pointermove', listen);
-        window.addEventListener('pointerup', listen);
+        place({ physics: 'block' }, rect(0, 0, 20, 20));
+        place({ physics: 'block' }, rect(100, 0, 20, 20));
+        place({ physics: 'block' }, rect(400, 200, 200, 100));
+        const seen = pointerLog('pointerdown', 'pointermove', 'pointerup');
 
         run('The board: he drags it', game);
         frames.step(11);
-        expect(heard).toEqual([]);
+        expect(seen).toEqual([]);
         frames.step(12);
-        expect(heard[0]).toBe('pointerdown');
+        expect(seen[0]).toEqual(['pointerdown', 500, 250]);
         expect(game.rebuild).not.toHaveBeenCalled();
         frames.step(1);
         expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ gag: 'drag' });
         frames.step(30);
 
-        window.removeEventListener('pointermove', listen);
-        window.removeEventListener('pointerup', listen);
-        expect(heard.filter((type) => type === 'pointermove')).toHaveLength(30);
-        expect(heard.at(-1)).toBe('pointerup');
-        expect(at.at(-1)).toEqual([-300, -120]);
+        expect(seen.filter(([type]) => type === 'pointermove')).toHaveLength(
+            30,
+        );
+        expect(seen.at(-1)).toEqual(['pointerup', 200, 130]);
     });
 
     it('Rebuild opening with the photo rolled home: has the hand drag it to the floor, alone', () => {
         const { game } = setup();
         const frames = framesEvery(100);
-        const elements = [0, 1, 2, 3, 4].map(() => {
-            const element = document.createElement('p');
-            element.dataset.physics = 'block';
-            document.body.append(element);
-            return element;
-        });
-        const [, , photo] = elements;
-        if (photo) {
-            photo.dataset.shape = 'round';
-        }
+        const elements = [{}, {}, { shape: 'round' }, {}, {}].map((data) =>
+            place({ physics: 'block', ...data }),
+        );
         const taken: number[] = [];
         for (const [id, element] of elements.entries()) {
             element.addEventListener('pointerdown', () => taken.push(id));
@@ -443,13 +421,9 @@ describe('the hand on the last piece', () => {
             back.push(id);
         });
         for (let id = 0; id < 9; id++) {
-            const piece = document.createElement('i');
-            piece.dataset.physics = 'letter';
-            piece.dataset.state = 'loose';
-            document.body.append(piece);
+            place({ physics: 'letter', state: 'loose' });
         }
-        const him = document.createElement('i');
-        document.body.append(him);
+        const him = place({});
         const seen = pointerLog('pointerdown', 'pointerup');
 
         expect(run(label, game)).toBeUndefined();
@@ -471,15 +445,13 @@ describe('the hand on the last piece', () => {
 describe('the hand among his rebuild', () => {
     // A letter that rises for as long as it is not in the hand, as one flying home does.
     const letter = (events: EventBus<GameEvents>): void => {
-        const element = document.createElement('i');
-        element.dataset.state = 'loose';
+        const element = place({ state: 'loose' });
         let y = 500;
         element.getBoundingClientRect = (): DOMRect =>
             rect(100, (y -= 5), 20, 20);
         element.addEventListener('pointerdown', () => {
             events.emit('item.caught', { id: 0, kind: 'letter' });
         });
-        document.body.append(element);
     };
 
     it('catches four pieces in the air, once he has started on a wrecked page', () => {
@@ -678,18 +650,20 @@ describe('the cigarette scenarios', () => {
 });
 
 describe('stealing his cigarette', () => {
-    // His picture centred at (300, 650); the cigarette is drawn at (330, 690) once it has fallen.
-    // The frames come every 20 ms of a clock the test sets, as on a 50 Hz screen.
+    const STEAL = 'Steal his cigarette';
+
+    // His picture is centred at (300, 650), and his cigarette falls: `lands` puts it on the page,
+    // centred at (x, 690). A frame every 20 ms is a 50 Hz screen.
     const play = (
-        game: ScenarioGame,
+        label = STEAL,
         frame = 20,
-        label = 'Steal his cigarette',
-    ): {
+    ): ReturnType<typeof framesEvery> & {
         seen: Seen;
         cigarette: SVGElement;
-        step: (count: number) => void;
-        pending: () => number;
+        start: Mock;
+        lands: (x?: number) => void;
     } => {
+        const { game, start } = setup();
         const frames = framesEvery(frame);
         monkeyAtCentre(300, 650);
         const cigarette = document.createElementNS(
@@ -697,43 +671,51 @@ describe('stealing his cigarette', () => {
             'svg',
         );
         cigarette.classList.add('lost-cigarette');
-        cigarette.getBoundingClientRect = (): DOMRect => rect(310, 670, 40, 40);
         const seen = pointerLog('pointerdown', 'pointermove', 'pointerup');
         expect(run(label, game)).toBeUndefined();
-        return { seen, cigarette, ...frames };
+        return {
+            ...frames,
+            seen,
+            cigarette,
+            start,
+            lands: (x = 330): void => {
+                cigarette.getBoundingClientRect = (): DOMRect =>
+                    rect(x - 20, 670, 40, 40);
+                document.body.append(cigarette);
+            },
+        };
     };
-    const lands = (hand: ReturnType<typeof play>): void => {
-        document.body.append(hand.cigarette);
+
+    // The hand has just pressed on it, 700 ms after it fell.
+    const taken = (x?: number, label?: string): ReturnType<typeof play> => {
+        const hand = play(label);
+        hand.lands(x);
+        hand.step(35);
+        return hand;
     };
 
     it('knocks it off first, and says why it cannot', () => {
-        const { game, start } = setup();
-        play(game);
+        const { start } = play();
         expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
 
         document.body.innerHTML = '';
         const none = setup();
-        expect(run('Steal his cigarette', none.game)).toBe(
-            'The monkey is not on the page.',
-        );
+        expect(run(STEAL, none.game)).toBe('The monkey is not on the page.');
         expect(none.start).not.toHaveBeenCalled();
 
         const monkey = monkeyAtCentre(300, 650);
         monkey.dataset.cigarette = 'lost';
-        expect(run('Steal his cigarette', none.game)).toBe(
-            'He has no lit cigarette to lose.',
-        );
+        expect(run(STEAL, none.game)).toBe('He has no lit cigarette to lose.');
         const refused = setup(false);
         delete monkey.dataset.cigarette;
-        expect(run('Steal his cigarette', refused.game)).toBe(
+        expect(run(STEAL, refused.game)).toBe(
             'He has no Brain, or the reflex is already running.',
         );
     });
 
     it('presses nothing for 700 ms while it falls, then takes what lies on the page', () => {
-        const { game } = setup();
-        const hand = play(game);
-        lands(hand);
+        const hand = play();
+        hand.lands();
 
         hand.step(34);
         expect(hand.seen).toEqual([]);
@@ -743,8 +725,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('does nothing when the cigarette is not on the page by then', () => {
-        const { game } = setup();
-        const hand = play(game);
+        const hand = play();
 
         hand.step(35);
 
@@ -753,10 +734,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('raises it 1.2 px per ms to 120 px above his head, then moves it away 0.06 px per ms', () => {
-        const { game } = setup();
-        const hand = play(game);
-        lands(hand);
-        hand.step(35);
+        const hand = taken();
 
         // His head is at 650 - 30, so it is held at 500. From 690 it rises 24 px a frame.
         hand.step(7);
@@ -781,10 +759,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('raises it to 40 px from the top of the screen to keep it out of his reach', () => {
-        const { game } = setup();
-        const hand = play(game, 20, 'Keep his cigarette out of reach');
-        lands(hand);
-        hand.step(35);
+        const hand = taken(330, 'Keep his cigarette out of reach');
 
         // 650 px at 24 a frame.
         hand.step(27);
@@ -795,9 +770,8 @@ describe('stealing his cigarette', () => {
     });
 
     it('moves as fast in time on a faster screen: 10 ms frames, half the rise per frame', () => {
-        const { game } = setup();
-        const hand = play(game, 10);
-        lands(hand);
+        const hand = play(STEAL, 10);
+        hand.lands();
         hand.step(70);
 
         hand.step(1);
@@ -806,12 +780,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('moves away to the left from a monkey on its right', () => {
-        const { game } = setup();
-        const hand = play(game);
-        hand.cigarette.getBoundingClientRect = (): DOMRect =>
-            rect(210, 670, 40, 40);
-        lands(hand);
-        hand.step(35);
+        const hand = taken(230);
 
         hand.step(12);
 
@@ -820,12 +789,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('moves away to the right from a monkey right above it', () => {
-        const { game } = setup();
-        const hand = play(game);
-        hand.cigarette.getBoundingClientRect = (): DOMRect =>
-            rect(280, 670, 40, 40);
-        lands(hand);
-        hand.step(35);
+        const hand = taken(300);
 
         hand.step(12);
 
@@ -833,10 +797,8 @@ describe('stealing his cigarette', () => {
     });
 
     it('lets go once it is no longer on the page', () => {
-        const { game } = setup();
-        const hand = play(game);
-        lands(hand);
-        hand.step(45);
+        const hand = taken();
+        hand.step(10);
 
         hand.cigarette.remove();
         hand.step(1);
@@ -846,10 +808,7 @@ describe('stealing his cigarette', () => {
     });
 
     it('lets go after 15 s of holding it', () => {
-        const { game } = setup();
-        const hand = play(game);
-        lands(hand);
-        hand.step(35);
+        const hand = taken();
 
         // 15 s from the press, which was at 700 ms.
         hand.step(749);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     after,
     centre,
@@ -10,23 +10,19 @@ import {
     take,
 } from '../../../../assets/game/director/hand';
 import { rect } from '../dom';
-import { framesEvery, pointerLog } from './hand_fixture';
+import {
+    cleanUpAfterEach,
+    framesEvery,
+    place,
+    pointerLog,
+} from './hand_fixture';
 
 const MOVES = ['pointerdown', 'pointermove', 'pointerup'];
 
 // An element 100 by 40, its centre at (150, 70).
-const target = (): HTMLElement => {
-    const element = document.createElement('p');
-    element.getBoundingClientRect = (): DOMRect => rect(100, 50, 100, 40);
-    document.body.append(element);
-    return element;
-};
+const target = (): HTMLElement => place({}, rect(100, 50, 100, 40));
 
-afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-});
+cleanUpAfterEach();
 
 describe('the director’s hand', () => {
     it('presses with the main button of a mouse, for the whole page to hear', () => {

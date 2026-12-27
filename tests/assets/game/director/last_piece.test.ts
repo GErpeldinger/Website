@@ -1,15 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { keepLast } from '../../../../assets/game/director/last_piece';
 import { rect } from '../dom';
-import { framesEvery, pointerLog, type Seen } from './hand_fixture';
-
-const element = (data: DOMStringMap, x = 0): HTMLElement => {
-    const added = document.createElement('i');
-    Object.assign(added.dataset, data);
-    added.getBoundingClientRect = (): DOMRect => rect(x, 500, 20, 20);
-    document.body.append(added);
-    return added;
-};
+import {
+    cleanUpAfterEach,
+    framesEvery,
+    place,
+    pointerLog,
+    type Seen,
+} from './hand_fixture';
 
 let frames: ReturnType<typeof framesEvery>;
 let seen: Seen;
@@ -19,18 +17,14 @@ beforeEach(() => {
     seen = pointerLog('pointerdown', 'pointerup');
 });
 
-afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-});
+cleanUpAfterEach();
 
 describe('the hand that keeps the last piece', () => {
     it('takes a broken one, and opens so long after he starts to wait for it', () => {
-        element({ state: 'pinned' }, 100);
-        element({ state: 'loose' }, 200);
-        element({ state: 'loose' }, 300);
-        const him = element({ pose: 'stand' });
+        place({ state: 'pinned' }, rect(100, 500, 20, 20));
+        place({ state: 'loose' }, rect(200, 500, 20, 20));
+        place({ state: 'loose' }, rect(300, 500, 20, 20));
+        const him = place({ pose: 'stand' });
 
         keepLast(1000);
 
@@ -46,7 +40,7 @@ describe('the hand that keeps the last piece', () => {
     });
 
     it('opens after a minute if he never waits for it', () => {
-        element({ state: 'loose' });
+        place({ state: 'loose' });
 
         keepLast(1000);
 

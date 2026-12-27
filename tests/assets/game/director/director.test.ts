@@ -87,6 +87,9 @@ const setupWithBody = (): Setup & { motor: FakeMotor } => {
 };
 
 const panel = (): HTMLElement => select('[data-director]');
+const all = (selector: string): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>(selector),
+];
 const form = (): HTMLFormElement => select('form') as HTMLFormElement;
 const eventField = (): HTMLSelectElement =>
     select('select[name="event"]') as HTMLSelectElement;
@@ -94,20 +97,16 @@ const payloadField = (): HTMLTextAreaElement =>
     select('textarea[name="payload"]') as HTMLTextAreaElement;
 const error = (): HTMLElement => select('[data-error]');
 const ticker = (): string[] =>
-    [...document.querySelectorAll('[data-ticker] li')].map(
-        (item) => item.textContent,
-    );
+    all('[data-ticker] li').map((item) => item.textContent);
 const current = (actor: string): string =>
     select(`[data-actor="${actor}"] [data-current]`).textContent;
 
 const actors = (): (string | undefined)[] =>
-    [...document.querySelectorAll<HTMLElement>('[data-actor]')].map(
-        (actor) => actor.dataset.actor,
-    );
+    all('[data-actor]').map((actor) => actor.dataset.actor);
 const buttonIn = (tab: string, label: string): HTMLElement => {
-    const found = [
-        ...document.querySelectorAll<HTMLElement>(`[data-tab="${tab}"] button`),
-    ].find((button) => button.textContent === label);
+    const found = all(`[data-tab="${tab}"] button`).find(
+        (button) => button.textContent === label,
+    );
     if (!found) {
         throw new Error(`No button ${label} in ${tab}.`);
     }
@@ -122,14 +121,21 @@ const choose = (
     field.dispatchEvent(new Event('change'));
 };
 
+const submit = (target: HTMLFormElement): Event => {
+    const event = new Event('submit', { cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+};
+
 const fire = (name: string, payload: string): void => {
     choose(eventField(), name);
     payloadField().value = payload;
-    form().dispatchEvent(new Event('submit', { cancelable: true }));
+    submit(form());
 };
 
 afterEach(() => {
     document.body.innerHTML = '';
+    vi.restoreAllMocks();
 });
 
 describe('mounting', () => {
@@ -174,10 +180,10 @@ describe('the actors', () => {
     it('lists each actor with a button to start each of its behaviours', () => {
         setup();
 
-        const sections = [
-            ...document.querySelectorAll('[data-behaviours]'),
-        ].map((section) => section.querySelector('h3')?.textContent);
-        const buttons = [...document.querySelectorAll('button[data-start]')];
+        const sections = all('[data-behaviours]').map(
+            (section) => section.querySelector('h3')?.textContent,
+        );
+        const buttons = all('button[data-start]');
 
         expect(actors()).toEqual(['monkey', 'drone']);
         expect(sections).toEqual(['monkey', 'drone']);
@@ -326,11 +332,8 @@ describe('the event form', () => {
     it('does not submit the page', () => {
         setup();
         eventField().value = 'tornado.ended';
-        const submit = new Event('submit', { cancelable: true });
 
-        form().dispatchEvent(submit);
-
-        expect(submit.defaultPrevented).toBe(true);
+        expect(submit(form()).defaultPrevented).toBe(true);
     });
 
     it('starts the behaviours the event can trigger, as if it were real', () => {
@@ -394,7 +397,7 @@ describe('the ticker', () => {
         game.events.emit('gravity.changed', { zero: true });
         fire('gravity.changed', '{"zero": false}');
 
-        const items = [...document.querySelectorAll('[data-ticker] li')];
+        const items = all('[data-ticker] li');
 
         expect(items[0]?.textContent).toBe(
             '0.0s gravity.changed {"zero":false} (director)',
@@ -541,7 +544,7 @@ describe('once removed', () => {
 
         choose(choice, 'bomb.placed');
         choice.value = 'tornado.ended';
-        fireForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        submit(fireForm);
         start.click();
         game.events.emit('gravity.changed', { zero: true });
 
@@ -564,9 +567,7 @@ describe('the motor console', () => {
             field('payload').value = payload;
         }
         field('layer').value = layer;
-        consoleOf('monkey').dispatchEvent(
-            new Event('submit', { cancelable: true }),
-        );
+        submit(consoleOf('monkey'));
     };
 
     it('lists the actor that has a body and no behaviour, with a form for its requests', () => {
@@ -668,14 +669,11 @@ describe('the motor console', () => {
 
     it('is a form with a button to send, which the browser does not submit', () => {
         setupWithBody();
-        const submit = new Event('submit', { cancelable: true });
-
-        consoleOf('monkey').dispatchEvent(submit);
 
         expect(consoleOf('monkey').querySelector('button')?.textContent).toBe(
             'Send',
         );
-        expect(submit.defaultPrevented).toBe(true);
+        expect(submit(consoleOf('monkey')).defaultPrevented).toBe(true);
     });
 
     it('sends it on the overlay layer when asked to', () => {
@@ -728,7 +726,7 @@ describe('the motor console', () => {
         choose(request, 'face');
         const after = payload.value;
         payload.value = '{"type":"stop"}';
-        consoleForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        submit(consoleForm);
 
         expect(after).toBe(before);
         expect(motor.requests).toEqual([]);
@@ -747,7 +745,6 @@ describe('the toggle', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals();
-        vi.restoreAllMocks();
         localStorage.clear();
     });
 
@@ -884,11 +881,9 @@ describe('the toggle', () => {
 
 describe('the header and the tabs', () => {
     const tabLabels = (): string[] =>
-        [...document.querySelectorAll('[role="tab"]')].map(
-            (tab) => tab.textContent,
-        );
+        all('[role="tab"]').map((tab) => tab.textContent);
     const visible = (): (string | undefined)[] =>
-        [...document.querySelectorAll<HTMLElement>('[data-tab]')]
+        all('[data-tab]')
             .filter((tab) => !tab.hidden)
             .map((tab) => tab.dataset.tab);
 
@@ -914,9 +909,7 @@ describe('the header and the tabs', () => {
             'Raw',
         ]);
         expect(visible()).toEqual(['scenarios']);
-        expect(
-            [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.id),
-        ).toEqual([
+        expect(all('[role="tab"]').map((tab) => tab.id)).toEqual([
             'director-tab-scenarios',
             'director-tab-poses',
             'director-tab-behaviours',
@@ -933,9 +926,7 @@ describe('the header and the tabs', () => {
             'behaviours',
             'raw',
         ].entries()) {
-            (
-                document.querySelectorAll('[role="tab"]')[index] as HTMLElement
-            ).click();
+            all('[role="tab"]')[index]?.click();
             expect(visible()).toEqual([id]);
         }
     });
@@ -963,16 +954,10 @@ describe('the header and the tabs', () => {
 });
 
 describe('the scenarios tab', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
-
     it('has a button for each scenario, with its note', () => {
         setup();
 
-        const items = [
-            ...document.querySelectorAll('[data-tab="scenarios"] li'),
-        ].map((item) => [
+        const items = all('[data-tab="scenarios"] li').map((item) => [
             item.querySelector('button')?.textContent,
             item.querySelector('small')?.textContent,
         ]);
@@ -988,9 +973,7 @@ describe('the scenarios tab', () => {
             'Fires visitor.idle instead of waiting 15 s.',
         ]);
         expect(
-            document.querySelectorAll(
-                '[data-tab="scenarios"] button[type="button"]',
-            ),
+            all('[data-tab="scenarios"] button[type="button"]'),
         ).toHaveLength(scenarios.length);
     });
 
@@ -1038,20 +1021,14 @@ describe('the scenarios tab', () => {
 });
 
 describe('the poses tab', () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
-
     it('groups a button for each pose, mood and walk', () => {
         setup();
 
         expect(
-            [...document.querySelectorAll('[data-tab="poses"] section')].map(
-                (section) => [
-                    section.querySelector('h3')?.textContent,
-                    section.querySelectorAll('button').length,
-                ],
-            ),
+            all('[data-tab="poses"] section').map((section) => [
+                section.querySelector('h3')?.textContent,
+                section.querySelectorAll('button').length,
+            ]),
         ).toEqual([
             ['Poses', 11],
             ['Moods', 5],

@@ -1,9 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { catchFlying } from '../../../../assets/game/director/catch';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { rect } from '../dom';
-import { framesEvery, pointerLog, type Seen } from './hand_fixture';
+import {
+    cleanUpAfterEach,
+    framesEvery,
+    place,
+    pointerLog,
+    type Seen,
+} from './hand_fixture';
 
 // A piece of the page 20 px wide, its middle at (x, 500) to begin with, that moves up by `rise` px a
 // frame. The world says it is caught when the hand presses on it, unless he carries it.
@@ -13,8 +19,7 @@ const piece = (
     rise: number,
     { state = 'loose', carried = false } = {},
 ): void => {
-    const element = document.createElement('i');
-    element.dataset.state = state;
+    const element = place({ state });
     let y = 500 + rise;
     element.getBoundingClientRect = (): DOMRect =>
         rect(x - 10, (y -= rise) - 10, 20, 20);
@@ -23,7 +28,6 @@ const piece = (
             events.emit('item.caught', { id: 0, kind: 'letter' });
         }
     });
-    document.body.append(element);
 };
 
 let events: EventBus<GameEvents>;
@@ -36,11 +40,7 @@ beforeEach(() => {
     seen = pointerLog('pointerdown', 'pointerup');
 });
 
-afterEach(() => {
-    document.body.innerHTML = '';
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-});
+cleanUpAfterEach();
 
 describe('the hand that catches pieces in the air', () => {
     it('takes one that rises, from the second look on, and keeps it for 1.2 s', () => {

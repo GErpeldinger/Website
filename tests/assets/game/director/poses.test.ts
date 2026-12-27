@@ -41,32 +41,16 @@ describe('the pose buttons', () => {
             buttons.map(({ request }) => request(1000)),
         );
 
-        expect(requests).toContainEqual({
-            type: 'pose',
-            pose: 'smoke',
-            ms: 3000,
-        });
-        expect(requests).toContainEqual({
-            type: 'pose',
-            pose: 'light',
-            ms: 3000,
-        });
-        expect(requests).toContainEqual({
-            type: 'pose',
-            pose: 'transform',
-            ms: 3000,
-        });
-        expect(requests).toContainEqual({
-            type: 'mood',
-            mood: 'proud',
-            ms: 3000,
-        });
-        expect(requests).toContainEqual({
-            type: 'mood',
-            mood: 'burnt',
-            ms: 3000,
-        });
-        expect(requests).toContainEqual({ type: 'walk', x: 80, pace: 'run' });
-        expect(requests).toContainEqual({ type: 'walk', x: 920, pace: 'walk' });
+        expect(requests).toEqual(
+            expect.arrayContaining([
+                { type: 'pose', pose: 'smoke', ms: 3000 },
+                { type: 'pose', pose: 'light', ms: 3000 },
+                { type: 'pose', pose: 'transform', ms: 3000 },
+                { type: 'mood', mood: 'proud', ms: 3000 },
+                { type: 'mood', mood: 'burnt', ms: 3000 },
+                { type: 'walk', x: 80, pace: 'run' },
+                { type: 'walk', x: 920, pace: 'walk' },
+            ]),
+        );
     });
 });

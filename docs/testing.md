@@ -10,6 +10,7 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 - `game/clock/pass.ts`: letting game time go by.
 - `game/brain/brain_fixture.ts`: a Brain with behaviours made for the test (`behaviour`, `steps`, `saying`, `fire`).
 - `game/activities/monkey/stage.ts`: the monkey's Brain with his real behaviours, on a `FakeMotor`.
+- `game/director/hand_fixture.ts`: the director's hand: elements on the page (`place`), the browser's frames (`framesEvery`), what the window hears (`pointerLog`), and the clean-up (`cleanUpAfterEach`).
 - `game/voice/bubble.ts` and `game/frame/fake_environment.ts`: the measured bubble, the browser's frames.
 
 A helper has one job and hides only what no assertion depends on: a value a test expects is written in that test. One that a single file needs stays in that file.

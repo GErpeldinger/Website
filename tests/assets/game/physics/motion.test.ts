@@ -1,5 +1,5 @@
 import { Bodies, Body } from 'matter-js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     capSpeed,
     kick,
@@ -53,6 +53,19 @@ describe('limitSpeed', () => {
 
         expect(body.velocity.x).toBeCloseTo(3);
         expect(body.velocity.y).toBeCloseTo(4);
+    });
+
+    // The world does it for every body at every step: setting a velocity again rounds it.
+    it('does not touch a body at the limit or under it', () => {
+        const set = vi.spyOn(Body, 'setVelocity');
+        const body = box();
+        Body.setVelocity(body, { x: 10, y: 0 });
+        set.mockClear();
+
+        limitSpeed(body, 10);
+
+        expect(set).not.toHaveBeenCalled();
+        set.mockRestore();
     });
 
     it('leaves a body at rest alone', () => {

@@ -84,8 +84,13 @@ const wallFilter = (category: number): ICollisionFilter => ({
     group: 0,
 });
 
-// Thick enough that nothing slips through at the speed limit.
-const WALL = 240;
+// How far the walls run past the page's corners.
+const OVERHANG = 240;
+// The fastest a body goes, in pixels per step: half the overhang, or a corner could squeeze it out.
+// Only five bombs at once give more.
+export const MAX_SPEED = 120;
+// Many steps thick at that speed: a held piece keeps pressing what is under it.
+const WALL = 1000;
 
 // A piece starts static, pinned in place: freeing it makes it a dynamic body again.
 export const pieceBody = ({ x, y, width, height, traits }: PieceSpec): Body => {
@@ -141,14 +146,15 @@ export const cigaretteBody = (at: Point): Body =>
 // there; in zero gravity everything floats up to it, in view.
 export const wallBodies = ({ width, floor }: Bounds): Body[] => {
     const side = { isStatic: true, collisionFilter: wallFilter(SIDE) };
-    const reach = floor + 2 * WALL;
+    const breadth = width + 2 * OVERHANG;
+    const reach = floor + 2 * OVERHANG;
     return [
-        Bodies.rectangle(width / 2, floor + WALL / 2, width + 2 * WALL, WALL, {
+        Bodies.rectangle(width / 2, floor + WALL / 2, breadth, WALL, {
             isStatic: true,
             collisionFilter: wallFilter(GROUND),
         }),
         Bodies.rectangle(-WALL / 2, floor / 2, WALL, reach, side),
         Bodies.rectangle(width + WALL / 2, floor / 2, WALL, reach, side),
-        Bodies.rectangle(width / 2, -WALL / 2, width + 2 * WALL, WALL, side),
+        Bodies.rectangle(width / 2, -WALL / 2, breadth, WALL, side),
     ];
 };

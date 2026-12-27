@@ -247,7 +247,7 @@ describe('wallBodies', () => {
 
     it('lays the floor along the ground strip, wider than the page', () => {
         expect(floor?.bounds.min.y).toBe(700);
-        expect(floor?.bounds.max.y).toBe(940);
+        expect(floor?.bounds.max.y).toBe(1700);
         expect(floor?.bounds.min.x).toBe(-240);
         expect(floor?.bounds.max.x).toBe(1240);
         expect(floor?.collisionFilter).toEqual({
@@ -259,9 +259,9 @@ describe('wallBodies', () => {
 
     it('stands the sides along the page edges, from the ceiling to under the floor', () => {
         expect(left?.bounds.max.x).toBe(0);
-        expect(left?.bounds.min.x).toBe(-240);
+        expect(left?.bounds.min.x).toBe(-1000);
         expect(right?.bounds.min.x).toBe(1000);
-        expect(right?.bounds.max.x).toBe(1240);
+        expect(right?.bounds.max.x).toBe(2000);
         for (const side of [left, right]) {
             expect(side?.bounds.min.y).toBe(-240);
             expect(side?.bounds.max.y).toBe(940);
@@ -272,7 +272,7 @@ describe('wallBodies', () => {
 
     it('closes the page at its top', () => {
         expect(ceiling?.bounds.max.y).toBe(0);
-        expect(ceiling?.bounds.min.y).toBe(-240);
+        expect(ceiling?.bounds.min.y).toBe(-1000);
         expect(ceiling?.bounds.min.x).toBe(-240);
         expect(ceiling?.bounds.max.x).toBe(1240);
         expect(ceiling?.collisionFilter.category).toBe(SIDE);

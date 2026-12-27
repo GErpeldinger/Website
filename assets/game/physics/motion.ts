@@ -7,7 +7,9 @@ export const capSpeed = ({ x, y }: Point, max: number): Point => {
 };
 
 export const limitSpeed = (body: Body, max: number): void => {
-    Body.setVelocity(body, capSpeed(body.velocity, max));
+    if (body.speed > max) {
+        Body.setVelocity(body, capSpeed(body.velocity, max));
+    }
 };
 
 export const FULL_TURN = 2 * Math.PI;

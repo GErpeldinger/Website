@@ -183,6 +183,27 @@ describe('passing through the loose pieces', () => {
     });
 });
 
+describe('a held piece slammed onto him', () => {
+    it('leaves him on the floor, not under it, with another piece in between', () => {
+        const { world, monkey, advance } = withMonkey({
+            monkeyAt: 660,
+            specs: [
+                spec(1, 700, 200, { width: 360, height: 140 }),
+                spec(2, 620, 610, { width: 80, height: 40 }),
+            ],
+        });
+        loosen(world, 2);
+        advance(5);
+        world.grab(1, { x: 700, y: 200 });
+
+        // The pointer goes down on them between two frames.
+        world.drag({ x: 680, y: 600 });
+        advance(10);
+
+        expect(monkey.position.y).toBeLessThan(700);
+    });
+});
+
 // In zero gravity everything floats in view: the ceiling and the side walls close on him too.
 describe('the walls in zero gravity', () => {
     const sideBit = (monkey: MonkeyBody): number =>

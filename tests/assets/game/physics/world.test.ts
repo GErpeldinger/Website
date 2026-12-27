@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STEP } from '../../../../assets/game/physics/world';
-import { loosen, place, setup, spec } from './world_fixture';
+import { loosen, place, positionOf, setup, spec } from './world_fixture';
 
 describe('a fresh world', () => {
     it('pins every piece in place and is at rest', () => {
@@ -76,6 +76,67 @@ describe('the bounds', () => {
         advance(40);
 
         expect(300 + place(world, 1).dy).toBeGreaterThanOrEqual(18);
+    });
+
+    // What a held piece gives another in a slam: the hand has no speed limit of its own.
+    it.each([
+        ['floor', 0, 1],
+        ['ceiling', 0, -1],
+        ['left wall', -1, 0],
+        ['right wall', 1, 0],
+        ['corner', -1, 1],
+    ])('lets no speed carry a piece through the %s', (_where, x, y) => {
+        const { world, advance } = setup();
+        loosen(world, 1);
+        world.take(1);
+        world.letGo(1, { x: x * 1500, y: y * 1500 });
+
+        advance(60);
+
+        const at = positionOf(world, 1);
+        expect(at.x).toBeGreaterThan(0);
+        expect(at.x).toBeLessThan(1000);
+        expect(at.y).toBeGreaterThan(0);
+        expect(at.y).toBeLessThan(700);
+    });
+
+    // The cap alone is not enough: each blow presses the piece further into the floor.
+    it('is thick enough for a piece that a held block keeps pounding', () => {
+        const { world, advance } = setup({
+            specs: [
+                spec(1, 500, 300, { width: 400, height: 200 }),
+                spec(2, 600, 660, { width: 60, height: 60 }),
+            ],
+        });
+        loosen(world, 2);
+        world.grab(1, { x: 500, y: 300 });
+
+        for (const y of [200, 700, 200, 700]) {
+            world.drag({ x: 500, y });
+            advance(2);
+        }
+        advance(30);
+
+        const at = positionOf(world, 2);
+        expect(at.x).toBeGreaterThan(0);
+        expect(at.x).toBeLessThan(1000);
+        expect(at.y).toBeLessThan(700);
+    });
+
+    it('moves nothing by more than 120 px in a step', () => {
+        const moved = (speed: number): number => {
+            const { world, advance } = setup();
+            loosen(world, 1);
+            world.take(1);
+            world.letGo(1, { x: speed, y: 0 });
+            advance(1);
+            return place(world, 1).dx;
+        };
+
+        // The air takes a hundredth.
+        expect(moved(110)).toBeCloseTo(108.9);
+        expect(moved(121)).toBeCloseTo(118.8);
+        expect(moved(600)).toBeCloseTo(118.8);
     });
 });
 

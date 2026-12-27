@@ -10,6 +10,7 @@ import type {
 import type { DeliveryPath } from '../ports/monkey';
 import type { LoosePiece } from '../ports/monkey_pieces';
 import {
+    MAX_SPEED,
     MONKEY_WIDTH,
     wallBodies,
     type Bounds,
@@ -22,6 +23,7 @@ import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
+import { limitSpeed } from './motion';
 import { Pieces, type PieceInfo, type Placement } from './pieces';
 import {
     LEFT_AFTER,
@@ -390,6 +392,10 @@ export class PhysicsWorld {
         monkey?.closeIn(this.#zero, this.#fits(monkey));
         monkey?.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
         monkey?.beforeStep(held, this.#zero);
+        // A held piece goes as fast as the pointer, and passes it on.
+        for (const body of Composite.allBodies(this.#engine.world)) {
+            limitSpeed(body, MAX_SPEED);
+        }
         Engine.update(this.#engine, STEP);
         monkey?.support(this.#contacts.takeSupport());
         const landing = monkey?.afterStep(held);

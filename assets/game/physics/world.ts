@@ -399,6 +399,10 @@ export class PhysicsWorld {
         }
         Engine.update(this.#engine, STEP);
         monkey?.support(this.#contacts.takeSupport());
+        // On his feet in front of a piece, he stands among others, which would close in on him.
+        if (this.#contacts.takeEnclosed() && !held && monkey?.grounded) {
+            monkey.stepInFront();
+        }
         const landing = monkey?.afterStep(held);
         this.#still.observe(this.#calm());
         this.#contacts.report();

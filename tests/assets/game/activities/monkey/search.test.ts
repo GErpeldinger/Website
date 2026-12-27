@@ -14,6 +14,20 @@ const discard = { type: 'discard' };
 const pickup = { type: 'pickup' };
 const chase = (x: number): unknown => ({ type: 'walk', x, pace: 'chase' });
 
+// A cigarette lying where he walks to for as long as he is asked to: he looks again when he is there.
+const far = { cigarette: { x: 1000, y: 5 } };
+
+// He walks to one that lies, and gives up 12 s from now, not before.
+const expectToGiveUpWalkingIn12s = ({
+    advance,
+    next,
+}: ReturnType<typeof searching>): void => {
+    advance(11_900);
+    expect(next()).toMatchObject({ type: 'walk' });
+    advance(100);
+    expect(next()).toEqual(discard);
+};
+
 // He waits under it, and gives up 12 s from now, not before.
 const expectToGiveUpIn12s = ({
     advance,
@@ -109,17 +123,14 @@ describe('walking to the cigarette', () => {
         expect(right.asked()).toEqual({ type: 'walk', x: 980 });
     });
 
-    it('does not pick it up from text above it: he must be on the floor', () => {
-        const { context, advance, asked } = searching({
+    it('gets down to it from text above it: he must be on the floor', () => {
+        const { asked, next } = searching({
             monkeyX: 600,
             onFloor: false,
         });
-        expect(asked()).toBeUndefined();
+        expect(asked()).toEqual({ type: 'walk', x: 600 });
 
-        context.onFloor = true;
-        advance(100);
-
-        expect(asked()).toEqual(pickup);
+        expect(next({ onFloor: true })).toEqual(pickup);
     });
 });
 
@@ -177,7 +188,7 @@ describe('a cigarette over his head, at 630', () => {
         expect(at(623.9)).toMatchObject({ type: 'jump' });
     });
 
-    it('is not jumped for from a piece above the floor: he gets under it and waits', () => {
+    it('is not jumped for from a piece above the floor: he gets down under it', () => {
         const from = (monkeyX: number): unknown =>
             searching({
                 monkeyX,
@@ -186,7 +197,29 @@ describe('a cigarette over his head, at 630', () => {
             }).asked();
 
         expect(from(600)).toEqual({ type: 'walk', x: 640 });
-        expect(from(630)).toBeUndefined();
+        expect(from(630)).toEqual({ type: 'walk', x: 640 });
+    });
+
+    it.each([
+        [
+            'is floated up to without a walk, which would stop him',
+            true,
+            undefined,
+        ],
+        [
+            'is got down to once there is gravity',
+            false,
+            { type: 'walk', x: 600 },
+        ],
+    ])('%s', (_what, zeroGravity, expected) => {
+        const { asked } = searching({
+            monkeyX: 600,
+            onFloor: false,
+            zeroGravity,
+            cigarette: { x: 600, y: 300 },
+        });
+
+        expect(asked()).toEqual(expected);
     });
 
     it('is waited under, 100 ms at a time, until 700 ms after the last jump', () => {
@@ -274,9 +307,6 @@ describe('the visitor holding the cigarette', () => {
 });
 
 describe('giving up after 12 s', () => {
-    // He is under a cigarette he cannot pick up from where he stands: he waits.
-    const under = { monkeyX: 600, onFloor: false };
-
     it('does so when he has searched that long, whatever he was doing', () => {
         const { advance, next } = searching({ cigarette: { x: 1000, y: 5 } });
 
@@ -288,25 +318,17 @@ describe('giving up after 12 s', () => {
     });
 
     it('counts only the time he searched, not the time the search was suspended', () => {
-        const { context, advance, asked } = searching(under);
-        context.away = { 'monkey/search': 5000 };
+        const s = searching(far);
+        s.context.away = { 'monkey/search': 5000 };
+        s.advance(5000);
 
-        advance(16_900);
-        expect(asked()).toBeUndefined();
-        advance(100);
-
-        expect(asked()).toEqual(discard);
+        expectToGiveUpWalkingIn12s(s);
     });
 
     it('leaves out what it was suspended before that', () => {
-        const { advance, asked } = searching({
-            ...under,
-            away: { 'monkey/search': 3000 },
-        });
-
-        advance(12_000);
-
-        expect(asked()).toEqual(discard);
+        expectToGiveUpWalkingIn12s(
+            searching({ ...far, away: { 'monkey/search': 3000 } }),
+        );
     });
 
     it('counts from when he first sees it held', () => {
@@ -321,17 +343,15 @@ describe('giving up after 12 s', () => {
     });
 
     it('counts again from the grab when he was searching', () => {
-        const s = searching(under);
+        const s = searching();
         s.advance(9000);
-        s.context.cigaretteHeld = true;
-        // The look that sees it.
-        s.advance(100);
+        s.next({ monkeyX: 600, cigaretteHeld: true });
 
         expectToGiveUpIn12s(s);
     });
 
     it('counts again from the end of the walk it was taken in', () => {
-        const s = looked(under);
+        const s = looked({ monkeyX: 600 });
         s.advance(5000);
         s.next({ cigaretteHeld: true });
 
@@ -339,12 +359,12 @@ describe('giving up after 12 s', () => {
     });
 
     it('counts again from when it lies again', () => {
-        const s = held(under);
+        const s = held({ monkeyX: 600 });
         s.advance(5000);
-        s.context.cigaretteHeld = false;
+        Object.assign(s.context, far, { cigaretteHeld: false });
         s.advance(100);
 
-        expectToGiveUpIn12s(s);
+        expectToGiveUpWalkingIn12s(s);
     });
 });
 
@@ -395,14 +415,12 @@ describe('the cigarette held out of his reach', () => {
     });
 
     it('is searched for 12 s once it lies again, whatever is said of its reach', () => {
-        const { context, advance, asked } = withheld({ onFloor: false });
-        advance(20_000);
-        context.cigaretteHeld = false;
-        advance(100);
+        const s = withheld();
+        s.advance(20_000);
+        Object.assign(s.context, far, { cigaretteHeld: false });
+        s.advance(100);
 
-        advance(12_000);
-
-        expect(asked()).toEqual(discard);
+        expectToGiveUpWalkingIn12s(s);
     });
 });
 

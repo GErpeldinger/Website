@@ -1,12 +1,16 @@
-import { Body } from 'matter-js';
+import { Body, Composite, Engine, Events } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import { Contacts } from '../../../../assets/game/physics/contacts';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
+import { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
+import { Pieces } from '../../../../assets/game/physics/pieces';
 import {
     MONKEY,
     type PhysicsWorld,
 } from '../../../../assets/game/physics/world';
 import {
     loosen,
+    openPage,
     positionOf,
     put,
     setup,
@@ -264,16 +268,53 @@ describe('the monkey standing on the page', () => {
         expect(world.piece(1)?.pinned).toBe(true);
     });
 
-    it('hops a low obstacle and goes on', () => {
-        const { monkey, advance } = withMonkey({
-            specs: [spec(1, 500, 680, { width: 40, height: 40 })],
-        });
+    // Whether he ever stood 40 px over the floor, and whether he ever went in front of the page.
+    const walkOver = (
+        { monkey, advance }: MonkeyHarness,
+        steps: number,
+    ): { stood: boolean; aloft: boolean } => {
+        const seen = { stood: false, aloft: false };
         monkey.goTo(700, 3);
+        for (let step = 0; step < steps; step++) {
+            advance(1);
+            seen.stood ||=
+                monkey.grounded && Math.abs(monkey.position.y - 625) < 2;
+            seen.aloft ||= monkey.aloft;
+        }
+        return seen;
+    };
 
-        advance(400);
+    it('hops onto a low obstacle, off it, and goes on', () => {
+        const harness = withMonkey({
+            specs: [spec(1, 500, 680, { width: 100, height: 40 })],
+        });
 
-        expect(monkey.position.x).toBeGreaterThan(680);
-        expect(monkey.destination).toBeUndefined();
+        expect(walkOver(harness, 400)).toEqual({ stood: true, aloft: false });
+        expect(harness.monkey.position.x).toBeGreaterThan(680);
+        expect(harness.monkey.destination).toBeUndefined();
+    });
+
+    it('hops onto a loose piece that something holds, and stands on it', () => {
+        const harness = withMonkey({
+            specs: [
+                spec(1, 480, 680),
+                spec(2, 550, 680, { width: 40, height: 40 }),
+            ],
+        });
+        loosen(harness.world, 1);
+
+        expect(walkOver(harness, 400)).toEqual({ stood: true, aloft: false });
+        expect(harness.monkey.destination).toBeUndefined();
+    });
+
+    it('is blocked on the floor by what is too high for him, and stays behind it', () => {
+        const harness = withMonkey({
+            specs: [spec(1, 500, 550, { width: 40, height: 300 })],
+        });
+
+        expect(walkOver(harness, 400).aloft).toBe(false);
+        expect(harness.monkey.blocked).toBe(true);
+        expect(harness.monkey.position.x).toBeLessThan(480);
     });
 });
 
@@ -695,5 +736,55 @@ describe('going in front of the page', () => {
             pushed.advance(1);
         }
         expect(positionOf(pushed.world, 1).x).toBeGreaterThan(560);
+    });
+});
+
+describe('a pinned piece found deep in the monkey', () => {
+    // Said by the engine of the two, as he goes 3 px per step: it gives no round depth of its own.
+    const isInFrontAt = (depth: number): boolean => {
+        const engine = Engine.create();
+        const monkey = new MonkeyBody(300, 700);
+        Body.setVelocity(monkey.body, { x: 3, y: 0 });
+        const { bus } = openPage();
+        const hand = {
+            body: undefined,
+            holds: (): boolean => false,
+            release: (): void => undefined,
+            take: (): void => undefined,
+        };
+        const pieces = new Pieces([spec(1, 360, 665)], {
+            events: bus,
+            bounds: { width: 1000, floor: 700 },
+            space: engine.world,
+            still: { disturb: (): void => undefined },
+            hand,
+        });
+        new Contacts(engine, {
+            events: bus,
+            pieces,
+            bombs: { has: (): boolean => false },
+            hand,
+            monkey: (): MonkeyBody => monkey,
+        });
+        const [piece] = Composite.allBodies(engine.world);
+        const pair = {
+            bodyA: monkey.body,
+            bodyB: piece,
+            collision: { depth },
+            isSensor: false,
+        };
+        Events.trigger(engine, 'collisionStart', { pairs: [pair] });
+        return pair.isSensor;
+    };
+
+    it.each([
+        [
+            'was put there, at over 4 px more than he went in the step',
+            7.01,
+            true,
+        ],
+        ['only met him, at 4 px more', 7, false],
+    ])('%s', (_what, depth, inFront) => {
+        expect(isInFrontAt(depth)).toBe(inFront);
     });
 });

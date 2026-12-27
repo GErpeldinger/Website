@@ -1,5 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import { traitsOf } from '../../../../assets/game/physics/kinds';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import {
@@ -283,6 +284,141 @@ describe('whether he is free', () => {
         Body.setPosition(monkey.body, { x: 300, y: -100 });
 
         expect(world.monkeyFree).toBe(false);
+    });
+});
+
+// The name on the home page at 1280 px, as it is measured there: [x, width] of each letter, 106 px
+// high, the second line right under the first.
+const GUILLAUME = [
+    [85, 71],
+    [152, 62],
+    [197, 29],
+    [226, 29],
+    [255, 29],
+    [298, 58],
+    [358, 62],
+    [434, 91],
+    [508, 58],
+] as const;
+const ERPELDINGER = [
+    [79, 58],
+    [129, 43],
+    [182, 62],
+    [241, 58],
+    [285, 29],
+    [330, 63],
+    [376, 29],
+    [422, 62],
+    [482, 60],
+    [541, 58],
+    [592, 43],
+] as const;
+const A = 5;
+const ON_THE_FLOOR = 708 - 35;
+
+const onTheName = (): MonkeyHarness =>
+    withMonkey({
+        bounds: { width: 1280, floor: 708 },
+        monkeyAt: 1000,
+        specs: [
+            ...GUILLAUME.map(([x, width]) => ({ x, y: 245, width })),
+            ...ERPELDINGER.map(([x, width]) => ({ x, y: 351, width })),
+        ].map(({ x, y, width }, id) =>
+            spec(id, x, y, {
+                kind: 'letter',
+                traits: traitsOf('letter', {}),
+                width,
+                height: 106,
+            }),
+        ),
+    });
+
+// The steps until his feet are on the floor.
+const stepsDown = ({ monkey, advance }: MonkeyHarness): number => {
+    let steps = 0;
+    while (!(monkey.onFloor && monkey.grounded) && steps < 600) {
+        advance(1);
+        steps++;
+    }
+    return steps;
+};
+
+describe('getting out of the letters', () => {
+    it('gives way to the one put back where he stands, in front of it, and drops to the floor', () => {
+        const harness = onTheName();
+        const { world, monkey, events, advance } = harness;
+        loosen(world, A);
+        world.take(A);
+        // In the gap it left, on the line below.
+        put(monkey, { x: 298, y: 262 });
+        advance(30);
+        expect(monkey.position.y).toBeCloseTo(298 - 35, 0);
+        expect(monkey.grounded).toBe(true);
+
+        world.restore(A);
+
+        expect(stepsDown(harness)).toBeLessThan(120);
+        expect(monkey.position.x).toBeCloseTo(298, 0);
+        expect(world.allHome()).toBe(true);
+        expect(events('item.freed').map(({ id }) => id)).toEqual([A]);
+        advance(1);
+        expect(monkey.aloft).toBe(false);
+    });
+
+    it.each([200, 262, 300, 355])(
+        'drops to the floor when the hand slides him in between them and lets go (y %i)',
+        (y) => {
+            const harness = onTheName();
+            const { world, monkey, events, advance } = harness;
+            put(monkey, { x: 340, y: ON_THE_FLOOR });
+            world.grab(MONKEY, { x: 340, y: ON_THE_FLOOR });
+            for (let to = ON_THE_FLOOR; to > y; to -= 3) {
+                world.drag({ x: 340, y: to });
+                advance(1);
+            }
+            advance(30);
+            world.release({ x: 0, y: 0 });
+
+            expect(stepsDown(harness)).toBeLessThan(120);
+            expect(events('item.freed')).toEqual([]);
+        },
+    );
+
+    it('stays on top of them when he lands there, and walks along', () => {
+        const { monkey, advance } = onTheName();
+        put(monkey, { x: 500, y: 100 });
+        advance(60);
+        expect(monkey.position.y).toBeCloseTo(192 - 35, 0);
+
+        monkey.goTo(200, 3);
+        advance(60);
+
+        expect(monkey.position.x).toBeLessThan(340);
+        expect(monkey.position.y).toBeCloseTo(192 - 35, 0);
+        expect(monkey.aloft).toBe(false);
+    });
+
+    it('goes down in front of them once he is over the spot he walks to', () => {
+        const harness = onTheName();
+        const { monkey } = harness;
+        put(monkey, { x: 300, y: 157 });
+        monkey.goTo(400, 3);
+
+        expect(stepsDown(harness)).toBeLessThan(120);
+        harness.advance(1);
+        expect(monkey.destination).toBeUndefined();
+        expect(Math.abs(monkey.position.x - 400)).toBeLessThanOrEqual(10);
+    });
+
+    it('goes down in front of them from a gap he cannot walk out of', () => {
+        const harness = onTheName();
+        const { world, monkey } = harness;
+        loosen(world, A);
+        world.take(A);
+        put(monkey, { x: 298, y: 262 });
+        monkey.goTo(900, 3);
+
+        expect(stepsDown(harness)).toBeLessThan(120);
     });
 });
 

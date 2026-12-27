@@ -113,7 +113,11 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
             act.say('jump');
             jumpedAt = seen.now;
             yield jumpAt(seen);
-        } else if (isUnder(seen)) {
+        } else if (
+            isUnder(seen) &&
+            (seen.onFloor || act.context().zeroGravity === true)
+        ) {
+            // Floating up to it, a walk would stop him in the air.
             yield wait(WAIT_UNDER);
         } else {
             squeeze = (yield walkTo(seen, squeeze)) === 'failed' || squeeze;

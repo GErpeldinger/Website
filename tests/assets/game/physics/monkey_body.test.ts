@@ -398,18 +398,12 @@ describe('being wedged off the ground', () => {
         expect(hanging(23).grounded).toBe(true);
     });
 
-    it('lets him walk and hop, so that he gets out of it or is blocked', () => {
+    it('lets him walk and hop', () => {
         const monkey = hanging(23);
         monkey.goTo(500, 3);
 
         step(monkey, 23);
         expect(monkey.body.velocity).toEqual({ x: 3, y: -9 });
-
-        for (let hop = 0; hop < 2; hop++) {
-            lift(monkey, 0);
-            step(monkey, 23);
-        }
-        expect(monkey.blocked).toBe(true);
     });
 
     it.each([
@@ -449,6 +443,133 @@ describe('being wedged off the ground', () => {
 
 // What he does when something is in the way: his step gets him nowhere, so after 22 of them in a
 // row he hops, and after three hops that got him nowhere the way is blocked.
+describe('getting down from the page', () => {
+    // Off the floor, on something, with somewhere to go.
+    const perched = (x: number): MonkeyBody => {
+        const monkey = standing();
+        lift(monkey, 0);
+        monkey.support(true);
+        monkey.goTo(x, 3);
+        return monkey;
+    };
+
+    it('is by going in front of it, on the 31st step that got him nowhere, those of a hop left out', () => {
+        const monkey = perched(500);
+        step(monkey, 23);
+        expect(monkey.body.velocity.y).toBe(-9);
+
+        // Back where he was.
+        lift(monkey, 0);
+        step(monkey, 7);
+        expect(monkey.aloft).toBe(false);
+
+        step(monkey);
+        expect(monkey.aloft).toBe(true);
+        expect(mask(monkey)).toBe(1 | 4);
+        expect(monkey.destination).toBe(500);
+    });
+
+    it.each([
+        ['is, sliding down between two pieces at 2 px per step', 2, true],
+        ['is not, falling faster or thrown', 2.1, false],
+    ])('%s', (_how, speed, aloft) => {
+        const monkey = perched(500);
+        monkey.support(false);
+        for (let y = 300; y < 300 + 31 * 5; y += 5) {
+            put(monkey, { x: 300, y }, { x: 0, y: speed });
+            step(monkey);
+        }
+        expect(monkey.aloft).toBe(aloft);
+    });
+
+    it('counts afresh once he has been on the floor', () => {
+        const monkey = perched(500);
+        monkey.support(false);
+        step(monkey, 20);
+        land(monkey);
+        step(monkey);
+        lift(monkey, 0);
+        step(monkey, 20);
+        expect(monkey.aloft).toBe(false);
+    });
+
+    it('hops no more once he is on his way down', () => {
+        const monkey = perched(500);
+        monkey.stepInFront();
+        step(monkey, 23);
+        expect(monkey.body.velocity.y).toBe(0);
+    });
+
+    it.each([
+        ['falls straight over the spot, at his own pace', 310, 3, 0],
+        ['on both sides of it', 290, -3, 0],
+        ['and not before', 289, 3, 3],
+        ['nor when something throws him past it', 300, 4, 4],
+    ])('%s', (_what, x, vx, kept) => {
+        const monkey = perched(500);
+        monkey.support(false);
+        monkey.goTo(300, 3);
+        put(monkey, { x, y: 300 }, { x: vx, y: 6 });
+        step(monkey);
+        expect(monkey.body.velocity).toEqual({ x: kept, y: 6 });
+        expect(monkey.destination).toBe(300);
+    });
+
+    it('is not for as long as he gets further', () => {
+        const monkey = perched(500);
+        for (let x = 300; x < 350; x++) {
+            at(monkey, x, 300);
+            step(monkey);
+        }
+        expect(monkey.aloft).toBe(false);
+    });
+
+    it('is not needed on the floor, where he hops', () => {
+        const monkey = walkingTo(500);
+        step(monkey, 60);
+        expect(monkey.aloft).toBe(false);
+        expect(monkey.blocked).toBe(false);
+    });
+
+    it('comes at once over the spot he goes to, where he only arrives on the floor', () => {
+        const monkey = perched(308);
+        step(monkey);
+        expect(monkey.aloft).toBe(true);
+        expect(monkey.destination).toBe(308);
+        expect(monkey.body.velocity).toEqual({ x: 0, y: 0 });
+
+        land(monkey);
+        step(monkey);
+        expect(monkey.destination).toBeUndefined();
+    });
+
+    it('lasts until he is on the floor and clear of the pieces, or as long as he passes through them', () => {
+        const alone = standing();
+        lift(alone, 0);
+        alone.stepInFront();
+        alone.rejoin(() => false);
+        expect(alone.aloft).toBe(true);
+        land(alone);
+        alone.rejoin(() => false);
+        expect(alone.aloft).toBe(false);
+
+        const carrying = standing();
+        carrying.passThrough(true);
+        carrying.stepInFront();
+        carrying.rejoin(() => false);
+        expect(carrying.aloft).toBe(true);
+        carrying.passThrough(false);
+        carrying.rejoin(() => false);
+        expect(carrying.aloft).toBe(false);
+    });
+
+    it('is not a matter of zero gravity, where he swims', () => {
+        const monkey = perched(500);
+        swim(monkey, 60);
+        expect(monkey.aloft).toBe(false);
+    });
+});
+
 describe('being stuck', () => {
     // Each hop comes at the 23rd step, and leaves him where he was.
     const hopInVain = (monkey: MonkeyBody, hops: number): void => {

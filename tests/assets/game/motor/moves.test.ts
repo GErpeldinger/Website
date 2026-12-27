@@ -6,16 +6,20 @@ import {
     pieces,
     setup,
     solid,
+    spec,
     underway,
     type Harness,
 } from './motor_fixture';
 
 describe('passing through the loose pieces', () => {
     const oneLoose = (): Harness => setup({ specs: pieces, loose: [1] });
+    // Its home is over his head: on the floor, it would close in on him.
+    const carryingUp = (): Harness =>
+        carrying({ specs: [spec(1, 600, 500), spec(2, 200, 300)] });
 
     it.each<[string, () => Harness, MonkeyRequest]>([
         ['a carry', oneLoose, { type: 'carry', piece: 1 }],
-        ['a place', carrying, { type: 'place', piece: 1 }],
+        ['a place', carryingUp, { type: 'place', piece: 1 }],
         ['a walk told to', oneLoose, { type: 'walk', x: 400, through: true }],
     ])(
         'does so while %s walks, and no longer once it is done',

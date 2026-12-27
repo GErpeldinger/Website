@@ -11,7 +11,7 @@ import type {
     Point,
 } from '../../../assets/game/events/game_events';
 import type { GameOptions } from '../../../assets/game/game';
-import { byId, lift, press, select, selectAll, take } from './dom';
+import { byId, lift, move, press, select, selectAll, take } from './dom';
 import {
     dropBlock,
     monkey,
@@ -95,6 +95,31 @@ describe('the cigarette', () => {
         expect(dropped()).toHaveLength(0);
         expect(monkey().hasAttribute('data-cigarette')).toBe(false);
         expect(monkey().dataset.pose).toBe('stand');
+    });
+
+    it('is jumped for from the floor when it is held over him while he stands on a piece', () => {
+        const playing = playSmoker();
+        // Onto the block, whose top is at 280, round the link under it.
+        take(monkey(), { x: 64, y: 765 }, { x: 350, y: 200 });
+        playing.run(60);
+        move({ x: 500, y: 230, time: 1000 });
+        playing.run(60);
+        lift({ x: 500, y: 230, time: 3000 });
+        playing.run(60);
+
+        // The visitor holds it over his head before he has gone after it, passing beside him.
+        knock(playing);
+        playing.run(20);
+        const { x, y } = lying();
+        take(select('main'), { x, y }, { x: 600, y });
+        playing.run(5);
+        move({ x: 600, y: 120, time: 3100 });
+        playing.run(8);
+        move({ x: 500, y: 120, time: 3200 });
+        playing.run(300);
+
+        const said = playing.heard('line.said') as { key: string }[];
+        expect(said.map(({ key }) => key)).toContain('jump');
     });
 
     it('is the world’s own cigarette again when the page is measured again, with none left over', () => {

@@ -25,6 +25,16 @@ interface Strike {
     mass: number;
 }
 
+// Bodies that meet are no deeper in one another than they went in a step. Deeper by this much, one was
+// put where the other is: a piece back home over the monkey.
+const PUT_THERE = 4;
+
+const speedOf = ({ bodyA, bodyB }: Pair): number =>
+    Vector.magnitude(Vector.sub(bodyA.velocity, bodyB.velocity));
+
+const isPutThere = (pair: Pair): boolean =>
+    pair.collision.depth > speedOf(pair) + PUT_THERE;
+
 // What the engine reports of the bodies that touch, kept until the step is over: nothing is
 // freed, and no event is emitted, in the middle of a collision.
 export class Contacts {
@@ -35,12 +45,13 @@ export class Contacts {
     #hits: GameEvents['item.hit'][] = [];
     #monkeyHits: GameEvents['monkey.hit'][] = [];
     #supported = false;
+    #enclosed = false;
 
     constructor(engine: Engine, options: ContactsOptions) {
         this.#options = options;
         Events.on(engine, 'collisionStart', ({ pairs }) => {
             for (const pair of pairs) {
-                this.#passInFront(pair);
+                this.#passInFront(pair, isPutThere(pair));
                 this.#collide(pair);
             }
         });
@@ -51,6 +62,11 @@ export class Contacts {
                 this.#passInFront(pair);
             }
             this.#supported = pairs.some((pair) => this.#holdsUp(pair));
+            this.#enclosed = pairs.some(
+                (pair) =>
+                    pair.isSensor &&
+                    this.#meetsPinned(pair, this.#options.monkey()?.body),
+            );
         });
     }
 
@@ -81,6 +97,13 @@ export class Contacts {
         return supported;
     }
 
+    // After it too: the monkey is in front of a pinned piece. Asked once a step as well.
+    takeEnclosed(): boolean {
+        const enclosed = this.#enclosed;
+        this.#enclosed = false;
+        return enclosed;
+    }
+
     // After it too: says how hard things were hit.
     report(): void {
         const { events } = this.#options;
@@ -101,10 +124,9 @@ export class Contacts {
         }
     }
 
-    #collide({ bodyA, bodyB, isSensor }: Pair): void {
-        const speed = Vector.magnitude(
-            Vector.sub(bodyA.velocity, bodyB.velocity),
-        );
+    #collide(pair: Pair): void {
+        const { bodyA, bodyB, isSensor } = pair;
+        const speed = speedOf(pair);
         const { pieces } = this.#options;
         for (const [self, other] of [
             [bodyA, bodyB],
@@ -142,19 +164,27 @@ export class Contacts {
     }
 
     // In the visitor's hand, or in flight, a body goes in front of the page: it strikes the pinned
-    // pieces, but none stops it, holds it up or pushes it out, until the two have parted. Said before
-    // the engine solves the pair, or a step late for one that already touched.
-    #passInFront(pair: Pair): void {
-        const { hand, monkey, pieces } = this.#options;
+    // pieces, but none stops it, holds it up or pushes it out, until the two have parted. So does he
+    // when one is `put` where he is. Said before the engine solves the pair, or a step late for one
+    // that already touched.
+    #passInFront(pair: Pair, put = false): void {
+        const { hand, monkey } = this.#options;
         const him = monkey();
-        const passing = [hand.body, him?.aloft === true ? him.body : undefined];
-        const { bodyA, bodyB } = pair;
         if (
-            (passing.includes(bodyA) && pieces.of(bodyB)?.pinned === true) ||
-            (passing.includes(bodyB) && pieces.of(bodyA)?.pinned === true)
+            this.#meetsPinned(pair, hand.body) ||
+            ((put || him?.aloft === true) && this.#meetsPinned(pair, him?.body))
         ) {
             pair.isSensor = true;
         }
+    }
+
+    // One of the two is `body`, and the other a pinned piece.
+    #meetsPinned({ bodyA, bodyB }: Pair, body: Body | undefined): boolean {
+        const { pieces } = this.#options;
+        return (
+            (bodyA === body && pieces.of(bodyB)?.pinned === true) ||
+            (bodyB === body && pieces.of(bodyA)?.pinned === true)
+        );
     }
 
     // In front of the page, only what he breaks hurts him: the rest stops nothing of him.

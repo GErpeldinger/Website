@@ -1,6 +1,14 @@
 {
 	skip_install_trust
 
+	# PHP reads the body in its thread, so a body that never ends holds one, and the VPS has three.
+	# A total from the start of the request, or bodies waiting for a thread would each get their turn.
+	servers {
+		timeouts {
+			read_body 5s
+		}
+	}
+
 	{$CADDY_GLOBAL_OPTIONS}
 
 	frankenphp {

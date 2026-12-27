@@ -35,6 +35,8 @@ The CSP is `{$CONTENT_SECURITY_POLICY}` in the Caddyfile, defaulting to `frame-a
 
 Caddy defers the whole `header` block because of its `-Server` line, so its CSP overwrites any the app sends. A Symfony nonce therefore needs that line changed first (for instance `?Content-Security-Policy`, which sets the header only when the app has not).
 
+A request has 5 s to send its whole body (`read_body` in the Caddyfile), then gets a 408. PHP reads the body in its own thread and the VPS has three, so three bodies that never end used to freeze the site. It holds over HTTP/1.1, HTTP/2 and HTTP/3. `make prod-test` sends one over each of the first two; its curl has no HTTP/3.
+
 The image's `HEALTHCHECK` requests the home route over loopback, which the allowlist always lets through: published ports reach Caddy from the bridge gateway, never from loopback. `up --wait` therefore works with any allowlist.
 
 ## Decisions
@@ -47,6 +49,7 @@ The image's `HEALTHCHECK` requests the home route over loopback, which the allow
 - **Allowlist in Caddy.** See above. Rejected: a firewall rule, which blocks ACME validation.
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.
 - **Loopback always allowed, no separate health port.** The healthcheck goes through the real site (TLS, allowlist, PHP); published ports arrive from the bridge gateway, so loopback is unreachable from outside. Rejected: a second listener only for health.
+- **A hard limit on the time a body takes, not an idle timeout.** FrankenPHP's `request_body_timeout` starts when a thread takes the request, so stalled requests that wait for a thread are cut off one wave after the other. An idle timeout alone also lets a byte now and then hold a thread. 5 s suits what the site receives, under 1 KB: a lost packet can be sent again twice. A form with an upload would need a longer limit. It doesn't stop a client that keeps opening such requests.
 - **HSTS and immutable caching in `compose.prod.yaml`.** Dev on https://localhost is never pinned or cached. HSTS has no `includeSubDomains` because only the apex could pin the homelab's `*.home.erpeldinger.fr` names, and the apex sends no HSTS.
 - **Ports private unless written public.** Docker publishes ports ahead of the firewall: its NAT rule sends the packet through `FORWARD`, where its own accept comes before UFW's chains, so a published port is public whatever UFW says. The daemon therefore publishes a port without `host_ip` on loopback only (for networks created after that setting), `compose.yaml` gives the site's ports `0.0.0.0` explicitly, `make ports-test` fails if production publishes anything else, and `deploy.sh` refuses to start the site on a network that doesn't default to loopback, as on a reinstalled VPS that skipped the setting. Rejected: ufw-docker's rules in `DOCKER-USER`, a second place deciding what is open, and host networking, which removes the container's network isolation.
 - **Compose files from the caller.** Accepted for now, with the root-equivalent key above. The hardening is to read them from the image instead (see [todo.md](todo.md)).

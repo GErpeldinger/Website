@@ -343,6 +343,17 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	! echo "$$page" | grep -iq '^server:' || { echo "the page still sends a Server header" >&2; exit 1; }; \
 	echo "$$asset" | grep -iqF 'cache-control: public, max-age=31536000, immutable' || { echo "the built script is not immutable" >&2; exit 1; }; \
 	echo "security headers and asset caching present"; \
+	: 'PHP reads the body of a form before anything runs, whatever the page.'; \
+	stalled_body() { \
+		answer=$$({ printf '{'; sleep 7; } | curl --insecure --silent "$$1" --max-time 8 --output /dev/null \
+			--write-out '%{http_version} %{http_code}' --header 'Content-Type: application/x-www-form-urlencoded' \
+			--request POST --upload-file - https://localhost:8443/fr/) || :; \
+		test "$$answer" = "$$2 408" || { echo "a request that never sends its body keeps its PHP thread: HTTP $$answer" >&2; return 1; }; \
+	}; \
+	stalled_body --http1.1 1.1 & first=$$!; \
+	stalled_body --http2 2; \
+	wait $$first; \
+	echo "stalled request bodies cut off over HTTP/1.1 and HTTP/2"; \
 	for marker in 'Director panel (development only)' ' did not start.' '.director{' '.director '; do \
 		found=0; $$compose exec -T php grep -rqF -- "$$marker" public/build/assets || found=$$?; \
 		case $$found in \

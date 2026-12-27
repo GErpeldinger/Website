@@ -55,6 +55,7 @@ export interface Game {
     // True when the tornado, the shake and the particles are off (reduced motion, or the lite
     // tier): the dock then hides the tornado.
     readonly calm: boolean;
+    readonly tier: GameTier;
     // Where a tool fired from the keyboard lands: the centre of the piece nearest the middle of
     // `view`, or that middle when none is in it.
     aim(view: View): Point;
@@ -421,6 +422,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         events,
         engine,
         calm,
+        tier,
         aim: (view): Point => aimAt(view, scene.world.centres()),
         bomb: live((at) => {
             scene.world.placeBomb(at);

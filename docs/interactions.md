@@ -6,28 +6,28 @@ How the page plays: who is on it, what the visitor can do, and how everyone reac
 
 ## Scope
 
-This page is the target. The first version is the prototype's game in the real codebase, without the hologram or the new cast:
+This page is the target. The first version is the prototype's game in the real codebase, without the new cast:
 
-- **Look:** the prototype's dark page, two columns, the ground strip and the dock. The scene keeps an empty background layer for the hologram.
+- **Look:** two columns, the ground strip and the dock, under the sky of the moment, with the hologram behind ([hologram.md](hologram.md)). The drone that projects it doesn't move yet.
 - **Visitor:** grab and throw any content piece (a long press on touch), bomb, tornado, zero gravity, Rebuild.
 - **Monkey:** walks, smokes in idle time, comments on grabs, drops and hits (French and English lines), flinches when hit, flees a bomb and is burnt when it catches him, loses his cigarette (a hit, a hard fall, a sneeze), searches for it and relights it, chases it and snatches it back when the visitor holds it, turns super-monkey and flies at it when it is held where he can't jump, and puts every piece back on Rebuild.
 - **Development:** the director panel, in development builds only.
 
-Next, each as new behaviour files on the same engine: hanging and climbing, then the hologram and the drone, Naïa, the sky, the car, the time of day, patience and the first-visit tutorial.
+Next, each as new behaviour files on the same engine: hanging and climbing, then the drone's play, the life in the hologram, Naïa, the birds and the planes, patience and the first-visit tutorial.
 
 ## Cast
 
-| Who          | What it is                                                                                                                                  | Can the visitor grab it?       |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| Content      | The real website, in front: name, role, links, photo, intro, counters board. Real colours, always readable, made of physics pieces.         | Yes, every piece               |
-| Background   | A hologram the drone projects behind the content: a village, the monkey's house with his bed, a garage, trees, the ground.                  | No, it follows the drone       |
-| Monkey       | Real. Looks after the site, comments on everything, walks on both planes. The only voice, in French and English.                            | Yes                            |
-| Drone        | Real. Hovers at the top and projects the background. Mute: it reacts with its eyes and small beeps drawn as cues.                           | Yes                            |
-| Naïa         | The owner's cat. Real and invincible.                                                                                                       | No, she is always one step off |
-| Car          | The monkey's, parked by the garage: the owner's red 2022 Peugeot 308 hybrid, drawn without its badge. How he leaves when he has had enough. | No                             |
-| Birds        | Real, a different kind for each time of day. Fly over, land on the content, the drone or the sleeping monkey.                               | No, they fly off               |
-| Airliners    | Real, high in the sky behind the hologram, on the air route above the owner's home. Slow, blinking lights, a contrail.                      | No                             |
-| Fighter jets | Real, rare: low and fast, with a rumble that shakes the whole page.                                                                         | No                             |
+| Who          | What it is                                                                                                                                 | Can the visitor grab it?       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| Content      | The real website, in front: name, role, links, photo, intro, counters board. Real colours, always readable, made of physics pieces.        | Yes, every piece               |
+| Background   | A hologram the drone projects behind the content: a house and its garden, where the monkey lives, trees, the drive.                        | No, it follows the drone       |
+| Monkey       | Real. Looks after the site, comments on everything, walks on both planes. The only voice, in French and English.                           | Yes                            |
+| Drone        | Real. Hovers at the top and projects the background. Mute: it reacts with its eyes and small beeps drawn as cues.                          | Yes                            |
+| Naïa         | The owner's cat. Real and invincible.                                                                                                      | No, she is always one step off |
+| Car          | The monkey's, parked on the drive: the owner's red 2022 Peugeot 308 hybrid, drawn without its badge. How he leaves when he has had enough. | No                             |
+| Birds        | Real, a different kind for each time of day. Fly over, land on the content, the drone or the sleeping monkey.                              | No, they fly off               |
+| Airliners    | Real, high in the sky behind the hologram, on the air route above the owner's home. Slow, blinking lights, a contrail.                     | No                             |
+| Fighter jets | Real, rare: low and fast, with a rumble that shakes the whole page.                                                                        | No                             |
 
 ## Two planes
 
@@ -153,7 +153,6 @@ The panel that fires any event or behaviour on demand, built for development, sh
 
 ## Open points
 
-- The hologram by day: a cyan glow reads strongly on a dark sky, weakly on a light one. A design question for the next step.
 - Patience as the backbone of the escalation, as above?
 - Pure sandbox, or something to discover (hidden reactions counted somewhere)? Proposed: sandbox.
 - After the rage beam: does he rebuild, or does the drone fetch him and the visitor rebuild?

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, pages } from './pages.ts';
+import { onStrongDevice, open, pages } from './pages.ts';
 
 // Axe can't judge text over a picture: this reads the pixels behind the text that sits right on
 // the sky, at each time of day, with whatever is drawn there.
@@ -119,9 +119,11 @@ for (const time of ['night', 'dusk', 'day']) {
             page,
         }) => {
             await page.setViewportSize(size);
+            await onStrongDevice(page);
             await openAt(page, pages[0], time);
-            // The change of colours is a cross-fade.
-            await page.waitForTimeout(1000);
+            await expect(page.locator('.hologram')).toBeAttached();
+            // The colours cross-fade, and the hologram arrives.
+            await page.waitForTimeout(2500);
             const found = await contrasts(page);
             expect(found).toHaveLength(3);
             for (const { text, contrast, needed } of found) {

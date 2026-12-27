@@ -1,0 +1,17 @@
+/* The drone and its projection, in the backdrop. Only the hologram module imports this file: a page
+   without the hologram never loads it. */
+@layer blocks {
+    .hologram {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    /* The module gives its width and its place, by its top left corner. */
+    .drone {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+}

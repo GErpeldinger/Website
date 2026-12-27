@@ -25,8 +25,13 @@
     </head>
     <body>
         <div class="scene">
-            {# The slot for the game's background, behind the content. #}
-            <div class="backdrop" aria-hidden="true">{{ include('partials/sky.html.twig') }}</div>
+            {# The slot for the game's background, behind the content: the sky, and the hologram once it is there. #}
+            <div
+                class="backdrop"
+                aria-hidden="true"
+                data-controller="hologram"
+                data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn"
+            >{{ include('partials/sky.html.twig') }}</div>
             <div class="ground" aria-hidden="true" data-ground></div>
             {% block body %}{% endblock %}
         </div>

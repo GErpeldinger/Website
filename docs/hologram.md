@@ -1,6 +1,6 @@
 # The hologram
 
-What the drone projects behind the page: a house and its garden, drawn in light. The code that turns a scene into light is in `assets/game/projection/`. It is pure: no DOM, no clock, no graphics card, so the whole picture is tested as numbers.
+What the drone projects behind the page: a house and its garden, drawn in light. The code that turns a scene into light is in `assets/game/projection/`. It is pure: no DOM, no clock, no graphics card, so the whole picture is tested as numbers. What shows it is in `assets/game/hologram/`.
 
 ## A scene is data
 
@@ -32,9 +32,25 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 
 `looks.ts` holds the light of each time of day, how much of each object's own color shows (75 %), and how much of the walls' (20 %).
 
+## On the page
+
+- **It comes last.** The Stimulus `hologram` controller, on the backdrop, waits for the game to run (`game:started`), then downloads the hologram's own chunk. Nothing on the page waits for it or moves when it comes: it is in the backdrop, behind the content, hidden from assistive technology.
+- **`Hologram`** (`hologram.ts`) holds the canvas, the drone's still body (`drone.svg`), the light of the moment and the loop. `Projector` draws one frame with WebGL2 from a picture and a `Shot`, everything that changes between two frames. The shaders are in `shaders/`.
+- **It arrives** in 1.7 s: each dot flies from the lens to its place. Under reduced motion it fades in, in 0.35 s, and nothing flies. When the sky changes, its light turns in 0.7 s, with the sky.
+- **It dims behind the text** marked `data-quiet`, 4 at most (`page_text.ts`). `contrast.spec.ts` checks the result.
+
+## Its limits
+
+- **At rest it draws nothing.** It draws while the picture arrives or its light turns, and when the page or a marked text changes size, or the window comes to a sharper or a duller screen. The same frame driver as the game's stops it on a hidden tab.
+- **Resolution:** the screen's, up to 2 device pixels for each CSS pixel and as many in all as a 4K screen has.
+- **No hologram** without JavaScript, without WebGL2, on the lite tier ([architecture.md](architecture.md), Device tiers), or when its chunk or a shader fails (a warning in the console, and the graphics context is given back). The page is complete without it.
+- **A lost graphics context** (a phone takes it from a page in the background) removes the canvas and the drone. They come back when the browser gives the context back, and the picture arrives again; not if the shaders are refused this time.
+
 ## Decisions
 
 - **A scene is data, and the projector is shared.** The drone will switch between scenes, so the projection is handed one and may not import it (ESLint). Rejected: a function that draws the house, which is what the study had, and where a second scene means a second drawing code.
 - **Projected with WebGL from numbers computed once**, over an image: it stays sharp at every size, its light turns with the time of day, and it can move with the drone.
 - **Colors at 75 %, walls at 20 %.** Full color looked like a drawing, and a tint alone like a plan. The walls stay almost blue: in their own sand color they were the brightest thing on the page.
 - **The hologram by day is the same blue, over a darker veil** of the sky. A cyan glow alone is weak on a light sky.
+- **It waits for the game, and for its tier.** The first second belongs to the content and to the frame-rate probe, which a download and a scene to build would disturb. A device that reads as weak goes without: the hologram is the first thing to give up.
+- **It draws on demand, not all the time.** A shimmer that never stops would keep a graphics card awake for a background nobody looks at. When the drone moves, it will draw while it does.

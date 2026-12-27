@@ -6,7 +6,7 @@ Reference for the website, one page per topic, written as the current state. Eac
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [architecture.md](architecture.md) | Content and game layers, the monkey's behaviour system, device tiers, lifecycle, long pages, multiplayer |
 | [deploy.md](deploy.md)             | The pipeline from GitHub Actions to the VPS, its trust model and the client-IP allowlist                 |
-| [hologram.md](hologram.md)         | The picture behind the page: how a scene is written, turned into light and framed                        |
+| [hologram.md](hologram.md)         | The picture behind the page: how a scene is written, turned into light, framed and shown, and its limits |
 | [i18n.md](i18n.md)                 | French and English: the locale routes, the `/` redirect, `hreflang` and the translation check            |
 | [interactions.md](interactions.md) | How the page plays: the cast, the visitor's tools, the reactions and arcs, and the first version's scope |
 | [monkey-art.md](monkey-art.md)     | The monkey's design, his animation palette, the workbench, and why                                       |

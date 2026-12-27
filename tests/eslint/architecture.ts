@@ -228,6 +228,9 @@ const cases: Case[] = [
         ['assets/game/game.ts', './director/director'],
         ['assets/game/game.ts', './director'],
         ['assets/game/brain/brain.ts', '../director/director'],
+        ['assets/game/game.ts', './hologram/hologram'],
+        ['assets/game/page/page.ts', '../hologram/hologram'],
+        ['assets/game/physics/world.ts', '../hologram/projector'],
         ['assets/game/lines/speaker.ts', '../director/panel'],
         ['assets/game/registry/behaviours.ts', '../director/director'],
         ['assets/game/physics/world.ts', '../director/director'],
@@ -241,14 +244,22 @@ const cases: Case[] = [
         '../../controllers/game_controller',
         importRule,
     ),
-    imported(
-        'assets/controllers/game_controller.ts',
-        '../game/director/director',
-    ),
+    ...['director/director', 'hologram/hologram'].flatMap((module) => [
+        imported(
+            'assets/controllers/game_controller.ts',
+            `../game/${module}`,
+            importRule,
+        ),
+        used(
+            'assets/controllers/game_controller.ts',
+            `import type { Thing } from '../game/${module}';`,
+        ),
+    ]),
     used(
         'assets/controllers/game_controller.ts',
         "export const director = await import('../game/director/director');",
     ),
+    imported('assets/app.ts', './game/hologram/hologram', importRule),
 
     // matter-js stays in the physics module, deep imports and dynamic imports included.
     ...[

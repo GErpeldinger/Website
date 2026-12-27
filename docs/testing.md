@@ -18,6 +18,8 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 - `game/activities/monkey/search/searching.ts`: the search on that stage, brought to the step a test starts from (`fallen`, `looked`, `searching`, `held`).
 - `game/director/hand_fixture.ts`: the director's hand: elements on the page (`place`), the browser's frames (`framesEvery`), what the window hears (`pointerLog`), and the clean-up (`cleanUpAfterEach`).
 - `game/ports/behaviour_events.ts`: a behaviour of the monkey that starts or ends, as the bus tells it (`started`, `ended`).
+- `game/projection/picture.ts`: a pen, and what it drew read back as dots, lines and surfaces, or as one short print (`printOf`).
+- `game/hologram/fake_gl.ts`: a graphics context that writes down what it is asked, with the uniforms of the real shaders.
 - `game/voice/bubble.ts` and `game/frame/fake_environment.ts`: the measured bubble, the browser's frames.
 
 A helper has one job and hides only what no assertion depends on: a value a test expects is written in that test. One that a single file needs stays in that file.
@@ -47,7 +49,9 @@ ESLint allows a function of `assets/` a cyclomatic complexity of 15. In `motor/m
 - `accessibility.spec.ts` runs axe-core (`@axe-core/playwright`) on every page, with every rule on and no exclusion: the expected violations are `[]`.
 - `layout.spec.ts` loads every page at 320 px. Nothing may overflow horizontally: the scene clips its overflow, so the test reads the scene's scroll width and the box of every element of the content, not only the document's width. And no word of the name may wrap between its letters.
 - `board.spec.ts` opens two browsers: one drops a bomb, the other's number moves, and is still there after a reload, without a cookie. With a server made 2 s slow, the visitor's own number moves within 200 ms of the blast, once. It also checks that the policy refuses nothing the page asks for, and that eight-digit totals fit the board without changing its height.
-- `contrast.spec.ts` checks the text that sits right on the sky, by night, dusk and day, at four sizes: it reads the pixels behind each text and compares them with its colour (WCAG AA, the 1% worst left out). axe can't judge text over a picture. The browser's clock is set half an hour into the next such sky, so each is reached the way a visitor's page reaches it.
+- `hologram.spec.ts` checks that the hologram comes and then draws nothing more, that it leaves and comes back with its graphics context, and that a browser without WebGL2 has the page without it.
+- The tests' browser draws without a graphics card, so the game counts it as a weak device, which has no hologram. A test that needs it calls `onStrongDevice()` (`tests/e2e/pages.ts`) first: the page's frames then come from a timer.
+- `contrast.spec.ts` checks the text that sits right on the sky, with the hologram behind it, by night, dusk and day, at four sizes: it reads the pixels behind each text and compares them with its colour (WCAG AA, the 1% worst left out). axe can't judge text over a picture. The browser's clock is set half an hour into the next such sky, so each is reached the way a visitor's page reaches it.
 - The image's version is `PLAYWRIGHT_VERSION` in the Makefile, and must be `@playwright/test`'s in `package.json`: `make e2e` stops with a message when they differ. Dependabot bumps only `package.json`, so its PR to `@playwright/test` fails the `e2e` job until a commit on that PR sets `PLAYWRIGHT_VERSION` to the same version.
 - The specs open pages with `open()` (`tests/e2e/pages.ts`), which waits for the dock: it stays hidden until the game has started, and axe skips hidden elements.
 - `make e2e IMAGE=… PROD_BUILD=--no-build` tests an image already built, as CI does.

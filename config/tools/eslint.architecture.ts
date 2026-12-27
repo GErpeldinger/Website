@@ -44,11 +44,12 @@ const gameModule = (names: string[]): string =>
     `^(\\.\\./)+(${names.join('|')})(/|$)|/game/(${names.join('|')})(/|$)`;
 
 // The development panel is loaded by the Stimulus controller behind `import.meta.env.DEV`, so that
-// it never reaches the production bundle: no other game module may import it.
-const toTheDirector = {
-    regex: '^(\\.{1,2}/)+director(/|$)|/game/director(/|$)',
+// it never reaches the production bundle, and the hologram once the game runs, as the page never
+// waits for it: no static import of them, but of their types by the controllers.
+const toTheirOwnChunk = {
+    regex: '^(\\.{1,2}/)+(director|hologram)(/|$)|/game/(director|hologram)(/|$)',
     message:
-        'Only the Stimulus controller loads the director panel, in development builds: a game module importing it would put it in the production bundle.',
+        'Only a Stimulus controller loads the director panel, in development builds, and the hologram, after the game: a static import would put it in the bundle of the page or of the game.',
 };
 
 // A listener the game attaches is detached with the game: it passes the `signal` of an
@@ -96,7 +97,7 @@ const listenerSignal: Rule.RuleModule = {
 };
 
 interface Restriction {
-    patterns?: { regex: string; message: string }[];
+    patterns?: { regex: string; message: string; allowTypeImports?: true }[];
     // The physics folder itself, which matter-js and its own classes are open to.
     inPhysics?: boolean;
 }
@@ -143,7 +144,9 @@ export const architecture: Linter.Config[] = [
         name: 'architecture/assets',
         files: [`assets/**/${TS}`],
         rules: {
-            ...imports(),
+            ...imports({
+                patterns: [{ ...toTheirOwnChunk, allowTypeImports: true }],
+            }),
             'no-restricted-syntax': [
                 'error',
                 {
@@ -195,7 +198,7 @@ export const architecture: Linter.Config[] = [
         name: 'architecture/game',
         files: [`${GAME}/${TS}`],
         ignores: [`${GAME}/physics/${TS}`, `${GAME}/director/${TS}`],
-        rules: imports({ patterns: [toTheController, toTheDirector] }),
+        rules: imports({ patterns: [toTheController, toTheirOwnChunk] }),
     },
     {
         name: 'architecture/director',
@@ -214,7 +217,7 @@ export const architecture: Linter.Config[] = [
         name: 'architecture/physics',
         files: [`${GAME}/physics/${TS}`],
         rules: imports({
-            patterns: [toTheController, toTheDirector],
+            patterns: [toTheController, toTheirOwnChunk],
             inPhysics: true,
         }),
     },
@@ -253,7 +256,7 @@ export const architecture: Linter.Config[] = [
         // The scene itself: the one module that reads its file.
         name: 'architecture/scene',
         files: [`${GAME}/projection/house.ts`],
-        rules: imports({ patterns: [toTheController, toTheDirector] }),
+        rules: imports({ patterns: [toTheController, toTheirOwnChunk] }),
     },
     {
         name: 'architecture/brain',
@@ -261,7 +264,7 @@ export const architecture: Linter.Config[] = [
         rules: imports({
             patterns: [
                 toTheController,
-                toTheDirector,
+                toTheirOwnChunk,
                 {
                     regex: gameModule([
                         'physics',

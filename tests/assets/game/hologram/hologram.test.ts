@@ -1,0 +1,441 @@
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    onTestFinished,
+    vi,
+} from 'vitest';
+import {
+    startHologram,
+    type Hologram,
+    type HologramOptions,
+} from '../../../../assets/game/hologram/hologram';
+import type { Shot } from '../../../../assets/game/hologram/projector';
+import { blend, looks } from '../../../../assets/game/projection/looks';
+import type { Picture } from '../../../../assets/game/projection/pen';
+import type { Scene } from '../../../../assets/game/projection/scene';
+import { FakeBrowser } from '../frame/fake_environment';
+
+// The projector has its own test: this one keeps what it is asked for.
+const mocks = vi.hoisted(() => ({
+    contexts: [] as unknown[],
+    loads: [] as Picture[],
+    shots: [] as Shot[],
+    refused: undefined as Error | undefined,
+}));
+vi.mock('../../../../assets/game/hologram/projector', () => ({
+    Projector: class {
+        constructor(gl: unknown) {
+            if (mocks.refused) {
+                throw mocks.refused;
+            }
+            mocks.contexts.push(gl);
+        }
+        load(picture: Picture): void {
+            mocks.loads.push(picture);
+        }
+        draw(shot: Shot): void {
+            mocks.shots.push(shot);
+        }
+    },
+}));
+
+const scene: Scene = {
+    camera: { eye: [0, 1, -10], yaw: 0, focus: 10 },
+    floor: 0,
+    road: 5,
+    colors: { blue: { light: '#0000ff', strength: 0 } },
+    objects: [
+        {
+            name: 'pole',
+            color: 'blue',
+            shapes: [
+                {
+                    kind: 'line',
+                    role: 'edge',
+                    points: [
+                        [0, 0, 0],
+                        [0, 1, 0],
+                    ],
+                },
+            ],
+        },
+    ],
+};
+
+const sizes = {
+    watched: [] as Element[],
+    change: (): void => undefined,
+    disconnect: vi.fn(),
+};
+const loseContext = vi.fn();
+// The screen the window is on.
+const screen = {
+    asked: [] as string[],
+    queries: [] as EventTarget[],
+    move: (ratio: number): void => {
+        vi.stubGlobal('devicePixelRatio', ratio);
+        for (const query of [...screen.queries]) {
+            query.dispatchEvent(new Event('change'));
+        }
+    },
+};
+let gl: { getExtension: (name: string) => unknown } | null;
+let asked: unknown[];
+let browser: FakeBrowser;
+let page: { width: number; height: number };
+let backdrop: HTMLElement;
+let ground: HTMLElement;
+let text: HTMLElement;
+
+const layout = (
+    element: HTMLElement,
+    values: Record<string, () => unknown>,
+): void => {
+    for (const [name, get] of Object.entries(values)) {
+        Object.defineProperty(element, name, { get, configurable: true });
+    }
+};
+
+beforeEach(() => {
+    mocks.contexts.length = 0;
+    mocks.loads.length = 0;
+    mocks.shots.length = 0;
+    mocks.refused = undefined;
+    screen.asked = [];
+    screen.queries = [];
+    vi.stubGlobal('matchMedia', (query: string) => {
+        const target = new EventTarget();
+        screen.asked.push(query);
+        screen.queries.push(target);
+        return target;
+    });
+    sizes.watched = [];
+    vi.clearAllMocks();
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            constructor(change: () => void) {
+                sizes.change = change;
+            }
+            observe(element: Element): void {
+                sizes.watched.push(element);
+            }
+            disconnect = sizes.disconnect;
+        },
+    );
+    vi.stubGlobal('devicePixelRatio', 1);
+    gl = {
+        getExtension: (name): unknown =>
+            name === 'WEBGL_lose_context' ? { loseContext } : null,
+    };
+    asked = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
+        (...values: unknown[]) => {
+            asked = values;
+            return gl as never;
+        },
+    );
+    browser = new FakeBrowser();
+    page = { width: 1440, height: 900 };
+    const frame = document.createElement('div');
+    backdrop = document.createElement('div');
+    ground = document.createElement('div');
+    text = document.createElement('p');
+    layout(backdrop, {
+        offsetWidth: () => page.width,
+        offsetHeight: () => page.height,
+        offsetParent: () => frame,
+    });
+    layout(ground, { offsetTop: () => page.height - 92 });
+    layout(text, {
+        offsetLeft: () => 10,
+        offsetTop: () => 20,
+        offsetWidth: () => 30,
+        offsetHeight: () => 40,
+        offsetParent: () => frame,
+    });
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+const start = (options: Partial<HologramOptions> = {}): Hologram => {
+    const hologram = startHologram({
+        backdrop,
+        ground,
+        texts: [text],
+        time: 'night',
+        reducedMotion: false,
+        scene,
+        environment: browser,
+        ...options,
+    });
+    if (!hologram) {
+        throw new Error('No hologram.');
+    }
+    onTestFinished(() => {
+        hologram.stop();
+    });
+    return hologram;
+};
+const last = (): Shot => {
+    const shot = mocks.shots.at(-1);
+    if (!shot) {
+        throw new Error('Nothing was drawn.');
+    }
+    return shot;
+};
+// Runs the loop until it rests, and gives how long that took.
+const rest = (): number => {
+    const from = browser.time;
+    while (browser.pending) {
+        browser.frame(browser.time + 50);
+    }
+    return browser.time - from;
+};
+const canvas = (): HTMLCanvasElement | null => backdrop.querySelector('canvas');
+const drone = (): SVGSVGElement | null => backdrop.querySelector('svg');
+const context = (event: 'lost' | 'restored', on = canvas()): Event => {
+    const happened = new Event(`webglcontext${event}`, { cancelable: true });
+    on?.dispatchEvent(happened);
+    return happened;
+};
+
+describe('the hologram', () => {
+    it('is nothing without WebGL2', () => {
+        gl = null;
+        expect(
+            startHologram({
+                backdrop,
+                ground,
+                texts: [],
+                time: 'day',
+                reducedMotion: false,
+            }),
+        ).toBeUndefined();
+        expect(backdrop.children).toHaveLength(0);
+    });
+
+    it('puts its canvas and the drone in the backdrop', () => {
+        start();
+        expect(asked).toEqual([
+            'webgl2',
+            { antialias: false, powerPreference: 'low-power' },
+        ]);
+        expect(mocks.contexts).toEqual([gl]);
+        expect([...backdrop.children]).toEqual([canvas(), drone()]);
+        expect(canvas()?.className).toBe('hologram');
+        expect(drone()?.getAttribute('class')).toBe('drone');
+    });
+
+    it('shows the house unless it is given another scene', () => {
+        start({ scene: undefined });
+        sizes.change();
+        expect(mocks.loads[0]?.lines.length).toBeGreaterThan(12_000);
+    });
+
+    it('draws the page as it is laid out', () => {
+        start();
+        sizes.change();
+        expect(last()).toMatchObject({
+            view: { width: 1440, height: 900, ground: 808 },
+            camera: scene.camera,
+            look: looks.night,
+            reveal: 0,
+            calm: false,
+            pixels: 1,
+        });
+        expect(last().quiet.slice(0, 5)).toEqual([10, 20, 30, 40, 0]);
+        expect(drone()?.style.width).toBe('150px');
+        expect(drone()?.style.transform).toBe('translate(645px, 17px)');
+    });
+
+    it('reveals the picture, then draws nothing more', () => {
+        start();
+        browser.frame(170);
+        expect(last().reveal).toBeCloseTo(0.1);
+        expect(170 + rest()).toBe(1720);
+        expect(last().reveal).toBe(1);
+        const drawn = mocks.shots.length;
+        browser.frame(5000);
+        expect(mocks.shots).toHaveLength(drawn);
+    });
+
+    it('comes at once, or nearly, under reduced motion', () => {
+        const hologram = start({ reducedMotion: true });
+        expect(rest()).toBe(350);
+        expect(last().calm).toBe(true);
+        hologram.turn('day');
+        expect(rest()).toBe(50);
+        expect(last().look).toEqual(looks.day);
+    });
+
+    it('turns its light with the time of day, from where it is', () => {
+        const hologram = start();
+        rest();
+        hologram.turn('day');
+        browser.frame(browser.time + 175);
+        const quarter = blend(looks.night, looks.day, 0.25);
+        expect(last().look).toEqual(quarter);
+        hologram.turn('dusk');
+        expect(rest()).toBe(700);
+        expect(last().look).toEqual(blend(quarter, looks.dusk, 1));
+    });
+
+    it('waits for the tab to show', () => {
+        browser.isHidden = true;
+        start();
+        expect(browser.pending).toBe(false);
+        browser.changeVisibility(false);
+        expect(browser.pending).toBe(true);
+    });
+
+    it('draws again when the page or its text changes size, at rest too', () => {
+        start();
+        expect(sizes.watched).toEqual([backdrop, text]);
+        rest();
+        page = { width: 1024, height: 700 };
+        sizes.change();
+        expect(last().view).toMatchObject({ width: 1024, height: 700 });
+        expect(browser.pending).toBe(false);
+        expect([canvas()?.width, canvas()?.height]).toEqual([1024, 700]);
+    });
+
+    it('builds the picture again for another kind of page only', () => {
+        start();
+        sizes.change();
+        page = { width: 1400, height: 900 };
+        sizes.change();
+        expect(mocks.loads).toHaveLength(1);
+        page = { width: 375, height: 812 };
+        sizes.change();
+        expect(mocks.loads).toHaveLength(2);
+        // The same density as the phone, but wide.
+        page = { width: 900, height: 450 };
+        sizes.change();
+        expect(mocks.loads).toHaveLength(3);
+    });
+
+    it.each([
+        ['as sharp as the screen', 1.5, 1000, 800, 1500, 1200],
+        ['twice as sharp as the page at most', 3, 375, 812, 750, 1624],
+        ['no larger than a 4K screen', 2, 3840, 2160, 3840, 2160],
+    ])('draws %s', (_what, ratio, width, height, wide, high) => {
+        vi.stubGlobal('devicePixelRatio', ratio);
+        page = { width, height };
+        start();
+        sizes.change();
+        expect([canvas()?.width, canvas()?.height]).toEqual([wide, high]);
+        expect(last().pixels).toBeCloseTo(wide / width);
+    });
+
+    it('draws again, once, each time the window comes to another screen', () => {
+        const hologram = start();
+        rest();
+        const drawn = mocks.shots.length;
+        screen.move(2);
+        expect(canvas()?.width).toBe(2880);
+        screen.move(1.5);
+        expect(canvas()?.width).toBe(2160);
+        expect(mocks.shots).toHaveLength(drawn + 2);
+        expect(browser.pending).toBe(false);
+        expect(screen.asked).toEqual([
+            '(resolution: 1dppx)',
+            '(resolution: 2dppx)',
+            '(resolution: 1.5dppx)',
+        ]);
+
+        hologram.stop();
+        screen.move(1);
+        expect(mocks.shots).toHaveLength(drawn + 2);
+    });
+
+    it('sets the size of the canvas only when it changes, as that clears it', () => {
+        const width = vi.spyOn(HTMLCanvasElement.prototype, 'width', 'set');
+        start();
+        sizes.change();
+        sizes.change();
+        expect(width).toHaveBeenCalledTimes(1);
+        page = { width: 1440, height: 901 };
+        sizes.change();
+        expect(width).toHaveBeenCalledTimes(2);
+        page = { width: 1441, height: 901 };
+        sizes.change();
+        expect(width).toHaveBeenCalledTimes(3);
+    });
+
+    it('leaves the page when the context is lost, and comes back with it', () => {
+        start();
+        rest();
+        const lost = canvas();
+        const event = context('lost');
+        expect(event.defaultPrevented).toBe(true);
+        expect(backdrop.children).toHaveLength(0);
+        const drawn = mocks.shots.length;
+        sizes.change();
+        expect(mocks.shots).toHaveLength(drawn);
+
+        context('restored', lost);
+        expect([...backdrop.children]).toEqual([lost, drone()]);
+        expect(mocks.contexts).toEqual([gl, gl]);
+        browser.frame(browser.time + 170);
+        expect(last().reveal).toBeCloseTo(0.1);
+        expect(mocks.loads).toHaveLength(2);
+        rest();
+        expect(last().reveal).toBe(1);
+    });
+
+    it('says so and stays away when the shaders are refused the second time', () => {
+        const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined);
+        start();
+        const lost = canvas();
+        context('lost');
+        mocks.refused = new Error('Shader: no');
+        context('restored', lost);
+        expect(warn).toHaveBeenCalledWith(mocks.refused);
+        expect(backdrop.children).toHaveLength(0);
+    });
+
+    it('gives the context back when the shaders are refused', () => {
+        mocks.refused = new Error('Shader: no');
+        expect(() => start()).toThrow(mocks.refused);
+        expect(loseContext).toHaveBeenCalledTimes(1);
+        expect(backdrop.children).toHaveLength(0);
+    });
+
+    it('rests when the context is lost while the picture arrives', () => {
+        start();
+        browser.frame(100);
+        context('lost');
+        browser.frame(150);
+        expect(browser.pending).toBe(false);
+    });
+
+    it('leaves nothing behind when it stops', () => {
+        const hologram = start();
+        const gone = canvas();
+        hologram.stop();
+        expect(backdrop.children).toHaveLength(0);
+        expect(browser.pending).toBe(false);
+        expect(browser.watching).toBe(false);
+        expect(sizes.disconnect).toHaveBeenCalledTimes(1);
+        expect(loseContext).toHaveBeenCalledTimes(1);
+        // The loss it asked for is not one to come back from.
+        expect(context('lost', gone).defaultPrevented).toBe(false);
+        context('restored', gone);
+        expect(backdrop.children).toHaveLength(0);
+    });
+
+    it('stops without the extension that gives the context back', () => {
+        gl = { getExtension: (): unknown => null };
+        const hologram = start();
+        expect(() => {
+            hologram.stop();
+        }).not.toThrow();
+    });
+});

@@ -139,7 +139,7 @@ A dark bench after hours. The light comes from a screen (the cyan of the name an
 
 The content is a calm frame for a loud toy. Pills, the card, the board and the dock are flat panels with thin borders, a single rounded typeface and very little colour: they stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, two columns hanging above a ground strip, and nothing on the page asks for attention except the name.
 
-This is the first version's look, inherited from the prototype. A cyan hologram background is decided (see [docs/interactions.md](docs/interactions.md)) but not drawn yet: the stage keeps an empty backdrop behind the content for it. One rule of that world already binds today: the Warm-Is-Real Rule below.
+Behind the content, a drone projects a hologram: a house and its garden, drawn in lines and dots of blue light, with a part of their own colors ([docs/hologram.md](docs/hologram.md)). It dims behind the text and stops at the road. It is decoration: without it the page is complete.
 
 **Key Characteristics:**
 
@@ -318,7 +318,7 @@ One focus style everywhere: a 2 px Screen-Light Cyan outline with a 2 px offset.
 - **Do** make every pressable thing at least 44 by 44 px, and guard every hover with `@media (hover: hover)`.
 - **Do** express state through data attributes (`data-state`, `data-pressed`, `data-mood`), never modifier classes.
 - **Do** turn every animation off under `prefers-reduced-motion`, keeping positions and poses.
-- **Do** keep the monkey and his props warm, and give the future hologram the cyan.
+- **Do** keep the monkey and his props warm, and give the hologram the cyan.
 
 ### Don't:
 

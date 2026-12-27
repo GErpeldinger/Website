@@ -26,6 +26,9 @@ it('has a title of its own and one heading, in each language', function (string 
         ->and($page->filter('title')->text())->toBe("{$title} – Guillaume Erpeldinger")
         ->and($page->filter('h1')->count())->toBe(1)
         ->and($page->filter('h1')->text())->toBe($title)
+        ->and($page->filter('meta[property="og:title"]')->attr('content'))->toBe($title)
+        ->and($page->filter('meta[name="description"]')->attr('content'))->toContain('Guillaume Erpeldinger')
+        ->and($page->filter('meta[property="og:url"]')->attr('content'))->toBe("http://localhost/{$locale}/legal")
         ->and($page->filter('link[hreflang="en"]')->attr('href'))->toBe('http://localhost/en/legal')
         ->and($page->filter('link[hreflang="x-default"]')->attr('href'))->toBe('http://localhost/fr/legal');
 })->with([

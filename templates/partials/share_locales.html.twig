@@ -1,0 +1,7 @@
+{# The language of a shared link, and the others it exists in. #}
+<meta property="og:locale" content="{{ 'site.locale'|trans }}">
+{% for locale in locales %}
+    {% if locale != app.locale %}
+        <meta property="og:locale:alternate" content="{{ 'site.locale'|trans({}, 'messages', locale) }}">
+    {% endif %}
+{% endfor %}

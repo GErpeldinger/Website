@@ -11,5 +11,7 @@
         "../../tests/eslint/*.ts",
         "../../tests/stylelint/*.ts",
         "../../tests/tools/*.ts"
-    ]
+    ],
+    // It drives a browser: tsconfig.e2e.json has it.
+    "exclude": ["pictures.ts"]
 }

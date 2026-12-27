@@ -42,6 +42,37 @@ it('points the canonical link at itself and hreflang at each language', function
         ->and($crawler->filter('link[rel="alternate"]')->count())->toBe(3);
 })->with(['fr', 'en']);
 
+it('describes itself to who shares it, with absolute addresses', function (string $locale, string $described, string $language, string $other): void {
+    $page = homePage(static::createClient(), $locale);
+    $meta = [];
+    foreach ($page->filter('meta[property], meta[name^="twitter:"]') as $node) {
+        assert($node instanceof DOMElement);
+        $meta[$node->getAttribute('property') . $node->getAttribute('name')] = $node->getAttribute('content');
+    }
+    $description = $page->filter('meta[name="description"]')->attr('content');
+
+    expect($description)->toContain($described)
+        ->and($meta['og:image:alt'])->not->toBeEmpty()
+        ->and(array_diff_key($meta, [
+            'og:image:alt' => true,
+        ]))->toBe([
+            'og:type' => 'website',
+            'og:site_name' => 'Guillaume Erpeldinger',
+            'og:title' => 'Guillaume Erpeldinger',
+            'og:description' => $description,
+            'og:url' => "http://localhost/{$locale}/",
+            'og:locale' => $language,
+            'og:locale:alternate' => $other,
+            'og:image' => "http://localhost/images/share-{$locale}.jpg",
+            'og:image:width' => '1200',
+            'og:image:height' => '630',
+            'twitter:card' => 'summary_large_image',
+        ]);
+})->with([
+    'fr' => ['fr', 'développeur web', 'fr_FR', 'en_GB'],
+    'en' => ['en', 'web developer', 'en_GB', 'fr_FR'],
+]);
+
 it('gives the browser tab its icon, from files that exist', function (): void {
     $icons = homePage(static::createClient(), 'en')->filter('link[rel="icon"], link[rel="apple-touch-icon"]');
     $files = $icons->each(static fn (Crawler $icon): string => (string) $icon->attr('href'));

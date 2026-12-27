@@ -15,6 +15,14 @@ it('draws the icon at the sizes the browsers ask for', function (): void {
         ->and($apple === false ? null : [$apple[0], $apple[1]])->toBe([180, 180]);
 });
 
+it('has a picture for a shared link in each language, of the size it announces', function (string $locale): void {
+    $file = PUBLIC_FOLDER . "/images/share-{$locale}.jpg";
+    $picture = is_file($file) ? getimagesize($file) : false;
+
+    expect($picture === false ? null : [$picture[0], $picture[1], $picture['mime']])->toBe([1200, 630, 'image/jpeg'])
+        ->and(filesize($file))->toBeLessThan(300_000);
+})->with(['fr', 'en']);
+
 it('lets the robots read everything', function (): void {
     expect(file_get_contents(PUBLIC_FOLDER . '/robots.txt'))->toBe("User-agent: *\nAllow: /\n");
 });

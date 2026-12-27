@@ -1,11 +1,14 @@
 site:
     name: Guillaume Erpeldinger
+    locale: fr_FR
+    picture: 'Guillaume Erpeldinger, développeur web : son nom devant l’hologramme d’une maison, et un singe à lunettes de soleil.'
 home:
     greeting: Bonjour, je suis
     role: Développeur web
     links: Liens
     photo: Portrait dessiné de Guillaume Erpeldinger
     intro: Je construis des trucs avec de l’IA. Le singe les répare.
+    description: 'Le site de Guillaume Erpeldinger, développeur web. Attrapez les lettres, lancez une bombe : un singe à lunettes de soleil répare la page.'
 board:
     title: Le chantier, en direct
     bombs: Bombes
@@ -25,6 +28,7 @@ dock:
 legal:
     link: Mentions légales
     title: Mentions légales
+    description: Qui publie le site de Guillaume Erpeldinger, qui l’héberge, et ce qu’il garde de votre visite.
     home: Retour à l’accueil
     publisher:
         title: Qui publie ce site

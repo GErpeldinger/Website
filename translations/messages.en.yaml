@@ -1,11 +1,14 @@
 site:
     name: Guillaume Erpeldinger
+    locale: en_GB
+    picture: 'Guillaume Erpeldinger, web developer: his name in front of the hologram of a house, and a monkey in sunglasses.'
 home:
     greeting: Hi, I'm
     role: Web developer
     links: Links
     photo: Drawn portrait of Guillaume Erpeldinger
     intro: I build things with AI. The monkey fixes them.
+    description: 'The site of Guillaume Erpeldinger, web developer. Grab the letters, drop a bomb: a monkey in sunglasses repairs the page.'
 board:
     title: The site, live
     bombs: Bombs
@@ -25,6 +28,7 @@ dock:
 legal:
     link: Legal notice
     title: Legal notice
+    description: Who publishes the site of Guillaume Erpeldinger, who hosts it, and what it keeps of your visit.
     home: Back to the home page
     publisher:
         title: Who publishes this site

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { homes, onStrongDevice } from '../../tests/e2e/pages.ts';
 
 // The pictures made from others, written to public/ and committed: `make pictures`, again by hand
 // when what they show changes.
@@ -42,5 +43,52 @@ for (const [i, picture] of pictures.entries()) {
     place += picture.length;
 }
 writeFileSync('public/favicon.ico', Buffer.concat([header, ...pictures]));
+
+// The picture of a shared link: the site itself by night, with the name, the hologram and the monkey
+// alone. Larger than life by a quarter, as it is seen small, and less of the empty road.
+// Without a graphics card, Chromium leaves out the part of a canvas that something opaque covers,
+// but at the wrong end: the road cut the top of the beam and of the trees. So the road isn't opaque.
+const width = 960;
+const height = 504;
+const stage = `<style>
+    nav, .dock, .l-stage > div { display: none !important; }
+    .l-stage { padding-left: 24px; }
+    .ground { opacity: 0.999; }
+</style></head>`;
+for (const path of homes) {
+    const page = await browser.newPage({
+        baseURL: 'https://localhost',
+        ignoreHTTPSErrors: true,
+        bypassCSP: true,
+        viewport: { width, height: height + 40 },
+        deviceScaleFactor: 1200 / width,
+    });
+    await onStrongDevice(page);
+    await page.route(path, async (route) => {
+        const response = await route.fetch();
+        const html = await response.text();
+        await route.fulfill({
+            response,
+            body: html.replace('</head>', stage),
+        });
+    });
+    await page.goto(path);
+    const changes = JSON.parse(
+        (await page.locator('html').getAttribute('data-sky-changes-value')) ??
+            '[]',
+    ) as { at: number; time: string }[];
+    const night = changes.find(({ time }) => time === 'night')?.at ?? NaN;
+    await page.clock.setFixedTime(night + 3_600_000);
+    // Not open(), which waits for the dock to show.
+    await page.goto(path);
+    await page.locator('canvas.hologram').waitFor();
+    await page.waitForTimeout(5000);
+    await page.screenshot({
+        path: `public/images/share-${path.replaceAll('/', '')}.jpg`,
+        quality: 88,
+        clip: { x: 0, y: 0, width, height },
+    });
+    await page.close();
+}
 
 await browser.close();

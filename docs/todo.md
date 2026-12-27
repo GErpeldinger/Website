@@ -11,7 +11,6 @@ It ends with the site open to everyone. Everything below this section comes afte
 ### Missing
 
 - A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A long press on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a swipe still scrolls, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
-- A description and a picture for a shared link: today a link to the site shows its title alone. **S**
 
 ### Opening
 

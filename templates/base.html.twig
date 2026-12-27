@@ -11,6 +11,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}{{ 'site.name'|trans }}{% endblock %}</title>
+        <meta name="description" content="{% block description %}{{ 'home.description'|trans }}{% endblock %}">
         {% if app.current_route %}
             {% set route = app.current_route|trim %}
             {% set params = app.current_route_parameters %}
@@ -20,6 +21,18 @@
             {% endfor %}
             {# The home page has an address without a language; another page is in the default one. #}
             <link rel="alternate" hreflang="x-default" href="{{ route == 'home' ? url('root') : url(route, params|merge({_locale: locales|first})) }}">
+            {# How a shared link shows. The picture is made by hand: make pictures. #}
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="{{ 'site.name'|trans }}">
+            <meta property="og:title" content="{% block heading %}{{ 'site.name'|trans }}{% endblock %}">
+            <meta property="og:description" content="{{ block('description') }}">
+            <meta property="og:url" content="{{ url(route, params) }}">
+            {{ include('partials/share_locales.html.twig') }}
+            <meta property="og:image" content="{{ absolute_url('/images/share-' ~ app.locale ~ '.jpg') }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="{{ 'site.picture'|trans }}">
+            <meta name="twitter:card" content="summary_large_image">
         {% endif %}
         {{ include('partials/tab_icon.html.twig') }}
         {{ vite_entry_link_tags('app') }}

@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { send } from '../../../../assets/game/motor/send';
 import type { Outcome } from '../../../../assets/game/ports/motor';
+import { setup, spec, type Harness } from './motor_fixture';
 
 // Sends the pieces with frames of `frame` ms; `left` says when each was let go.
 const run = (
@@ -54,4 +55,102 @@ it('goes on past a piece that cannot leave, and fails only if none did', () => {
     expect(run([1, 2], 60, { stuck: [2] }).outcome).toBe('done');
     expect(run([1, 2], 60, { stuck: [1, 2] }).outcome).toBe('failed');
     expect(run([], 60).outcome).toBe('failed');
+});
+
+describe('sending pieces home', () => {
+    const pieces = [spec(1, 500, 300), spec(2, 700, 300), spec(3, 850, 300)];
+    const scene = (): Harness => setup({ specs: pieces, loose: [1, 2, 3] });
+    const flying = ({ world }: Harness): boolean[] =>
+        pieces.map(({ id }) => world.piece(id)?.taken === true);
+
+    it('lets them go one after the other, and ends once the last has left, not landed', () => {
+        const harness = scene();
+
+        const { outcomes } = harness.ask({
+            type: 'send',
+            pieces: [2, 3],
+            path: 'arc',
+            gap: 60,
+        });
+
+        expect(flying(harness)).toEqual([false, true, false]);
+        expect(harness.motor.busy).toBe(true);
+        harness.frame(3);
+        expect(outcomes).toEqual([]);
+        expect(flying(harness)).toEqual([false, true, false]);
+        harness.frame();
+        expect(outcomes).toEqual(['done']);
+        expect(flying(harness)).toEqual([false, true, true]);
+        expect(harness.motor.busy).toBe(false);
+
+        harness.until(() => harness.world.resting);
+        expect(harness.world.piece(1)?.pinned).toBe(false);
+        expect(harness.world.piece(2)?.pinned).toBe(true);
+        expect(harness.world.piece(3)?.pinned).toBe(true);
+    });
+
+    it('sends the one in his hands from there, along the path asked, and frees them', () => {
+        const harness = scene();
+        harness.carryOut({ type: 'carry', piece: 1 });
+        harness.frame();
+        const send = vi.spyOn(harness.world, 'send');
+        const from = harness.at(1);
+
+        harness.ask({ type: 'send', pieces: [1], path: 'disc', gap: 0 });
+
+        expect(send.mock.calls).toEqual([[1, 'disc']]);
+        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.last().pose).toBe('stand');
+        expect(harness.at(1)).toEqual(from);
+        harness.until(() => harness.world.piece(1)?.pinned === true);
+        expect(harness.at(1)).toEqual({ x: 500, y: 300 });
+    });
+
+    it('keeps what he holds when another leaves, or when it cannot', () => {
+        const harness = scene();
+        harness.carryOut({ type: 'carry', piece: 1 });
+
+        harness.ask({ type: 'send', pieces: [2], path: 'arc', gap: 0 });
+        expect(harness.motor.carrying).toBe(1);
+
+        vi.spyOn(harness.world, 'send').mockReturnValue(false);
+        const refused = harness.ask({
+            type: 'send',
+            pieces: [1],
+            path: 'arc',
+            gap: 0,
+        });
+        expect(refused.outcomes).toEqual(['failed']);
+        expect(harness.motor.carrying).toBe(1);
+    });
+
+    it('is cut short: what has left flies on, what has not stays', () => {
+        const harness = scene();
+        const { task, outcomes } = harness.ask({
+            type: 'send',
+            pieces: [2, 3],
+            path: 'arc',
+            gap: 60,
+        });
+
+        task.cancel();
+        harness.until(() => harness.world.resting);
+
+        expect(outcomes).toEqual([]);
+        expect(harness.world.piece(2)?.pinned).toBe(true);
+        expect(harness.world.piece(3)?.pinned).toBe(false);
+    });
+
+    it('fails when none can leave: they are home', () => {
+        const harness = setup({ specs: pieces });
+
+        const { outcomes } = harness.ask({
+            type: 'send',
+            pieces: [1, 2],
+            path: 'arc',
+            gap: 0,
+        });
+
+        expect(outcomes).toEqual(['failed']);
+    });
 });

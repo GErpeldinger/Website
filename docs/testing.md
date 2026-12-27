@@ -30,7 +30,7 @@ A helper has one job and hides only what no assertion depends on: a value a test
 
 ## Complexity
 
-ESLint allows a function of `assets/` a cyclomatic complexity of 15. Two files that still have a function to split (`config/tools/eslint.config.ts`) have a limit of 39: take each off the list once it is split. In `motor/moves.ts` the switch, one case per request, counts as a single branch. For PHP, PHPStan limits the cognitive complexity, to 9 per function and 40 per class.
+ESLint allows a function of `assets/` a cyclomatic complexity of 15. One file, `rebuild/tidy.ts`, still has a function to split (`config/tools/eslint.config.ts`), with a limit of 39: take it off the list once it is split. In `motor/moves.ts` the switch, one case per request, counts as a single branch. For PHP, PHPStan limits the cognitive complexity, to 9 per function and 40 per class.
 
 ## End-to-end tests
 

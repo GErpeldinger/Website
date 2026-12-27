@@ -58,11 +58,8 @@ export default defineConfig(
         rules: { complexity: ['error', 15] },
     },
     {
-        // Still to split. The limit is the worst function of the two: it only goes down.
-        files: [
-            'assets/game/activities/monkey/search.ts',
-            'assets/game/activities/monkey/rebuild/tidy.ts',
-        ],
+        // Still to split. The limit only goes down.
+        files: ['assets/game/activities/monkey/rebuild/tidy.ts'],
         rules: { complexity: ['error', 39] },
     },
     {

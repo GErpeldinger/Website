@@ -383,7 +383,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	curl --fail --insecure --silent --no-buffer --max-time 60 --output /dev/null "$$hub" & stream=$$!; \
 	sleep 1; \
 	kill -0 $$stream 2>/dev/null || { echo "the event stream did not stay open" >&2; exit 1; }; \
-	$$compose logs php | grep '"uri":"/fr/"' | grep -qE '"(client|remote)_(ip|addr)"' \
+	$$compose logs php | grep '"uri":"/fr/"' | grep -E '"(client|remote)_(ip|addr)"' >/dev/null \
 		|| { echo "no access log line to compare with: the next check proves nothing" >&2; exit 1; }; \
 	! $$compose logs php | grep -E '"(client|remote)_(ip|addr)"' | grep -E '"uri":"/counts|mercure' \
 		|| { echo "the live board writes addresses to the log" >&2; exit 1; }; \
@@ -407,8 +407,11 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 		--health-interval 1s --health-start-period 1s --health-retries 1 $$(docker inspect --format '{{.Image}}' $$php) >/dev/null; \
 	html=$$(curl --fail --insecure --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors "$$site/fr/"); \
 	echo "$$html" | grep -q 'data-total="3"' || { echo "a wrong migration takes the counts off the page" >&2; exit 1; }; \
-	sleep 3; \
-	health=$$(docker inspect --format '{{.State.Health.Status}}' $(WRONG_CONTAINER)); \
+	for _ in $$(seq 60); do \
+		health=$$(docker inspect --format '{{.State.Health.Status}}' $(WRONG_CONTAINER)); \
+		test "$$health" = starting || break; \
+		sleep 1; \
+	done; \
 	test "$$health" = unhealthy || { echo "a wrong migration goes unnoticed: the container is $$health" >&2; exit 1; }; \
 	docker logs $(WRONG_CONTAINER) 2>&1 | grep -q 'no such table: nowhere' || { echo "the log does not say what is wrong with the migration" >&2; exit 1; }; \
 	docker exec $(WRONG_CONTAINER) php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT count(*) FROM sqlite_master WHERE name = \"half_done\"")->fetchColumn();' \

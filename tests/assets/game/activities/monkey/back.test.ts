@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import back from '../../../../../assets/game/activities/monkey/back';
 import flee from '../../../../../assets/game/activities/monkey/flee';
+import { knowing } from './acting';
 import { stage, type LiveContext } from './stage';
 
 describe('the monkey coming back into the page', () => {
@@ -120,6 +121,6 @@ describe('the monkey coming back into the page', () => {
         events.emit('monkey.landed', { speed: 3 });
 
         expect(motor.requests).toEqual([]);
-        expect(back.canStart({ actor: 'monkey', now: 0 })).toBe(false);
+        expect(back.canStart(knowing())).toBe(false);
     });
 });

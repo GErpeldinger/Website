@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import cigFace from '../../../../../assets/game/activities/monkey/cig_face';
 import cigTheft from '../../../../../assets/game/activities/monkey/cig_theft';
 import flinch from '../../../../../assets/game/activities/monkey/flinch';
+import { knowing } from './acting';
 import { stage } from './stage';
 
 const grabbed = { at: { x: 300, y: 690 } };
@@ -81,7 +82,7 @@ describe('the theft and the snatch', () => {
         events.emit('cig.lost', { cause: 'hit', at: { x: 300, y: 690 } });
         events.emit('cig.lit', undefined);
         expect(motor.requests).toEqual([]);
-        expect(cigTheft.canStart({ actor: 'monkey', now: 0 })).toBe(false);
+        expect(cigTheft.canStart(knowing())).toBe(false);
 
         brain.start('monkey/cig_theft');
         expect(motor.requests).toEqual([

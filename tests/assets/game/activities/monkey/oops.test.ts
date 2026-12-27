@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import oops from '../../../../../assets/game/activities/monkey/oops';
 import wrecked from '../../../../../assets/game/activities/monkey/wrecked';
+import { knowing } from './acting';
 import { stage, type LiveContext } from './stage';
 
 const freed = { id: 0, kind: 'block', by: 'impact' } as const;
@@ -46,9 +47,7 @@ describe('the monkey knocking a piece loose himself', () => {
         events.emit('item.freed', { ...freed, by: 'bomb' });
 
         expect(log).toEqual([]);
-        expect(oops.canStart({ actor: 'monkey', now: 0, ...working })).toBe(
-            false,
-        );
+        expect(oops.canStart(knowing(working))).toBe(false);
     });
 
     it('does not say it again within a minute', () => {

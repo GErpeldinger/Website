@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BURNT } from '../../../../../assets/game/activities/monkey/burnt';
 import flinch from '../../../../../assets/game/activities/monkey/flinch';
+import { knowing } from './acting';
 import { stage } from './stage';
 
 describe('the monkey flinching', () => {
@@ -25,7 +26,7 @@ describe('the monkey flinching', () => {
         events.emit('monkey.landed', { speed: 9 });
 
         expect(motor.requests).toEqual([]);
-        expect(flinch.canStart({ actor: 'monkey', now: 0 })).toBe(false);
+        expect(flinch.canStart(knowing())).toBe(false);
     });
 
     it('gives way to the burnt look while it lasts: no scared face, no ouch', () => {

@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import wrecked from '../../../../../assets/game/activities/monkey/wrecked';
 import comments from '../../../../../assets/game/activities/monkey/comments';
-import { grabbed, stage } from './stage';
+import { knowing } from './acting';
+import { grabbed, stage, type LiveContext } from './stage';
 
 const freed = { id: 0, kind: 'block', by: 'bomb' } as const;
+
+// What he says when something frees a piece, in that world.
+const complaint = (
+    by: 'bomb' | 'impact' | 'grab',
+    context: LiveContext,
+): string[] => {
+    const { events, log } = stage({ wrecked }, { context });
+    events.emit('item.freed', { ...freed, by });
+    return log.filter((entry) => !/^[+-]/u.test(entry));
+};
 
 describe('the monkey seeing his work wrecked', () => {
     it('says so, crossly, when a piece is freed just after one was put home', () => {
@@ -38,11 +49,9 @@ describe('the monkey seeing his work wrecked', () => {
         const late = stage({ wrecked }, { context: { restoredAt: 0 } });
         late.advance(10_001);
         late.events.emit('item.freed', freed);
-        const never = stage({ wrecked });
-        never.events.emit('item.freed', freed);
 
         expect(late.log).toEqual([]);
-        expect(never.log).toEqual([]);
+        expect(complaint('bomb', {})).toEqual([]);
     });
 
     it.each<[string, boolean | undefined, string[]]>([
@@ -50,42 +59,20 @@ describe('the monkey seeing his work wrecked', () => {
         ['blames nobody for what he knocked loose himself', false, []],
         ['blames nobody when it does not know', undefined, []],
     ])('%s', (_what, visitorBreaking, lines) => {
-        const { events, log } = stage(
-            { wrecked },
-            { context: { restoredAt: 0, visitorBreaking } },
+        expect(complaint('impact', { restoredAt: 0, visitorBreaking })).toEqual(
+            lines,
         );
-
-        events.emit('item.freed', { ...freed, by: 'impact' });
-
-        expect(log.filter((entry) => entry === 'cancel')).toEqual(lines);
     });
 
     it('needs to know what was freed', () => {
-        expect(
-            wrecked.canStart({ actor: 'monkey', now: 0, restoredAt: 0 }),
-        ).toBe(false);
+        expect(wrecked.canStart(knowing({ restoredAt: 0 }))).toBe(false);
     });
 
-    it('leaves a visitor’s grab to the lazy rebuild’s stop', () => {
-        const { events, log } = stage(
-            { wrecked },
-            { context: { restoredAt: 0, running: ['monkey/lazy_rebuild'] } },
-        );
+    it('leaves a visitor’s grab to the lazy rebuild’s stop, but not a bomb', () => {
+        const tidying = { restoredAt: 0, running: ['monkey/lazy_rebuild'] };
 
-        events.emit('item.freed', { ...freed, by: 'grab' });
-
-        expect(log).toEqual([]);
-    });
-
-    it('still complains of a bomb during a lazy rebuild', () => {
-        const { events, log } = stage(
-            { wrecked },
-            { context: { restoredAt: 0, running: ['monkey/lazy_rebuild'] } },
-        );
-
-        events.emit('item.freed', freed);
-
-        expect(log).toContain('cancel');
+        expect(complaint('grab', tidying)).toEqual([]);
+        expect(complaint('bomb', tidying)).toEqual(['cancel']);
     });
 
     it('complains once for a blast that frees several pieces', () => {
@@ -93,17 +80,19 @@ describe('the monkey seeing his work wrecked', () => {
             { wrecked },
             { context: { restoredAt: 0 } },
         );
+        const complaints = (): number =>
+            log.filter((entry) => entry === 'cancel').length;
 
         events.emit('item.freed', freed);
         events.emit('item.freed', { ...freed, id: 1 });
 
-        expect(log.filter((entry) => entry === 'cancel')).toHaveLength(1);
+        expect(complaints()).toBe(1);
         advance(3999);
         motor.finish();
         events.emit('item.freed', { ...freed, id: 3 });
-        expect(log.filter((entry) => entry === 'cancel')).toHaveLength(1);
+        expect(complaints()).toBe(1);
         advance(1);
         events.emit('item.freed', { ...freed, id: 2 });
-        expect(log.filter((entry) => entry === 'cancel')).toHaveLength(2);
+        expect(complaints()).toBe(2);
     });
 });

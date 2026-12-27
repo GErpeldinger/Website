@@ -6,6 +6,7 @@ import type {
     GameEvents,
     HitAgainst,
 } from '../../../../../assets/game/events/game_events';
+import { knowing } from './acting';
 import { stage, type LiveContext } from './stage';
 
 // He has it lit, is free, and the dice are on the table.
@@ -128,8 +129,6 @@ describe('when he cannot lose it', () => {
         events.emit('monkey.landed', { speed: 9 });
 
         expect(motor.requests).toEqual([]);
-        expect(loseCig.canStart({ actor: 'monkey', now: 0, ...free() })).toBe(
-            false,
-        );
+        expect(loseCig.canStart(knowing(free()))).toBe(false);
     });
 });

@@ -1,22 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
-import { pieces, stage, type LiveContext } from './stage';
+import { grabbed, pieces, stage, type LiveContext, type Stage } from './stage';
 
 // The stage names a behaviour by its key, as the registry does by its file.
 const lazy = { lazy_rebuild: lazyRebuild };
 
+// The visitor has been quiet for a while, in that world.
+const leftAlone = (context: LiveContext): Stage => {
+    const s = stage(lazy, { context });
+    s.events.emit('visitor.idle', undefined);
+    return s;
+};
+
+// He takes the first loose piece and puts it home.
+const putHome = ({ motor }: Stage, context: LiveContext): void => {
+    motor.finish();
+    context.loosePieces = context.loosePieces?.slice(1);
+    motor.finish();
+};
+
 describe('the monkey tidying up on his own', () => {
     it('starts when the visitor has been quiet and a piece is broken, and walks', () => {
-        const { events, motor, log } = stage(lazy, {
-            context: {
-                visitorIdle: true,
-                monkeyX: 0,
-                loosePieces: pieces(100),
-            },
+        const { motor, log } = leftAlone({
+            visitorIdle: true,
+            monkeyX: 0,
+            loosePieces: pieces(100),
         });
-
-        events.emit('visitor.idle', undefined);
 
         expect(log).toEqual(['+monkey/lazy_rebuild', 'lazyBack']);
         expect(motor.requests).toEqual([
@@ -30,92 +40,69 @@ describe('the monkey tidying up on his own', () => {
             monkeyX: 0,
             loosePieces: pieces(100),
         };
-        const { events, motor, log } = stage(
-            { ...lazy, comments },
-            { context },
-        );
-        events.emit('item.grabbed', {
-            id: 0,
-            kind: 'block',
-            at: { x: 0, y: 0 },
+        const s = stage({ ...lazy, comments }, { context });
+        s.events.emit('item.grabbed', grabbed);
+
+        s.events.emit('visitor.idle', undefined);
+        putHome(s, context);
+
+        expect(s.log).toContain('lazyBack');
+        expect(s.log).toContain('lazyDone');
+    });
+
+    it.each<[string, LiveContext]>([
+        ['nothing is broken', { visitorIdle: true, loosePieces: [] }],
+        ['the pieces are not known', { visitorIdle: true }],
+        [
+            'the visitor is back',
+            { visitorIdle: false, loosePieces: pieces(100) },
+        ],
+        ['nobody says he is quiet', { loosePieces: pieces(100) }],
+        [
+            'motion is reduced',
+            {
+                visitorIdle: true,
+                loosePieces: pieces(100),
+                reducedMotion: true,
+            },
+        ],
+    ])('does nothing when %s', (_when, context) => {
+        const { motor, log } = leftAlone(context);
+
+        expect(log).toEqual([]);
+        expect(motor.requests).toEqual([]);
+    });
+
+    it('starts when reduced motion is explicitly off', () => {
+        const { motor } = leftAlone({
+            visitorIdle: true,
+            loosePieces: pieces(100),
+            reducedMotion: false,
         });
 
-        events.emit('visitor.idle', undefined);
-        motor.finish();
-        context.loosePieces = [];
-        motor.finish();
-
-        expect(log).toContain('lazyBack');
-        expect(log).toContain('lazyDone');
+        expect(motor.requests).toHaveLength(1);
     });
+});
 
-    it('does nothing when nothing is broken, or without the pieces being known', () => {
-        for (const context of [
-            { visitorIdle: true, loosePieces: [] },
-            { visitorIdle: true },
-        ]) {
-            const { events, motor, log } = stage(lazy, { context });
-
-            events.emit('visitor.idle', undefined);
-
-            expect(log).toEqual([]);
-            expect(motor.requests).toEqual([]);
-        }
-    });
-
-    it('does not start once the visitor is back, or when nobody says he is quiet', () => {
-        for (const visitorIdle of [false, undefined]) {
-            const { events, log } = stage(lazy, {
-                context: { visitorIdle, loosePieces: pieces(100) },
-            });
-
-            events.emit('visitor.idle', undefined);
-
-            expect(log).toEqual([]);
-        }
-    });
-
-    it('does not start under reduced motion, and starts when it is explicitly off', () => {
-        for (const [reducedMotion, started] of [
-            [true, false],
-            [false, true],
-        ] as const) {
-            const { events, motor } = stage(lazy, {
-                context: {
-                    visitorIdle: true,
-                    loosePieces: pieces(100),
-                    reducedMotion,
-                },
-            });
-
-            events.emit('visitor.idle', undefined);
-
-            expect(motor.requests.length > 0).toBe(started);
-        }
-    });
-
-    it('rests and grumbles after every second piece, and says so when done', () => {
+describe('the lazy rebuild’s rest', () => {
+    it('comes with a grumble after every second piece, and he says so when done', () => {
         const context: LiveContext = {
             visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100, 200, 300),
         };
-        const { events, motor, log, advance } = stage(lazy, { context });
-        events.emit('visitor.idle', undefined);
+        const s = leftAlone(context);
+        const { motor, log, advance } = s;
         advance(2000);
-        motor.finish();
-        context.loosePieces = pieces(100, 200, 300).slice(1);
-        motor.finish();
+        putHome(s, context);
         // The first piece is home: no rest yet.
         expect(motor.requests.at(-1)).toMatchObject({
             type: 'carry',
             piece: 1,
         });
         advance(2000);
-        motor.finish();
-        context.loosePieces = pieces(100, 200, 300).slice(2);
 
-        motor.finish();
+        putHome(s, context);
 
         expect(log).toEqual(['+monkey/lazy_rebuild', 'lazyBack', 'lazy']);
         // He is resting: the next piece is not asked for until the rest is over.
@@ -127,35 +114,26 @@ describe('the monkey tidying up on his own', () => {
             type: 'carry',
             piece: 2,
         });
-        motor.finish();
-        context.loosePieces = [];
-        motor.finish();
+        putHome(s, context);
         expect(log.slice(-2)).toEqual([
             'lazyDone',
             '-monkey/lazy_rebuild:done',
         ]);
     });
-});
 
-describe('the lazy rebuild’s rest', () => {
     it('is skipped after the last piece, even the second', () => {
         const context: LiveContext = {
             visitorIdle: true,
             monkeyX: 0,
             loosePieces: pieces(100, 200),
         };
-        const { events, motor, log, advance } = stage(lazy, { context });
-        events.emit('visitor.idle', undefined);
-        advance(2000);
-        motor.finish();
-        context.loosePieces = pieces(100, 200).slice(1);
-        motor.finish();
-        motor.finish();
-        context.loosePieces = [];
+        const s = leftAlone(context);
+        s.advance(2000);
 
-        motor.finish();
+        putHome(s, context);
+        putHome(s, context);
 
-        expect(log).toEqual([
+        expect(s.log).toEqual([
             '+monkey/lazy_rebuild',
             'lazyBack',
             'lazyDone',

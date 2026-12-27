@@ -3,6 +3,8 @@ import flee from '../../../../../assets/game/activities/monkey/flee';
 import hurry from '../../../../../assets/game/activities/monkey/hurry';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
+import type { Context } from '../../../../../assets/game/brain/behaviour';
+import { knowing } from './acting';
 import { piece, pieces, stage, type LiveContext } from './stage';
 
 const LAZY = 'monkey/lazy_rebuild';
@@ -132,29 +134,13 @@ describe('the monkey hurrying', () => {
 
 describe('the lazy rebuild and the rebuild', () => {
     it('does not take a press when he is tidying slowly: the hurry does', () => {
-        expect(
-            rebuild.canStart({ actor: 'monkey', now: 0, running: [LAZY] }),
-        ).toBe(false);
-        expect(
-            rebuild.canStart({
-                actor: 'monkey',
-                now: 0,
-                running: ['monkey/hurry'],
-            }),
-        ).toBe(false);
-        expect(
-            rebuild.canStart({
-                actor: 'monkey',
-                now: 0,
-                running: [],
-                loosePieces: [piece(0, 1)],
-            }),
-        ).toBe(true);
-        expect(
-            hurry.canStart({ actor: 'monkey', now: 0, running: [LAZY] }),
-        ).toBe(true);
-        expect(hurry.canStart({ actor: 'monkey', now: 0, running: [] })).toBe(
-            false,
-        );
+        const running = (...ids: string[]): Context =>
+            knowing({ running: ids, loosePieces: pieces(1) });
+
+        expect(rebuild.canStart(running(LAZY))).toBe(false);
+        expect(rebuild.canStart(running('monkey/hurry'))).toBe(false);
+        expect(rebuild.canStart(running())).toBe(true);
+        expect(hurry.canStart(running(LAZY))).toBe(true);
+        expect(hurry.canStart(running())).toBe(false);
     });
 });

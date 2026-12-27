@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import cigFace from '../../../../../assets/game/activities/monkey/cig_face';
 import flinch from '../../../../../assets/game/activities/monkey/flinch';
+import { knowing } from './acting';
 import { stage } from './stage';
 
 const lost = (
@@ -84,6 +85,6 @@ describe('anything else', () => {
         events.emit('monkey.hit', { speed: 9, against: 'piece' });
 
         expect(motor.requests).toEqual([]);
-        expect(cigFace.canStart({ actor: 'monkey', now: 0 })).toBe(false);
+        expect(cigFace.canStart(knowing())).toBe(false);
     });
 });

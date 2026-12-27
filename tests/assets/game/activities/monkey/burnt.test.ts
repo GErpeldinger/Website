@@ -4,6 +4,7 @@ import burnt, {
 } from '../../../../../assets/game/activities/monkey/burnt';
 import flee from '../../../../../assets/game/activities/monkey/flee';
 import flinch from '../../../../../assets/game/activities/monkey/flinch';
+import { knowing } from './acting';
 import { stage, type LiveContext } from './stage';
 
 describe('the monkey caught in a blast', () => {
@@ -49,7 +50,7 @@ describe('the monkey caught in a blast', () => {
         });
 
         expect(motor.requests).toEqual([]);
-        expect(burnt.canStart({ actor: 'monkey', now: 0 })).toBe(false);
+        expect(burnt.canStart(knowing())).toBe(false);
     });
 
     it('is not cut short by the flinch of the same blast', () => {

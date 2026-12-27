@@ -23,9 +23,10 @@ const denied = (over: LiveContext = {}): LiveContext => ({
 });
 
 const withheld = (
-    context: LiveContext = denied(),
+    over: LiveContext = {},
     others: Record<string, unknown> = {},
 ): { s: Stage; context: LiveContext } => {
+    const context = denied(over);
     const s = stage({ super: superMonkey, ...others }, { context });
     s.events.emit('cig.withheld', undefined);
     return { s, context };
@@ -46,17 +47,13 @@ describe('when he turns super-monkey', () => {
     });
 
     it('does not when it is within his reach by then, or nobody says', () => {
-        expect(withheld(denied({ cigaretteOutOfReach: false })).s.log).toEqual(
-            [],
-        );
-        expect(
-            withheld(denied({ cigaretteOutOfReach: undefined })).s.log,
-        ).toEqual([]);
+        expect(withheld({ cigaretteOutOfReach: false }).s.log).toEqual([]);
+        expect(withheld({ cigaretteOutOfReach: undefined }).s.log).toEqual([]);
     });
 
     it('does not under reduced motion or on a weak device', () => {
-        expect(withheld(denied({ reducedMotion: true })).s.log).toEqual([]);
-        expect(withheld(denied({ deviceTier: 'lite' })).s.log).toEqual([]);
+        expect(withheld({ reducedMotion: true }).s.log).toEqual([]);
+        expect(withheld({ deviceTier: 'lite' }).s.log).toEqual([]);
     });
 
     it('cuts a rebuild for it, which goes on afterwards, before he lights it', () => {
@@ -108,7 +105,7 @@ describe('what he does', () => {
     });
 
     it('lands first when it comes in the middle of a jump, or after 2 s in zero gravity', () => {
-        const { s } = withheld(denied({ grounded: false }));
+        const { s } = withheld({ grounded: false });
         for (let look = 0; look < 19; look++) {
             s.advance(100);
         }
@@ -118,7 +115,7 @@ describe('what he does', () => {
         s.advance(100);
         expect(s.motor.requests).toEqual([drop]);
 
-        const jumping = withheld(denied({ grounded: false }));
+        const jumping = withheld({ grounded: false });
         jumping.s.advance(100);
         jumping.context.grounded = true;
         jumping.s.advance(100);
@@ -163,7 +160,7 @@ describe('what he does', () => {
     });
 
     it('drops the form for a bomb, and does not take it up again', () => {
-        const { s } = withheld(denied(), { flee });
+        const { s } = withheld({}, { flee });
 
         s.events.emit('bomb.placed', { id: 1, at: { x: 100, y: 690 } });
         s.motor.finish();

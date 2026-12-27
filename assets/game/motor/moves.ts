@@ -4,6 +4,7 @@ import { fly, jump } from './airborne';
 import { carry, place } from './carrying';
 import { lose } from './cigarette';
 import { enter } from './enter';
+import { drag, strain } from './hauling';
 import type { Move, MoveContext } from './move';
 import { send } from './send';
 import { stand, walkTo } from './walking';
@@ -22,7 +23,7 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
     const halt = (): void => {
         body().halt();
     };
-    // A piece he was carrying stays held overhead.
+    // What becomes of a piece he holds is up to how he took it.
     const settle = (): void => {
         halt();
         hands.settle();
@@ -76,6 +77,18 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
             passThrough();
             return {
                 steps: place(context, request.piece, request.pace),
+                cut: settle,
+            };
+        case 'strain':
+            passThrough();
+            return {
+                steps: strain(context, request.piece, request),
+                cut: settle,
+            };
+        case 'drag':
+            passThrough();
+            return {
+                steps: drag(context, request.piece, request.pace),
                 cut: settle,
             };
         case 'send':

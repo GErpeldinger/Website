@@ -8,6 +8,9 @@ export interface LoosePiece {
     readonly homeX: number;
     // A letter, say: he can throw it.
     readonly light: boolean;
+    readonly heavy: boolean;
+    // How big it is, in square px.
+    readonly area: number;
 }
 
 declare module '../brain/behaviour' {

@@ -70,7 +70,7 @@ describe('the monkey hurrying', () => {
         expect(motor.requests.at(-1)).toEqual({ type: 'jump', vx: 0, vy: -6 });
     });
 
-    it('goes on after a bomb, from the request he was in', () => {
+    it('goes on after a bomb', () => {
         const context: LiveContext = {
             visitorIdle: true,
             pageWidth: 1000,

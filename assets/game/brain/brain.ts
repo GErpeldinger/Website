@@ -270,7 +270,7 @@ export class Brain<Request extends MotorRequest = MotorRequest> {
     // The body is taken from `run`: it is kept to resume only if it asks to and may.
     #giveWay(run: Playback<Request>, mayResume: boolean): void {
         this.#body = undefined;
-        if (mayResume && run.behaviour.resumes === true) {
+        if (mayResume && (run.behaviour.resumes ?? false) !== false) {
             run.suspend();
             this.#backlog.suspend(run);
             this.#emit('behaviour.ended', {

@@ -26,6 +26,7 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
     expect(Object.keys(requests).sort()).toEqual([
         'carry',
         'discard',
+        'drag',
         'drop',
         'enter',
         'face',
@@ -40,6 +41,7 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'send',
         'stand',
         'stop',
+        'strain',
         'walk',
     ]);
     for (const [type, request] of Object.entries(requests)) {

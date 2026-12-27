@@ -38,8 +38,9 @@ export interface PieceInfo {
     position: Point;
     angle: number;
     home: Point;
-    // How wide it is now, turned as it is.
+    // How much room it takes now, turned as it is.
     width: number;
+    height: number;
     pinned: boolean;
     taken: boolean;
     held: boolean;
@@ -145,6 +146,7 @@ export class Pieces {
                 angle: piece.body.angle,
                 home: { ...piece.home },
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
+                height: piece.body.bounds.max.y - piece.body.bounds.min.y,
                 pinned: piece.pinned,
                 taken: piece.taken,
                 held: this.#isHeld(id),
@@ -167,6 +169,8 @@ export class Pieces {
                 x: body.position.x,
                 homeX: home.x,
                 light: traits.weight === 'light',
+                heavy: traits.weight === 'heavy',
+                area: body.area,
             }));
     }
 

@@ -1,7 +1,7 @@
 import type { CigaretteLoss, ExitSide } from '../events/game_events';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
-// `tumble` and `fly` follow the body; a behaviour chooses the others. Walking is not a pose: it is
+// `strain`, `drag`, `tumble` and `fly` follow the body; a behaviour chooses the others. Walking is not a pose: it is
 // the legs, whatever the upper body does.
 export type Pose =
     | 'stand'
@@ -14,9 +14,14 @@ export type Pose =
     | 'dust'
     | 'bow'
     | 'carry'
+    | 'strain'
+    | 'drag'
     | 'tumble'
     | 'fly';
-export type ChosenPose = Exclude<Pose, 'carry' | 'tumble' | 'fly'>;
+export type ChosenPose = Exclude<
+    Pose,
+    'carry' | 'strain' | 'drag' | 'tumble' | 'fly'
+>;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
 // equals. Burnt outranks the rest, since the soot is on him whatever else he feels.
@@ -60,6 +65,19 @@ export type MonkeyRequest =
     // Walks, carrying, to the piece's home and puts it back there. It answers `done`, his hands
     // free, before the piece is restored and `item.restored` is heard: it is still taken then.
     | { type: 'place'; piece: number; pace?: Pace }
+    // Walks to a loose piece, lifts its near edge `lifts` times by `angle` radians in `ms`, and lets it
+    // fall back. Cut short, it falls from where it is.
+    | {
+          type: 'strain';
+          piece: number;
+          lifts: number;
+          angle: number;
+          ms: number;
+          pace?: Pace;
+      }
+    // Runs to a loose piece and pulls it along the floor at `pace` until it is under its home: it is
+    // then in his hands, for `place`. Cut short, it stays where it is.
+    | { type: 'drag'; piece: number; pace?: Pace }
     // Sends pieces home, `gap` ms apart, each flying there by itself: the one in his hands, or loose
     // ones from where they lie. `done` once the last has left, not landed; `failed` if none could.
     | {

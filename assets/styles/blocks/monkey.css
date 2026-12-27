@@ -337,6 +337,59 @@
         transform: rotate(62deg);
     }
 
+    /* The board is too much for him: teeth clenched, whatever the mood. */
+    .monkey:is([data-pose='strain'], [data-pose='drag']) .mouth {
+        display: none;
+    }
+
+    .monkey:is([data-pose='strain'], [data-pose='drag']) .mouth-cross {
+        display: block;
+    }
+
+    /* Straining at its edge: bent over it, knees apart, both arms down at it. */
+    .monkey[data-pose='strain'] .pose {
+        transform-origin: 28px 58px;
+        transform: rotate(16deg);
+    }
+
+    .monkey[data-pose='strain'] .leg-a {
+        transform-origin: 22px 57px;
+        transform: rotate(4deg);
+    }
+
+    .monkey[data-pose='strain'] .leg-b {
+        transform-origin: 34px 57px;
+        transform: rotate(-34deg);
+    }
+
+    .monkey[data-pose='strain'] .arm-r .upper {
+        transform: rotate(-62deg);
+    }
+
+    .monkey[data-pose='strain'] .arm-l .upper {
+        transform: rotate(-74deg);
+    }
+
+    /* Pulling it behind him: leaning away from it, both arms held back by it. */
+    .monkey[data-pose='drag'] .pose {
+        transform-origin: 28px 58px;
+        transform: rotate(20deg);
+    }
+
+    .monkey[data-pose='drag'] .leg-a,
+    .monkey[data-pose='drag'] .leg-b {
+        transform-origin: 28px 58px;
+        transform: rotate(-20deg);
+    }
+
+    .monkey[data-pose='drag'] .arm-r .upper {
+        transform: rotate(44deg);
+    }
+
+    .monkey[data-pose='drag'] .arm-l .upper {
+        transform: rotate(58deg);
+    }
+
     /* The ambient and the walking animations. Under reduced motion he only changes position
        and pose: nothing here moves. */
     @media (prefers-reduced-motion: no-preference) {
@@ -492,6 +545,16 @@
 
         .monkey[data-pose='dust'] .arm-l .upper {
             animation: monkey-brush-l 275ms ease-in-out infinite;
+        }
+
+        /* Straining: he shakes with it. */
+        .monkey[data-pose='strain'] .pose {
+            animation: monkey-strain 120ms linear infinite;
+        }
+
+        /* Pulling: he throws himself forward at each step. */
+        .monkey[data-pose='drag'] .pose {
+            animation: monkey-haul 520ms ease-in-out infinite;
         }
 
         /* A bow, once: down, held, and up again. */
@@ -990,6 +1053,28 @@
         32%,
         72% {
             transform: rotate(62deg);
+        }
+    }
+
+    @keyframes monkey-strain {
+        0%,
+        100% {
+            transform: translateX(-0.7px) rotate(16deg);
+        }
+
+        50% {
+            transform: translateX(0.7px) rotate(17.5deg);
+        }
+    }
+
+    @keyframes monkey-haul {
+        0%,
+        100% {
+            transform: rotate(15deg);
+        }
+
+        50% {
+            transform: rotate(26deg);
         }
     }
 

@@ -1,5 +1,6 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
+import { HAUL_LINES } from './rebuild/haul';
 import { isLazy } from './rebuild/state';
 import { tidy } from './rebuild/tidy';
 
@@ -11,9 +12,9 @@ export default defineBehaviour<MonkeyRequest>({
     kind: 'activity',
     priority: 50,
     triggers: ['rebuild.requested'],
-    resumes: true,
+    resumes: 'choosing',
     canStart: isLazy,
-    lines: ['hurry', 'done', 'oneMissing'],
+    lines: ['hurry', 'done', 'oneMissing', ...HAUL_LINES],
     *run(_context, act) {
         act.say('hurry', undefined, { force: true });
         yield* tidy(act, {

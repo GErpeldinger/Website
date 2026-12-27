@@ -1,7 +1,7 @@
 import { MONKEY_WIDTH } from '../physics/bodies';
 import type { Pace } from '../ports/monkey';
 import type { Outcome } from '../ports/motor';
-import { OVERHEAD } from './hands';
+import { OVERHEAD, type Grip, type Hands } from './hands';
 import type { Ending, MoveContext } from './move';
 import { lerp, tween } from './tween';
 import { walkTo, type Target } from './walking';
@@ -28,18 +28,14 @@ export const sideOf = (
         ? chosen
         : { side: him < x ? -1 : 1, at: x };
 
-// Walks to a loose piece, takes it and lifts it overhead.
-export function* carry(
+// Walks up to a loose piece and takes it from beside it: from its middle he would push it. On the
+// side he is on, unless told which. Undefined if it cannot be taken, or his hands are full.
+export function* approach(
     context: MoveContext,
     id: number,
-    pace?: Pace,
-): Generator<void, Outcome> {
-    const { world, body, elapsed, hands } = context;
-    if (hands.piece !== undefined) {
-        // His hands are full: with this piece, he has what he was asked for.
-        return hands.piece === id ? 'done' : 'failed';
-    }
-    // Beside the piece: he would push it from its middle.
+    { pace, grip, side }: { pace?: Pace; grip?: Grip; side?: -1 | 1 } = {},
+): Generator<void, ReturnType<Hands['take']>> {
+    const { world, body, hands } = context;
     let near: Side | undefined;
     const beside = (): Target | undefined => {
         const piece = world().piece(id);
@@ -48,12 +44,27 @@ export function* carry(
         }
         const { x, y } = piece.position;
         near = sideOf(body().position.x, { x, width: piece.width }, near);
-        return { x: x + (near.side * (piece.width + MONKEY_WIDTH)) / 2, y };
+        const from = side ?? near.side;
+        return { x: x + (from * (piece.width + MONKEY_WIDTH)) / 2, y };
     };
-    if ((yield* walkTo(context, beside, pace)) === 'failed') {
-        return 'failed';
+    return hands.piece !== undefined ||
+        (yield* walkTo(context, beside, pace)) === 'failed'
+        ? undefined
+        : hands.take(id, grip);
+}
+
+// Walks to a loose piece, takes it and lifts it overhead.
+export function* carry(
+    context: MoveContext,
+    id: number,
+    pace?: Pace,
+): Generator<void, Outcome> {
+    const { elapsed, hands } = context;
+    if (hands.piece !== undefined) {
+        // His hands are full: with this piece, he has what he was asked for.
+        return hands.piece === id ? 'done' : 'failed';
     }
-    const taken = hands.take(id);
+    const taken = yield* approach(context, id, { pace });
     if (!taken) {
         return 'failed';
     }
@@ -68,7 +79,7 @@ export function* carry(
     return hands.holding(id) ? 'done' : 'failed';
 }
 
-// Walks to the home of the piece he carries and throws it up there.
+// Walks until the piece he holds is under its home, and throws it up there.
 export function* place(
     context: MoveContext,
     id: number,
@@ -82,7 +93,7 @@ export function* place(
     const { home, offset: from, angle } = carried;
     // The page measured again on the way: the piece is not his any more.
     const under = (y: number) => (): Target | undefined =>
-        hands.holding(id) && { x: home.x, y };
+        hands.holding(id) && { x: home.x - from.x, y };
     // His overhead piece at home, so the toss is short (under gravity only the x counts).
     let outcome = yield* walkTo(context, under(home.y - OVERHEAD.y), pace);
     // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to the
@@ -102,7 +113,7 @@ export function* place(
                     lerp(from.y, home.y - at.y, t) -
                     Math.sin(t * Math.PI) * TOSS_ARC,
             },
-            angle,
+            lerp(angle, 0, t),
         );
     });
     if (!hands.holding(id)) {

@@ -2,6 +2,26 @@
     "stomp": { "least": 4, "most": 9, "reach": 250, "speed": 6, "gap": 60 },
     "throw": { "across": 180, "rest": 100 },
     "flick": { "windup": 200, "watch": 1000 },
+    "haul": {
+        "area": 40000,
+        "least": 6,
+        "full": 15,
+        "drag": { "least": 40, "most": 400 },
+        "fail": {
+            "lifts": 1,
+            "angle": 0.14,
+            "short": 700,
+            "long": 1300,
+            "rest": 500
+        },
+        "count": {
+            "lifts": 2,
+            "angle": 0.05,
+            "short": 800,
+            "long": 1400,
+            "rest": 700
+        }
+    },
     "finale": {
         "least": 6,
         "frame": 1800,

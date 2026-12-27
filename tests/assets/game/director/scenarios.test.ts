@@ -326,6 +326,65 @@ describe('the rehearsals', () => {
             expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ finale });
         },
     );
+
+    it.each([
+        ['The board: he heaves it and fails', 'fail'],
+        ['The board: he counts to three', 'count'],
+    ])('%s: keeps the board and five pieces broken', (label, gag) => {
+        const { game, back } = rehearse(label, 9);
+
+        expect(back).toEqual([5, 6, 7]);
+        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ gag });
+    });
+
+    it('The board: he drags it: has the hand pull it aside first', () => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+        const first = document.createElement('p');
+        const second = document.createElement('p');
+        const board = document.createElement('p');
+        for (const element of [first, second, board]) {
+            element.dataset.physics = 'block';
+            document.body.append(element);
+        }
+        const heard: string[] = [];
+        const at: number[][] = [];
+        const listen = (event: Event): void => {
+            const { type, clientX, clientY } = event as PointerEvent;
+            heard.push(type);
+            at.push([clientX, clientY]);
+        };
+        first.addEventListener('pointerdown', () => heard.push('wrong'));
+        board.addEventListener('pointerdown', listen);
+        window.addEventListener('pointermove', listen);
+        window.addEventListener('pointerup', listen);
+
+        run('The board: he drags it', game);
+        frames.step(11);
+        expect(heard).toEqual([]);
+        frames.step(12);
+        expect(heard[0]).toBe('pointerdown');
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ gag: 'drag' });
+        frames.step(30);
+
+        window.removeEventListener('pointermove', listen);
+        window.removeEventListener('pointerup', listen);
+        expect(heard.filter((type) => type === 'pointermove')).toHaveLength(30);
+        expect(heard.at(-1)).toBe('pointerup');
+        expect(at.at(-1)).toEqual([-300, -120]);
+    });
+
+    it('The board: he drags it: does without a board', () => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+
+        run('The board: he drags it', game);
+        frames.step(24);
+
+        expect(game.rebuild).toHaveBeenCalledOnce();
+    });
 });
 
 describe('the scenarios that fire an event', () => {
@@ -658,6 +717,9 @@ describe('the list', () => {
             ['Wreck the page', true],
             ['Rebuild', false],
             ['Rebuild in zero gravity', false],
+            ['The board: he drags it', true],
+            ['The board: he heaves it and fails', true],
+            ['The board: he counts to three', true],
             ['Finale: he frames the page', true],
             ['Finale: the forgotten letter', true],
             ['Finale: he dusts his hands and lights up', true],
@@ -674,6 +736,11 @@ describe('the list', () => {
             'Real throw with the hand: eight moves up, then a release.',
             'Real throw with the hand towards the nearer edge: ten moves, then a release.',
             'Zero gravity off, on, then off: every piece is freed and falls.',
+            ...Array.from(
+                { length: 3 },
+                () =>
+                    'Breaks the board and five pieces, and struggles in full, however few they are.',
+            ),
             ...Array.from(
                 { length: 4 },
                 () =>

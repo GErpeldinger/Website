@@ -4,12 +4,14 @@ import {
     type Context,
     type Step,
 } from '../../../brain/behaviour';
+import { unlessCut } from '../../../brain/cut_short';
 import type { MonkeyRequest, Pace } from '../../../ports/monkey';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import type { Outcome } from '../../../ports/motor';
 import { hiding } from './aside';
 import { deservesFinale, finaleFor, forgotten } from './finale';
 import { flick } from './flick';
+import { deservesStruggle, haul, haulOf } from './haul';
 import { piecesOut } from './state';
 import { crowd, stomp } from './stomp';
 import { flightHome, throwHome } from './throw';
@@ -62,9 +64,10 @@ export function* tidy(
     // Which of the pieces he brought home was the letter he flicked, if any.
     let flicked = -1;
     // The numbers do not see what is left for the end.
-    const act = hiding(whole, (context) =>
-        deservesFinale(size) ? forgotten(finale, context) : [],
-    );
+    const act = hiding(whole, (context) => [
+        ...(showy ? haulOf(context) : []),
+        ...(deservesFinale(size) ? forgotten(finale, context) : []),
+    ]);
     const showing = ({ reducedMotion }: Context): boolean =>
         showy && reducedMotion === false;
 
@@ -124,11 +127,20 @@ export function* tidy(
             : yield* deliver(piece.id, piece);
     }
 
+    // The board, then the forgotten letter.
     function* bringLast(piece: LoosePiece, context: Context): Steps<number> {
         if (tries.of(piece.id) >= SURE_AFTER) {
             return yield* sendOff([piece.id], context);
         }
+        const again = tries.of(piece.id) > 0;
         tries.add([piece.id]);
+        if (!piece.light) {
+            const held =
+                showing(context) && deservesStruggle(size) && !again
+                    ? yield* haul(whole, piece, size)
+                    : yield { type: 'carry', piece: piece.id, pace };
+            return held === 'failed' ? 0 : yield* deliver(piece.id);
+        }
         if ((yield* flick(whole, piece)) === 'failed') {
             return 0;
         }
@@ -138,7 +150,8 @@ export function* tidy(
 
     let placed = 0;
     let waited = 0;
-    for (;;) {
+    // One number, or one look at what is still in the air or held; true once there is nothing left to do.
+    function* turn(): Steps<boolean> {
         const all = whole.context();
         size = Math.max(size, piecesOut(all));
         const context = act.context();
@@ -150,7 +163,10 @@ export function* tidy(
         } = context;
         tries.forgetHome(all);
         const [first, ...others] = tries.least(loosePieces);
-        const [last] = tries.least(all.loosePieces ?? []);
+        const [last] = [
+            ...tries.least(haulOf(all)),
+            ...tries.least(all.loosePieces ?? []),
+        ];
         const bring =
             carrying !== undefined
                 ? deliver(carrying)
@@ -163,11 +179,11 @@ export function* tidy(
             brought = yield* bring;
         } else if (flyingPieces.length > 0) {
             yield wait(LOOK_MS);
-            continue;
+            return false;
         } else if (pieceHeld === true && waited < PATIENCE_MS) {
             yield wait(LOOK_MS);
             waited += LOOK_MS;
-            continue;
+            return false;
         } else {
             const missing = piecesOut(all) > 0;
             if (!missing && finale && deservesFinale(size)) {
@@ -178,17 +194,17 @@ export function* tidy(
                             ? 'frame'
                             : finale,
                 });
-                return;
+                return true;
             }
             act.say(missing ? 'oneMissing' : done, undefined, { force: true });
-            return;
+            return true;
         }
         let rest: Pause | undefined;
         for (let n = 1; n <= brought; n++) {
             rest = pause(++placed) ?? rest;
         }
         if (tries.least(act.context().loosePieces ?? []).length === 0) {
-            continue;
+            return false;
         }
         if (rest?.line !== undefined) {
             act.say(rest.line);
@@ -196,5 +212,12 @@ export function* tidy(
         if (rest?.ms !== undefined) {
             yield wait(rest.ms);
         }
+        return false;
     }
+
+    // A number that a bomb cut short is not played again: it may have broken more, so he chooses.
+    let over: boolean | undefined;
+    do {
+        over = yield* unlessCut(turn());
+    } while (over !== true);
 }

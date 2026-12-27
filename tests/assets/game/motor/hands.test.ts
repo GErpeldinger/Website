@@ -1,6 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { STEP } from '../../../../assets/game/physics/world';
+import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import {
     BESIDE,
     carrying,
@@ -46,6 +46,16 @@ describe('what he holds', () => {
         expect(other.outcomes).toEqual(['failed']);
         expect(harness.world.piece(3)?.taken).toBe(false);
     });
+});
+
+it('keeps what he holds overhead when the visitor picks him up', () => {
+    const harness = carrying();
+
+    harness.world.grab(MONKEY, harness.monkey.position);
+    harness.frame(3);
+
+    expect(harness.motor.carrying).toBe(1);
+    expectOverhead(harness);
 });
 
 describe('stopping while carrying', () => {

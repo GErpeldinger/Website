@@ -2,6 +2,7 @@ import type { Context } from '../../../brain/behaviour';
 import type { Finale } from '../../../events/game_events';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { drawFrom } from './bag';
+import { haulOf } from './haul';
 import repertoire from './repertoire.json';
 import { turnOf, wishOf } from './state';
 
@@ -18,13 +19,17 @@ export const finaleFor = (context: Context): Finale =>
 // A few pieces put back are a chore, not a show.
 export const deservesFinale = (size: number): boolean => size >= least;
 
-// The light piece he "forgets", for the letter's finale: the farthest from him, which he would leave
-// for last anyway. Where nothing falls, nothing is flicked over the shoulder.
+// The light piece he "forgets", for the letter's finale: the nearest to where the board goes, as he
+// ends there, or the farthest from him, which he would leave for last anyway. None where nothing
+// falls: a flick over the shoulder needs weight.
 export const forgotten = (
     finale: Finale | undefined,
-    { loosePieces = [], monkeyX = 0, zeroGravity }: Context,
+    context: Context,
 ): readonly LoosePiece[] => {
-    const away = ({ x }: LoosePiece): number => Math.abs(x - monkeyX);
+    const { loosePieces = [], monkeyX = 0, zeroGravity } = context;
+    const [board] = haulOf(context);
+    const away = ({ x }: LoosePiece): number =>
+        board ? -Math.abs(x - board.homeX) : Math.abs(x - monkeyX);
     return finale === 'letter' && zeroGravity !== true
         ? loosePieces
               .filter(({ light }) => light)

@@ -28,6 +28,7 @@ After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in a
 - **Kick run:** three letters booted home from the floor without stopping.
 - **Whistle:** the letters stand up and hop home in reading order. Also the safety net (below).
 - **Landings:** each piece squashes for 180 ms and nudges its neighbours.
+- **The board:** an edge lifted twice while he counts, then heaved (always the first of a page); one heave, a failure, then carried; or, when it lies 40 to 400 px from under its home, pulled there by the edge and heaved. In full it has a pause; in short, none. A phone's board fills the width: he strains at it from the wall, and never drags it, as it is always under its home. Over 40,000 square px (the board has 52,000 at 320 px wide and 59,000 at 1280, the next block 27,000).
 - **Finales,** from 6 pieces on: he frames the page with his hands (1.8 s, and always the first of a page); the forgotten letter, flicked in over his shoulder without looking; dusts his hands and lights up (2 s); a bow (1.6 s). Each has its line. In zero gravity, always the frame.
 - **Mishaps,** one at most, once half the page is home: the typo (two letters of the name swapped, noticed, fixed), a crooked letter slapped straight, the stack topples.
 
@@ -48,7 +49,7 @@ Weights, caps, distances and budgets are data (`rebuild/repertoire.json`).
 - **A delivery** (`physics/delivery.ts`, pure): from a start, a home and a path (`arc`, `disc`, `roll`, `hop`, `straight`), the position and angle at a time, ending exactly at home, upright. The world owns the running ones, so they outlive a flee; the gap between two pieces is counted by the Motor, so one that waits its turn is an ordinary loose piece. A hand, a blast or a tornado turns the piece loose again.
 - **The `send` request:** the wind-up, the release, `done` once the last piece has left, not landed.
 - **The loop:** while there is work, choose a number that fits and run it. Every attempt counts as a try until the piece is home; after 3 it is sent from where it lies, and after 6 he leaves it. Then wait for the flights, then for a piece in the visitor's hand (6 s at most), then the finale. So every piece gets home and the loop ends. The exceptions are a piece the visitor keeps and one he gave up on, and he says so.
-- **Interruptions:** a bomb makes him flee and the rebuild resumes; a blast that catches him spills the stack; a page measured again pins everything, and the loop finds nothing left.
+- **Interruptions:** a bomb makes him flee and the rebuild resumes, but not the number it cut: the loop chooses again, so what the bomb broke goes before the board; a blast that catches him spills the stack; a page measured again pins everything, and the loop finds nothing left.
 - **Zero gravity:** he swims to a piece and pushes it home in a straight line, drifting back. No stomp, roll or armful.
 - **Reduced motion:** stacks placed by hand; no spin, squash, stomp or struggle.
 - **Lite tier:** the same numbers, 6 pieces in the air at most, no dust.
@@ -75,6 +76,8 @@ Until the page is whole, medians in s, from the real world, body and Motor stepp
 - **He may misspell the owner's name,** rarely, never in the first two rebuilds, and not under reduced motion. Accepted: a screenshot can catch it.
 - **The visitor may catch a piece in the air, not take it from his hands.** The second would block him rather than play with him, and suits the patience meter.
 - **Rebuild pressed again speeds him up,** with a line: everything left leaves as fast numbers.
-- **The forgotten letter is the farthest one from him.** It is chosen again at each turn until everything else is home, so he ends near it: 1.1 to 1.4 s between the last ordinary piece and the page being whole, against 3.9 s when it was the nearest. That finale costs its time before the page is whole, not after.
+- **The forgotten letter is the one nearest to where the board goes,** as he ends there, or the farthest from him when the board is not out. It is chosen again at each turn until everything else is home: 1.2 to 1.4 s then pass before the page is whole, against 2.6 s with the farthest whatever the board does. That finale costs its time before the page is whole, not after.
+- **The struggle costs 2.8 s at most,** after a bomb: medians of 2.8 s for the count, 2.5 for the failure and 0.4 for the drag at 1280 px, 1.5 and 1.2 at 375 px. With 12 pieces, 2.1 s at most.
+- **The board waits only where he struggles for show.** In zero gravity it goes in its turn, and an unprompted rebuild takes the nearest piece, whatever it is.
 - **A fresh mess ends the finale, it does not restart it.** The page was whole, and he said so: what breaks next is another rebuild. So the finale is an activity of its own, which does not resume: as the last steps of the rebuild, a bomb left them waiting for the end of his flight, and a press on Rebuild in the meantime was refused as one already on.
 - **A style, not a mood.** `Mood` is his face. A careful style was dropped: the unprompted rebuild already is that.

@@ -1173,6 +1173,79 @@
         transform: rotate(10deg);
     }
 
+    /* ================= the board ================= */
+    /* The board is too much for him: teeth clenched, whatever the mood. */
+    .m:is(.strain, .drag) .mouth {
+        display: none;
+    }
+    .m:is(.strain, .drag) .m-cross {
+        display: block;
+    }
+    /* Straining at its edge: bent over it, knees apart, both arms down at it. */
+    .m.strain .pose {
+        transform-origin: 28px 58px;
+        transform: rotate(16deg);
+    }
+    .m.strain .leg-a {
+        transform-origin: 22px 57px;
+        transform: rotate(4deg);
+    }
+    .m.strain .leg-b {
+        transform-origin: 34px 57px;
+        transform: rotate(-34deg);
+    }
+    .m.strain .arm-r .upper {
+        transform: rotate(-62deg);
+    }
+    .m.strain .arm-l .upper {
+        transform: rotate(-74deg);
+    }
+    /* Pulling it behind him: leaning away from it, both arms held back by it. */
+    .m.drag .pose {
+        transform-origin: 28px 58px;
+        transform: rotate(20deg);
+    }
+    .m.drag .leg-a,
+    .m.drag .leg-b {
+        transform-origin: 28px 58px;
+        transform: rotate(-20deg);
+    }
+    .m.drag .arm-r .upper {
+        transform: rotate(44deg);
+    }
+    .m.drag .arm-l .upper {
+        transform: rotate(58deg);
+    }
+    /* Straining: he shakes with it. */
+    .m.strain .pose {
+        animation: strain 120ms linear infinite;
+    }
+    /* Pulling: he throws himself forward at each step. */
+    .m.drag .pose {
+        animation: haul 520ms ease-in-out infinite;
+    }
+    .m.drag.walk :is(.arm-l, .arm-r) .upper {
+        animation: none;
+    }
+    @keyframes strain {
+        0%,
+        100% {
+            transform: translateX(-0.7px) rotate(16deg);
+        }
+        50% {
+            transform: translateX(0.7px) rotate(17.5deg);
+        }
+    }
+    @keyframes haul {
+        0%,
+        100% {
+            transform: rotate(15deg);
+        }
+        50% {
+            transform: rotate(26deg);
+        }
+    }
+
     /* ================= the end of a rebuild ================= */
     /* The poses a rebuild ends with: pleased with himself, whatever the mood. */
     .m:is(.flick, .frame, .dust, .bow) .mouth {
@@ -5039,6 +5112,25 @@ ${arm('l')}${arm('r')}
                 ['Coding', 'On a card with his laptop.', 'sit code', 'calm'],
                 ['Napping', 'A long idle.', 'sit nap', 'calm'],
                 ['Celebrating', 'The rebuild is done.', 'celebrate', 'proud'],
+            ],
+        ],
+        [
+            'The board',
+            'The last piece home, and too heavy for him.',
+            false,
+            [
+                [
+                    'Straining',
+                    'Lifts an edge, then lets it fall.',
+                    'strain',
+                    'cross',
+                ],
+                [
+                    'Dragging',
+                    'Pulls it behind him along the floor.',
+                    'drag walk',
+                    'cross',
+                ],
             ],
         ],
         [

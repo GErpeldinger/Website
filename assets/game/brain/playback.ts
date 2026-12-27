@@ -7,6 +7,7 @@ import type {
     MotorTask,
     Outcome,
 } from '../ports/motor';
+import { CutShort } from './cut_short';
 import { isWait, type Behaviour, type Run, type Step } from './behaviour';
 
 export interface PlaybackOptions<Request extends MotorRequest> {
@@ -28,7 +29,7 @@ export class Playback<Request extends MotorRequest> {
     readonly #options: PlaybackOptions<Request>;
     // Names the step in flight: a Motor or timer answer for an older one is stale.
     #step = Symbol('step');
-    // The step in flight, asked again if the activity is cut short and resumes.
+    // The step in flight, kept for when the activity is cut short and resumes.
     #current: Step<Request> | undefined;
     #stop: (() => void) | undefined;
     #live = true;
@@ -49,8 +50,8 @@ export class Playback<Request extends MotorRequest> {
         this.#options = options;
     }
 
-    // Goes on with a behaviour that was just started or resumed: from its first step, or by
-    // asking again for the one that was cut short. A listener of the started event may already
+    // Goes on with a behaviour that was just started or resumed: from its first step, or from the
+    // one that was cut short, asked again or lost, as the behaviour says. A listener of the started event may already
     // have taken it over.
     proceed(): void {
         if (!this.#live || this.#suspended) {
@@ -58,12 +59,14 @@ export class Playback<Request extends MotorRequest> {
         }
         if (this.#current === undefined) {
             this.#advance();
+        } else if (this.behaviour.resumes === 'choosing') {
+            this.#move(() => this.#generator.throw(new CutShort()));
         } else {
             this.#perform(this.#current);
         }
     }
 
-    // Stops the step in flight, to be asked again by `proceed` once resumed.
+    // Stops the step in flight, which `proceed` settles once resumed.
     suspend(): void {
         this.#cancel();
         this.#step = Symbol('step');
@@ -100,10 +103,14 @@ export class Playback<Request extends MotorRequest> {
 
     // Runs the generator to its next step. Any answer to the last one comes in `outcome`.
     #advance(outcome: Outcome = 'done'): void {
+        this.#move(() => this.#generator.next(outcome));
+    }
+
+    #move(move: () => IteratorResult<Step<Request>, void>): void {
         this.#inside = true;
         let result: IteratorResult<Step<Request>, void>;
         try {
-            result = this.#generator.next(outcome);
+            result = move();
         } catch (error) {
             if (this.#suspended) {
                 this.#options.dropped(this);

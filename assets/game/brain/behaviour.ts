@@ -89,8 +89,9 @@ export interface BehaviourSpec<Request extends MotorRequest = MotorRequest> {
     // Game time, in ms, before it can start again.
     readonly cooldown?: number;
     // An activity cut short by a stronger one picks up where it was once that one ends, instead
-    // of being dropped. The request it was in is asked again.
-    readonly resumes?: boolean;
+    // of being dropped. The request it was in is asked again, or, with 'choosing', is lost: a
+    // `CutShort` is thrown where it was, for `run` to choose what to do in the world as it is now.
+    readonly resumes?: boolean | 'choosing';
     // An activity that starts over when its event comes again while it has the body: for one whose
     // event says that what it was doing has failed. A reflex always does.
     readonly restarts?: boolean;

@@ -5,8 +5,22 @@ import {
 } from '../../../../assets/game/ports/monkey_pieces';
 
 it('reads the broken pieces and what he holds each time it is asked', () => {
-    const first = { id: 1, x: 10, homeX: 90, light: true };
-    const second = { id: 2, x: 20, homeX: 20, light: false };
+    const first = {
+        id: 1,
+        x: 10,
+        homeX: 90,
+        light: true,
+        heavy: false,
+        area: 90,
+    };
+    const second = {
+        id: 2,
+        x: 20,
+        homeX: 20,
+        light: false,
+        heavy: true,
+        area: 900,
+    };
     const world: {
         loose: LoosePiece[];
         flying: number[];

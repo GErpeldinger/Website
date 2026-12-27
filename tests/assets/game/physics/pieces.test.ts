@@ -145,6 +145,7 @@ describe('a piece the monkey takes', () => {
             position: { x: 600, y: 300 },
             angle: 0,
             home: { x: 600, y: 300 },
+            height: 40,
             width: 100,
             pinned: true,
             taken: false,
@@ -194,8 +195,22 @@ describe('a piece the monkey takes', () => {
         world.carry(2, { x: 250, y: 300 });
         world.letGo(2);
         expect(world.loose()).toEqual([
-            { id: 1, x: 600, homeX: 600, light: false },
-            { id: 2, x: 250, homeX: 200, light: true },
+            {
+                id: 1,
+                x: 600,
+                homeX: 600,
+                light: false,
+                heavy: true,
+                area: expect.closeTo(3941, 0) as number,
+            },
+            {
+                id: 2,
+                x: 250,
+                homeX: 200,
+                light: true,
+                heavy: false,
+                area: expect.closeTo(3941, 0) as number,
+            },
         ]);
 
         world.take(2);

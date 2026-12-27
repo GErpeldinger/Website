@@ -8,6 +8,7 @@ import type {
     Pace,
     Pose,
 } from '../ports/monkey';
+import type { Grip } from './hands';
 import type { Overlay } from './overlays';
 
 const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
@@ -41,11 +42,12 @@ export interface Situation {
     body: { flying: boolean; tumbling: boolean; heading: -1 | 0 | 1 };
     // The visitor has him in hand.
     held: boolean;
-    carrying: boolean;
+    // How he holds the piece in his hands, if there is one.
+    grip: Grip | undefined;
     cigarette: CigaretteState;
 }
 
-const poseIn = ({ stance, overlay, body, carrying }: Situation): Pose => {
+const poseIn = ({ stance, overlay, body, grip }: Situation): Pose => {
     if (body.flying) {
         return 'fly';
     }
@@ -53,8 +55,8 @@ const poseIn = ({ stance, overlay, body, carrying }: Situation): Pose => {
         return stance.pose;
     }
     // A line's gesture would leave what he carries in the air, unheld.
-    if (carrying && !body.tumbling) {
-        return 'carry';
+    if (grip && !body.tumbling) {
+        return grip;
     }
     return overlay.pose ?? (body.tumbling ? 'tumble' : stance.pose);
 };

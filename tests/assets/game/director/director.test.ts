@@ -587,6 +587,7 @@ describe('the motor console', () => {
         ).toEqual([
             'carry',
             'discard',
+            'drag',
             'drop',
             'enter',
             'face',
@@ -601,6 +602,7 @@ describe('the motor console', () => {
             'send',
             'stand',
             'stop',
+            'strain',
             'walk',
         ]);
         expect(JSON.parse(field('payload').value)).toEqual(
@@ -962,13 +964,13 @@ describe('the scenarios tab', () => {
             item.querySelector('small')?.textContent,
         ]);
 
-        expect(items).toHaveLength(21);
+        expect(items).toHaveLength(24);
         expect(items[0]).toEqual(['Bomb on him', undefined]);
         expect(items[7]).toEqual([
             'Wreck the page',
             'Zero gravity off, on, then off: every piece is freed and falls.',
         ]);
-        expect(items[14]).toEqual([
+        expect(items[17]).toEqual([
             'Lazy rebuild now',
             'Fires visitor.idle instead of waiting 15 s.',
         ]);
@@ -976,7 +978,7 @@ describe('the scenarios tab', () => {
             document.querySelectorAll(
                 '[data-tab="scenarios"] button[type="button"]',
             ),
-        ).toHaveLength(21);
+        ).toHaveLength(24);
     });
 
     it('plays the scenario on the game', () => {

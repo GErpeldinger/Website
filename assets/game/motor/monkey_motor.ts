@@ -223,7 +223,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 overlay: this.#overlays.shown,
                 body: body(),
                 held: world().monkeyHeld,
-                carrying: hands.piece !== undefined,
+                grip: hands.grip,
                 cigarette: world().cigaretteState,
             }),
         );

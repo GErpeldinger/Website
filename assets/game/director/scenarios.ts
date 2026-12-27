@@ -1,4 +1,4 @@
-import type { Finale, Point, RebuildWish } from '../events/game_events';
+import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { EDGE } from './poses';
 
@@ -76,30 +76,38 @@ const centre = (element: Element): Point => {
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
 
-// Throws him with the hand, as the visitor's pointer would: a press on him, `moves` moves of
-// (dx, dy), one per animation frame, then a release. The hand takes him whatever tool is chosen.
+// The visitor's pointer: a press on the element, `moves` moves of (dx, dy), one per animation frame,
+// then a release.
+const moveBy = (
+    element: Element,
+    { x: dx, y: dy }: Point,
+    moves: number,
+): void => {
+    const at = centre(element);
+    fire(element, 'pointerdown', at);
+    let done = 0;
+    const step = (): void => {
+        if (done === moves) {
+            fire(window, 'pointerup', at);
+            return;
+        }
+        done++;
+        at.x += dx;
+        at.y += dy;
+        fire(window, 'pointermove', at);
+        nextFrame(step);
+    };
+    nextFrame(step);
+};
+
+// Throws him with the hand, which takes him whatever tool is chosen.
 const fling =
     (direction: () => Point, moves: number) => (): string | undefined => {
         const element = document.querySelector('svg[data-pose]');
         if (!element) {
             return NOT_FOUND;
         }
-        const { x: dx, y: dy } = direction();
-        const at = centre(element);
-        fire(element, 'pointerdown', at);
-        let done = 0;
-        const step = (): void => {
-            if (done === moves) {
-                fire(window, 'pointerup', at);
-                return;
-            }
-            done++;
-            at.x += dx;
-            at.y += dy;
-            fire(window, 'pointermove', at);
-            nextFrame(step);
-        };
-        nextFrame(step);
+        moveBy(element, direction(), moves);
         return undefined;
     };
 
@@ -219,7 +227,12 @@ const wreck = (game: ScenarioGame): void => {
 // A rebuild short enough to wait for, with the ending asked for: a piece's id is its place among the
 // physics elements of the page, and only those `loose` keeps stay broken.
 const rehearse =
-    (wish: RebuildWish, loose: (id: number, count: number) => boolean) =>
+    (
+        wish: RebuildWish,
+        loose: (id: number, count: number) => boolean,
+        // Once they have fallen, and before he starts.
+        before?: () => void,
+    ) =>
     (game: ScenarioGame): undefined => {
         wreck(game);
         const { length } = document.querySelectorAll('[data-physics]');
@@ -228,7 +241,10 @@ const rehearse =
                 game.restore(id);
             }
         }
-        after(FALL_MS, () => {
+        if (before) {
+            after(FALL_MS, before);
+        }
+        after(before ? 2 * FALL_MS : FALL_MS, () => {
             game.rebuild(wish);
         });
         return undefined;
@@ -242,6 +258,21 @@ const finales: Record<Finale, string> = {
 };
 // The greeting and the first letters of the name.
 const FEW = 6;
+
+const gags: Record<Gag, string> = {
+    drag: 'he drags it',
+    fail: 'he heaves it and fails',
+    count: 'he counts to three',
+};
+
+// The board is the last piece of the page, and falls under its home: the hand pulls it aside, for
+// him to have it to drag back.
+const pullAside = (): void => {
+    const board = [...document.querySelectorAll('[data-physics]')].at(-1);
+    if (board) {
+        moveBy(board, { x: -10, y: -4 }, 30);
+    }
+};
 
 export const scenarios: readonly Scenario[] = [
     {
@@ -321,6 +352,15 @@ export const scenarios: readonly Scenario[] = [
             return undefined;
         },
     },
+    ...(Object.keys(gags) as Gag[]).map((gag) => ({
+        label: `The board: ${gags[gag]}`,
+        note: 'Breaks the board and five pieces, and struggles in full, however few they are.',
+        run: rehearse(
+            { gag },
+            (id, count) => id < FEW - 1 || id === count - 1,
+            gag === 'drag' ? pullAside : undefined,
+        ),
+    })),
     ...(Object.keys(finales) as Finale[]).map((finale) => ({
         label: `Finale: ${finales[finale]}`,
         note: 'Breaks six pieces, and plays it once he has put them back.',

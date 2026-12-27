@@ -32,9 +32,14 @@ export type CigaretteLoss = 'hit' | 'sneeze';
 // forgotten, dusts his hands and lights up, or takes a bow.
 export type Finale = 'frame' | 'letter' | 'light' | 'bow';
 
+// How he struggles with the board: he pulls it along the floor, lifts an edge and fails, or counts to
+// three.
+export type Gag = 'drag' | 'fail' | 'count';
+
 // What a rebuild is asked to be, by the director panel: otherwise its turn decides.
 export interface RebuildWish {
     finale?: Finale;
+    gag?: Gag;
 }
 
 export type BehaviourKind = 'reflex' | 'activity' | 'ambient' | 'line';

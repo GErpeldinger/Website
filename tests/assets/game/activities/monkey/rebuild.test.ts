@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import finale from '../../../../../assets/game/activities/monkey/finale';
 import flee from '../../../../../assets/game/activities/monkey/flee';
+import hurry from '../../../../../assets/game/activities/monkey/hurry';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import { piece, pieces, stage, type LiveContext } from './stage';
 
@@ -216,7 +217,7 @@ describe('the monkey rebuilding', () => {
         });
     });
 
-    it('is interrupted by a bomb, and goes on with the request he was in afterwards', () => {
+    it('is interrupted by a bomb, and goes on with the piece in his hands afterwards', () => {
         const context: LiveContext = {
             pageWidth: 1000,
             monkeyX: 0,
@@ -225,6 +226,7 @@ describe('the monkey rebuilding', () => {
         const { events, motor, log } = stage({ rebuild, flee }, { context });
         events.emit('rebuild.requested', undefined);
         motor.finish();
+        context.carrying = 0;
 
         events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
 
@@ -242,6 +244,47 @@ describe('the monkey rebuilding', () => {
             pace: 'run',
         });
     });
+
+    // The rebuild alone and hurried from a lazy one: both choose again.
+    it.each([
+        ['rebuild', { rebuild, flee }, []],
+        ['hurry', { hurry, flee }, ['monkey/lazy_rebuild']],
+    ])(
+        'does not play a struggle again that a bomb cut short: what it broke goes first (%s)',
+        (_name, modules, running) => {
+            const board = piece(9, 0, { heavy: true, area: 60_000 });
+            const context: LiveContext = {
+                pageWidth: 1000,
+                monkeyX: 0,
+                reducedMotion: false,
+                running,
+                loosePieces: [board, ...pieces(1, 2, 3, 4, 5)],
+            };
+            const { events, motor, log } = stage(modules, { context });
+            events.emit('rebuild.requested', { gag: 'count' });
+            motor.finish();
+            context.loosePieces = [board];
+            motor.finish();
+            expect(motor.requests.at(-1)).toMatchObject({ type: 'strain' });
+
+            events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
+            context.loosePieces = [board, piece(3, 900)];
+            motor.finish();
+
+            expect(motor.requests.at(-1)).toMatchObject({
+                type: 'carry',
+                piece: 3,
+            });
+            motor.finish();
+            context.loosePieces = [board];
+            motor.finish();
+            expect(motor.requests.at(-1)).toMatchObject({
+                type: 'carry',
+                piece: 9,
+            });
+            expect(log.filter((line) => line === 'onThree')).toHaveLength(1);
+        },
+    );
 
     it('opens with a stomp when light pieces lie around him, except under reduced motion', () => {
         const letters = [0, 1, 2, 3].map((id) =>

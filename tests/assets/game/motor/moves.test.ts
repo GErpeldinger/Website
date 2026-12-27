@@ -36,6 +36,23 @@ describe('passing through the loose pieces', () => {
         expect(solid(harness.monkey)).toBe(true);
     });
 
+    it.each<MonkeyRequest>([
+        { type: 'strain', piece: 1, lifts: 1, angle: 0.1, ms: 300 },
+        { type: 'drag', piece: 1 },
+    ])('does so on the way to a $type, and stops dead if cut', (request) => {
+        const harness = setup({ specs: pieces, loose: [1] });
+
+        const { task } = harness.ask(request);
+        harness.frame(5);
+        expect(solid(harness.monkey)).toBe(false);
+        expect(harness.monkey.destination).toBeDefined();
+        task.cancel();
+        harness.frame(2);
+
+        expect(harness.monkey.destination).toBeUndefined();
+        expect(solid(harness.monkey)).toBe(true);
+    });
+
     it('keeps every collision on a plain walk', () => {
         const harness = setup({ specs: pieces });
 

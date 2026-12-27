@@ -22,12 +22,20 @@ export interface Stage {
     advance: (ms: number) => void;
 }
 
-// A loose piece lying at `x`: a heavy one from straight above, unless told otherwise.
+// A loose piece lying at `x`: neither light nor heavy, from straight above, unless told otherwise.
 export const piece = (
     id: number,
     x: number,
     over: Partial<LoosePiece> = {},
-): LoosePiece => ({ id, x, homeX: x, light: false, ...over });
+): LoosePiece => ({
+    id,
+    x,
+    homeX: x,
+    light: false,
+    heavy: false,
+    area: 0,
+    ...over,
+});
 
 export const pieces = (...xs: number[]): LoosePiece[] =>
     xs.map((x, id) => piece(id, x));

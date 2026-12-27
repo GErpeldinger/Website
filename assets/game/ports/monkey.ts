@@ -32,6 +32,10 @@ export type CigaretteLook = 'lit' | 'lost' | 'unlit';
 // He cannot stand nearer a wall than this (half his width): a target nearer is clamped to it.
 export const WALL_MARGIN = 20;
 
+// How a piece sent home gets there: thrown up and falling into place, flat and spinning like a
+// frisbee, or pushed straight in zero gravity.
+export type DeliveryPath = 'arc' | 'disc' | 'straight';
+
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
 // `mood` need `ms`: an overlay must end, or the reflex that asked would wait for ever.
@@ -52,6 +56,14 @@ export type MonkeyRequest =
     // Walks, carrying, to the piece's home and puts it back there. It answers `done`, his hands
     // free, before the piece is restored and `item.restored` is heard: it is still taken then.
     | { type: 'place'; piece: number; pace?: Pace }
+    // Sends pieces home, `gap` ms apart, each flying there by itself: the one in his hands, or loose
+    // ones from where they lie. `done` once the last has left, not landed; `failed` if none could.
+    | {
+          type: 'send';
+          pieces: readonly number[];
+          path: DeliveryPath;
+          gap: number;
+      }
     // Lets the carried piece fall.
     | { type: 'drop' }
     // Puts him back in the page after he left it by `from`: just under the top for the top, on the

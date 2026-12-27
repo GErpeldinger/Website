@@ -4,6 +4,7 @@ import type { MotorRequest } from '../../../../assets/game/ports/motor';
 import {
     WALL_MARGIN,
     type ChosenPose,
+    type DeliveryPath,
     type Facing,
     type Mood,
     type MonkeyRequest,
@@ -38,7 +39,7 @@ describe('the monkey requests', () => {
         >();
     });
 
-    it('are the sixteen the Motor understands', () => {
+    it('are the seventeen the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
             | 'walk'
             | 'face'
@@ -48,6 +49,7 @@ describe('the monkey requests', () => {
             | 'mood'
             | 'carry'
             | 'place'
+            | 'send'
             | 'drop'
             | 'enter'
             | 'lose'
@@ -73,6 +75,12 @@ describe('the monkey requests', () => {
             type: 'carry';
             piece: number;
             pace?: Pace;
+        }>();
+        expectTypeOf<Extract<MonkeyRequest, { type: 'send' }>>().toEqualTypeOf<{
+            type: 'send';
+            pieces: readonly number[];
+            path: DeliveryPath;
+            gap: number;
         }>();
         expectTypeOf<Extract<MonkeyRequest, { type: 'jump' }>>().toEqualTypeOf<{
             type: 'jump';

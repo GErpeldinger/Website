@@ -9,6 +9,7 @@ import type { PhysicsWorld } from '../physics/world';
 import {
     WALL_MARGIN,
     type ChosenPose,
+    type DeliveryPath,
     type CigaretteLook,
     type Facing,
     MOOD_RANK,
@@ -19,6 +20,7 @@ import {
 } from '../ports/monkey';
 import { withinReach } from '../ports/monkey_cigarette';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
+import { send } from './send';
 
 export interface MonkeyMotorOptions {
     // The page's physics and the monkey's body in it, asked each time: the world is built again
@@ -276,6 +278,17 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             case 'stop':
                 // What he was doing, if anything, was cut when this came: it stopped him.
                 task.finish('done');
+                break;
+            case 'send':
+                this.#poll(
+                    task,
+                    send(
+                        request.pieces,
+                        request.gap,
+                        () => this.#elapsed,
+                        (id) => this.#release(id, request.path),
+                    ),
+                );
                 break;
             case 'drop':
                 // It is let go overlapping his head: solid at once, it would crush or throw him.
@@ -699,6 +712,15 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 angle: 0,
             };
         }
+    }
+
+    // Lets a piece fly home, out of his hands if he had it.
+    #release(id: number, path: DeliveryPath): boolean {
+        const sent = this.#options.world().send(id, path);
+        if (sent && this.#carried?.id === id) {
+            this.#carried = undefined;
+        }
+        return sent;
     }
 
     #drop(): void {

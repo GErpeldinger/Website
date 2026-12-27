@@ -62,6 +62,7 @@ const monkeySamples: {
     mood: { type: 'mood', mood: 'scared', ms: 1500 },
     carry: { type: 'carry', piece: 0, pace: 'walk' },
     place: { type: 'place', piece: 0, pace: 'walk' },
+    send: { type: 'send', pieces: [0, 1, 2], path: 'arc', gap: 60 },
     drop: { type: 'drop' },
     enter: { type: 'enter', from: 'top' },
     lose: { type: 'lose', cause: 'hit' },

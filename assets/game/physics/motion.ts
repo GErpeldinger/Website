@@ -10,7 +10,7 @@ export const limitSpeed = (body: Body, max: number): void => {
     Body.setVelocity(body, capSpeed(body.velocity, max));
 };
 
-const FULL_TURN = 2 * Math.PI;
+export const FULL_TURN = 2 * Math.PI;
 
 // How far from upright an angle is, by the shortest way: -π to π, whole turns taken off.
 export const tilt = (angle: number): number =>

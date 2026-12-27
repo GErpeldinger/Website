@@ -299,6 +299,55 @@ describe('grab', () => {
         ]);
     });
 
+    // The press is on the element, which is taller than a letter's body, and the piece may have
+    // moved a little since.
+    it.each([
+        [
+            'wide',
+            { width: 400, height: 40 },
+            0,
+            { x: 239, y: 0 },
+            { x: 241, y: 0 },
+        ],
+        [
+            'tiny',
+            { width: 10, height: 10 },
+            0,
+            { x: 0, y: 44 },
+            { x: 0, y: 46 },
+        ],
+        [
+            'upright',
+            { width: 400, height: 40 },
+            Math.PI / 2,
+            { x: 0, y: 239 },
+            { x: 61, y: 0 },
+        ],
+        [
+            'leaning',
+            { width: 400, height: 40 },
+            Math.PI / 4,
+            { x: 140, y: 140 },
+            { x: 140, y: -140 },
+        ],
+    ])(
+        'is held up to 40 px around a %s piece, and no further',
+        (_, size, angle, near, far) => {
+            const grab = (by: { x: number; y: number }): boolean => {
+                const { world } = setup({ specs: [spec(1, 500, 300, size)] });
+                world.grab(1, { x: 500, y: 300 });
+                world.release({ x: 0, y: 0 });
+                world.take(1);
+                world.carry(1, { x: 500, y: 300 }, angle);
+                world.letGo(1);
+                return world.grab(1, { x: 500 + by.x, y: 300 + by.y });
+            };
+
+            expect(grab(near)).toBe(true);
+            expect(grab(far)).toBe(false);
+        },
+    );
+
     it('does not free a piece that is already loose', () => {
         const { world, events } = setup();
         world.grab(1, { x: 500, y: 300 });

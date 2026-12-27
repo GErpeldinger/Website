@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import {
+    deliveredAt,
+    deliveryTime,
+    type Delivery,
+} from '../../../../assets/game/physics/delivery';
+import type { DeliveryPath } from '../../../../assets/game/ports/monkey';
+
+const delivery = (
+    path: DeliveryPath,
+    over: Partial<Delivery> = {},
+): Delivery => ({
+    from: { x: 100, y: 600, angle: 0 },
+    home: { x: 500, y: 200 },
+    path,
+    ...over,
+});
+const TURN = 2 * Math.PI;
+
+describe('a piece sent home', () => {
+    it.each<DeliveryPath>(['arc', 'disc', 'straight'])(
+        'leaves from where it lies and ends exactly at home, upright (%s)',
+        (path) => {
+            const sent = delivery(path, {
+                from: { x: 100, y: 600, angle: 2 },
+            });
+            const time = deliveryTime(sent);
+
+            const start = deliveredAt(sent, 0);
+            expect(start.x).toBe(100);
+            expect(start.y).toBeCloseTo(600, 6);
+            // The same way up as it lay, whole turns apart.
+            expect(Math.cos(start.angle)).toBeCloseTo(Math.cos(2), 6);
+            expect(Math.sin(start.angle)).toBeCloseTo(Math.sin(2), 6);
+            expect(deliveredAt(sent, time)).toEqual({
+                x: 500,
+                y: 200,
+                angle: 0,
+            });
+            expect(deliveredAt(sent, time + 1000)).toEqual({
+                x: 500,
+                y: 200,
+                angle: 0,
+            });
+            const last = deliveredAt(sent, time - 0.001);
+            expect(last.x).toBeCloseTo(500, 1);
+            expect(last.y).toBeCloseTo(200, 1);
+            expect(last.angle).toBeCloseTo(0, 2);
+        },
+    );
+
+    it('covers the distance across at a constant speed', () => {
+        const sent = delivery('arc');
+
+        expect(deliveredAt(sent, deliveryTime(sent) / 4).x).toBeCloseTo(200, 6);
+    });
+});
+
+describe('an arc', () => {
+    it('falls into place from 40 px over the higher end, faster than the page’s gravity', () => {
+        const sent = delivery('arc');
+        const up = Math.sqrt((2 * 440) / 0.0015);
+        const down = Math.sqrt((2 * 40) / 0.0015);
+
+        expect(deliveryTime(sent)).toBeCloseTo(up + down, 6);
+        expect(deliveredAt(sent, up).y).toBeCloseTo(160, 6);
+        expect(deliveredAt(sent, up - 100).y).toBeCloseTo(167.5, 6);
+        expect(deliveredAt(sent, up + 100).y).toBeCloseTo(167.5, 6);
+    });
+
+    it('goes over its start when home is lower', () => {
+        const sent = delivery('arc', {
+            from: { x: 100, y: 200, angle: 0 },
+            home: { x: 500, y: 600 },
+        });
+
+        expect(deliveredAt(sent, Math.sqrt(80 / 0.0015)).y).toBeCloseTo(160, 6);
+    });
+});
+
+describe('a disc', () => {
+    const across = (x: number): Delivery =>
+        delivery('disc', {
+            from: { x: 0, y: 300, angle: 0 },
+            home: { x, y: 300 },
+        });
+
+    it('flies at 840 px per second, for 350 to 900 ms', () => {
+        expect(deliveryTime(across(420))).toBeCloseTo(500, 6);
+        expect(deliveryTime(across(100))).toBe(350);
+        expect(deliveryTime(across(2000))).toBe(900);
+    });
+
+    it('curves up by 12 % of its way, the most half way', () => {
+        expect(deliveredAt(across(420), 250).y).toBeCloseTo(300 - 50.4, 6);
+        expect(deliveredAt(across(420), 125).y).toBeCloseTo(
+            300 - 50.4 * Math.SQRT1_2,
+            6,
+        );
+    });
+});
+
+describe('a push in zero gravity', () => {
+    it('goes straight at 600 px per second, for 400 to 1500 ms', () => {
+        const across = (x: number): Delivery =>
+            delivery('straight', {
+                from: { x: 50, y: 0, angle: 0 },
+                home: { x: 50 + x, y: x / 2 },
+            });
+
+        expect(deliveryTime(across(400))).toBeCloseTo(
+            Math.hypot(400, 200) / 0.6,
+            6,
+        );
+        expect(deliveryTime(across(10))).toBe(400);
+        expect(deliveryTime(across(5000))).toBe(1500);
+        const half = deliveredAt(across(400), deliveryTime(across(400)) / 2);
+        expect(half.x).toBeCloseTo(250, 6);
+        expect(half.y).toBeCloseTo(100, 6);
+    });
+});
+
+describe('its spin', () => {
+    it.each<[DeliveryPath, number]>([
+        ['arc', 1],
+        ['disc', 2],
+        ['straight', 0],
+    ])('is in whole turns, the way it goes (%s: %d)', (path, turns) => {
+        const right = delivery(path);
+        const left = delivery(path, { home: { x: -300, y: 200 } });
+
+        expect(deliveredAt(right, 0).angle).toBeCloseTo(-turns * TURN, 6);
+        expect(deliveredAt(left, 0).angle).toBeCloseTo(turns * TURN, 6);
+        expect(deliveredAt(right, deliveryTime(right) / 2).angle).toBeCloseTo(
+            (-turns * TURN) / 2,
+            6,
+        );
+    });
+
+    it('turns to the right when home is straight above', () => {
+        const sent = delivery('arc', { home: { x: 100, y: 200 } });
+
+        expect(deliveredAt(sent, 0).angle).toBeCloseTo(-TURN, 6);
+    });
+
+    it('takes the short way back upright, however often it had turned', () => {
+        const sent = delivery('straight', {
+            from: { x: 100, y: 600, angle: 3 * TURN - 0.5 },
+        });
+
+        expect(deliveredAt(sent, 0).angle).toBeCloseTo(-0.5, 6);
+    });
+});

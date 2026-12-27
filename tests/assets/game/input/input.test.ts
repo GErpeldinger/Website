@@ -1,81 +1,68 @@
-import {
-    afterEach,
-    describe,
-    expect,
-    it,
-    onTestFinished,
-    vi,
-    type Mock,
-} from 'vitest';
+import { describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 import { Clock } from '../../../../assets/game/clock/clock';
-import { Input } from '../../../../assets/game/input/input';
+import type { Point } from '../../../../assets/game/events/game_events';
+import { Input, type InputHooks } from '../../../../assets/game/input/input';
 import { pass } from '../clock/pass';
-import { byId, click, lift, move, pointer, press, select } from '../dom';
-
-afterEach(() => {
-    document.body.innerHTML = '';
-});
-interface Hooks {
-    pick: Mock<
-        (
-            target: Element | null,
-            at?: { x: number; y: number },
-        ) => number | undefined
-    >;
-    grab: Mock<(id: number, at: { x: number; y: number }) => boolean>;
-    drag: Mock<(to: { x: number; y: number }) => void>;
-    release: Mock<(velocity: { x: number; y: number }) => void>;
-    aim: Mock<(x: number) => void>;
-    wake: Mock<() => void>;
-}
+import { byId, click, lift, move, pointer, press, select, take } from '../dom';
 
 interface Harness {
-    root: HTMLElement;
     piece: HTMLElement;
     other: HTMLElement;
+    // Hears the clicks that reach the piece.
+    clicked: Mock;
     clock: Clock;
-    hooks: Hooks;
-    view: { scroll: { x: number; y: number } };
+    hooks: { [Name in keyof InputHooks]: Mock<InputHooks[Name]> };
+    view: { scroll: Point };
     input: Input;
     abort: AbortController;
 }
 
+// The visitor may take the piece, number 7, and nothing else.
 const setup = (): Harness => {
     document.body.innerHTML =
         '<main><a id="piece" href="#x">piece</a><p id="other">other</p></main>';
-    const root = select('main');
     const piece = byId('piece');
-    const other = byId('other');
+    const clicked = vi.fn();
+    piece.addEventListener('click', clicked);
     const clock = new Clock();
     const abort = new AbortController();
     onTestFinished(() => {
         abort.abort();
+        document.body.innerHTML = '';
     });
-    const hooks = {
-        pick: vi.fn<
-            (
-                target: Element | null,
-                at?: { x: number; y: number },
-            ) => number | undefined
-        >((target) => (target === piece ? 7 : undefined)),
-        grab: vi.fn<(id: number, at: { x: number; y: number }) => boolean>(
-            () => true,
-        ),
-        drag: vi.fn<(to: { x: number; y: number }) => void>(),
-        release: vi.fn<(velocity: { x: number; y: number }) => void>(),
-        aim: vi.fn<(x: number) => void>(),
-        wake: vi.fn<() => void>(),
+    const hooks: Harness['hooks'] = {
+        pick: vi.fn((target) => (target === piece ? 7 : undefined)),
+        grab: vi.fn(() => true),
+        drag: vi.fn(),
+        release: vi.fn(),
+        aim: vi.fn(),
+        wake: vi.fn(),
     };
     const view = { scroll: { x: 0, y: 0 } };
     const input = new Input({
-        root,
+        root: select('main'),
         clock,
         hooks,
         signal: abort.signal,
-        scroll: (): { x: number; y: number } => view.scroll,
+        scroll: (): Point => view.scroll,
     });
 
-    return { root, piece, other, clock, hooks, view, input, abort };
+    return {
+        piece,
+        other: byId('other'),
+        clicked,
+        clock,
+        hooks,
+        view,
+        input,
+        abort,
+    };
+};
+
+// A finger rests on the piece at (100, 100) for longer than the long press: it has it in hand.
+const holdByTouch = ({ piece, clock }: Harness): void => {
+    press(piece, { pointerType: 'touch', x: 100, y: 100 });
+    pass(clock, 500);
 };
 
 // Sends a plain event, and says whether the browser was kept from its own answer to it.
@@ -124,9 +111,7 @@ describe('a mouse press', () => {
 
     it('grabs where it was pressed once the pointer moved more than 4 px', () => {
         const { piece, hooks, input } = setup();
-        press(piece, { x: 100, y: 100 });
-
-        move({ x: 104, y: 100 });
+        take(piece, { x: 100, y: 100 }, { x: 104, y: 100 });
         expect(hooks.grab).not.toHaveBeenCalled();
         expect(input.busy).toBe(true);
 
@@ -154,22 +139,19 @@ describe('a mouse press', () => {
 
     it('measures the distance in both directions', () => {
         const left = setup();
-        press(left.piece, { x: 100, y: 100 });
-        move({ x: 96, y: 100 });
+        take(left.piece, { x: 100, y: 100 }, { x: 96, y: 100 });
         expect(left.hooks.grab).not.toHaveBeenCalled();
         move({ x: 95, y: 100 });
         expect(left.hooks.grab).toHaveBeenCalled();
 
         const up = setup();
-        press(up.piece, { x: 100, y: 100 });
-        move({ x: 100, y: 105 });
+        take(up.piece, { x: 100, y: 100 }, { x: 100, y: 105 });
         expect(up.hooks.grab).toHaveBeenCalled();
     });
 
     it('drags the held piece to every new position', () => {
         const { piece, hooks } = setup();
-        press(piece, { x: 100, y: 100 });
-        move({ x: 120, y: 100 });
+        take(piece, { x: 100, y: 100 }, { x: 120, y: 100 });
 
         move({ x: 150, y: 90 });
 
@@ -180,9 +162,7 @@ describe('a mouse press', () => {
     it('adds the scroll to the pointer, so the point is on the page', () => {
         const { piece, hooks, view } = setup();
         view.scroll = { x: 10, y: 300 };
-        press(piece, { x: 100, y: 50 });
-
-        move({ x: 120, y: 50 });
+        take(piece, { x: 100, y: 50 }, { x: 120, y: 50 });
 
         expect(hooks.grab).toHaveBeenCalledWith(7, { x: 110, y: 350 });
         expect(hooks.drag).toHaveBeenCalledWith({ x: 130, y: 350 });
@@ -191,8 +171,7 @@ describe('a mouse press', () => {
 
     it('follows the piece to the pointer when the page scrolls under a still hand', () => {
         const { piece, hooks, view } = setup();
-        press(piece, { x: 100, y: 50 });
-        move({ x: 120, y: 50 });
+        take(piece, { x: 100, y: 50 }, { x: 120, y: 50 });
         hooks.drag.mockClear();
 
         view.scroll = { x: 0, y: 40 };
@@ -246,11 +225,8 @@ describe('a mouse press', () => {
     });
 
     it('swallows the click that ends a drag, so a dragged link is not followed', () => {
-        const { piece, root } = setup();
-        const clicked = vi.fn();
-        piece.addEventListener('click', clicked);
-        press(piece, { x: 100, y: 100 });
-        move({ x: 160, y: 100 });
+        const { piece, clicked } = setup();
+        take(piece, { x: 100, y: 100 }, { x: 160, y: 100 });
         lift({ x: 160, y: 100 });
 
         const event = click(piece);
@@ -262,7 +238,6 @@ describe('a mouse press', () => {
         const next = click(piece);
         expect(next.defaultPrevented).toBe(false);
         expect(clicked).toHaveBeenCalledTimes(1);
-        expect(root).toBeTruthy();
     });
 
     it('lets a click through when no pointer was involved, as a keyboard makes', () => {
@@ -303,8 +278,7 @@ describe('a mouse press', () => {
 
     it('forgets a gesture the game cancelled', () => {
         const { piece, input, hooks } = setup();
-        press(piece, { x: 100, y: 100 });
-        move({ x: 160, y: 100 });
+        take(piece, { x: 100, y: 100 }, { x: 160, y: 100 });
 
         input.cancel();
         lift({ x: 160, y: 100 });
@@ -339,9 +313,7 @@ describe('a mouse press', () => {
     });
 
     it('lets a plain click through: it grabbed nothing', () => {
-        const { piece, hooks } = setup();
-        const clicked = vi.fn();
-        piece.addEventListener('click', clicked);
+        const { piece, hooks, clicked } = setup();
         press(piece, { x: 100, y: 100 });
         lift({ x: 100, y: 100 });
 
@@ -371,9 +343,7 @@ describe('a mouse press', () => {
     it('ends the press without a grab when the grab is refused', () => {
         const { piece, hooks, input } = setup();
         hooks.grab.mockReturnValue(false);
-        press(piece, { x: 100, y: 100 });
-
-        move({ x: 200, y: 100 });
+        take(piece, { x: 100, y: 100 }, { x: 200, y: 100 });
         move({ x: 300, y: 100 });
         lift({ x: 300, y: 100 });
 
@@ -386,9 +356,7 @@ describe('a mouse press', () => {
 
 describe('losing the pointer', () => {
     it('lets go gently when the browser cancels the gesture, and swallows nothing', () => {
-        const { piece, hooks } = setup();
-        const clicked = vi.fn();
-        piece.addEventListener('click', clicked);
+        const { piece, hooks, clicked } = setup();
         press(piece, { x: 100, y: 100, time: 0 });
         move({ x: 160, y: 100, time: 10 });
 
@@ -401,8 +369,7 @@ describe('losing the pointer', () => {
 
     it('lets go when the window loses focus, and swallows nothing', () => {
         const { piece, hooks, input } = setup();
-        press(piece, { x: 100, y: 100 });
-        move({ x: 160, y: 100 });
+        take(piece, { x: 100, y: 100 }, { x: 160, y: 100 });
 
         window.dispatchEvent(new Event('blur'));
         const event = click(piece);
@@ -445,11 +412,7 @@ describe('a touch', () => {
     it('grabs after a long press of 450 ms, where the finger is', () => {
         const { piece, clock, hooks, input } = setup();
 
-        const down = press(piece, {
-            pointerType: 'touch',
-            x: 100,
-            y: 100,
-        });
+        const down = press(piece, { pointerType: 'touch', x: 100, y: 100 });
 
         // The browser keeps the gesture: a swipe still scrolls.
         expect(down.defaultPrevented).toBe(false);
@@ -490,24 +453,14 @@ describe('a touch', () => {
     });
 
     it('drags what it holds, and throws it when it lets go', () => {
-        const { piece, clock, hooks } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100, time: 0 });
-        pass(clock, 500);
+        const harness = setup();
+        holdByTouch(harness);
 
-        move({
-            pointerType: 'touch',
-            x: 140,
-            y: 100,
-            time: 500,
-        });
-        move({
-            pointerType: 'touch',
-            x: 180,
-            y: 100,
-            time: 520,
-        });
+        move({ pointerType: 'touch', x: 140, y: 100, time: 500 });
+        move({ pointerType: 'touch', x: 180, y: 100, time: 520 });
         lift({ pointerType: 'touch', x: 180, y: 100, time: 520 });
 
+        const { hooks } = harness;
         expect(hooks.drag).toHaveBeenLastCalledWith({ x: 180, y: 100 });
         expect(hooks.release).toHaveBeenCalledTimes(1);
         expect(hooks.release.mock.calls[0]?.[0].x).toBeCloseTo(
@@ -516,20 +469,17 @@ describe('a touch', () => {
     });
 
     it('leaves the click after a long press alone: a touch release has none to swallow', () => {
-        const { piece, clock } = setup();
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
-        pass(clock, 500);
+        const harness = setup();
+        holdByTouch(harness);
         lift({ pointerType: 'touch', x: 100, y: 100 });
 
-        const event = click(piece);
+        const event = click(harness.piece);
 
         expect(event.defaultPrevented).toBe(false);
     });
 
     it('is a tap when the finger lifts before the press is long enough', () => {
-        const { piece, clock, hooks, input } = setup();
-        const clicked = vi.fn();
-        piece.addEventListener('click', clicked);
+        const { piece, clock, hooks, input, clicked } = setup();
         press(piece, { pointerType: 'touch', x: 100, y: 100 });
 
         lift({ pointerType: 'touch', x: 100, y: 100 });
@@ -583,14 +533,10 @@ describe('the browser own drag of a link', () => {
 
 describe('stopping', () => {
     it('removes every listener when the signal aborts', () => {
-        const { piece, hooks, abort, clock } = setup();
-        // A long press has the piece in hand.
-        press(piece, { pointerType: 'touch', x: 100, y: 100 });
-        pass(clock, 500);
-        hooks.pick.mockClear();
-        hooks.aim.mockClear();
-        hooks.drag.mockClear();
-        hooks.release.mockClear();
+        const harness = setup();
+        const { piece, hooks, abort } = harness;
+        holdByTouch(harness);
+        vi.clearAllMocks();
 
         abort.abort();
         press(piece, { x: 100, y: 100 });

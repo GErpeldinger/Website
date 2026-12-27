@@ -20,7 +20,8 @@
     transition: color var(--sky-fade);
 }
 
-/* One counter a line: a number of any length fits, so none ever changes the board's height. */
+/* One counter a line: a number of any length fits, so none ever changes the board's height, but on
+   a short phone (below). */
 .board dl {
     display: grid;
     gap: var(--space-3xs);
@@ -102,5 +103,40 @@
     .board dd {
         line-height: 1.1;
         transform-origin: left;
+    }
+}
+
+/* A short phone: one row of counters, about half as high, so that the roof of the house shows. The
+   note is only read out. A page long enough to scroll is on a screen that stays under 780 px once
+   the browser's bars are gone: the board doesn't change on the way. */
+@media (width <= 480px) and (height <= 780px) {
+    .board {
+        padding-block: var(--space-xs);
+    }
+
+    .board h2 {
+        margin-block-end: var(--space-2xs);
+        line-height: 1.25;
+    }
+
+    /* Five digits each at 320 px, six from 360 px: longer numbers overflow. */
+    .board dl {
+        grid-template-columns: repeat(4, auto);
+        gap: var(--space-xs);
+        justify-content: space-between;
+    }
+
+    .board dt {
+        font-size: var(--step-xs);
+    }
+
+    .board p {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        clip-path: inset(50%);
     }
 }

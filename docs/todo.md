@@ -22,6 +22,10 @@ It ends with the site open to everyone. Everything below this section comes afte
 5. The first day, watch the container's health, the errors in its log, the memory, the number of open streams and the counters. Nothing warns when the site is down.
 6. If it goes wrong: put `SITE_ALLOWLIST` back and run the job again, or go back to the older version (step 1).
 
+### Once open
+
+- Another layout of the live board on a short phone, before a counter reaches 100,000: its one row holds five digits at 320 px (`blocks/board.css`). **S**
+
 ## He hangs and climbs
 
 First, as the most visible gap of version 1 is how he moves among the pieces, and the cigarette, the hologram and the tornado all need it.

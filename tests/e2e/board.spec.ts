@@ -158,3 +158,83 @@ for (const width of [320, 1280]) {
         });
     }
 }
+
+// How many lines the counters are on, once each has a number of five digits, and what is wrong.
+const laidOut = (
+    page: Page,
+): Promise<{ lines: number; spilled: string[]; height: number }> =>
+    page.locator('.board').evaluate((board) => {
+        const grouped = new Intl.NumberFormat(document.documentElement.lang);
+        const counters = [...board.querySelectorAll('dl > div')];
+        for (const value of board.querySelectorAll('[data-board-target]')) {
+            value.textContent = grouped.format(88_888);
+        }
+        const inside = board.querySelector('dl')?.getBoundingClientRect();
+        const parts = counters.flatMap((counter) =>
+            [...counter.children].map((part) => {
+                const text = document.createRange();
+                text.selectNodeContents(part);
+                return { counter, text };
+            }),
+        );
+        return {
+            lines: new Set(
+                counters.map((counter) => counter.getBoundingClientRect().top),
+            ).size,
+            spilled: parts
+                .filter(({ counter, text }) => {
+                    const next = counter.nextElementSibling;
+                    const { right } = text.getBoundingClientRect();
+                    const sameLine =
+                        next?.getBoundingClientRect().top ===
+                        counter.getBoundingClientRect().top;
+                    return (
+                        text.getClientRects().length !== 1 ||
+                        right > (inside?.right ?? 0) ||
+                        // Words that touch read as one.
+                        (sameLine &&
+                            right + 4 > next.getBoundingClientRect().left)
+                    );
+                })
+                .map(({ text }) => text.toString()),
+            height: board.getBoundingClientRect().height,
+        };
+    });
+
+for (const path of ['/fr/', '/en/']) {
+    test(`${path} keeps the board low on a short phone`, async ({ page }) => {
+        for (const [width, height] of [
+            [440, 731],
+            [375, 553],
+            [320, 568],
+        ] as const) {
+            await page.setViewportSize({ width, height });
+            await open(page, path);
+            const { lines, spilled, height: high } = await laidOut(page);
+            const at = `${String(width)} x ${String(height)}`;
+            expect(lines, at).toBe(1);
+            expect(spilled, at).toEqual([]);
+            expect(high, at).toBeLessThanOrEqual(85);
+        }
+        await page.setViewportSize({ width: 440, height: 731 });
+        const box = await page.locator('.board').boundingBox();
+        // The tip of the house's gable, there.
+        expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(473);
+        // Out of sight, not out of hearing.
+        const note = path === '/fr/' ? /Compteurs anonymes/ : /Anonymous/;
+        await expect(page.locator('.board')).toMatchAriaSnapshot(
+            `- paragraph: ${String(note)}`,
+        );
+    });
+}
+
+test('a taller phone has room for two counters a line and the note', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, '/fr/');
+
+    expect(await laidOut(page)).toMatchObject({ lines: 2, spilled: [] });
+    const note = await page.locator('.board p').boundingBox();
+    expect(note?.height).toBeGreaterThan(10);
+});

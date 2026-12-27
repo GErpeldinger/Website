@@ -229,7 +229,7 @@ Self-hosted woff2, latin subset, weights 400 to 800, `font-display: swap`.
 
 ## Layout
 
-The page is a stage, `min-height: 100svh`, with the content above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. A fifth of the free height goes above the content and the rest below it, where the hologram shows; on a page with none, nothing moves. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 16 px row gap and tighter stacks. The side panels (card, board) cap at 360 px.
+The page is a stage, `min-height: 100svh`, with the content above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. A fifth of the free height goes above the content and the rest below it, where the hologram shows (on a short phone all of it goes below); on a page with none, nothing moves. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 16 px row gap and tighter stacks. The side panels (card, board) cap at 360 px.
 
 Four layout primitives place things and style nothing: a stack (16 px gap, children as wide as their content), a cluster (wrapping row, 10 px gap), an aside (the photo above the intro; beside it from 860 px down, where height is scarce) and the two-column stage. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
@@ -296,7 +296,8 @@ What visitors have done to the site, counted live. It has two looks of the same 
 - **Shape:** 10px corners, 2 px Zippo Gold border, Floor Black inside, at most 360 px wide.
 - **Projected:** no box, only the corners of a frame in Beam (`beam`), over a dark haze (`haze`) that keeps the text readable by day. Title in Beam, labels and note in its soft tint, values almost white. It fades from one look to the other in 0.7 s.
 - **On a phone** (up to 860 px): two counters a line, the label over the value, which leaves the house its room.
-- **Content:** a title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height.
+- **On a short phone** (up to 480 px wide and 780 px high): the four counters on one line, their labels at 13 px, and the note only read out by a screen reader. About half as high (83 px instead of 158), so the roof of the house shows. Five digits a counter fit at 320 px, six from 360 px: a longer number overflows.
+- **Content:** a title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height (but on a short phone).
 - **Change:** a value that goes up flashes in the color of the title and swells by a fifth for 450 ms, from its outer edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
 
 ### The dock

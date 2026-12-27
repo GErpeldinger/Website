@@ -29,3 +29,10 @@
         padding-top: var(--space-m);
     }
 }
+
+/* A short phone (board.css): no free height above, or the board covers the tip of the gable. */
+@media (width <= 480px) and (height <= 780px) {
+    .scene::before {
+        display: none;
+    }
+}

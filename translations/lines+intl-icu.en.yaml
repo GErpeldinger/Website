@@ -98,7 +98,14 @@ onThree:
     - 'On three. One, two… Hang on.'
 oneMissing:
     - 'One’s missing. I know who has it.'
+    - 'Keep it, then. I’m done here.'
+give:
+    - 'Just that one left. Hand it over.'
+    - 'Can I have it back? I’m nearly done.'
+    - 'The last one. Please.'
+giveAgain:
     - 'Still waiting on the last one. Take your time, really.'
+    - 'I can do this all day. Well, two seconds.'
 cancel:
     - 'Seriously?! I just finished that!'
     - 'I’m WORKING here!'

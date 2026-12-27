@@ -98,7 +98,14 @@ onThree:
     - 'À trois. Un, deux… Attends.'
 oneMissing:
     - 'Il en manque une. Je sais qui l’a.'
+    - 'Garde-la, alors. Moi, j’ai fini.'
+give:
+    - 'Il ne manque que celle-là. Donne.'
+    - 'Tu me la rends ? J’ai presque fini.'
+    - 'La dernière. S’il te plaît.'
+giveAgain:
     - 'J’attends la dernière. Prends ton temps, surtout.'
+    - 'Je peux tenir longtemps. Enfin, deux secondes.'
 cancel:
     - 'Sérieusement ?! Je venais de finir ça !'
     - 'Mais je TRAVAILLE, là !'

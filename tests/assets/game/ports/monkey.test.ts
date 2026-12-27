@@ -27,6 +27,7 @@ describe('the monkey requests', () => {
             | 'dust'
             | 'bow'
             | 'kick'
+            | 'impatient'
             | 'carry'
             | 'strain'
             | 'drag'
@@ -52,6 +53,7 @@ describe('the monkey requests', () => {
             | 'dust'
             | 'bow'
             | 'kick'
+            | 'impatient'
         >();
     });
 

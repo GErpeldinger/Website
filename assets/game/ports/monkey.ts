@@ -14,6 +14,7 @@ export type Pose =
     | 'dust'
     | 'bow'
     | 'kick'
+    | 'impatient'
     | 'carry'
     | 'strain'
     | 'drag'

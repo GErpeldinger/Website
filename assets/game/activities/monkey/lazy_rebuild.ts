@@ -1,5 +1,6 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
+import { ASK_LINES } from './rebuild/ask';
 import { hasWork } from './rebuild/state';
 import { tidy } from './rebuild/tidy';
 
@@ -21,7 +22,7 @@ export default defineBehaviour<MonkeyRequest>({
         context.visitorIdle === true &&
         hasWork(context) &&
         context.reducedMotion !== true,
-    lines: ['lazyBack', 'lazy', 'lazyDone', 'oneMissing'],
+    lines: ['lazyBack', 'lazy', 'lazyDone', 'oneMissing', ...ASK_LINES],
     *run(_context, act) {
         act.say('lazyBack', undefined, { force: true });
         yield* tidy(act, {

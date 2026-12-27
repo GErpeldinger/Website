@@ -337,6 +337,31 @@
         transform: rotate(62deg);
     }
 
+    /* Waiting for the last piece: arms crossed, cross about it, whatever the mood. */
+    .monkey[data-pose='impatient'] .mouth {
+        display: none;
+    }
+
+    .monkey[data-pose='impatient'] .mouth-cross {
+        display: block;
+    }
+
+    .monkey[data-pose='impatient'] .arm-r .upper {
+        transform: rotate(32deg);
+    }
+
+    .monkey[data-pose='impatient'] .arm-r .fore {
+        transform: rotate(88deg);
+    }
+
+    .monkey[data-pose='impatient'] .arm-l .upper {
+        transform: rotate(-32deg);
+    }
+
+    .monkey[data-pose='impatient'] .arm-l .fore {
+        transform: rotate(-88deg);
+    }
+
     /* The board is too much for him: teeth clenched, whatever the mood. */
     .monkey:is([data-pose='strain'], [data-pose='drag']) .mouth {
         display: none;
@@ -545,6 +570,16 @@
 
         .monkey[data-pose='dust'] .arm-l .upper {
             animation: monkey-brush-l 275ms ease-in-out infinite;
+        }
+
+        /* Impatient: his foot taps, and his head turns to the visitor now and then. */
+        .monkey[data-pose='impatient'] .leg-b {
+            transform-origin: 34px 58px;
+            animation: monkey-tap 450ms infinite;
+        }
+
+        .monkey[data-pose='impatient'] .head {
+            animation: monkey-impatient-head 2.7s ease-in-out infinite;
         }
 
         /* Straining: he shakes with it. */
@@ -1065,6 +1100,37 @@
         32%,
         72% {
             transform: rotate(62deg);
+        }
+    }
+
+    @keyframes monkey-tap {
+        0% {
+            transform: none;
+            animation-timing-function: ease-out;
+        }
+
+        35% {
+            transform: translateY(-2.2px) rotate(-3deg);
+            animation-timing-function: ease-in;
+        }
+
+        55%,
+        100% {
+            transform: none;
+        }
+    }
+
+    @keyframes monkey-impatient-head {
+        0%,
+        38%,
+        82%,
+        100% {
+            transform: none;
+        }
+
+        48%,
+        72% {
+            transform: rotate(-3deg) translateY(0.5px);
         }
     }
 

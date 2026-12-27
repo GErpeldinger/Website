@@ -1,6 +1,7 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
+import { keepLast } from './last_piece';
 import { after, centre, fire, moveBy, nextFrame, now } from './hand';
 import { EDGE } from './poses';
 import { shows } from './shows';
@@ -387,6 +388,28 @@ export const scenarios: readonly Scenario[] = [
         note: 'Breaks six pieces, and plays it once he has put them back.',
         run: rehearse({ finale }, (id) => id < FEW),
     })),
+    {
+        label: 'The last piece: given back',
+        note: 'Breaks six pieces, and the hand keeps one until he has asked for it for 3 s: he finishes, and bows.',
+        run: rehearse(
+            { finale: 'bow' },
+            (id) => id < FEW,
+            () => {
+                keepLast(3000);
+            },
+        ),
+    },
+    {
+        label: 'The last piece: kept',
+        note: 'The same, but the hand keeps it for 8 s: he gives up after 6 s, says so, and does not bow.',
+        run: rehearse(
+            { finale: 'bow' },
+            (id) => id < FEW,
+            () => {
+                keepLast(8000);
+            },
+        ),
+    },
     {
         label: 'He hopes nobody saw',
         note: 'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',

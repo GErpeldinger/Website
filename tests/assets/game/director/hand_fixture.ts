@@ -15,7 +15,9 @@ export const framesEvery = (
         step: (count): void => {
             for (let i = 0; i < count; i++) {
                 time += ms;
-                callbacks.shift()?.();
+                for (const callback of callbacks.splice(0)) {
+                    callback();
+                }
             }
         },
     };

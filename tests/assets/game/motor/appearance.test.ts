@@ -133,8 +133,8 @@ describe('turning into super-monkey', () => {
     });
 });
 
-describe('the poses of a finale', () => {
-    it.each(['flick', 'frame', 'dust', 'bow'] as const)(
+describe('the poses of the end of a rebuild', () => {
+    it.each(['flick', 'frame', 'dust', 'bow', 'impatient'] as const)(
         'does not give up %s for a line’s gesture',
         (pose) => {
             const harness = setup();

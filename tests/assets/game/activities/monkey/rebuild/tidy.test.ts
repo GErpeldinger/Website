@@ -26,6 +26,9 @@ const actWith = (
     };
 };
 
+// Waiting for the last piece, in the visitor's hand.
+const ASKING = { type: 'pose', pose: 'impatient', ms: 100 };
+
 describe('tidying the broken pieces', () => {
     it('ends at once when it does not know of any', () => {
         const { act } = actWith({});
@@ -97,7 +100,7 @@ describe('tidying the broken pieces', () => {
         expect(say).not.toHaveBeenCalled();
     });
 
-    it('waits up to 6 s for the piece in the visitor’s hand, then says who has it', () => {
+    it('asks for the piece in the visitor’s hand for 6 s, then says who has it', () => {
         const { act, say } = actWith({ loosePieces: [], pieceHeld: true });
         const steps = tidy(act, {
             pace: 'run',
@@ -106,9 +109,13 @@ describe('tidying the broken pieces', () => {
         });
 
         for (let look = 0; look < 60; look++) {
-            expect(steps.next('done').value).toEqual({ type: 'wait', ms: 100 });
+            expect(steps.next('done').value).toEqual(ASKING);
         }
-        expect(say).not.toHaveBeenCalled();
+        expect(say.mock.calls.map(([key]) => key as unknown)).toEqual([
+            'give',
+            'giveAgain',
+        ]);
+        say.mockClear();
         expect(steps.next('done').done).toBe(true);
         expect(say.mock.calls).toEqual([
             ['oneMissing', undefined, { force: true }],
@@ -143,10 +150,19 @@ describe('tidying the broken pieces', () => {
         // Taken again before he got to it.
         fields.pieceHeld = true;
         fields.loosePieces = [];
-        expect(steps.next('failed').value).toEqual({ type: 'wait', ms: 100 });
+        expect(steps.next('failed').value).toEqual(ASKING);
         fields.pieceHeld = false;
         expect(steps.next('done').done).toBe(true);
-        expect(say.mock.calls).toEqual([['done', undefined, { force: true }]]);
+        // He asks as he did the first time.
+        expect(say.mock.calls.map(([key]) => key as unknown)).toEqual([
+            'give',
+            'giveAgain',
+            'give',
+            'done',
+        ]);
+        expect(say).toHaveBeenLastCalledWith('done', undefined, {
+            force: true,
+        });
     });
 
     it('goes on with the other pieces while the visitor holds one', () => {
@@ -264,6 +280,20 @@ describe('a hurried tidy', () => {
             piece: 1,
             pace: 'run',
         });
+    });
+
+    it('deals the stack in his hands before he asks for the last piece', () => {
+        const run = script({
+            carrying: [1, 2],
+            loosePieces: [],
+            pieceHeld: true,
+        });
+
+        expect(run.next()).toMatchObject({ type: 'send', pieces: [2, 1] });
+        expect(run.next({ carrying: [2] })).toMatchObject({ type: 'place' });
+        expect(said(run)).toEqual([]);
+        expect(run.next({ carrying: [] })).toEqual(ASKING);
+        expect(said(run)).toEqual(['give']);
     });
 
     it.each<[string, Fields, Partial<Tidying>]>([
@@ -414,7 +444,7 @@ describe('the end of a tidy', () => {
         for (let time = 1; time <= 3; time++) {
             expect(
                 run.next({ loosePieces: [], pieceHeld: true }, 'failed'),
-            ).toEqual({ type: 'wait', ms: 100 });
+            ).toEqual(ASKING);
             const then = run.next({
                 loosePieces: [piece(1, 50)],
                 pieceHeld: false,
@@ -439,14 +469,14 @@ describe('the end of a tidy', () => {
 
     it('is not said over a piece taken from him three times: it is sent from the floor', () => {
         const run = takenThrice();
-        expect(said(run)).toEqual([]);
+        expect(said(run)).toEqual(['give', 'give', 'give']);
 
         expect(run.next({ loosePieces: [], flyingPieces: [1] })).toEqual({
             type: 'wait',
             ms: 100,
         });
         expect(run.next({ flyingPieces: [] })).toBe('end');
-        expect(said(run)).toEqual(['done']);
+        expect(said(run)).toEqual(['give', 'give', 'give', 'done']);
     });
 
     it.each<[string, Fields]>([
@@ -497,7 +527,7 @@ describe('the end of a tidy', () => {
         expect(run.next()).toMatchObject({ type: 'send', pieces: [1] });
         expect(run.next({}, 'failed')).toMatchObject({ type: 'send' });
         expect(run.next()).toBe('end');
-        expect(said(run)).toEqual(['oneMissing']);
+        expect(said(run)).toEqual(['give', 'give', 'give', 'oneMissing']);
     });
 
     it('is not brought closer by pieces that did get home and were broken again', () => {
@@ -578,7 +608,7 @@ describe('the finale of a hurried tidy', () => {
         }
 
         expect(run.next()).toBe('end');
-        expect(said(run)).toEqual(['oneMissing']);
+        expect(said(run)).toEqual(['give', 'giveAgain', 'oneMissing']);
         expect(finales(run)).toEqual([]);
     });
 
@@ -711,7 +741,7 @@ describe('the finale of a hurried tidy', () => {
 
             expect(
                 run.next({ loosePieces: [], pieceHeld: true }, 'failed'),
-            ).toMatchObject({ type: 'wait' });
+            ).toMatchObject(ASKING);
         });
     });
 });

@@ -5,6 +5,7 @@ import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { deal } from './armful';
 import { hiding } from './aside';
 import { bring, deliver } from './bring';
+import { askForIt, LOOK_MS, PATIENCE_MS } from './ask';
 import { deservesFinale, finaleFor, forgotten } from './finale';
 import { flick } from './flick';
 import { deservesStruggle, haul, haulOf } from './haul';
@@ -31,9 +32,6 @@ export interface Tidying {
     done: string;
 }
 
-// The visitor holds the last piece: he waits this long for it, looking again this often.
-const PATIENCE_MS = 6000;
-const LOOK_MS = 100;
 // Between two pieces sent from where they lie.
 const GAP_MS = 60;
 
@@ -157,7 +155,7 @@ export function* tidy(
             yield wait(LOOK_MS);
             return false;
         } else if (pieceHeld === true && waited < PATIENCE_MS) {
-            yield wait(LOOK_MS);
+            yield* askForIt(whole, waited);
             waited += LOOK_MS;
             return false;
         } else {

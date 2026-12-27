@@ -414,6 +414,43 @@ describe('the rehearsals', () => {
     });
 });
 
+describe('the hand on the last piece', () => {
+    it.each([
+        ['The last piece: given back', 30],
+        ['The last piece: kept', 80],
+    ])('%s: takes it before he starts', (label, looks) => {
+        const { game } = setup();
+        const frames = framesEvery(100);
+        const back: number[] = [];
+        vi.mocked(game.restore).mockImplementation((id) => {
+            back.push(id);
+        });
+        for (let id = 0; id < 9; id++) {
+            const piece = document.createElement('i');
+            piece.dataset.physics = 'letter';
+            piece.dataset.state = 'loose';
+            document.body.append(piece);
+        }
+        const him = document.createElement('i');
+        document.body.append(him);
+        const seen = pointerLog('pointerdown', 'pointerup');
+
+        expect(run(label, game)).toBeUndefined();
+
+        expect(back).toEqual([6, 7, 8]);
+        frames.step(12);
+        expect(seen).toHaveLength(1);
+        expect(game.rebuild).not.toHaveBeenCalled();
+        frames.step(12);
+        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ finale: 'bow' });
+        him.dataset.pose = 'impatient';
+        frames.step(looks);
+        expect(seen).toHaveLength(1);
+        frames.step(1);
+        expect(seen).toHaveLength(2);
+    });
+});
+
 describe('the hand among his rebuild', () => {
     // A letter that rises for as long as it is not in the hand, as one flying home does.
     const letter = (events: EventBus<GameEvents>): void => {
@@ -832,6 +869,8 @@ describe('the list', () => {
             ['Finale: the forgotten letter', true],
             ['Finale: he dusts his hands and lights up', true],
             ['Finale: a bow', true],
+            ['The last piece: given back', true],
+            ['The last piece: kept', true],
             ['He hopes nobody saw', true],
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
@@ -859,6 +898,8 @@ describe('the list', () => {
                 () =>
                     'Breaks six pieces, and plays it once he has put them back.',
             ),
+            'Breaks six pieces, and the hand keeps one until he has asked for it for 3 s: he finishes, and bows.',
+            'The same, but the hand keeps it for 8 s: he gives up after 6 s, says so, and does not bow.',
             'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',
             'Fires visitor.idle instead of waiting 15 s.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',

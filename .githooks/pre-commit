@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Refuse a commit whose tree fails `make check`, the same check CI runs. The
 # check reads the working tree, so `make clean-tree` first requires it to hold
-# exactly what is staged. Emergency bypass: --no-verify, and say why.
+# exactly what is staged. Only the files of this commit are mutated: pre-push
+# does all those that are not pushed yet. Emergency bypass: --no-verify, and
+# say why.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-exec make clean-tree check
+exec make clean-tree check BASE=HEAD

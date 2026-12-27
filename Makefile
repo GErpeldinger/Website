@@ -276,7 +276,7 @@ clean-tree:
 
 # Git runs no pre-commit hook during a rebase, so each rewritten commit is checked here.
 fold: clean-tree ## Fold the fixup! commits since BASE (origin/main), checking every rewritten commit
-	GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'make check' $(BASE)
+	GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'make check BASE=HEAD~1' $(BASE)
 
 # Its own project, one per checkout (dev's root-owned caddy volumes break the non-root image,
 # and two worktrees must not share a stack), on its own ports so it runs next to the dev stack.

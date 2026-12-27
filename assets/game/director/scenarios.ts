@@ -28,42 +28,38 @@ export interface Scenario {
 
 // The Brain's context holds his position, but nothing outside a behaviour can read it, and the
 // game has no accessor for the panel's sake: his picture is on the page, so ask the page.
+const picture = (): SVGElement | null =>
+    document.querySelector<SVGElement>('svg[data-pose]');
+
 export const monkeyAt = (): Point | undefined => {
-    const box = document
-        .querySelector('svg[data-pose]')
-        ?.getBoundingClientRect();
-    return box
-        ? {
-              x: window.scrollX + box.left + box.width / 2,
-              y: window.scrollY + box.top + box.height / 2,
-          }
-        : undefined;
+    const him = picture();
+    if (!him) {
+        return undefined;
+    }
+    const { x, y } = centre(him);
+    return { x: window.scrollX + x, y: window.scrollY + y };
 };
 
-const NOT_FOUND = 'The monkey is not on the page.';
-
-// Bombs and tornadoes are placed relative to him; they say so when they cannot find him.
+// Bombs and tornadoes are placed relative to him, and the hand goes to him: they say so when they
+// cannot find him.
 const nearHim =
-    (act: (game: ScenarioGame, at: Point) => void) =>
+    (act: (game: ScenarioGame, at: Point) => string | undefined) =>
     (game: ScenarioGame): string | undefined => {
         const at = monkeyAt();
-        if (!at) {
-            return NOT_FOUND;
-        }
-        act(game, at);
-        return undefined;
+        return at ? act(game, at) : 'The monkey is not on the page.';
     };
 
 // Throws him with the hand, which takes him whatever tool is chosen.
-const fling =
-    (direction: () => Point, moves: number) => (): string | undefined => {
-        const element = document.querySelector('svg[data-pose]');
-        if (!element) {
-            return NOT_FOUND;
+const fling = (
+    direction: (at: Point) => Point,
+    moves: number,
+): Scenario['run'] =>
+    nearHim((_, at): undefined => {
+        const him = picture();
+        if (him) {
+            moveBy(him, direction(at), moves);
         }
-        moveBy(element, direction(), moves);
-        return undefined;
-    };
+    });
 
 // The time the dropped cigarette is given to fall and settle, and the most the hand holds it.
 const SETTLE_MS = 700;
@@ -77,54 +73,6 @@ const HEAD = 30;
 const RISE = 1.2;
 const DRIFT = 0.06;
 
-// The visitor takes the cigarette he dropped, with the hand: knocked off, left to land, then
-// pressed on, raised above his head and held there, moving slowly away, until it is no longer on
-// the page (he took it back, or gave up on it) or the hand tires. `height` says where to hold it,
-// from where he is.
-const stealCigarette = (
-    game: ScenarioGame,
-    height: (him: Point) => number,
-): string | undefined => {
-    if (!monkeyAt()) {
-        return NOT_FOUND;
-    }
-    const refusal = knockOff(game);
-    if (refusal !== undefined) {
-        return refusal;
-    }
-    const grab = (): void => {
-        const cigarette = document.querySelector('svg.lost-cigarette');
-        const monkey = document.querySelector('svg[data-pose]');
-        if (!cigarette || !monkey) {
-            return;
-        }
-        const at = centre(cigarette);
-        const him = centre(monkey);
-        const aim = { x: at.x, y: height(him) };
-        const away = at.x < him.x ? -DRIFT : DRIFT;
-        fire(cigarette, 'pointerdown', at);
-        const start = now();
-        let last = start;
-        const step = (): void => {
-            const time = now();
-            if (!cigarette.isConnected || time - start >= HOLD_MS) {
-                fire(window, 'pointerup', at);
-                return;
-            }
-            const rise = aim.y - at.y;
-            const lift = Math.min(RISE * (time - last), Math.abs(rise));
-            at.y += Math.sign(rise) * lift;
-            at.x += at.y === aim.y ? away * (time - last) : 0;
-            last = time;
-            fire(window, 'pointermove', at);
-            nextFrame(step);
-        };
-        nextFrame(step);
-    };
-    after(SETTLE_MS, grab);
-    return undefined;
-};
-
 // Starts one of his behaviours by the usual rules of priority, as the Behaviours tab does, and
 // says why when it does not start.
 const makeHim =
@@ -137,13 +85,65 @@ const startKnock = makeHim(
     'He has no Brain, or the reflex is already running.',
 );
 
-// His picture says when the cigarette is not lit in his mouth (`data-cigarette`): nothing to knock
-// off then, and the reflex would report success all the same.
-const knockOff = (game: ScenarioGame): string | undefined =>
-    document.querySelector<SVGElement>('svg[data-pose]')?.dataset.cigarette ===
-    undefined
-        ? startKnock(game)
-        : 'He has no lit cigarette to lose.';
+// Knocks his cigarette off, then goes on. His picture says when it is not lit in his mouth
+// (`data-cigarette`): nothing to knock off then, and the reflex would report success all the same.
+const knockOff = (
+    game: ScenarioGame,
+    then?: () => void,
+): string | undefined => {
+    if (picture()?.dataset.cigarette !== undefined) {
+        return 'He has no lit cigarette to lose.';
+    }
+    const refusal = startKnock(game);
+    if (refusal === undefined) {
+        then?.();
+    }
+    return refusal;
+};
+
+// The hand presses on the dropped cigarette, raises it to a height of the screen and holds it there,
+// moving slowly away from him, until it is no longer on the page (he took it back, or gave up on it)
+// or the hand tires.
+const holdCigarette = (height: (him: Point) => number): void => {
+    const cigarette = document.querySelector('svg.lost-cigarette');
+    const monkey = picture();
+    if (!cigarette || !monkey) {
+        return;
+    }
+    const at = centre(cigarette);
+    const him = centre(monkey);
+    const top = height(him);
+    const away = at.x < him.x ? -DRIFT : DRIFT;
+    fire(cigarette, 'pointerdown', at);
+    const start = now();
+    let last = start;
+    const step = (): void => {
+        const time = now();
+        if (!cigarette.isConnected || time - start >= HOLD_MS) {
+            fire(window, 'pointerup', at);
+            return;
+        }
+        const rise = top - at.y;
+        const lift = Math.min(RISE * (time - last), Math.abs(rise));
+        at.y += Math.sign(rise) * lift;
+        at.x += at.y === top ? away * (time - last) : 0;
+        last = time;
+        fire(window, 'pointermove', at);
+        nextFrame(step);
+    };
+    nextFrame(step);
+};
+
+// The visitor steals it: knocked off, left to land, then taken. `height` says where to hold it,
+// from where he is.
+const stealCigarette = (height: (him: Point) => number): Scenario['run'] =>
+    nearHim((game) =>
+        knockOff(game, () => {
+            after(SETTLE_MS, () => {
+                holdCigarette(height);
+            });
+        }),
+    );
 
 // How long things float before the rebuild of the scenario that has him swim.
 const FLOAT_MS = 1500;
@@ -163,29 +163,37 @@ const wreck = (game: ScenarioGame): void => {
     game.setZeroGravity(false);
 };
 
+const rebuildAfter = (
+    game: ScenarioGame,
+    ms: number,
+    wish?: RebuildWish,
+): void => {
+    after(ms, () => {
+        game.rebuild(wish);
+    });
+};
+
 const physical = (): HTMLElement[] => [
     ...document.querySelectorAll<HTMLElement>('[data-physics]'),
 ];
 
-// Puts every piece back, but those that stay `loose`: a piece's id is its place among the physics
-// elements of the page.
-const putBack = (
-    game: ScenarioGame,
-    loose: (id: number, count: number) => boolean,
-): void => {
-    const { length } = physical();
-    for (let id = 0; id < length; id++) {
+// Which pieces stay broken: a piece's id is its place among the `count` physics elements of the page.
+type Loose = (id: number, count: number) => boolean;
+
+// Puts every piece back, but the loose ones.
+const putBack = (game: ScenarioGame, loose: Loose): void => {
+    physical().forEach((_, id, { length }) => {
         if (!loose(id, length)) {
             game.restore(id);
         }
-    }
+    });
 };
 
 // A rebuild short enough to wait for, with the ending asked for: only the `loose` pieces stay broken.
 const rehearse =
     (
         wish: RebuildWish,
-        loose: (id: number, count: number) => boolean,
+        loose: Loose,
         // Once they have fallen, and before he starts.
         before?: () => void,
     ) =>
@@ -195,10 +203,7 @@ const rehearse =
         if (before) {
             after(FALL_MS, before);
         }
-        after(before ? 2 * FALL_MS : FALL_MS, () => {
-            game.rebuild(wish);
-        });
-        return undefined;
+        rebuildAfter(game, before ? 2 * FALL_MS : FALL_MS, wish);
     };
 
 const finales: Record<Finale, string> = {
@@ -209,6 +214,7 @@ const finales: Record<Finale, string> = {
 };
 // The greeting and the first letters of the name.
 const FEW = 6;
+const few: Loose = (id) => id < FEW;
 
 const gags: Record<Gag, string> = {
     drag: 'he drags it',
@@ -243,9 +249,7 @@ const rollPhoto = (
         moveBy(photo, { x: -7, y: 10 }, 30);
         after(FALL_MS, () => {
             putBack(game, (each) => each === id);
-            after(FALL_MS, () => {
-                game.rebuild(wish);
-            });
+            rebuildAfter(game, FALL_MS, wish);
         });
     });
     return undefined;
@@ -254,13 +258,13 @@ const rollPhoto = (
 export const scenarios: readonly Scenario[] = [
     {
         label: 'Bomb on him',
-        run: nearHim((game, at) => {
+        run: nearHim((game, at): undefined => {
             game.bomb(at);
         }),
     },
     {
         label: 'Bomb far from him',
-        run: nearHim((game, at) => {
+        run: nearHim((game, at): undefined => {
             const width = document.documentElement.clientWidth;
             game.bomb({
                 x: at.x < width / 2 ? width - EDGE : EDGE,
@@ -276,17 +280,14 @@ export const scenarios: readonly Scenario[] = [
     {
         label: 'Fling him off a side',
         note: 'Real throw with the hand towards the nearer edge: ten moves, then a release.',
-        run: fling(() => {
-            const at = monkeyAt();
-            const left =
-                at !== undefined &&
-                at.x < document.documentElement.clientWidth / 2;
+        run: fling(({ x }) => {
+            const left = x < document.documentElement.clientWidth / 2;
             return { x: left ? -SIDEWAYS : SIDEWAYS, y: 0 };
         }, 10),
     },
     {
         label: 'Tornado over him',
-        run: nearHim((game, at) => {
+        run: nearHim((game, at): undefined => {
             game.tornado(at);
         }),
     },
@@ -294,14 +295,12 @@ export const scenarios: readonly Scenario[] = [
         label: 'Zero gravity on',
         run: (game): undefined => {
             game.setZeroGravity(true);
-            return undefined;
         },
     },
     {
         label: 'Zero gravity off',
         run: (game): undefined => {
             game.setZeroGravity(false);
-            return undefined;
         },
     },
     {
@@ -309,24 +308,19 @@ export const scenarios: readonly Scenario[] = [
         note: 'Zero gravity off, on, then off: every piece is freed and falls.',
         run: (game): undefined => {
             wreck(game);
-            return undefined;
         },
     },
     {
         label: 'Rebuild',
         run: (game): undefined => {
             game.rebuild();
-            return undefined;
         },
     },
     {
         label: 'Rebuild in zero gravity',
         run: (game): undefined => {
             game.setZeroGravity(true);
-            after(FLOAT_MS, () => {
-                game.rebuild();
-            });
-            return undefined;
+            rebuildAfter(game, FLOAT_MS);
         },
     },
     ...shows.map(({ label, wish }) =>
@@ -341,26 +335,18 @@ export const scenarios: readonly Scenario[] = [
                   note: `Wrecks the page, then wishes for ${JSON.stringify(wish)} once it has settled.`,
                   run: (game: ScenarioGame): undefined => {
                       wreck(game);
-                      after(SETTLED_MS, () => {
-                          game.rebuild(wish);
-                      });
-                      return undefined;
+                      rebuildAfter(game, SETTLED_MS, wish);
                   },
               },
     ),
     {
         label: 'Rebuild while he looks for his cigarette',
         note: 'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
-        run: (game): string | undefined => {
-            const refusal = knockOff(game);
-            if (refusal === undefined) {
+        run: (game) =>
+            knockOff(game, () => {
                 wreck(game);
-                after(LOOKING_MS, () => {
-                    game.rebuild();
-                });
-            }
-            return refusal;
-        },
+                rebuildAfter(game, LOOKING_MS);
+            }),
     },
     {
         label: 'Catch pieces in the air',
@@ -371,7 +357,6 @@ export const scenarios: readonly Scenario[] = [
                 game.rebuild();
                 catchFlying(game.events, 4);
             });
-            return undefined;
         },
     },
     {
@@ -381,11 +366,8 @@ export const scenarios: readonly Scenario[] = [
             wreck(game);
             after(FALL_MS, () => {
                 game.rebuild();
-                after(1500, () => {
-                    game.rebuild();
-                });
+                rebuildAfter(game, 1500);
             });
-            return undefined;
         },
     },
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
@@ -400,29 +382,21 @@ export const scenarios: readonly Scenario[] = [
     ...(Object.keys(finales) as Finale[]).map((finale) => ({
         label: `Finale: ${finales[finale]}`,
         note: 'Breaks six pieces, and plays it once he has put them back.',
-        run: rehearse({ finale }, (id) => id < FEW),
+        run: rehearse({ finale }, few),
     })),
     {
         label: 'The last piece: given back',
         note: 'Breaks six pieces, and the hand keeps one until he has asked for it for 3 s: he finishes, and bows.',
-        run: rehearse(
-            { finale: 'bow' },
-            (id) => id < FEW,
-            () => {
-                keepLast(3000);
-            },
-        ),
+        run: rehearse({ finale: 'bow' }, few, () => {
+            keepLast(3000);
+        }),
     },
     {
         label: 'The last piece: kept',
         note: 'The same, but the hand keeps it for 8 s: he gives up after 6 s, says so, and does not bow.',
-        run: rehearse(
-            { finale: 'bow' },
-            (id) => id < FEW,
-            () => {
-                keepLast(8000);
-            },
-        ),
+        run: rehearse({ finale: 'bow' }, few, () => {
+            keepLast(8000);
+        }),
     },
     {
         label: 'He hopes nobody saw',
@@ -434,7 +408,6 @@ export const scenarios: readonly Scenario[] = [
         note: 'Fires visitor.idle instead of waiting 15 s.',
         run: ({ events }): undefined => {
             events.emit('visitor.idle', undefined, 'director');
-            return undefined;
         },
     },
     {
@@ -453,27 +426,21 @@ export const scenarios: readonly Scenario[] = [
     {
         label: 'Cigarette up high',
         note: 'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
-        run: (game): string | undefined => {
-            const at = monkeyAt();
-            if (!at) {
-                return NOT_FOUND;
-            }
-            const refusal = knockOff(game);
-            if (refusal === undefined) {
+        run: nearHim((game, at) =>
+            knockOff(game, () => {
                 game.tornado(at);
-            }
-            return refusal;
-        },
+            }),
+        ),
     },
     {
         label: 'Steal his cigarette',
         note: 'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
-        run: (game) => stealCigarette(game, ({ y }) => y - HEAD - HOLD_ABOVE),
+        run: stealCigarette(({ y }) => y - HEAD - HOLD_ABOVE),
     },
     {
         label: 'Keep his cigarette out of reach',
         note: 'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
-        run: (game) => stealCigarette(game, () => HOLD_TOP),
+        run: stealCigarette(() => HOLD_TOP),
     },
     {
         label: 'Piece hits him',
@@ -484,7 +451,6 @@ export const scenarios: readonly Scenario[] = [
                 { speed: 9, against: 'piece' },
                 'director',
             );
-            return undefined;
         },
     },
 ];

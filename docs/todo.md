@@ -13,7 +13,7 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 ## Foundations
 
-- A `make check` guard for `NOTICE.md`: fail when a tracked image or a file under `design/` is missing from its list of illustrations, or when a listed path no longer exists.
+- A `make check` guard for `NOTICE.md`: fail when a path it lists no longer exists, or when a package the site ships isn't credited.
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers set from the first real build.
 - In the Playwright tests ([testing.md](testing.md)): a keyboard-only test of every game action, and the contrast of each time-of-day palette.
 - Enforce "no user-facing literal in a template" with a twig-cs-fixer or TwigStan rule.

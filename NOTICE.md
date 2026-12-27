@@ -1,32 +1,29 @@
 # Notice
 
-The code and the illustrations of this repository are all rights reserved ([LICENSE](LICENSE)), except the third-party files this page lists.
+This site, its code and its artwork are all rights reserved: see [LICENSE](LICENSE). This page credits what comes from others. Their work stays under its own licence; what was changed or added here is the owner's, and reserved.
 
-## The illustrations
+## Copied into the repository
 
-The same holds for every copy of them, such as the built bundles.
+- **[Impeccable](https://github.com/pbakaus/impeccable)**, Apache License 2.0 ([text and copyright](.claude/skills/impeccable/LICENSE)): `.claude/skills/impeccable/` and `.claude/agents/impeccable-*.md`.
+- **[modern-screenshot](https://github.com/qq15725/modern-screenshot)**, MIT, Copyright (c) 2021-present wxm: `.claude/skills/impeccable/scripts/modern-screenshot.umd.js`.
+- **[Lucide](https://lucide.dev)**, ISC: `templates/partials/icons/grab.html.twig` (its `hand`) and the handle in `rebuild.html.twig` (from its `hammer`).
 
-- `assets/game/look/monkey.svg`: the monkey.
-- `assets/game/page/bomb.svg`: the bomb.
-- `assets/game/page/lost_cigarette.svg`: the cigarette he loses.
-- `public/images/portrait-*.webp`: the owner's portrait.
-- `design/monkey/index.html`: the monkey's workbench, which embeds his art.
+## Starting points, changed since
 
-## Third-party files
+- **[symfony-docker](https://github.com/dunglas/symfony-docker)**, MIT, by Kévin Dunglas: parts of `Dockerfile`, `compose*.yaml`, `frankenphp/`, `.dockerignore`, `.editorconfig` and `.gitattributes`.
+- **[Symfony recipes](https://github.com/symfony/recipes)**, MIT, Copyright (c) 2017-present Fabien Potencier: `bin/console`, `public/index.php`, `src/Kernel.php`, and parts of `.env` and `config/`.
 
-- `.claude/skills/impeccable/` and `.claude/agents/impeccable-*.md`: [Impeccable](https://github.com/pbakaus/impeccable), under the Apache License 2.0 (its own copyright). The licence text is in [.claude/skills/impeccable/LICENSE](.claude/skills/impeccable/LICENSE).
-- `.claude/skills/impeccable/scripts/modern-screenshot.umd.js`: [modern-screenshot](https://github.com/qq15725/modern-screenshot), a bundled build, under the MIT licence. Copyright (c) 2021-present wxm.
-- `Dockerfile`, `compose*.yaml`, `frankenphp/`, `.dockerignore`, `.editorconfig` and `.gitattributes`: adapted from [symfony-docker](https://github.com/dunglas/symfony-docker), under the MIT licence. Copyright (c) Kévin Dunglas.
-- `bin/console`, `public/index.php`, `src/Kernel.php`, `.env` and the default files of `config/`: from the [Symfony recipes](https://github.com/symfony/recipes), under the MIT licence. Copyright (c) 2017-present Fabien Potencier.
-- `templates/partials/icons/grab.html.twig`: Lucide's `hand`, under the ISC licence below.
-- `templates/partials/icons/rebuild.html.twig`: adapted from Lucide's `hammer` (the handle is Lucide's, the head is ours), under the ISC licence below.
+## Shipped with the site
 
-The built site also ships:
+- **[Matter.js](https://github.com/liabru/matter-js)**, MIT, Copyright (c) Liam Brummitt and contributors.
+- **[Stimulus](https://github.com/hotwired/stimulus)**, MIT, Copyright © 2021 Basecamp, LLC.
+- **[Baloo 2](https://github.com/EkType/Baloo2)**, SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors ([text](public/licenses/baloo-2.txt)).
 
-- [Matter.js](https://github.com/liabru/matter-js) (Copyright (c) Liam Brummitt and contributors) and [Stimulus](https://github.com/hotwired/stimulus) (Copyright © 2021 Basecamp, LLC), under the MIT licence. The build writes the notices of every bundled package in `public/build/licenses.md`.
-- [Baloo 2](https://github.com/EkType/Baloo2) (Copyright 2019 The Baloo 2 Project Authors), under the SIL Open Font License 1.1: [public/licenses/baloo-2.txt](public/licenses/baloo-2.txt).
+The build writes the notices of the bundled packages in `public/build/licenses.md`.
 
-### MIT licence
+## Licence texts
+
+### MIT
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -34,7 +31,7 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-### Lucide (ISC)
+### ISC (Lucide)
 
 Copyright (c) 2026 Lucide Icons and Contributors
 

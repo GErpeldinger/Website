@@ -36,7 +36,7 @@ const flatten = (node: unknown, prefix = ''): Map<string, string> => {
 };
 
 // The pools of one language: a key with its variants, as the page receives them (the same rule
-// as App\Game\LineBook, which groups `grab.0`, `grab.1` under `grab`).
+// as App\Game\Service\LineBook, which groups `grab.0`, `grab.1` under `grab`).
 export const poolsOf = (
     flat: Map<string, string>,
 ): Record<string, string[]> => {

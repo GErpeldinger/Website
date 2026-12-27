@@ -1,0 +1,311 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Page\Controller\HomeController;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+pest()->extend(WebTestCase::class);
+
+covers(HomeController::class);
+
+// The client comes in as mixed: PHPStan can't see that Pest binds each test to the WebTestCase.
+function homePage(mixed $client, string $locale): Crawler
+{
+    assert($client instanceof KernelBrowser);
+
+    return $client->request('GET', "/{$locale}/");
+}
+
+it('shows the name as the only heading, in each language', function (string $locale): void {
+    /** @var KernelBrowser $client */
+    $client = static::createClient();
+    $crawler = $client->request('GET', "/{$locale}/");
+
+    expect($client->getResponse()->getStatusCode())->toBe(200)
+        ->and($crawler->filter('html')->attr('lang'))->toBe($locale)
+        ->and($crawler->filter('h1')->count())->toBe(1)
+        ->and($crawler->filter('h1')->text())->toBe('Guillaume Erpeldinger')
+        ->and($crawler->filter('title')->text())->toBe('Guillaume Erpeldinger');
+})->with(['fr', 'en']);
+
+it('points the canonical link at itself and hreflang at each language', function (string $locale): void {
+    $crawler = homePage(static::createClient(), $locale);
+
+    expect($crawler->filter('link[rel="canonical"]')->attr('href'))->toBe("http://localhost/{$locale}/")
+        ->and($crawler->filter('link[rel="alternate"][hreflang="fr"]')->attr('href'))->toBe('http://localhost/fr/')
+        ->and($crawler->filter('link[rel="alternate"][hreflang="en"]')->attr('href'))->toBe('http://localhost/en/')
+        ->and($crawler->filter('link[rel="alternate"][hreflang="x-default"]')->attr('href'))->toBe('http://localhost/')
+        ->and($crawler->filter('link[rel="alternate"]')->count())->toBe(3);
+})->with(['fr', 'en']);
+
+it('loads the app entry and hands the page to the game controller', function (): void {
+    $crawler = homePage(static::createClient(), 'en');
+
+    expect($crawler->filter('script[type="module"][src="/build/assets/app-4f3a9c1e.js"]')->count())->toBe(1)
+        ->and($crawler->filter('main[data-controller="game"]')->count())->toBe(1);
+});
+
+it('renders the static tier\'s message in the HTML, for the bundle to hide', function (string $locale, string $message): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $notice = $crawler->filter('main[data-controller="game"] > p.notice[data-game-target="fallback"]');
+
+    expect($notice->count())->toBe(1)
+        ->and($notice->text())->toContain($message)
+        ->and($notice->attr('hidden'))->toBeNull()
+        ->and($notice->attr('style'))->toBeNull()
+        ->and($crawler->filter('script:not([src])')->count())->toBe(0)
+        ->and($crawler->filter('style')->count())->toBe(0);
+})->with([
+    'fr' => ['fr', 'sac de riz'],
+    'en' => ['en', 'bag of rice'],
+]);
+
+it('restricts the route to exactly the enabled locales', function (): void {
+    /** @var KernelBrowser $client */
+    $client = static::createClient();
+    /** @var list<string> $locales */
+    $locales = $client->getContainer()->getParameter('kernel.enabled_locales');
+
+    expect($client->getContainer()->getParameter('app.locales_pattern'))->toBe(implode('|', $locales));
+});
+
+it('answers 404 for a language the site does not have', function (string $path): void {
+    /** @var KernelBrowser $client */
+    $client = static::createClient();
+    $client->request('GET', $path);
+
+    expect($client->getResponse()->getStatusCode())->toBe(404);
+})->with(['/de/', '/it/', '/english/']);
+
+it('reads the name as real text, a span per letter', function (string $locale): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $h1 = $crawler->filter('h1');
+    $letters = $h1->filter('[data-physics="letter"]')->each(static fn (Crawler $letter): string => $letter->text());
+
+    expect($h1->text())->toBe('Guillaume Erpeldinger')
+        ->and($h1->attr('aria-label'))->toBeNull()
+        ->and($h1->filter('[aria-hidden]')->count())->toBe(0)
+        ->and(implode('', $letters))->toBe('GuillaumeErpeldinger');
+})->with(['fr', 'en']);
+
+it('shows every piece of content, in each language', function (string $locale, array $texts): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $page = $crawler->filter('main')->text();
+
+    foreach ($texts as $text) {
+        expect($page)->toContain($text);
+    }
+})->with([
+    'fr' => ['fr', [
+        'Bonjour, je suis', 'Développeur web',
+        'Je construis des trucs avec de l’IA. Le singe les répare.',
+        'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations', 'En ligne',
+    ]],
+    'en' => ['en', [
+        "Hi, I'm", 'Web developer',
+        'I build things with AI. The monkey fixes them.',
+        'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs', 'Online',
+    ]],
+]);
+
+it('describes the portrait, with a file of the right size for each screen density', function (string $locale, string $alt): void {
+    $portrait = homePage(static::createClient(), $locale)->filter('main .photo img');
+    $public = dirname(__DIR__, 3) . '/public';
+    $widths = [];
+    foreach (explode(', ', (string) $portrait->attr('srcset')) as $candidate) {
+        [$path, $density] = explode(' ', $candidate);
+        $widths[$density] = getimagesize($public . $path)[0] ?? null;
+    }
+
+    expect($portrait->attr('alt'))->toBe($alt)
+        ->and($widths)->toBe([
+            '1x' => 128,
+            '2x' => 256,
+            '3x' => 384,
+        ])
+        ->and($portrait->attr('src'))->toBe('/images/portrait-128.webp');
+})->with([
+    'fr' => ['fr', 'Portrait dessiné de Guillaume Erpeldinger'],
+    'en' => ['en', 'Drawn portrait of Guillaume Erpeldinger'],
+]);
+
+it('links to LinkedIn and GitHub from a navigation', function (string $locale): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $links = $crawler->filter('main nav a')->each(static fn (Crawler $link): ?string => $link->attr('href'));
+
+    expect($crawler->filter('main nav')->count())->toBe(1)
+        ->and($links)->toBe([
+            'https://www.linkedin.com/in/guillaumeerpeldinger/',
+            'https://github.com/GErpeldinger',
+        ]);
+})->with(['fr', 'en']);
+
+it('offers the dock as five labelled buttons, Grab pressed first, outside the game root', function (string $locale, array $labels): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $dock = $crawler->filter('aside.dock');
+    $buttons = $dock->filter('button');
+    $pressed = $buttons->each(static fn (Crawler $button): ?string => $button->attr('aria-pressed'));
+    $tools = $dock->filter('[data-dock-target="tool"]')->each(static fn (Crawler $button): ?string => $button->attr('data-dock-tool-param'));
+    $names = $dock->filter('button > .u-visually-hidden')->each(static fn (Crawler $name): string => $name->text());
+
+    expect($dock->count())->toBe(1)
+        ->and($crawler->filter('main .dock')->count())->toBe(0)
+        ->and($dock->attr('data-controller'))->toBe('dock')
+        ->and($dock->attr('aria-label'))->toBe($labels[0])
+        ->and($names)->toBe(array_slice($labels, 1))
+        ->and($pressed)->toBe(['true', 'false', 'false', 'false', null])
+        ->and($tools)->toBe(['grab', 'bomb', 'tornado'])
+        ->and($dock->filter('svg[aria-hidden="true"]')->count())->toBe(5);
+})->with([
+    'fr' => ['fr', ['Outils', 'Attraper', 'Bombe', 'Tornade', 'Apesanteur', 'Reconstruire']],
+    'en' => ['en', ['Tools', 'Grab', 'Bomb', 'Tornado', 'Zero gravity', 'Rebuild']],
+]);
+
+it('presents the live board as a titled section of five counters', function (string $locale): void {
+    $crawler = homePage(static::createClient(), $locale);
+    $board = $crawler->filter('main section');
+
+    expect($board->count())->toBe(1)
+        ->and($board->attr('aria-labelledby'))->toBe('board-title')
+        ->and($board->filter('h2')->attr('id'))->toBe('board-title')
+        ->and($board->filter('dl > div > dt')->count())->toBe(5)
+        ->and($board->filter('dl > div > dd')->count())->toBe(5);
+})->with(['fr', 'en']);
+
+it('writes the totals in the page, grouped as the language does', function (string $locale, string $throws): void {
+    $client = static::createClient();
+    $counters = counters(static::getContainer());
+    $counters->add([
+        'bombs' => 7,
+        'throws' => 12_345,
+    ]);
+    $totals = homePage($client, $locale)->filter('section dd[data-board-target="total"]');
+
+    expect($totals->each(static fn (Crawler $total): array => [
+        $total->attr('data-action-name'), $total->attr('data-total'), $total->text(),
+    ]))->toBe([
+        ['bombs', '7', '7'],
+        ['tornadoes', '0', '0'],
+        ['throws', '12345', $throws],
+        ['repairs', '0', '0'],
+    ]);
+})->with([
+    'fr' => ['fr', "12\u{202F}345"],
+    'en' => ['en', '12,345'],
+]);
+
+it('says that a counter without a value has none, and shows a dash', function (string $locale, string $spoken): void {
+    $online = homePage(static::createClient(), $locale)->filter('section dd')->last();
+
+    expect($online->attr('data-board-target'))->toBeNull()
+        ->and($online->filter('[aria-hidden="true"]')->text())->toBe('—')
+        ->and($online->filter('.u-visually-hidden')->text())->toBe($spoken);
+})->with([
+    'fr' => ['fr', 'pas encore de valeur'],
+    'en' => ['en', 'no value yet'],
+]);
+
+it('shows the page without its totals when the storage cannot answer', function (Closure $storage): void {
+    // The lock lasts as long as its connection.
+    /** @var array{string, ?PDO} $answer */
+    $answer = $storage();
+    [$file, $lock] = $answer;
+    $client = static::createClient();
+    counters(static::getContainer(), emptyDatabase($file));
+    $crawler = homePage($client, 'en');
+    $totals = $crawler->filter('section dd[data-board-target="total"]');
+
+    expect($crawler->filter('h1')->text())->toBe('Guillaume Erpeldinger')
+        ->and($totals->count())->toBe(4)
+        ->and($totals->attr('data-total'))->toBeNull()
+        ->and($totals->filter('.u-visually-hidden')->text())->toBe('no value yet');
+})->with([
+    'no volume' => [
+        static fn (): array => ['/nowhere/app.sqlite', null],
+    ],
+    'no table, after a failed migration' => [
+        static fn (): array => [':memory:', null],
+    ],
+    'locked by another worker' => [static function (): array {
+        $file = (string) tempnam(sys_get_temp_dir(), 'counts');
+        // With its tables: only the lock keeps the totals off the page.
+        database($file);
+        $lock = new PDO('sqlite:' . $file);
+        $lock->exec('BEGIN EXCLUSIVE');
+
+        return [$file, $lock];
+    }],
+]);
+
+it('tells the board where its totals come from', function (): void {
+    $board = homePage(static::createClient(), 'en')->filter('section[data-controller="board"]');
+
+    expect($board->attr('data-board-url-value'))->toBe('/counts')
+        ->and($board->attr('data-board-stream-value'))->toBe('/.well-known/mercure?match=board')
+        ->and($board->attr('data-action'))->toBe('game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send');
+});
+
+it('uses only known physics values, and properties only on bodies', function (string $locale): void {
+    $crawler = homePage(static::createClient(), $locale);
+    // The engine's own table (assets/game/physics/kinds.json) is the vocabulary.
+    /** @var array{kinds: array<string, mixed>, densities: array<string, float>} $table */
+    $table = json_decode((string) file_get_contents(__DIR__ . '/../../../assets/game/physics/kinds.json'), true, flags: \JSON_THROW_ON_ERROR);
+    $kinds = array_keys($table['kinds']);
+    $properties = [
+        'data-grabbable' => ['true', 'false'],
+        'data-hangable' => ['true', 'false'],
+        'data-breakable' => ['true', 'false'],
+        'data-weight' => array_keys($table['densities']),
+        'data-shape' => ['round'],
+    ];
+
+    $bodies = $crawler->filter('[data-physics]')->each(static fn (Crawler $body): Crawler => $body);
+    expect($bodies)->not->toBeEmpty();
+
+    foreach ($bodies as $body) {
+        expect($body->attr('data-physics'))->toBeIn($kinds);
+        foreach ($properties as $name => $allowed) {
+            if ($body->attr($name) !== null) {
+                expect($body->attr($name))->toBeIn($allowed);
+            }
+        }
+    }
+
+    foreach (array_keys($properties) as $name) {
+        expect($crawler->filter("[{$name}]:not([data-physics])")->count())->toBe(0, "{$name} outside a body");
+    }
+})->with(['fr', 'en']);
+
+it('marks the letters, the links and the content blocks as bodies', function (): void {
+    $crawler = homePage(static::createClient(), 'en');
+
+    expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(20)
+        ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(2)
+        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(5);
+});
+
+it('hands the game the lines of the page language', function (string $locale, array $expected, string $run): void {
+    $crawler = homePage(static::createClient(), $locale);
+
+    /** @var array{locale: string, pools: array<string, list<string>>} $lines */
+    $lines = json_decode((string) $crawler->filter('main[data-controller="game"]')->attr('data-game-lines-value'), true, flags: JSON_THROW_ON_ERROR);
+
+    // The test lines come on top of the real catalogue: check them and one real pool.
+    expect($lines['locale'])->toBe($locale)
+        ->and($lines['pools'])->toMatchArray($expected)
+        ->and($lines['pools']['run'][0])->toBe($run);
+})->with([
+    'fr' => [
+        'fr', [
+            'test' => ['Une ligne de test', 'Une autre'],
+            'single' => ['Une seule'],
+        ], 'AU SECOURS !'],
+    'en' => [
+        'en', [
+            'test' => ['A test line', 'Another'],
+            'single' => ['Just one'],
+        ], 'HELP!'],
+]);

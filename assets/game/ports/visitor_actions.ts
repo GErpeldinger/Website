@@ -2,7 +2,7 @@ import type { EventBus, Listener } from '../events/event_bus';
 import type { GameEvents } from '../events/game_events';
 import { stopAll } from './listening';
 
-// What the live board counts, under the names the server gives them (src/Board/Action.php).
+// What the live board counts, under the names the server gives them (src/Board/Enum/Action.php).
 export const visitorActionNames = [
     'bombs',
     'tornadoes',

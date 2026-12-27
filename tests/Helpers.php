@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterRepository;
+use App\Board\Repository\CounterRepository;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;

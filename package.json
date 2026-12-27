@@ -17,7 +17,7 @@
         "lint:css-rules": "node tests/stylelint/rules.ts",
         "knip": "knip --config config/tools/knip.ts --treat-config-hints-as-errors",
         "clones": "jscpd --config config/tools/jscpd.json --threshold 0 assets src templates",
-        "clones:tests": "jscpd --config config/tools/jscpd.json --threshold 2.2 --reporters threshold tests"
+        "clones:tests": "jscpd --config config/tools/jscpd.json --threshold 0.8 --reporters threshold tests"
     },
     "dependencies": {
         "@fontsource/baloo-2": "6.0.0",

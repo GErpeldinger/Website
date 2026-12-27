@@ -45,6 +45,20 @@ describe('impacts', () => {
         expect(world.placements().map((p) => p.id)).toEqual([1, 2]);
     });
 
+    it('frees it once: put back, it stays until something strikes it again', () => {
+        const { world, advance, events } = stack(60);
+        loosen(world, 1, { x: 0, y: 18 });
+        advance(30);
+        expect(events('item.freed').map(({ id }) => id)).toEqual([1, 2]);
+
+        world.restore(1);
+        world.restore(2);
+        advance(30);
+
+        expect(world.allHome()).toBe(true);
+        expect(events('item.freed')).toHaveLength(2);
+    });
+
     it('leaves a pinned piece alone when one rests on it gently', () => {
         const { world, advance, events } = stack(2);
         loosen(world, 1);

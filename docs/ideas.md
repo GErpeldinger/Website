@@ -31,6 +31,7 @@ Not planned work. An idea moves to [todo.md](todo.md) once decided.
 
 ## For developers
 
+- Find the tests that detect nothing the others miss: Stryker with `disableBail` lists every test that kills each mutant. Slow, so folder by folder, and each candidate is read before it goes: some describe a behaviour worth stating.
 - `curl erpeldinger.fr` answers a clean text version of the page.
 - A short message in the browser console.
 - A "served in N ms" line in the footer.

@@ -33,6 +33,67 @@ test('what one visitor does moves the number of another, and stays', async ({
     await other.close();
 });
 
+test('the visitor’s own number moves with the blast, however slow the server', async ({
+    page,
+}) => {
+    await page.route('**/counts', async (route) => {
+        if (route.request().method() === 'POST') {
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+        await route.continue();
+    });
+    await open(page, '/fr/');
+    const before = await total(page, 'bombs');
+    const answered = page.waitForResponse(
+        (response) => response.request().method() === 'POST',
+    );
+    // In the page, so that the test's own round trips are not in the delay.
+    await page.evaluate(() => {
+        const number = document.querySelector<HTMLElement>(
+            '[data-action-name="bombs"]',
+        );
+        const seen = { blast: 0, moved: 0, values: [] as string[] };
+        Object.assign(window, { seen });
+        new MutationObserver((changes) => {
+            for (const { target, addedNodes } of changes) {
+                for (const node of addedNodes) {
+                    if (
+                        node instanceof HTMLElement &&
+                        node.dataset.blast !== undefined
+                    ) {
+                        seen.blast ||= performance.now();
+                    }
+                }
+                if (target === number && addedNodes.length > 0) {
+                    seen.values.push(number.dataset.total ?? '');
+                    seen.moved ||= performance.now();
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    await page.getByRole('button', { name: 'Bombe' }).focus();
+    await page.keyboard.press('Enter');
+    await expect
+        .poll(() => total(page, 'bombs'), { timeout: 15_000 })
+        .toBe(before + 1);
+    await answered;
+    await page.waitForTimeout(300);
+
+    const seen = await page.evaluate(
+        () =>
+            Reflect.get(window, 'seen') as {
+                blast: number;
+                moved: number;
+                values: string[];
+            },
+    );
+    // Once: neither back nor up again when the server confirms.
+    expect(seen.values).toEqual([String(before + 1)]);
+    expect(seen.blast).toBeGreaterThan(0);
+    expect(seen.moved - seen.blast).toBeLessThan(200);
+});
+
 test('the policy lets the page reach its server and its hub', async ({
     page,
 }) => {

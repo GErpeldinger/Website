@@ -1,5 +1,8 @@
 import { totalsIn, type Counts } from './totals';
 
+// How long a report waits for its answer, in ms.
+const PATIENCE = 10_000;
+
 // The way to the counts every visitor shares. Nothing fails here: a server that is gone, or refuses,
 // gives no total, and the board keeps those it has.
 export interface BoardLink {
@@ -25,6 +28,8 @@ export const serverLink = (url: string, stream: string): BoardLink => ({
             method: 'POST',
             // The last request of a page that closes still leaves.
             keepalive: true,
+            // A report without an answer is lost, and the board must not show it for ever.
+            signal: AbortSignal.timeout(PATIENCE),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(counts),
         }),

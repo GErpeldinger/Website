@@ -16,10 +16,13 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('sending', () => {
     it('posts the counts, even from a page that is closing, and gives the totals back', async () => {
+        const late = AbortSignal.abort();
+        const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(late);
         expect(await link.send({ bombs: 2 })).toEqual(totals);
         expect(request.mock.calls).toEqual([
             [
@@ -27,11 +30,14 @@ describe('sending', () => {
                 {
                     method: 'POST',
                     keepalive: true,
+                    signal: late,
                     headers: { 'Content-Type': 'application/json' },
                     body: '{"bombs":2}',
                 },
             ],
         ]);
+        // An action whose answer never comes is not shown for ever.
+        expect(limit).toHaveBeenCalledWith(10_000);
     });
 
     it('has no totals to give when the server refuses', async () => {

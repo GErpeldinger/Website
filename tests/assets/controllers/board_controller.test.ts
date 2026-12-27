@@ -27,6 +27,10 @@ const start = (): void => {
         new CustomEvent('game:started', { detail: { game: { events } } }),
     );
 };
+const blow = (): void => {
+    const at = { x: 0, y: 0 };
+    events.emit('bomb.exploded', { id: 1, at, radius: 260, freed: [] });
+};
 const stop = (): void => {
     window.dispatchEvent(new CustomEvent('game:stopped'));
 };
@@ -55,7 +59,10 @@ beforeEach(async () => {
     await Promise.resolve();
 });
 
-afterEach(() => {
+afterEach(async () => {
+    // The board leaves the hub and the document, or it would answer the next test too.
+    document.body.innerHTML = '';
+    await Promise.resolve();
     application.stop();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -83,6 +90,7 @@ it('gives a value to a counter that had none, zero included', () => {
 
     expect(throws().textContent).toBe('0');
     expect(throws().children).toHaveLength(0);
+    expect(animate).toHaveBeenCalledTimes(1);
 });
 
 it('never goes back: two totals may arrive in the wrong order', () => {
@@ -93,8 +101,10 @@ it('never goes back: two totals may arrive in the wrong order', () => {
 });
 
 it('makes a number that moved flash, and not one that did not', () => {
+    const text = bombs().firstChild;
     hub()?.say('{"bombs":1200}');
     expect(animate).not.toHaveBeenCalled();
+    expect(bombs().firstChild).toBe(text);
 
     hub()?.say('{"bombs":1201}');
     expect(animate.mock.contexts).toEqual([bombs()]);
@@ -124,6 +134,61 @@ it('sends what the visitor did in the game, and shows the totals of the answer',
     expect(request.mock.calls[0]?.[0]).toBe('/counts');
     expect(request.mock.calls[0]?.[1]?.body).toBe('{"throws":2}');
     expect(throws().textContent).toBe('5');
+});
+
+it('moves the visitor’s number at once, and flashes once: not again when the server confirms', async () => {
+    request.mockResolvedValue(Response.json({ bombs: 1201 }));
+    start();
+    blow();
+    expect(bombs().textContent).toBe('1,201');
+    expect(bombs().dataset.total).toBe('1201');
+    expect(request).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(3000);
+    hub()?.say('{"bombs":1201}');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bombs().textContent).toBe('1,201');
+    expect(animate).toHaveBeenCalledTimes(1);
+});
+
+it('goes back to the server’s total without a flash when the report is refused', async () => {
+    request.mockResolvedValue(Response.json({}, { status: 429 }));
+    start();
+    blow();
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(bombs().textContent).toBe('1,200');
+    expect(bombs().dataset.total).toBe('1200');
+    expect(animate).toHaveBeenCalledTimes(1);
+});
+
+it('keeps an action through a page hidden for long, and takes the totals of its return', async () => {
+    let answer: (response: Response) => void = vi.fn();
+    request.mockReturnValueOnce(
+        new Promise((resolve) => {
+            answer = resolve;
+        }),
+    );
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    start();
+    blow();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(hub()?.closed).toBe(true);
+    expect(bombs().textContent).toBe('1,201');
+
+    answer(Response.json({ bombs: 1201 }));
+    request.mockResolvedValue(Response.json({ bombs: 1250 }));
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(FakeEventSource.opened).toHaveLength(2);
+    blow();
+    hub()?.open();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(bombs().textContent).toBe('1,251');
 });
 
 it('sends at once when the page is left', () => {

@@ -24,6 +24,7 @@ import {
 } from './page/page';
 import { Blasts } from './page/blasts';
 import { Bombs } from './page/bombs';
+import { Landings } from './page/landings';
 import { LostCigarette } from './page/lost_cigarette';
 import { Scorches } from './page/scorches';
 import { Shake } from './page/shake';
@@ -161,6 +162,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         document.querySelector('[data-ground]')?.parentElement ?? document.body;
     const scorches = new Scorches(stage, MAX_SCORCHES);
     const shake = new Shake(root, random);
+    const landings = new Landings(reducedMotion);
     const bombs = new Bombs(stage, calm);
     const lostCigarette = new LostCigarette(stage, calm);
     const tornado = new Tornado(stage, clock, () => scene.bounds.floor);
@@ -301,6 +303,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         const element = scene.measured.elements.get(id);
         if (element) {
             setState(element, state);
+            // A piece that leaves home takes no squash with it: it would stretch its placement.
+            landings.still(element);
         }
     };
     const unsubscribe = [
@@ -329,6 +333,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             if (element) {
                 clearPlacement(element);
             }
+            landings.land(scene.measured, payload.id);
             // The last piece home is the end of the work: the soot goes with it.
             if (scene.world.allHome()) {
                 scorches.clear();
@@ -356,6 +361,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         for (const element of scene.measured.elements.values()) {
             resetPiece(element);
         }
+        landings.clear();
         scorches.clear();
         bombs.clear();
         lostCigarette.clear();

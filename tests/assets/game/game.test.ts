@@ -794,6 +794,91 @@ describe('restore', () => {
     });
 });
 
+describe('landing', () => {
+    const throwBlock = (s: ReturnType<typeof setup>): void => {
+        s.pointer(s.get('block'), 'pointerdown', 500, 300, 0);
+        s.pointer(window, 'pointermove', 560, 300, 8);
+        s.pointer(window, 'pointerup', 560, 300, 400);
+        s.run();
+    };
+    const squashed = (s: ReturnType<typeof setup>): number =>
+        s.get('block').getAnimations().length;
+
+    it('squashes a piece that gets home', () => {
+        const s = setup();
+        throwBlock(s);
+
+        s.game.restore(0);
+
+        expect(squashed(s)).toBe(1);
+    });
+
+    it('ends the squash when the piece is grabbed', () => {
+        const s = setup();
+        throwBlock(s);
+        s.game.restore(0);
+
+        s.pointer(s.get('block'), 'pointerdown', 500, 300, 500);
+        s.pointer(window, 'pointermove', 560, 300, 508);
+
+        expect(s.get('block').dataset.state).toBe('held');
+        expect(squashed(s)).toBe(0);
+    });
+
+    it('ends the squash when the piece is freed where it stands', () => {
+        const s = setup();
+        throwBlock(s);
+        s.game.restore(0);
+
+        s.game.setZeroGravity(true);
+
+        expect(s.get('block').dataset.state).toBe('loose');
+        expect(squashed(s)).toBe(0);
+    });
+
+    it('plays nothing under reduced motion', () => {
+        const s = setup({ reducedMotion: true });
+        throwBlock(s);
+
+        s.game.restore(0);
+
+        expect(squashed(s)).toBe(0);
+    });
+
+    it('still plays on the lite tier: two transforms cost a weak device nothing', () => {
+        const s = setup({ tier: 'lite' });
+        throwBlock(s);
+
+        s.game.restore(0);
+
+        expect(squashed(s)).toBe(1);
+    });
+
+    it('does not play when the page is measured again, and ends what plays', () => {
+        const s = setup();
+        throwBlock(s);
+        s.game.restore(0);
+        const playing = squashed(s);
+
+        s.size.width = 700;
+        window.dispatchEvent(new Event('resize'));
+        s.run();
+
+        expect(playing).toBe(1);
+        expect(squashed(s)).toBe(0);
+    });
+
+    it('leaves no animation behind once the game stops', () => {
+        const s = setup();
+        throwBlock(s);
+        s.game.restore(0);
+
+        s.game.stop();
+
+        expect(squashed(s)).toBe(0);
+    });
+});
+
 describe('resizing', () => {
     const wreck = (s: ReturnType<typeof setup>): void => {
         s.pointer(s.get('block'), 'pointerdown', 500, 300, 0);

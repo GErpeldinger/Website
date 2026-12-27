@@ -40,6 +40,7 @@ export default defineConfig({
                     environment: 'happy-dom',
                     include: ['tests/assets/**/*.test.ts'],
                     exclude: [pure],
+                    setupFiles: ['tests/assets/happy_dom.ts'],
                 },
             },
         ],

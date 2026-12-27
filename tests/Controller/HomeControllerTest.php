@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterRepository;
 use App\Controller\HomeController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
 pest()->extend(WebTestCase::class);
@@ -179,10 +177,7 @@ it('presents the live board as a titled section of five counters', function (str
 
 it('writes the totals in the page, grouped as the language does', function (string $locale, string $throws): void {
     $client = static::createClient();
-    /** @var ContainerInterface $container */
-    $container = static::getContainer();
-    $counters = new CounterRepository(database());
-    $container->set(CounterRepository::class, $counters);
+    $counters = counters(static::getContainer());
     $counters->add([
         'bombs' => 7,
         'throws' => 12_345,
@@ -219,9 +214,7 @@ it('shows the page without its totals when the storage cannot answer', function 
     $answer = $storage();
     [$file, $lock] = $answer;
     $client = static::createClient();
-    /** @var ContainerInterface $container */
-    $container = static::getContainer();
-    $container->set(CounterRepository::class, new CounterRepository(database($file)));
+    counters(static::getContainer(), emptyDatabase($file));
     $crawler = homePage($client, 'en');
     $totals = $crawler->filter('section dd[data-board-target="total"]');
 
@@ -231,10 +224,15 @@ it('shows the page without its totals when the storage cannot answer', function 
         ->and($totals->filter('.u-visually-hidden')->text())->toBe('no value yet');
 })->with([
     'no volume' => [
-        static fn (): array => ['/nowhere/counts.sqlite', null],
+        static fn (): array => ['/nowhere/app.sqlite', null],
+    ],
+    'no table, after a failed migration' => [
+        static fn (): array => [':memory:', null],
     ],
     'locked by another worker' => [static function (): array {
         $file = (string) tempnam(sys_get_temp_dir(), 'counts');
+        // With its tables: only the lock keeps the totals off the page.
+        database($file);
         $lock = new PDO('sqlite:' . $file);
         $lock->exec('BEGIN EXCLUSIVE');
 

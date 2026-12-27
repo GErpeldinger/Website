@@ -2,27 +2,95 @@
 
 declare(strict_types=1);
 
+use App\Board\CounterRepository;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
+use Doctrine\Migrations\Configuration\Migration\ExistingConfiguration;
+use Doctrine\Migrations\DependencyFactory;
+use Doctrine\Migrations\Tools\Console\Command\MigrateCommand;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * A connection set up as the site's, on a database of the test's own. In memory, it lasts as long as
- * the connection; two connections on one file are two workers.
+ * @template T of object
+ *
+ * @param class-string<T> $class
+ *
+ * @return T a service of the site, as it is configured for the tests
  */
-function database(string $path = ':memory:'): Connection
+function service(string $id, string $class): object
 {
     $kernel = new Kernel('test', true);
     $kernel->boot();
-    /** @var Connection $site */
-    $site = $kernel->getContainer()->get('doctrine.dbal.default_connection');
-    $kernel->shutdown();
+    /** @var ContainerInterface $container */
+    // @phpstan-ignore symfonyContainer.serviceNotFound (PHPStan reads the dev container)
+    $container = $kernel->getContainer()->get('test.service_container');
+    $service = $container->get($id);
+    assert($service instanceof $class);
 
+    return $service;
+}
+
+/**
+ * A connection set up as the site's, on a database of the test's own, without its tables. In memory,
+ * it lasts as long as the connection; two connections on one file are two workers.
+ */
+function emptyDatabase(string $path = ':memory:'): Connection
+{
     return DriverManager::getConnection([
-        ...$site->getParams(),
+        ...service('doctrine.dbal.default_connection', Connection::class)->getParams(),
         'path' => $path,
     ]);
+}
+
+/**
+ * Runs the site's own migrations, with the command that the container starts with.
+ *
+ * @param list<class-string> $more migrations to run after them
+ */
+function migrate(Connection $connection, array $more = []): CommandTester
+{
+    $configuration = service('doctrine.migrations.dependency_factory', DependencyFactory::class)->getConfiguration();
+    foreach ($more as $class) {
+        $configuration->addMigrationClass($class);
+    }
+
+    $command = new CommandTester(new MigrateCommand(
+        DependencyFactory::fromConnection(new ExistingConfiguration($configuration), new ExistingConnection($connection)),
+    ));
+    $command->execute([], [
+        'interactive' => false,
+    ]);
+
+    return $command;
+}
+
+/**
+ * The same as emptyDatabase(), with the tables.
+ */
+function database(string $path = ':memory:'): Connection
+{
+    $connection = emptyDatabase($path);
+    migrate($connection);
+
+    return $connection;
+}
+
+/**
+ * Gives the site of a test a database with the tables, or the one given. Its own has none.
+ *
+ * @param mixed $container PHPStan can't see that Pest binds each test to the WebTestCase
+ */
+function counters(mixed $container, ?Connection $database = null): CounterRepository
+{
+    assert($container instanceof ContainerInterface);
+    $counters = new CounterRepository($database ?? database());
+    $container->set(CounterRepository::class, $counters);
+
+    return $counters;
 }
 
 /**

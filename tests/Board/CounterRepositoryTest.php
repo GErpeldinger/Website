@@ -7,7 +7,7 @@ use App\Board\CountersUnavailable;
 
 covers(CounterRepository::class);
 
-it('starts at zero on an empty volume', function (): void {
+it('starts at zero in a new database', function (): void {
     onDisk(static function (string $file): void {
         expect(new CounterRepository(database($file))->totals())->toBe([
             'bombs' => 0,

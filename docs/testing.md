@@ -22,6 +22,10 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 
 A helper has one job and hides only what no assertion depends on: a value a test expects is written in that test. One that a single file needs stays in that file.
 
+## Shared code of the PHP tests
+
+`tests/Helpers.php`, which Pest loads by itself: `database()` gives a test a database of its own, in memory or on a file, set up as the site's and with the tables the real migrations make (`emptyDatabase()` has none, `migrate()` runs them); `counters()` puts one behind the site's pages. The site's own database in the `test` environment is in memory and has no table: a page test that doesn't call `counters()` sees dashes.
+
 ## Dead code
 
 - **TypeScript:** `make knip` (`config/tools/knip.ts`) fails on a file, an export or an npm package that nothing uses. A test counts as a use, and class members are not checked. To see what only the tests use: `make run SERVICE=node CMD="pnpm run knip --production"`, a list to read, not a gate: most of it is a function or a threshold with a test of its own.

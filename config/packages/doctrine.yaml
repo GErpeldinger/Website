@@ -3,7 +3,7 @@
 doctrine:
     dbal:
         driver: pdo_sqlite
-        path: '%app.counts_file%'
+        path: '%app.database_file%'
         options:
             # A second to wait for another worker's write, not PDO's 60: the page is held meanwhile.
             !php/const PDO::ATTR_TIMEOUT: 1

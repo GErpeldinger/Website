@@ -29,7 +29,7 @@ The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONF
 
 ## The live board: hub, counts and streams
 
-- **The counts** are an SQLite file in the `counts` volume (`/app/var/data`), which outlives the containers. The image creates that folder for `www-data`, and Docker gives a new volume the owner of the folder it covers; the table is created at the first use, on a new volume or an existing one. A deploy needs no manual step. Nothing backs the volume up.
+- **The counts** are in the site's database, an SQLite file (`app.sqlite`) in the `counts` volume (`/app/var/data`), which outlives the containers. The image creates that folder for `www-data`, and Docker gives a new volume the owner of the folder it covers; the migrations (below) create the file and its tables. A deploy needs no manual step. Nothing backs the volume up.
 - **The hub** is FrankenPHP's own Mercure module, at `/.well-known/mercure`: anonymous readers, in-process publication only (a `POST` gets a 405), so no key in `deploy.env`. Its directive sits in a `route`: on its own, Caddy orders it before the allowlist, and the hub would be open to everyone.
 - **Open streams** hold a server that stops. `drain_timeout 2s` closes them; without it, one open tab makes the container wait for Docker's stop timeout and be killed. The browsers connect again by themselves.
 - **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has.
@@ -39,6 +39,25 @@ The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONF
 - **Logs:** `log_skip` keeps `/counts` and the hub out of the access log, and the hub's own logger only writes warnings and errors, as it names the address of each subscriber at the info level.
 
 `make prod-test` checks the limit on the body, the addresses missing from the log, the clean stop with a stream open, the counts kept by a new container, and the allowlist on the page, the counts and the hub.
+
+## Database migrations
+
+The tables come from the migrations in `migrations/` (Doctrine Migrations, without the ORM), and from nowhere else: the code creates none, and the tests build theirs by running the same migrations.
+
+**Writing one**
+
+1. `make run SERVICE=php CMD="bin/console doctrine:migrations:generate"` writes an empty class.
+2. Fill `up()` with `$this->addSql('…')`, one statement a call, and delete `down()`: a rollback never runs it. Leave the `$schema` argument alone: Doctrine would write the table from its own model, which doesn't know `STRICT`. `doctrine:migrations:diff` needs the ORM, so it can't be used here.
+3. `make test` runs it on an empty database, with the tests of the repository that needs it.
+4. In dev, `docker compose restart php` applies it. The worker's file watcher doesn't: the migrations run when the container starts.
+
+**The rule: a migration only adds.** The release before must work on the database this one leaves, since a rollback starts the older image on it. A new table is fine, and so is a new column that is nullable or has a default. A rename or a removal takes two releases: one that stops using the old name, then, once nobody would roll back past it, one that drops it. A migration that has been deployed is never edited: the next one corrects it.
+
+**When they run.** `frankenphp/docker-entrypoint.sh` runs them before the server starts, in every environment, and not for a console command. By then Compose has stopped the old container, so nobody else writes. The wait for a lock is the site's own second: that is enough for a worker's write, and a migration that finds the database locked for longer fails as below. An older image ignores the migrations it doesn't know.
+
+**When one fails.** All the pending ones run in a single transaction, table changes included (SQLite allows it), so the database stays as the release found it. The server still starts: the page shows, with its counters if the code can read them on the old tables, with dashes otherwise. The container is unhealthy, whatever the page answers, because the healthcheck looks for the file the entrypoint left (`/tmp/migrations-failed`). So `up --wait` fails after two minutes and the deploy is red. A database out of reach when the container starts ends the same way. The reason is in `docker compose logs php`. Then fix the migration and push, or roll back; restarting the container tries again.
+
+`make prod-test` runs every migration on a new volume before the image is pushed, then gives the image a wrong one (`tests/Fixtures/Migrations/`) and checks all of this.
 
 ## HTTP hardening and healthcheck
 
@@ -62,6 +81,7 @@ The image's `HEALTHCHECK` requests the home route over loopback, which the allow
 - **Allowlist in Caddy.** See above. Rejected: a firewall rule, which blocks ACME validation.
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.
 - **Loopback always allowed, no separate health port.** The healthcheck goes through the real site (TLS, allowlist, PHP); published ports arrive from the bridge gateway, so loopback is unreachable from outside. Rejected: a second listener only for health.
+- **Migrations run when the container starts, and a failed one makes it unhealthy instead of stopping it.** The image carries its migrations, so production, dev, `make prod-test` and `make e2e` all run them the same way, and the VPS has nothing to install. By then the old container is gone: stopping would take the site down in a restart loop until somebody rolls back, for four numbers on the page. Rejected: a step in `deploy.sh` before `up`, which would keep the old version running when a migration fails, but covers production only and has to be installed by hand on the VPS. It becomes the better choice once a page can't do without the database.
 - **A hard limit on the time a body takes, not an idle timeout.** FrankenPHP's `request_body_timeout` starts when a thread takes the request, so stalled requests that wait for a thread are cut off one wave after the other. An idle timeout alone also lets a byte now and then hold a thread. 5 s suits what the site receives, under 1 KB: a lost packet can be sent again twice. A form with an upload would need a longer limit. It doesn't stop a client that keeps opening such requests.
 - **HSTS and immutable caching in `compose.prod.yaml`.** Dev on https://localhost is never pinned or cached. HSTS has no `includeSubDomains` because only the apex could pin the homelab's `*.home.erpeldinger.fr` names, and the apex sends no HSTS.
 - **Ports private unless written public.** Docker publishes ports ahead of the firewall: its NAT rule sends the packet through `FORWARD`, where its own accept comes before UFW's chains, so a published port is public whatever UFW says. The daemon therefore publishes a port without `host_ip` on loopback only (for networks created after that setting), `compose.yaml` gives the site's ports `0.0.0.0` explicitly, `make ports-test` fails if production publishes anything else, and `deploy.sh` refuses to start the site on a network that doesn't default to loopback, as on a reinstalled VPS that skipped the setting. Rejected: ufw-docker's rules in `DOCKER-USER`, a second place deciding what is open, and host networking, which removes the container's network isolation.

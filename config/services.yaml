@@ -10,7 +10,7 @@ parameters:
     # A route requirement can't take the enabled_locales array: keep this equal to it (tested).
     app.locales_pattern: fr|en
     # On a volume in production (compose.prod.yaml).
-    app.counts_file: '%kernel.project_dir%/var/data/counts.sqlite'
+    app.database_file: '%kernel.project_dir%/var/data/app.sqlite'
 
 services:
     # default configuration for services in *this* file
@@ -28,4 +28,4 @@ services:
 
 when@test:
     parameters:
-        app.counts_file: ':memory:'
+        app.database_file: ':memory:'

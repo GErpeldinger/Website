@@ -8,7 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
 
 /**
- * The totals of the live board, one row per action, in an SQLite file on a volume.
+ * The totals of the live board, one row per action.
  *
  * Each worker has a connection of its own. An addition is one statement, so SQLite serialises them:
  * none is lost, and each worker is given the totals as they are after its own.
@@ -17,7 +17,6 @@ use Doctrine\DBAL\Exception;
  */
 final readonly class CounterRepository
 {
-    // Asks nothing of the database: the site must start, and show its page, without its counters.
     public function __construct(
         private Connection $connection,
     ) {
@@ -62,8 +61,6 @@ final readonly class CounterRepository
     private function query(string $sql, array $parameters): array
     {
         try {
-            $this->connection->executeStatement('CREATE TABLE IF NOT EXISTS counter (action TEXT PRIMARY KEY, total INTEGER NOT NULL) STRICT');
-
             /** @var array<string, int> */
             return $this->connection->fetchAllKeyValue($sql, $parameters);
         } catch (Exception $exception) {

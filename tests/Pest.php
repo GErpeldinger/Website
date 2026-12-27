@@ -17,6 +17,7 @@ if (is_dir(__DIR__ . '/../.git')) {
             'composer.json' => 'tests',
             'composer.lock' => 'tests',
             'config/**' => 'tests',
+            'migrations/**' => 'tests',
             'tests/Fixtures/**' => 'tests',
             'tests/Pest.php' => 'tests',
             'tests/bootstrap.php' => 'tests',

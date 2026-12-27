@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+# How to write one, and when they run: docs/deploy.md.
+doctrine_migrations:
+    migrations_paths:
+        DoctrineMigrations: '%kernel.project_dir%/migrations'
+    # All the pending ones, or none: one that fails leaves the database as the release found it.
+    all_or_nothing: true

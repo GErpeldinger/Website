@@ -6,19 +6,20 @@ use App\Board\CounterRepository;
 use App\Board\CountersUnavailable;
 use App\Board\Hub;
 use App\Board\LiveBoard;
+use Doctrine\DBAL\Connection;
 use Psr\Log\NullLogger;
 use Symfony\Component\ErrorHandler\BufferingLogger;
 
 covers(LiveBoard::class);
 
-function board(string $file, ?Closure $mercure = null): LiveBoard
+function board(Connection $database, ?Closure $mercure = null): LiveBoard
 {
-    return new LiveBoard(new CounterRepository(database($file)), new Hub(new NullLogger(), $mercure ?? 'mercure_publish'), new NullLogger());
+    return new LiveBoard(new CounterRepository($database), new Hub(new NullLogger(), $mercure ?? 'mercure_publish'), new NullLogger());
 }
 
 it('tells every visitor the totals of what one did', function (): void {
     $heard = [];
-    $board = board(':memory:', static function (string $topic, string $data) use (&$heard): void {
+    $board = board(database(), static function (string $topic, string $data) use (&$heard): void {
         $heard[] = [$topic, $data];
     });
     $board->count([
@@ -37,7 +38,7 @@ it('tells every visitor the totals of what one did', function (): void {
 
 it('has no total to show, and says so in the log, when the storage is out of reach', function (): void {
     $log = new BufferingLogger();
-    $board = new LiveBoard(new CounterRepository(database('/nowhere/counts.sqlite')), new Hub($log), $log);
+    $board = new LiveBoard(new CounterRepository(emptyDatabase('/nowhere/app.sqlite')), new Hub($log), $log);
 
     $totals = $board->totals();
     /** @var list<array{string, string, array<string, mixed>}> $lines */
@@ -52,7 +53,7 @@ it('has no total to show, and says so in the log, when the storage is out of rea
 });
 
 it('fails to count, rather than lose it silently, when the storage is out of reach', function (): void {
-    board('/nowhere/counts.sqlite')->count([
+    board(emptyDatabase('/nowhere/app.sqlite'))->count([
         'bombs' => 1,
     ]);
 })->throws(CountersUnavailable::class);

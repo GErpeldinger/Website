@@ -33,7 +33,7 @@ MIRROR_EXEMPT := assets/app.ts
 # Tracked root entries. A new one goes here on purpose; tool configs go in config/tools/.
 ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattributes .githooks .github .gitignore .impeccable \
 	DESIGN.md Dockerfile LICENSE Makefile NOTICE.md PRODUCT.md assets bin compose.override.yaml compose.prod.yaml compose.yaml composer.json composer.lock \
-	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
+	config deploy design docs frankenphp migrations package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
 .PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
@@ -306,6 +306,10 @@ PROD_PROJECT := prodtest-$(SLUG)
 # image that gets pushed. The probe is open (no SITE_ALLOWLIST), as the site is by default.
 PROD_BUILD ?= --build
 
+# Changes the database, then fails.
+WRONG_MIGRATION := Version99991231235959.php
+WRONG_CONTAINER := $(PROD_PROJECT)-wrong-migration
+
 # A signal exits explicitly, so the EXIT cleanup also runs on Ctrl-C (dash skips it otherwise).
 prod-test: ## Build and probe the production image on https://localhost:8443
 	@set -e; \
@@ -391,9 +395,25 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 		status=$$(curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "$$url") || :; \
 		test "$$status" = 403 || { echo "the allowlist lets $$url through: HTTP $$status" >&2; exit 1; }; \
 	done; \
-	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/counts.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
+	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
 		| grep -qx 3 || { echo "the counts did not outlive the container" >&2; exit 1; }; \
-	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"
+	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"; \
+	: 'The same database and image, given a migration that is wrong.'; \
+	$$compose stop; \
+	php=$$($$compose ps --all --quiet php); \
+	trap "docker stop $(WRONG_CONTAINER) >/dev/null 2>&1; $$compose down -v >/dev/null 2>&1" EXIT; \
+	docker run --rm --detach --name $(WRONG_CONTAINER) --volumes-from $$php --publish 127.0.0.1:8443:443 --env SERVER_NAME --env APP_SECRET \
+		--volume "$(CURDIR)/tests/Fixtures/Migrations/$(WRONG_MIGRATION):/app/migrations/$(WRONG_MIGRATION):ro" \
+		--health-interval 1s --health-start-period 1s --health-retries 1 $$(docker inspect --format '{{.Image}}' $$php) >/dev/null; \
+	html=$$(curl --fail --insecure --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors "$$site/fr/"); \
+	echo "$$html" | grep -q 'data-total="3"' || { echo "a wrong migration takes the counts off the page" >&2; exit 1; }; \
+	sleep 3; \
+	health=$$(docker inspect --format '{{.State.Health.Status}}' $(WRONG_CONTAINER)); \
+	test "$$health" = unhealthy || { echo "a wrong migration goes unnoticed: the container is $$health" >&2; exit 1; }; \
+	docker logs $(WRONG_CONTAINER) 2>&1 | grep -q 'no such table: nowhere' || { echo "the log does not say what is wrong with the migration" >&2; exit 1; }; \
+	docker exec $(WRONG_CONTAINER) php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT count(*) FROM sqlite_master WHERE name = \"half_done\"")->fetchColumn();' \
+		| grep -qx 0 || { echo "a wrong migration left something behind" >&2; exit 1; }; \
+	echo "a wrong migration changes nothing, keeps the page up and makes the container unhealthy"
 
 # The browser joins the php container's network, so the stack publishes no port (docs/testing.md).
 E2E_PROJECT := e2e-$(SLUG)

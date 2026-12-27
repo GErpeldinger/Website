@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Board\CounterRepository;
 use App\Controller\CountActionsController;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 pest()->extend(WebTestCase::class);
@@ -33,6 +31,7 @@ function report(mixed $client, string $body, array $server = [
 
 it('adds what a visitor did and answers with the totals', function (): void {
     $client = static::createClient();
+    counters(static::getContainer());
     report($client, '{"bombs":2,"throws":1}');
     $response = report($client, '{"bombs":1,"repairs":1}');
 
@@ -42,6 +41,7 @@ it('adds what a visitor did and answers with the totals', function (): void {
 
 it('counts at most 20 of each action in a request, and never fewer than none', function (): void {
     $client = static::createClient();
+    counters(static::getContainer());
 
     expect(report($client, '{"bombs":20,"tornadoes":21,"throws":5000,"repairs":-3}')->getContent())
         ->toBe('{"bombs":20,"tornadoes":20,"throws":20,"repairs":0}');
@@ -61,10 +61,7 @@ it('refuses what is not a report of actions', function (string $body): void {
 
 it('refuses another site, and a request that does not say where it is from', function (?string $origin): void {
     $client = static::createClient();
-    /** @var ContainerInterface $container */
-    $container = static::getContainer();
-    $counters = new CounterRepository(database());
-    $container->set(CounterRepository::class, $counters);
+    $counters = counters(static::getContainer());
     $response = report($client, '{"bombs":1}', $origin === null ? [] : [
         'HTTP_ORIGIN' => $origin,
     ]);
@@ -81,6 +78,7 @@ it('refuses another site, and a request that does not say where it is from', fun
 
 it('takes 60 requests a minute from an address, and goes on for the others', function (): void {
     $client = static::createClient();
+    counters(static::getContainer());
     $statuses = array_map(static fn (): int => report($client, '{"throws":1}')->getStatusCode(), range(1, 61));
     $forged = report($client, '{"throws":1}', [
         'HTTP_ORIGIN' => 'http://localhost',

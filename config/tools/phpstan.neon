@@ -9,6 +9,7 @@ parameters:
     # Under .cache/, which survives `docker compose run --rm` and CI runs; the default is the temp dir.
     tmpDir: ../../.cache/phpstan
     paths:
+        - ../../migrations
         - ../../src
         - ../../tests
     excludePaths:
@@ -41,6 +42,7 @@ parameters:
             class: ['PDO*', 'Doctrine\*']
             message: 'only a repository knows the database: the rest of the domain asks it.'
             allowIn:
+                - migrations/*
                 - src/Board/CounterRepository.php
                 - tests/*
     disallowedFunctionCalls:

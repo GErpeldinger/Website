@@ -20,9 +20,8 @@ export interface PieceSpec {
     height: number;
 }
 
-// What collides with what. A pinned piece only reacts to what hits it: the monkey standing on
-// the text is no impact (the world says how hard a fall must be). A piece the monkey carries
-// collides with nothing.
+// What collides with what. A pinned piece only reacts to what hits it (`shock.ts` says how hard).
+// A piece the monkey carries collides with nothing.
 export const GROUND = 1;
 export const SIDE = 2;
 const PINNED = 4;
@@ -61,10 +60,11 @@ export const monkeyPassingFilter = (walled = false): ICollisionFilter => ({
     mask: GROUND | BOMB | (walled ? SIDE : PINNED),
     group: 0,
 });
-// Flying, only the ground stops him: he passes in front of the page and knocks nothing loose.
+// Flying, only the ground stops him. He strikes the pinned pieces all the same, but goes through
+// them (`contacts.ts`).
 export const monkeyFlyingFilter = (): ICollisionFilter => ({
     category: MONKEY,
-    mask: GROUND,
+    mask: GROUND | PINNED,
     group: 0,
 });
 // The cigarette he drops lands on the floor and stays in the page, which he can leave.

@@ -2,10 +2,10 @@ import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { isRebuilding } from './rebuild/state';
 
-// He knocks something loose in about one rebuild in twenty to one in two: the joke must stay rare.
+// The joke must stay rare, however often he shoves something hard enough.
 const CHANCE = 0.3;
 
-// A piece came loose under his own feet while he tidies up. A line, not forced: it stops nothing,
+// A piece came loose by his own doing while he tidies up. A line, not forced: it stops nothing,
 // and gives way to whatever he has just said. What the visitor breaks is for `monkey/wrecked`.
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',

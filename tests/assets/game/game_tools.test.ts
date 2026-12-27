@@ -6,14 +6,14 @@ describe('the bomb', () => {
     it('blows after its fuse, frees what is near, marks the page and shakes it', () => {
         const { game, heard, run } = play();
 
-        game.bomb({ x: 500, y: 330 });
+        game.bomb({ x: 640, y: 330 });
         expect(heard('bomb.placed')).toHaveLength(1);
         run(88);
         expect(heard('bomb.exploded')).toEqual([]);
         run(4);
 
         expect(heard('bomb.exploded')).toHaveLength(1);
-        // The bomb fell to the floor, 185 px under the link and 485 under the block.
+        // The bomb fell to the floor beside the link, 185 px under it and 485 under the block.
         expect(byId('link').dataset.state).toBe('loose');
         expect(byId('block').dataset.state).toBe('pinned');
         expect(selectAll('[data-scorch]')).toHaveLength(1);

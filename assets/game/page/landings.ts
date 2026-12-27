@@ -1,3 +1,4 @@
+import type { Point } from '../events/game_events';
 import type { PieceSpec } from '../physics/world';
 import type { Measured } from './page';
 
@@ -14,9 +15,13 @@ const gapBetween = (a: PieceSpec, b: PieceSpec): number =>
         Math.max(0, Math.abs(a.y - b.y) - (a.height + b.height) / 2),
     );
 
-// A piece that gets home squashes and nudges its pinned neighbours. Both are animations of
-// `scale` and `translate`, which leave the `transform` of a placement alone and end by
-// themselves, so they need no frame of the game's loop.
+// How far a bumped piece gives, in px for each px per step of what strikes it: 1.4 px for the
+// softest it feels, 6 just before it breaks.
+const GIVE = 0.35;
+
+// A piece that gets home squashes and nudges its pinned neighbours, and one struck too softly to
+// break gives a little. All are animations of `scale` and `translate`, which leave the `transform`
+// of a placement alone and end by themselves, so they need no frame of the game's loop.
 export class Landings {
     readonly #still: boolean;
     readonly #squashes = new Map<Element, Animation>();
@@ -40,6 +45,14 @@ export class Landings {
             if (neighbour?.dataset.state === 'pinned') {
                 this.#nudge(neighbour, landed, other);
             }
+        }
+    }
+
+    // A pinned piece gives the way it is pushed, and settles back.
+    bump({ elements }: Measured, id: number, { x, y }: Point): void {
+        const element = elements.get(id);
+        if (!this.#still && element) {
+            this.#push(element, { x: x * GIVE, y: y * GIVE });
         }
     }
 
@@ -78,7 +91,14 @@ export class Landings {
         }
         // 3 px when the edges touch, 1 px at the end of the reach.
         const push = (3 - (2 * gap) / REACH) / distance;
-        const away = `${((to.x - from.x) * push).toFixed(2)}px ${((to.y - from.y) * push).toFixed(2)}px`;
+        this.#push(element, {
+            x: (to.x - from.x) * push,
+            y: (to.y - from.y) * push,
+        });
+    }
+
+    #push(element: Element, { x, y }: Point): void {
+        const away = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
         this.#play(
             this.#nudges,
             element,

@@ -51,7 +51,7 @@ The scene follows the time at the owner's home in France (`Europe/Paris`), so a 
 
 The content is a real page, but it is never inert:
 
-- **Weight:** a word dips and springs back when the monkey or Naïa lands on it; letters squash under his steps.
+- **Weight:** a pinned piece gives a few pixels and springs back when something bumps into it: the monkey's jump or landing, a piece dropped or dragged on it (built). Only a violent shock breaks it off: a throw, or super-monkey at full speed. Naïa too, when she comes; letters squash under his steps.
 - **Light:** pieces cast shadows away from the drone. Drag the drone and the shadows swing with it.
 - **Care:** the monkey maintains it in idle time: he straightens a crooked letter, polishes the photo frame, pushes back a link that slipped.
 - **Traces:** a bomb leaves scorch marks until the next rebuild.
@@ -114,7 +114,7 @@ Ambient behaviours, all giving way to anything the visitor does:
 
 **Built (part 2).** A press within 22 px of the dropped cigarette takes it in hand, whatever the tool: it follows the cursor and is thrown on release. He is cross for 2.5 s ("Hé ! Rends-moi ça !" / "Hey! Give that back!", "C’est MA clope !" / "That’s MY smoke!", "Tu fumes, toi ?" / "Since when do you smoke?"), skips what remains of the notice and the look, and goes for it faster (4.2 px per step against 3), jumping when it is over his head. Once it comes within 30 px of his head he takes it, says "Ha ! Récupérée." / "Ha! Got it back." or "Trop lent." / "Too slow.", is proud and lights it. If the visitor keeps it 12 s within his reach, always dodging, he gives up as before (a puff of smoke, a new cigarette). Let go and lying again, the search goes on with 12 s of its own.
 
-**Built (part 3).** Held higher than he can jump (some 355 px over the floor: his height, his highest jump and the snatch) for 8 s without a break, he turns super-monkey: "Tu l’auras voulu." / "You asked for it.", once he is back on his feet, a cape and a badge in 1.6 s, then he flies at the cigarette, faster and faster, in front of the page and wherever it goes, until he has it. A moment within his reach starts the 8 s again. He drops back to the floor and lights it as after any search. Let go of while he comes, it is picked up where it lies. A bomb ends the form, and 8 s more of the same bring it back. While it is held up there he never gives up. Under reduced motion and on a weak device he doesn't fly: he gives up after 12 s as before.
+**Built (part 3).** Held higher than he can jump (some 355 px over the floor: his height, his highest jump and the snatch) for 8 s without a break, he turns super-monkey: "Tu l’auras voulu." / "You asked for it.", once he is back on his feet, a cape and a badge in 1.6 s, then he flies at the cigarette, faster and faster, through the page and wherever it goes, until he has it: the pieces he meets as he takes off only give, those he strikes at full speed come loose. A moment within his reach starts the 8 s again. He drops back to the floor and lights it as after any search. Let go of while he comes, it is picked up where it lies. A bomb ends the form, and 8 s more of the same bring it back. While it is held up there he never gives up. Under reduced motion and on a weak device he doesn't fly: he gives up after 12 s as before.
 
 ### Patience
 

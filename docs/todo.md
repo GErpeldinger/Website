@@ -11,7 +11,6 @@ It ends with the site open to everyone. Everything below this section comes afte
 ### Being finished
 
 - The page's background: the sky of the moment and its contrast tested, the projected house, the live counters in its light, the drone still, a flicker when a bomb blows, opaque window frames, a sturdier probe of the device.
-- One contact rule: only a violent shock breaks a piece, whatever brings it (a jump, a fall, a throw, super-monkey's flight). A jump, a landing or a grip only makes it give a little.
 - The monkey never stays stuck among the letters, however he got there (thrown, dropped by the hand, walled in by the piece he puts back), and never blocks the rebuild: a small fix. The real work is in "He hangs and climbs". **S**
 
 ### Missing
@@ -35,7 +34,7 @@ It ends with the site open to everyone. Everything below this section comes afte
 First, as the most visible gap of version 1 is how he moves among the pieces, and the cigarette, the hologram and the tornado all need it.
 
 - He reads the pieces around him: where he fits, what he can stand on or hold, the way out. No more ending up stuck among the letters, or cornered on top of the name by the greeting. Hanging and climbing are written on it. **L**
-- Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. **M**
+- Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. The contact rule (`physics/shock.ts`) says which. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
 
 ## The drone can be caught and broken

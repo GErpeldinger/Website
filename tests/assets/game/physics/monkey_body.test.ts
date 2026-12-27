@@ -1139,7 +1139,7 @@ describe('flying', () => {
         return monkey;
     };
 
-    it('takes off straight at the point at 5 px per step, 0.04 faster at each step', () => {
+    it('takes off straight at the point at 5 px per step, 0.6 faster at each step', () => {
         // 300 across and 400 up from his centre: a slope of 3, 4 and 5.
         const monkey = flyingTo(600, 265);
 
@@ -1147,9 +1147,46 @@ describe('flying', () => {
         expect(monkey.body.velocity.x).toBeCloseTo(3);
         expect(monkey.body.velocity.y).toBeCloseTo(-4);
         step(monkey);
-        expect(monkey.body.speed).toBeCloseTo(5.04);
+        expect(monkey.body.speed).toBeCloseTo(5.6);
         step(monkey);
-        expect(monkey.body.speed).toBeCloseTo(5.08);
+        expect(monkey.body.speed).toBeCloseTo(6.2);
+    });
+
+    it('gains 0.04 at each step past his full speed of 22', () => {
+        const monkey = flyingTo(9000, 665);
+        // 5 + 28 * 0.6 = 21.8, then 22.4.
+        for (let i = 0; i < 29; i++) {
+            step(monkey);
+        }
+        expect(monkey.body.speed).toBeCloseTo(21.8);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(22.4);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(22.44);
+    });
+
+    it('is at full speed at 22 already', () => {
+        const monkey = flyingTo(9000, 665);
+        monkey.slow(22 / 5);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(22);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(22.04);
+    });
+
+    it('keeps a share of his speed when he breaks a piece, and gathers it again', () => {
+        const monkey = flyingTo(9000, 665);
+        step(monkey);
+
+        monkey.slow(0.5);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(2.8);
+        step(monkey);
+        expect(monkey.body.speed).toBeCloseTo(3.4);
+
+        monkey.halt();
+        monkey.slow(0.5);
+        expect(monkey.flying).toBe(false);
     });
 
     it('turns to the point wherever it moves, keeping the speed he has gained', () => {
@@ -1160,7 +1197,7 @@ describe('flying', () => {
         step(monkey);
 
         expect(monkey.body.velocity.x).toBeCloseTo(0);
-        expect(monkey.body.velocity.y).toBeCloseTo(-5.04);
+        expect(monkey.body.velocity.y).toBeCloseTo(-5.6);
     });
 
     it('never goes past the point, and stays on it', () => {
@@ -1297,18 +1334,21 @@ describe('flying', () => {
         expect(monkey.body.angularSpeed).toBeCloseTo(0);
     });
 
-    it('collides with the ground only, zero gravity or not', () => {
+    it('meets the ground and the pinned pieces only, zero gravity or not', () => {
         const monkey = flyingTo(600, 265);
-        expect(mask(monkey)).toBe(1);
+        expect(mask(monkey)).toBe(1 | 4);
 
         monkey.closeIn(true, true);
-        expect(mask(monkey)).toBe(1);
+        expect(mask(monkey)).toBe(1 | 4);
     });
 
-    it('collides with the page again once on the floor and clear of every piece, the pinned ones too', () => {
-        const monkey = flyingTo(600, 265);
+    it('is in front of the page until he is on the floor and clear of every piece, the pinned ones too', () => {
+        const monkey = standing();
+        expect(monkey.aloft).toBe(false);
+        monkey.fly({ x: 600, y: 265 });
         monkey.halt();
         monkey.passThrough(false);
+        expect(monkey.aloft).toBe(true);
         const asked: boolean[] = [];
 
         monkey.rejoin((pinned) => {
@@ -1316,9 +1356,10 @@ describe('flying', () => {
             return true;
         });
         expect(asked).toEqual([true]);
-        expect(mask(monkey)).toBe(1);
+        expect(mask(monkey)).toBe(1 | 4);
 
         monkey.rejoin(() => false);
+        expect(monkey.aloft).toBe(false);
         expect(monkey.body.collisionFilter).toEqual(
             standing().body.collisionFilter,
         );
@@ -1336,10 +1377,11 @@ describe('flying', () => {
         monkey.passThrough(false);
 
         monkey.rejoin(() => false);
-        expect(mask(monkey)).toBe(1);
+        expect(monkey.aloft).toBe(true);
 
         monkey.closeIn(true, true);
         monkey.rejoin(() => false);
+        expect(monkey.aloft).toBe(false);
         expect(mask(monkey)).toBe(1 | 2 | 4 | 8 | 32);
     });
 });

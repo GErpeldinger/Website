@@ -1,8 +1,13 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { MONKEY } from '../../../../assets/game/physics/world';
+import { traitsOf } from '../../../../assets/game/physics/kinds';
+import {
+    MONKEY,
+    type PhysicsWorld,
+} from '../../../../assets/game/physics/world';
 import {
     loosen,
+    positionOf,
     put,
     setup,
     spec,
@@ -20,7 +25,7 @@ describe('impacts', () => {
 
     it('frees a pinned piece a fast one lands on, and reports both hits', () => {
         const { world, advance, events } = stack(60);
-        loosen(world, 1, { x: 0, y: 12 });
+        loosen(world, 1, { x: 0, y: 18 });
 
         advance(30);
 
@@ -202,32 +207,44 @@ describe('the monkey standing on the page', () => {
         expect(monkey.grounded).toBe(true);
     });
 
-    it('frees a pinned piece struck by a piece at more than 2.2 px per step', () => {
-        const { world, events, advance } = withMonkey({
-            specs: [spec(1, 600, 300), spec(2, 480, 300)],
-        });
-        loosen(world, 2, { x: 5, y: 0 });
+    it('frees a pinned piece struck by another, and only bumps it under a violent shock', () => {
+        const throwAt = (speed: number): MonkeyHarness => {
+            const harness = withMonkey({
+                specs: [spec(1, 600, 300), spec(2, 480, 300)],
+            });
+            loosen(harness.world, 2, { x: speed, y: 0 });
+            harness.advance(10);
+            return harness;
+        };
 
-        advance(30);
-
-        expect(events('item.freed')).toContainEqual({
+        const violent = throwAt(20);
+        expect(violent.events('item.freed')).toContainEqual({
             id: 1,
             kind: 'block',
             by: 'impact',
         });
+        expect(violent.events('item.bumped')).toEqual([]);
+
+        const gentle = throwAt(15);
+        expect(gentle.world.piece(1)?.pinned).toBe(true);
+        const [bump, ...others] = gentle.events('item.bumped');
+        expect(others).toEqual([]);
+        expect(bump).toMatchObject({ id: 1, kind: 'block' });
+        // As fast as it came, before the contact stopped it.
+        expect(bump?.velocity.x).toBeGreaterThan(14);
+        expect(bump?.velocity.y).toBeGreaterThan(0);
     });
 
-    it('frees it after a hard fall onto it', () => {
-        const { monkey, events, advance } = withMonkey({
-            specs: [spec(1, 300, 500)],
+    it('says nothing of what is too soft to be felt', () => {
+        const { world, events, advance } = withMonkey({
+            specs: [spec(1, 600, 300), spec(2, 495, 300)],
         });
-        Body.setPosition(monkey.body, { x: 300, y: 480 - 35 - 200 });
+        loosen(world, 2, { x: 3.5, y: 0 });
 
-        advance(60);
+        advance(3);
 
-        expect(events('item.freed')).toEqual([
-            { id: 1, kind: 'block', by: 'impact' },
-        ]);
+        expect(events('item.bumped')).toEqual([]);
+        expect(world.piece(1)?.pinned).toBe(true);
     });
 
     it('is stopped by a pinned piece in his way, hops it three times, and gives up', () => {
@@ -360,5 +377,323 @@ describe('the monkey in the air', () => {
         expect(hard.events('monkey.hit')).toContainEqual(
             expect.objectContaining({ against: 'piece' }),
         );
+    });
+});
+
+describe('the moves of the monkey against a pinned piece', () => {
+    // A block 500 px over the floor, so that the whole page is under him when he falls.
+    const board = [spec(1, 300, 560, { width: 300, height: 100 })];
+    const broken = ({ world }: MonkeyHarness): boolean =>
+        world.piece(1)?.pinned === false;
+
+    it('bumps it by his highest jump, his head right under it', () => {
+        const harness = withMonkey({ specs: board });
+        harness.advance(5);
+
+        harness.monkey.launch(0, -14);
+        harness.advance(60);
+
+        expect(broken(harness)).toBe(false);
+        expect(harness.events('item.bumped')[0]?.velocity.y).toBeLessThan(-13);
+    });
+
+    it('bumps it by a fall from the top of the page', () => {
+        const harness = withMonkey({
+            specs: [spec(1, 300, 680, { width: 300 })],
+        });
+        Body.setPosition(harness.monkey.body, { x: 300, y: -35 });
+
+        harness.advance(120);
+
+        expect(broken(harness)).toBe(false);
+        expect(harness.events('item.bumped')[0]?.velocity.y).toBeGreaterThan(
+            13,
+        );
+    });
+
+    it('breaks it when he is thrown at it, and it leaves with its share of his speed', () => {
+        const harness = withMonkey({ specs: [spec(1, 700, 300)] });
+        put(harness.monkey, { x: 500, y: 300 }, { x: 26, y: 0 });
+
+        while (!broken(harness)) {
+            harness.advance(1);
+        }
+
+        // He weighs about 5.4 and the block 10: a third of his 25 px per step.
+        const { x } = positionOf(harness.world, 1);
+        expect(x - 700).toBeGreaterThan(7);
+        expect(x - 700).toBeLessThan(11);
+        expect(harness.events('item.freed')).toHaveLength(1);
+    });
+
+    it('leaves alone one that a listener has taken in the meantime', () => {
+        const { world, monkey, bus, events, advance } = withMonkey({
+            specs: [spec(1, 700, 300)],
+        });
+        bus.on('monkey.hit', () => {
+            world.grab(1, { x: 700, y: 300 });
+        });
+        put(monkey, { x: 500, y: 300 }, { x: 26, y: 0 });
+
+        while (!world.pieceHeld) {
+            advance(1);
+        }
+        advance(1);
+
+        expect(events('item.freed')).toEqual([
+            { id: 1, kind: 'block', by: 'grab' },
+        ]);
+        expect(Math.abs(positionOf(world, 1).x - 700)).toBeLessThan(3);
+    });
+});
+
+describe('a striker that is stopped before the piece it struck leaves', () => {
+    it.each([
+        [
+            'sent home',
+            (world: PhysicsWorld): void => {
+                world.send(2, 'arc');
+            },
+        ],
+        [
+            'put back',
+            (world: PhysicsWorld): void => {
+                world.restore(2);
+            },
+        ],
+    ])('breaks it all the same: %s', (_how, stop) => {
+        const { world, events, advance } = setup({
+            specs: [spec(1, 600, 300), spec(2, 480, 300)],
+        });
+        loosen(world, 2, { x: 25, y: 0 });
+        while (events('item.hit').length === 0) {
+            advance(1);
+        }
+        stop(world);
+        advance(2);
+
+        expect(events('item.freed').map(({ id }) => id)).toEqual([2, 1]);
+        // Two blocks of the same weight: half of its 25.
+        const { x } = positionOf(world, 1);
+        expect(x - 600).toBeGreaterThan(15);
+        expect(x - 600).toBeLessThan(26);
+    });
+});
+
+describe('going in front of the page', () => {
+    // A block across his way up, `gap` px over his head.
+    const flight = (gap: number, weight?: 'light'): MonkeyHarness => {
+        const harness = withMonkey({
+            bounds: { width: 1000, floor: 1000 },
+            specs: [
+                spec(1, 300, 930 - gap - 20, {
+                    traits: traitsOf('block', { weight }),
+                }),
+            ],
+        });
+        harness.monkey.fly({ x: 300, y: 40 });
+        return harness;
+    };
+    const climb = (harness: MonkeyHarness, to: number): number => {
+        let steps = 0;
+        while (harness.monkey.position.y > to && steps < 300) {
+            harness.advance(1);
+            steps++;
+        }
+        return steps;
+    };
+
+    it('bumps in flight what he strikes at low speed, and goes on as if nothing were there', () => {
+        const harness = flight(30);
+        const free = flight(3000);
+
+        expect(climb(harness, 700)).toBe(climb(free, 700));
+
+        expect(harness.world.piece(1)?.pinned).toBe(true);
+        expect(harness.events('item.bumped')).toHaveLength(1);
+        expect(harness.monkey.grounded).toBe(false);
+    });
+
+    it('breaks it at full speed, loses the share it takes, and still gets there', () => {
+        const harness = flight(400);
+        while (harness.world.piece(1)?.pinned === true) {
+            harness.advance(1);
+        }
+
+        expect(harness.monkey.body.speed).toBeLessThan(10);
+        expect(climb(harness, 45)).toBeLessThan(60);
+        // It went up with the shock, then falls: he is through it.
+        expect(harness.events('item.freed')).toEqual([
+            { id: 1, kind: 'block', by: 'impact' },
+        ]);
+    });
+
+    it('keeps his speed when another breaks a piece meanwhile', () => {
+        const speedAfter = (thrown: number): number => {
+            const { world, monkey, events, advance } = withMonkey({
+                specs: [spec(1, 700, 300), spec(2, 850, 300)],
+            });
+            loosen(world, 1, { x: thrown, y: 0 });
+            monkey.fly({ x: 300, y: 40 });
+            advance(10);
+            expect(events('item.freed')).toHaveLength(thrown > 0 ? 2 : 1);
+            return monkey.body.speed;
+        };
+
+        expect(speedAfter(30)).toBeCloseTo(speedAfter(0));
+    });
+
+    it('goes through what he touched as he took off, a step late', () => {
+        const { monkey, advance } = withMonkey({
+            specs: [spec(1, 300, 500)],
+        });
+        put(monkey, { x: 300, y: 480 - 35 - 10 });
+        advance(60);
+        expect(monkey.grounded).toBe(true);
+
+        monkey.fly({ x: 300, y: 660 });
+        advance(60);
+
+        expect(monkey.position.y).toBeCloseTo(660, 0);
+    });
+
+    it('drops after it to the floor, held up by nothing he crosses, and stands on a piece again from there', () => {
+        const { monkey, advance } = withMonkey({
+            specs: [spec(1, 300, 300), spec(2, 300, 500)],
+        });
+        put(monkey, { x: 300, y: 400 });
+        monkey.fly({ x: 300, y: 300 });
+        advance(20);
+        expect(monkey.position.y).toBeCloseTo(300, 0);
+        expect(monkey.grounded).toBe(false);
+
+        monkey.halt();
+        monkey.passThrough(false);
+        advance(120);
+
+        expect(monkey.position.y).toBeCloseTo(665, 0);
+        put(monkey, { x: 300, y: 440 });
+        advance(60);
+        expect(monkey.position.y).toBeCloseTo(480 - 35, 0);
+    });
+
+    // The engine names the older body of a pair first: the pinned one, unless told otherwise.
+    const drag = (speed: number, heldFirst = false): Harness => {
+        const specs = [spec(1, 500, 300), spec(2, 300, 300)];
+        const harness = setup({
+            specs: heldFirst ? specs.toReversed() : specs,
+        });
+        const { world, advance } = harness;
+        world.grab(2, { x: 300, y: 300 });
+        for (let x = 300; x < 500; x += speed) {
+            world.drag({ x, y: 300 });
+            advance(1);
+        }
+        return harness;
+    };
+
+    it.each([false, true])(
+        'drags a held piece over a pinned one without a hitch (made first: %s)',
+        (heldFirst) => {
+            const { world, events } = drag(10, heldFirst);
+
+            // The spring lags by half a step of the hand.
+            expect(positionOf(world, 2).x).toBeGreaterThan(480);
+            expect(world.piece(1)?.pinned).toBe(true);
+            expect(events('item.bumped')).toHaveLength(1);
+        },
+    );
+
+    it('breaks it when the hand is fast', () => {
+        const { world } = drag(30);
+
+        expect(world.piece(1)?.pinned).toBe(false);
+    });
+
+    // Three blocks in a row, his height.
+    const row = (): MonkeyHarness =>
+        withMonkey({
+            bounds: { width: 1000, floor: 1000 },
+            specs: [spec(1, 400, 300), spec(2, 520, 300), spec(3, 640, 300)],
+        });
+
+    it('does not hurt him, in the hand, unless he breaks something', () => {
+        const dragged = (speed: number): MonkeyHarness => {
+            const harness = row();
+            const { world, monkey, advance } = harness;
+            put(monkey, { x: 200, y: 300 });
+            world.grab(MONKEY, { x: 200, y: 300 });
+            for (let x = 200; x < 800; x += speed) {
+                world.drag({ x, y: 300 });
+                advance(1);
+            }
+            return harness;
+        };
+
+        const gentle = dragged(13);
+        expect(gentle.events('item.bumped')).toHaveLength(3);
+        expect(gentle.events('monkey.hit')).toEqual([]);
+
+        const violent = dragged(25);
+        expect(violent.events('item.freed').length).toBeGreaterThan(0);
+        expect(violent.events('monkey.hit').length).toBeGreaterThan(0);
+    });
+
+    it('does not hurt him when a blast throws him out of his flight', () => {
+        const { monkey, events, advance } = row();
+        put(monkey, { x: 200, y: 300 });
+        monkey.fly({ x: 300, y: 300 });
+        monkey.struck();
+        monkey.passThrough(false);
+        Body.setVelocity(monkey.body, { x: 15, y: -2 });
+        advance(30);
+
+        expect(monkey.position.x).toBeGreaterThan(500);
+        expect(events('item.bumped').length).toBeGreaterThan(1);
+        expect(events('monkey.hit')).toEqual([]);
+    });
+
+    it('is not stood on what is under him, in front of it', () => {
+        const { monkey, advance } = withMonkey({
+            bounds: { width: 1000, floor: 1000 },
+            specs: [spec(1, 300, 330)],
+        });
+        put(monkey, { x: 300, y: 278 });
+        monkey.fly({ x: 300, y: 900 });
+        monkey.halt();
+        for (let step = 0; step < 8; step++) {
+            advance(1);
+            expect(monkey.grounded, String(step)).toBe(false);
+        }
+    });
+
+    it('lets a piece put down over a pinned one fall in front of it, until they part', () => {
+        const { world, advance } = drag(10);
+
+        world.release({ x: 0, y: 0 });
+        advance(120);
+
+        expect(positionOf(world, 2).y).toBeCloseTo(680, 0);
+        expect(world.piece(1)?.pinned).toBe(true);
+    });
+
+    it('is only for what is held: another piece is stopped, and a loose one is pushed', () => {
+        const stopped = setup({
+            specs: [spec(1, 500, 660), spec(2, 500, 500), spec(3, 100, 300)],
+        });
+        loosen(stopped.world, 2);
+        stopped.world.grab(3, { x: 100, y: 300 });
+        stopped.advance(120);
+        expect(positionOf(stopped.world, 2).y).toBeCloseTo(620, 0);
+
+        const pushed = setup({ specs: [spec(1, 500, 680), spec(2, 300, 680)] });
+        loosen(pushed.world, 1);
+        pushed.advance(30);
+        pushed.world.grab(2, { x: 300, y: 680 });
+        for (let x = 300; x <= 500; x += 5) {
+            pushed.world.drag({ x, y: 680 });
+            pushed.advance(1);
+        }
+        expect(positionOf(pushed.world, 1).x).toBeGreaterThan(560);
     });
 });

@@ -224,4 +224,22 @@ describe('landing', () => {
 
         expect(squashes()).toBe(0);
     });
+
+    it('gives when something bumps it, and stays pinned where it is', () => {
+        const { game } = play();
+
+        game.events.emit('item.bumped', {
+            id: 0,
+            kind: 'block',
+            velocity: { x: 0, y: 10 },
+        });
+
+        const [give, ...others] = byId('block').getAnimations();
+        expect(others).toEqual([]);
+        expect(
+            (give?.effect as KeyframeEffect).getKeyframes()[1],
+        ).toMatchObject({ translate: '0.00px 3.50px' });
+        expect(byId('block').dataset.state).toBe('pinned');
+        expect(byId('block').style.transform).toBe('');
+    });
 });

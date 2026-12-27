@@ -333,6 +333,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         events.on('item.grabbed', show('held')),
         events.on('item.dropped', show('loose')),
         events.on('item.thrown', show('loose')),
+        events.on('item.bumped', ({ id, velocity }) => {
+            landings.bump(scene.measured, id, velocity);
+        }),
         events.on('item.restored', show('pinned')),
         events.on('item.restored', ({ id }) => {
             const element = scene.measured.elements.get(id);

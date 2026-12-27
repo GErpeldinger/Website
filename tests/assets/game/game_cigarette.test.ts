@@ -196,7 +196,10 @@ describe('the cigarette', () => {
         take(byId('plain'), fallen(playing), { x: 900, y: 20 });
 
         // Into the flight, well above the floor.
-        run(690);
+        for (let i = 0; i < 700 && monkey().dataset.pose !== 'fly'; i++) {
+            run(1);
+        }
+        run(35);
 
         expect(monkey().dataset.pose).toBe('fly');
         // Its home is at y = 280: still overhead, it would be up with him.

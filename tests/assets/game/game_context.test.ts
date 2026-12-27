@@ -8,7 +8,13 @@ import {
 import type { GameOptions } from '../../../assets/game/game';
 import type { MonkeyRequest } from '../../../assets/game/ports/monkey';
 import { byId, lift, move, press, take } from './dom';
-import { dropBlock, monkey, play, type Playing } from './game_fixture';
+import {
+    dropBlock,
+    dropLink,
+    monkey,
+    play,
+    type Playing,
+} from './game_fixture';
 
 // A game whose monkey has one behaviour, which never starts: it only notes what it is told.
 const watch = (
@@ -102,9 +108,9 @@ describe('what the game tells his behaviours', () => {
         dropBlock();
         run();
 
-        take(monkey(), { x: 64, y: 765 }, { x: 500, y: 680 });
+        take(monkey(), { x: 64, y: 765 }, { x: 500, y: 400 });
         run(60);
-        lift({ x: 500, y: 680, time: 1000 });
+        lift({ x: 500, y: 400, time: 1000 });
         run();
 
         expect(look()).toMatchObject({ grounded: true, onFloor: false });
@@ -122,8 +128,8 @@ describe('what the game tells his behaviours', () => {
         take(byId('block'), { x: 500, y: 300 }, { x: 520, y: 300 });
         expect(look()).toMatchObject({ loosePieces: [], pieceHeld: true });
         lift({ x: 520, y: 300, time: 400 });
+        dropLink();
         run();
-        // The block knocked the link off as it fell.
         expect(look()?.loosePieces?.map(({ id }) => id)).toEqual([0, 2]);
         expect(look()?.pieceHeld).toBe(false);
 

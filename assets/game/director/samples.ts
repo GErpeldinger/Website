@@ -11,6 +11,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'item.caught': { id: 0, kind: 'letter' },
     'item.dropped': { id: 0, kind: 'block' },
     'item.thrown': { id: 0, kind: 'block', speed: 12 },
+    'item.bumped': { id: 0, kind: 'block', velocity: { x: 0, y: 9 } },
     'item.hit': { id: 0, kind: 'block', speed: 9, against: 'floor' },
     'item.restored': { id: 0, kind: 'block' },
     'monkey.grabbed': { at: { x: 300, y: 650 } },

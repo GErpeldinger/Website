@@ -237,15 +237,19 @@ describe('flying at the cigarette', () => {
         expect(harness.world.cigarette()).toBeDefined();
     });
 
-    it('passes in front of the page, up and down again, and knocks nothing loose', () => {
+    it('goes through the page to it, breaking what he strikes at full speed, and drops to the floor in front of what is left', () => {
         const wide = { width: 900, height: 40 };
-        const harness = heldHigh([spec(1, 500, 400, wide)]);
+        const harness = heldHigh([
+            spec(1, 500, 560, wide),
+            spec(2, 500, 150, wide),
+        ]);
 
         harness.carryOut({ type: 'fly' });
         expect(harness.monkey.position.y).toBeLessThan(300);
         harness.frame(120);
 
         expect(harness.world.piece(1)?.pinned).toBe(true);
+        expect(harness.world.piece(2)?.pinned).toBe(false);
         expect(harness.monkey.onFloor).toBe(true);
         expect(harness.monkey.grounded).toBe(true);
     });

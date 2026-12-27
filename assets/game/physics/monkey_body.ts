@@ -30,10 +30,13 @@ const TUMBLE_SPEED = 10;
 const SETTLE_STEPS = 10;
 // His soles are on the floor, for a jump he means, within this of it.
 const ON_FLOOR = 8;
-// He takes off at this speed, in pixels per step, and gains this much at each: the visitor can
-// dodge him for a while, and never outruns him.
+// He takes off at this speed, in pixels per step, gains this much at each up to his full speed, then
+// a little for ever: the visitor can dodge him for a while, and never outruns him. At full speed he
+// breaks what he strikes (`shock.ts`), and not before.
 const TAKE_OFF = 5;
-const ACCELERATION = 0.04;
+const ACCELERATION = 0.6;
+const FULL_SPEED = 22;
+const GAIN = 0.04;
 // How much of the way to his new tilt he turns at each step.
 const TURN = 0.2;
 
@@ -85,7 +88,7 @@ export class MonkeyBody {
     #still = 0;
     #flight: Flight | undefined;
     // In front of the page, from his take-off until he is back on the floor and clear of the pieces:
-    // his drop from up there would knock a pinned one loose. In zero gravity, until he is clear.
+    // left standing up there, he may find no way down to the rebuild. In zero gravity, until he is clear.
     #aloft = false;
     // Passing through the loose pieces, or told to stop and waiting to be clear of them.
     #through: 'off' | 'on' | 'ending' = 'off';
@@ -151,6 +154,11 @@ export class MonkeyBody {
     // Flying, as super-monkey, until he is told to stop or a blast throws him.
     get flying(): boolean {
         return this.#flight !== undefined;
+    }
+
+    // Passing in front of the page: no pinned piece stops him, or holds him up.
+    get aloft(): boolean {
+        return this.#aloft;
     }
 
     // He hopped over and over without getting anywhere.
@@ -231,6 +239,13 @@ export class MonkeyBody {
         this.#flight = { to, speed: TAKE_OFF };
         this.#aloft = true;
         this.passThrough(true);
+    }
+
+    // Broke a piece in flight: he keeps this share of his speed, and gathers it again.
+    slow(share: number): void {
+        if (this.#flight) {
+            this.#flight.speed *= share;
+        }
     }
 
     // Puts him upright and still at a point, as if he had just arrived there.
@@ -351,7 +366,7 @@ export class MonkeyBody {
         this.#leaping = true;
         this.#face(dx);
         Body.setVelocity(this.body, { x: dx * part, y: dy * part });
-        flight.speed += ACCELERATION;
+        flight.speed += flight.speed < FULL_SPEED ? ACCELERATION : GAIN;
         // The art flies level, the way he faces: the body adds the climb or the dive.
         const tilt = this.#facing * Math.atan2(dy, Math.abs(dx));
         Body.setAngularVelocity(this.body, 0);

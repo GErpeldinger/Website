@@ -228,4 +228,28 @@ describe('Landings', () => {
 
         expect(running(measured, 0)).toEqual([]);
     });
+
+    it('gives where it is bumped, the way it is pushed, by a third of the speed, and back', () => {
+        const measured = page([100, 100, 40, 80], [140, 100, 40, 80]);
+
+        new Landings(false).bump(measured, 0, { x: -4, y: 10 });
+
+        expect(running(measured, 0)[0]?.timing.duration).toBe(180);
+        expect(framesOf(measured, 0, 'translate')).toEqual([
+            '0px 0px',
+            '-1.40px 3.50px',
+            '0px 0px',
+        ]);
+        expect(framesOf(measured, 0, 'scale')).toEqual([]);
+        expect(running(measured, 1)).toEqual([]);
+    });
+
+    it('does not give under reduced motion, nor for a piece that is not there', () => {
+        const measured = page([100, 100, 40, 80]);
+
+        new Landings(true).bump(measured, 0, { x: 0, y: 10 });
+        new Landings(false).bump(measured, 7, { x: 0, y: 10 });
+
+        expect(running(measured, 0)).toEqual([]);
+    });
 });

@@ -44,6 +44,11 @@ export class Hand {
         return this.#held?.it.id === id;
     }
 
+    // The body it holds, whatever that is.
+    get body(): Body | undefined {
+        return this.#held?.it.body;
+    }
+
     // Takes hold of `it` at a point of the page.
     take(it: Holdable, at: Point): void {
         const { position } = it.body;

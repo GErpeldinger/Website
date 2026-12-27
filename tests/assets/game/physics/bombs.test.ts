@@ -76,7 +76,7 @@ describe('bombs', () => {
         expect(exploded?.at.y).toBeLessThan(675);
     });
 
-    it('frees a pinned piece it lands on', () => {
+    it('only bumps a pinned piece it lands on', () => {
         const { world, advance, events } = setup({
             specs: [spec(1, 500, 650)],
         });
@@ -84,9 +84,8 @@ describe('bombs', () => {
 
         advance(70);
 
-        expect(events('item.freed')).toEqual([
-            { id: 1, kind: 'block', by: 'impact' },
-        ]);
+        expect(events('item.freed')).toEqual([]);
+        expect(events('item.bumped')[0]?.id).toBe(1);
     });
 
     it('is gone once it blew: nothing rests on it', () => {

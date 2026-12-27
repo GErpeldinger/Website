@@ -79,9 +79,9 @@ describe('the rebuild', () => {
     it('wipes the marks when the last piece is home, whoever put it there', () => {
         const { game, run } = play();
         dropBlock();
+        dropLink();
         game.bomb({ x: 900, y: 100 });
         run(100);
-        // The block is loose, and so is the link, which the throw knocked off.
         expect(byId('link').dataset.state).toBe('loose');
         expect(selectAll('[data-scorch]')).toHaveLength(1);
 

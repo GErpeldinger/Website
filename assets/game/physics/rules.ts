@@ -32,13 +32,6 @@ export const exitSide = (
             ? 'top'
             : undefined;
 
-// A pinned piece struck by a body this fast comes loose. The monkey standing on one is no
-// impact: only a hard fall (9 px per step) knocks a piece off its place, a loose body 2.2.
-export const loosensPinned = (
-    strikerSpeed: number,
-    byMonkey: boolean,
-): boolean => strikerSpeed > (byMonkey ? 9 : 2.2);
-
 // A collision this hard is worth an event (a reaction, a sound).
 export const isHardHit = (relativeSpeed: number): boolean => relativeSpeed >= 7;
 

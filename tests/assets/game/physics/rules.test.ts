@@ -12,25 +12,10 @@ import {
     isHardHit,
     isOnFloor,
     isThrow,
-    loosensPinned,
     Stillness,
 } from '../../../../assets/game/physics/rules';
 
 // Each rule is a threshold: its boundary is tested on both sides.
-describe('loosensPinned', () => {
-    it('frees a pinned piece struck faster than 2.2 px per step', () => {
-        expect(loosensPinned(2.2, false)).toBe(false);
-        expect(loosensPinned(2.21, false)).toBe(true);
-        expect(loosensPinned(0, false)).toBe(false);
-    });
-
-    it('needs the monkey to fall faster than 9 px per step, so that standing on it frees nothing', () => {
-        expect(loosensPinned(9, true)).toBe(false);
-        expect(loosensPinned(9.01, true)).toBe(true);
-        expect(loosensPinned(3, true)).toBe(false);
-    });
-});
-
 describe('isHardHit', () => {
     it('counts a relative speed of 7 px per step and more', () => {
         expect(isHardHit(6.99)).toBe(false);

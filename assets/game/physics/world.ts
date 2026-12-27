@@ -115,6 +115,7 @@ export class PhysicsWorld {
             events,
             pieces: this.#pieces,
             bombs: this.#bombs,
+            hand: this.#hand,
             monkey,
         });
         this.#watches = [

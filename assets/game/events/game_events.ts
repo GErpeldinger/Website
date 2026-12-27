@@ -71,6 +71,9 @@ export interface GameEvents {
     'item.dropped': { id: number; kind: PieceKind };
     // Let go fast; `speed` is the release speed in pixels per 60 Hz step.
     'item.thrown': { id: number; kind: PieceKind; speed: number };
+    // A pinned piece struck too softly to come loose: it gives, and stays where it is. `velocity` is
+    // that of what struck it, in pixels per step.
+    'item.bumped': { id: number; kind: PieceKind; velocity: Point };
     // A hard collision; `speed` is the relative speed of the two bodies, in pixels per step.
     'item.hit': {
         id: number;

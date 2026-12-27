@@ -127,10 +127,10 @@ describe('the filters', () => {
         expect(monkeyPassingFilter(true).mask).toBe(GROUND | SIDE | 32);
     });
 
-    it('make the flying monkey collide with the ground only', () => {
+    it('make the flying monkey meet the ground and the pinned pieces only', () => {
         expect(monkeyFlyingFilter()).toEqual({
             category: 16,
-            mask: GROUND,
+            mask: GROUND | 4,
             group: 0,
         });
     });

@@ -1,25 +1,37 @@
-import { Events, Vector, type Body, type Engine, type Pair } from 'matter-js';
+import { Body, Events, Vector, type Engine, type Pair } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
-import type { GameEvents, HitAgainst } from '../events/game_events';
+import type { GameEvents, HitAgainst, Point } from '../events/game_events';
 import { GROUND } from './bodies';
 import type { Bombs } from './bombs';
+import type { Hand } from './hand';
 import type { MonkeyBody } from './monkey_body';
 import type { Piece, Pieces } from './pieces';
-import { holdsUp, hurtsMonkey, isHardHit, loosensPinned } from './rules';
+import { holdsUp, hurtsMonkey, isHardHit } from './rules';
+import { shockOf } from './shock';
 
 export interface ContactsOptions {
     events: EventBus<GameEvents>;
     pieces: Pick<Pieces, 'free' | 'of'>;
     bombs: Pick<Bombs, 'has'>;
+    hand: Pick<Hand, 'body'>;
     monkey: () => MonkeyBody | undefined;
+}
+
+// What struck a pinned piece, how fast it went and what it weighed then: the engine slows it at once,
+// and a piece sent or put home before the next step weighs an infinity.
+interface Strike {
+    by: Body;
+    velocity: Point;
+    mass: number;
 }
 
 // What the engine reports of the bodies that touch, kept until the step is over: nothing is
 // freed, and no event is emitted, in the middle of a collision.
 export class Contacts {
     readonly #options: ContactsOptions;
-    // Struck hard enough to come loose.
-    readonly #loosened = new Set<Piece>();
+    // Struck hard enough to come loose, and by what.
+    readonly #broken = new Map<Piece, Strike>();
+    #bumps: GameEvents['item.bumped'][] = [];
     #hits: GameEvents['item.hit'][] = [];
     #monkeyHits: GameEvents['monkey.hit'][] = [];
     #supported = false;
@@ -28,22 +40,37 @@ export class Contacts {
         this.#options = options;
         Events.on(engine, 'collisionStart', ({ pairs }) => {
             for (const pair of pairs) {
+                this.#passInFront(pair);
                 this.#collide(pair);
             }
         });
         // A new contact only shows from its second step (its first goes to collisionStart), so
         // standing on a piece is noticed one step late: harmless.
         Events.on(engine, 'collisionActive', ({ pairs }) => {
+            for (const pair of pairs) {
+                this.#passInFront(pair);
+            }
             this.#supported = pairs.some((pair) => this.#holdsUp(pair));
         });
     }
 
-    // Before the engine's step: frees the pieces struck in the last one.
+    // Before the engine's step: frees the pieces struck in the last one. What broke a piece shares its
+    // speed with it, by their masses; the engine has slowed it already, but for him in flight.
     begin(): void {
-        for (const piece of this.#loosened) {
-            this.#options.pieces.free(piece, 'impact');
+        const { monkey, pieces } = this.#options;
+        for (const [piece, { by, velocity, mass }] of this.#broken) {
+            // A listener of the last step may have taken it.
+            if (!piece.pinned) {
+                continue;
+            }
+            pieces.free(piece, 'impact');
+            const share = mass / (mass + piece.body.mass);
+            Body.setVelocity(piece.body, Vector.mult(velocity, share));
+            if (by === monkey()?.body) {
+                monkey()?.slow(share);
+            }
         }
-        this.#loosened.clear();
+        this.#broken.clear();
     }
 
     // After it: something held the monkey up. Asked once a step, as the engine says nothing when
@@ -57,6 +84,11 @@ export class Contacts {
     // After it too: says how hard things were hit.
     report(): void {
         const { events } = this.#options;
+        const bumps = this.#bumps;
+        this.#bumps = [];
+        for (const bump of bumps) {
+            events.emit('item.bumped', bump);
+        }
         const hits = this.#hits;
         this.#hits = [];
         for (const hit of hits) {
@@ -69,25 +101,22 @@ export class Contacts {
         }
     }
 
-    #collide({ bodyA, bodyB }: Pair): void {
+    #collide({ bodyA, bodyB, isSensor }: Pair): void {
         const speed = Vector.magnitude(
             Vector.sub(bodyA.velocity, bodyB.velocity),
         );
-        const { pieces, monkey } = this.#options;
+        const { pieces } = this.#options;
         for (const [self, other] of [
             [bodyA, bodyB],
             [bodyB, bodyA],
         ] as const) {
             const piece = pieces.of(self);
             if (!piece) {
-                this.#collideMonkey(self, other, speed);
+                this.#collideMonkey(self, other, speed, isSensor);
                 continue;
             }
-            if (
-                piece.pinned &&
-                loosensPinned(other.speed, other === monkey()?.body)
-            ) {
-                this.#loosened.add(piece);
+            if (piece.pinned) {
+                this.#strike(piece, other);
             }
             if (isHardHit(speed)) {
                 this.#hits.push({
@@ -100,9 +129,46 @@ export class Contacts {
         }
     }
 
-    #collideMonkey(self: Body, other: Body, speed: number): void {
+    // Pinned, it does not move: the velocity of what strikes it is that of the shock.
+    #strike(piece: Piece, by: Body): void {
+        const velocity = { x: by.velocity.x, y: by.velocity.y };
+        const shock = shockOf(velocity);
+        if (shock === 'break') {
+            this.#broken.set(piece, { by, velocity, mass: by.mass });
+        } else if (shock === 'bump') {
+            const { id, kind } = piece;
+            this.#bumps.push({ id, kind, velocity });
+        }
+    }
+
+    // In the visitor's hand, or in flight, a body goes in front of the page: it strikes the pinned
+    // pieces, but none stops it, holds it up or pushes it out, until the two have parted. Said before
+    // the engine solves the pair, or a step late for one that already touched.
+    #passInFront(pair: Pair): void {
+        const { hand, monkey, pieces } = this.#options;
+        const him = monkey();
+        const passing = [hand.body, him?.aloft === true ? him.body : undefined];
+        const { bodyA, bodyB } = pair;
+        if (
+            (passing.includes(bodyA) && pieces.of(bodyB)?.pinned === true) ||
+            (passing.includes(bodyB) && pieces.of(bodyA)?.pinned === true)
+        ) {
+            pair.isSensor = true;
+        }
+    }
+
+    // In front of the page, only what he breaks hurts him: the rest stops nothing of him.
+    #collideMonkey(
+        self: Body,
+        other: Body,
+        speed: number,
+        inFront: boolean,
+    ): void {
         const monkey = this.#options.monkey();
-        if (self !== monkey?.body) {
+        if (
+            self !== monkey?.body ||
+            (inFront && shockOf(self.velocity) !== 'break')
+        ) {
             return;
         }
         const against = this.#against(other);
@@ -134,9 +200,9 @@ export class Contacts {
 
     // A pair's bodyA is the one with the lower id: he is second against pieces and walls, first
     // against a bomb, which is made after him and which he can stand on.
-    #holdsUp({ bodyA, bodyB, collision }: Pair): boolean {
+    #holdsUp({ bodyA, bodyB, collision, isSensor }: Pair): boolean {
         const monkey = this.#options.monkey()?.body;
-        if (!monkey || (bodyA !== monkey && bodyB !== monkey)) {
+        if (!monkey || isSensor || (bodyA !== monkey && bodyB !== monkey)) {
             return false;
         }
         const other = bodyA === monkey ? bodyB : bodyA;

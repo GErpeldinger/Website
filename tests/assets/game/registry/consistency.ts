@@ -108,11 +108,7 @@ const emittedIn = (directory: string): Set<string> => {
         recursive: true,
         encoding: 'utf8',
     })) {
-        if (
-            file.endsWith('.ts') &&
-            !file.endsWith('.d.ts') &&
-            !/^director[/\\]/u.test(file)
-        ) {
+        if (file.endsWith('.ts') && !/^director[/\\]/u.test(file)) {
             for (const name of emitted(
                 readFileSync(join(directory, file), 'utf8'),
             )) {

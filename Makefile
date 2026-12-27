@@ -27,7 +27,7 @@ CACHE := .cache
 BASE ?= origin/main
 
 # Sources under assets/ without a test: the Vite entry (only wiring), and the placeholder that keeps
-# tsconfig.game.json non-empty until the first game module lands. Declaration files are exempt too.
+# tsconfig.game.json non-empty until the first game module lands.
 MIRROR_EXEMPT := assets/app.ts
 
 # Tracked root entries. A new one goes here on purpose; tool configs go in config/tools/.
@@ -36,7 +36,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 	config deploy design docs frankenphp package.json pnpm-lock.yaml public src symfony.lock templates tests translations
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e deploy-test ports-test shard-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -99,7 +99,7 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout php js tsc eslint stylelint sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
+check: layout layout-test php js tsc eslint stylelint sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -114,13 +114,24 @@ layout:
 		echo "Every class in src/ has its test at the mirrored path. Missing: $$missing" >&2; \
 		exit 1; \
 	fi
-	@missing=$$(git ls-files 'assets/*.ts' ':!assets/*.d.ts' | grep -vxF $(addprefix -e ,$(MIRROR_EXEMPT)) \
+	@declared=$$(git ls-files 'assets/*.d.ts' 'assets/*.d.mts' 'assets/*.d.cts' 'assets/*.d.*.ts'); \
+	if [ -n "$$declared" ]; then \
+		echo "skipLibCheck skips every declaration file, so a wrong type in it becomes any: make it a plain .ts module." >&2; \
+		echo "No declaration file goes in assets/. Found:" $$declared >&2; \
+		exit 1; \
+	fi
+	@missing=$$(git ls-files 'assets/*.ts' | grep -vxF $(addprefix -e ,$(MIRROR_EXEMPT)) \
 		| sed -e 's#^assets/#tests/assets/#' -e 's#\.ts$$#.test.ts#' \
 		| while read -r test; do [ -f "$$test" ] || echo "$$test"; done); \
 	if [ -n "$$missing" ]; then \
 		echo "Every TypeScript source in assets/ has its test at the mirrored path. Missing: $$missing" >&2; \
 		exit 1; \
 	fi
+
+# The check on the declaration files, against a copy of git's index. On the host, like `layout`:
+# git can't run in the container of a worktree.
+layout-test:
+	sh $(TOOLS)/layout-test.sh
 
 # PHPStan and Rector read the dev container, and each `run` starts with an empty var/.
 WARM := bin/console cache:warmup -q
@@ -151,10 +162,10 @@ CHANGED_CLASSES = $(shell git rev-parse --verify --quiet $(BASE) >/dev/null \
 	| sed -e 's|^src/||' -e 's|\.php$$||' -e 's|/|\\|g' -e 's|^|App\\|' | paste -sd, -)
 
 # The same rule for the TypeScript sources Stryker mutates. --mutate replaces the list in
-# config/tools/stryker.config.json, so the entry and the declaration files are excluded here too.
+# config/tools/stryker.config.json, so the entry is excluded here too.
 CHANGED_TS = $(shell git rev-parse --verify --quiet $(BASE) >/dev/null \
-	&& { git diff --name-only --diff-filter=ACMR --merge-base $(BASE) -- 'assets/*.ts' ':!assets/app.ts' ':!assets/*.d.ts'; \
-		git ls-files --others --exclude-standard -- 'assets/*.ts' ':!assets/app.ts' ':!assets/*.d.ts'; } \
+	&& { git diff --name-only --diff-filter=ACMR --merge-base $(BASE) -- 'assets/*.ts' ':!assets/app.ts'; \
+		git ls-files --others --exclude-standard -- 'assets/*.ts' ':!assets/app.ts'; } \
 	| paste -sd, -)
 # Incremental mode only for mutate-all (--incremental): Stryker 10.1.1 keeps a static mutant's
 # survival after the test that kills it is written, and counts stale results of files it doesn't

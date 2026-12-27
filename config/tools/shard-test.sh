@@ -27,9 +27,8 @@ bytes 300 "$src/game/d.ts"
 bytes 100 "$src/zz.ts"
 # A file named like the Vite entry, in a subfolder, is a source.
 bytes 50 "$src/game/app.ts"
-# Never mutated: the Vite entry, declaration files, other extensions.
+# Never mutated: the Vite entry, other extensions.
 bytes 5000 "$src/app.ts"
-bytes 5000 "$src/types.d.ts"
 bytes 5000 "$src/style.css"
 
 cd "$root" || exit 1

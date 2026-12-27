@@ -148,7 +148,6 @@ describe('emittedEvents', () => {
             join(directory, 'deep/er/b.ts'),
             "this.#events.emit(\n    'two.b',\n    2,\n);\nthis.#emit('three.c', 3);",
         );
-        writeFileSync(join(directory, 'c.d.ts'), "emit('declared.d')");
         writeFileSync(join(directory, 'd.md'), "emit('doc.e')");
         writeFileSync(
             join(directory, 'e.ts'),

@@ -14,7 +14,7 @@ if [ "$count" -lt 1 ] || [ "$index" -ge "$count" ]; then
 	exit 2
 fi
 
-LC_ALL=C find "$root" -name '*.ts' ! -name '*.d.ts' ! -path "$root/app.ts" | LC_ALL=C sort \
+LC_ALL=C find "$root" -name '*.ts' ! -path "$root/app.ts" | LC_ALL=C sort \
 	| while IFS= read -r file; do printf '%s %s\n' "$(wc -c < "$file" | tr -d ' ')" "$file"; done \
 	| awk -v index_="$index" -v count="$count" '
 		{

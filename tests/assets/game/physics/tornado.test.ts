@@ -86,6 +86,15 @@ describe('the tornado', () => {
         expect(world.startTornado(500)).toBe(true);
     });
 
+    it('leaves no wait behind when the page is measured again', () => {
+        const { world, clock } = setup();
+        world.startTornado(500);
+
+        world.dispose();
+
+        expect(clock.next()).toBeUndefined();
+    });
+
     it('ignores a pointer when no tornado runs', () => {
         const { world, log } = setup();
 

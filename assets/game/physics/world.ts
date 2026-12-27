@@ -35,7 +35,7 @@ import {
     isHardHit,
     loosensPinned,
 } from './rules';
-import { Vortex } from './vortex';
+import { Tornado, type TornadoView } from './tornado';
 
 // The engine runs at a fixed 60 Hz, whatever the display's rate.
 export const STEP = 1000 / 60;
@@ -43,20 +43,13 @@ export const STEP = 1000 / 60;
 // not replayed.
 const MAX_BACKLOG = 50;
 
-const TORNADO_DURATION = 5200;
 const MAX_MONKEY_THROW = 26;
 // Weak enough that everything floats for seconds before it reaches the ceiling.
 const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
 
 export { CIGARETTE, MONKEY };
-export type { Bounds, BombView, PieceInfo, PieceSpec, Placement };
-
-// The tornado's axis and sway, as the effects layer draws it.
-export interface TornadoView {
-    x: number;
-    phase: number;
-}
+export type { Bounds, BombView, PieceInfo, PieceSpec, Placement, TornadoView };
 
 export interface WorldOptions {
     events: EventBus<GameEvents>;
@@ -88,6 +81,7 @@ export class PhysicsWorld {
     readonly #pieces: Pieces;
     readonly #cigarette: DroppedCigarette;
     readonly #bombs: Bombs;
+    readonly #tornado: Tornado;
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
     // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
@@ -97,8 +91,6 @@ export class PhysicsWorld {
     #hits: Hit[] = [];
     #monkeyHits: MonkeyHit[] = [];
     #monkey: MonkeyBody | undefined;
-    #vortex: { vortex: Vortex; cancelEnd: () => void } | undefined;
-    #aim: number | undefined;
     // Cancels the wait that ends in `monkey.left`, while he is out of the page and not held.
     #leaving: (() => void) | undefined;
     // Cancels the wait that ends in `cig.withheld`, while the visitor keeps it out of his reach.
@@ -122,6 +114,11 @@ export class PhysicsWorld {
             pieces: this.#pieces,
             cigarette: this.#cigarette,
             monkey,
+        });
+        this.#tornado = new Tornado({
+            ...shared,
+            pieces: this.#pieces,
+            others: [this.#bombs, this.#cigarette],
         });
         Composite.add(space, wallBodies(bounds));
         Events.on(this.#engine, 'collisionStart', (event) => {
@@ -183,7 +180,7 @@ export class PhysicsWorld {
             !this.#hand.holding &&
             this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
-            this.#vortex === undefined
+            !this.#tornado.running
         );
     }
 
@@ -212,8 +209,7 @@ export class PhysicsWorld {
 
     // The running tornado, if any.
     tornado(): TornadoView | undefined {
-        const running = this.#vortex?.vortex;
-        return running && { x: running.x, phase: running.phase };
+        return this.#tornado.view();
     }
 
     // The dropped cigarette lies within reach of a press at `at`.
@@ -357,26 +353,12 @@ export class PhysicsWorld {
 
     // False under reduced motion, or while one already runs.
     startTornado(x: number): boolean {
-        if (this.#options.reducedMotion || this.#vortex) {
-            return false;
-        }
-        const cancelEnd = this.#options.clock.after(TORNADO_DURATION, () => {
-            this.#endTornado();
-        });
-        this.#vortex = {
-            vortex: new Vortex(x, this.#bounds.width),
-            cancelEnd,
-        };
-        this.#options.events.emit('tornado.started', { x });
-        return true;
+        return this.#tornado.start(x);
     }
 
-    // The tornado drifts towards the visitor's pointer, once it runs: a pointer seen before would
-    // pull away one fired from the keyboard.
+    // The visitor's pointer, which the tornado drifts towards.
     aim(x: number): void {
-        if (this.#vortex) {
-            this.#aim = x;
-        }
+        this.#tornado.aim(x);
     }
 
     // The page is measured again: everything pending ends, as if the tornado and the gravity
@@ -389,8 +371,7 @@ export class PhysicsWorld {
         this.#leaving = undefined;
         this.#withholding?.();
         this.#withholding = undefined;
-        this.#vortex?.cancelEnd();
-        this.#endTornado();
+        this.#tornado.end();
         this.setZeroGravity(false);
     }
 
@@ -457,7 +438,7 @@ export class PhysicsWorld {
             this.#pieces.free(piece, 'impact');
         }
         this.#loosened.clear();
-        this.#blow();
+        this.#tornado.blow();
         const held = this.monkeyHeld;
         const monkey = this.#monkey;
         monkey?.closeIn(this.#zero, this.#fits(monkey));
@@ -593,34 +574,5 @@ export class PhysicsWorld {
         );
         events.emit('monkey.grabbed', { at: { x: at.x, y: at.y } });
         return true;
-    }
-
-    // One step of the tornado's air on everything in its reach.
-    #blow(): void {
-        if (!this.#vortex) {
-            return;
-        }
-        const { vortex } = this.#vortex;
-        vortex.step(this.#aim);
-        for (const piece of this.#pieces.exposed()) {
-            if (vortex.reaches(piece.body)) {
-                this.#pieces.loosen(piece, 'tornado');
-                vortex.pull(piece.body);
-            }
-        }
-        for (const body of [...this.#bombs.bodies, ...this.#cigarette.bodies]) {
-            if (vortex.reaches(body)) {
-                vortex.pull(body);
-            }
-        }
-    }
-
-    #endTornado(): void {
-        if (!this.#vortex) {
-            return;
-        }
-        this.#vortex = undefined;
-        this.#aim = undefined;
-        this.#options.events.emit('tornado.ended', undefined);
     }
 }

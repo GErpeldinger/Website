@@ -21,6 +21,7 @@ const properties = 'no-restricted-properties';
 const importRule = 'no-restricted-imports';
 const syntax = 'no-restricted-syntax';
 const listener = 'architecture/listener-signal';
+const size = 'max-lines';
 
 const imported = (path: string, from: string, rule?: string): Case => ({
     name: `${from} imported by ${path}`,
@@ -33,6 +34,14 @@ const used = (path: string, code: string, rule?: string): Case => ({
     name: `\`${code}\` in ${path}`,
     path,
     code,
+    rule,
+});
+
+// A file of `lines` lines of code, each after a blank line and a comment.
+const sized = (path: string, lines: number, rule?: string): Case => ({
+    name: `${String(lines)} lines of code`,
+    path,
+    code: '\n// Why.\nexport {};\n'.repeat(lines),
     rule,
 });
 
@@ -352,6 +361,14 @@ const cases: Case[] = [
         'setTimeout(() => undefined, 10);',
         globals,
     ),
+
+    // A source has a size limit, in lines of code. A test has none.
+    ...[
+        'assets/game/brain/brain.ts',
+        'assets/controllers/game_controller.ts',
+        'config/tools/eslint.config.ts',
+    ].flatMap((path) => [sized(path, 450), sized(path, 451, size)]),
+    sized('tests/assets/game/brain/brain.test.ts', 451),
 ];
 
 const eslint = new ESLint({
@@ -370,6 +387,7 @@ const architectureRules = new Set([
     importRule,
     syntax,
     listener,
+    size,
 ]);
 const failures: string[] = [];
 

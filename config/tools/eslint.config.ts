@@ -42,6 +42,16 @@ export default defineConfig(
             '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
         },
     },
+    {
+        // A longer source holds several responsibilities: split it (docs/architecture.md, Decisions).
+        ignores: ['tests/**'],
+        rules: {
+            'max-lines': [
+                'error',
+                { max: 450, skipBlankLines: true, skipComments: true },
+            ],
+        },
+    },
     architecture,
     // Last: switches off every rule that would fight Prettier.
     prettier,

@@ -1,22 +1,15 @@
 import type { ClockView } from '../clock/clock';
-import type { CigaretteLoss, ExitSide } from '../events/game_events';
 import type { Appearance } from '../look/look';
-import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { PhysicsWorld } from '../physics/world';
-import {
-    WALL_MARGIN,
-    type Facing,
-    type MonkeyRequest,
-    type Pace,
-} from '../ports/monkey';
-import { withinReach } from '../ports/monkey_cigarette';
+import type { Facing, MonkeyRequest } from '../ports/monkey';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
-import { appearanceIn, type Stance } from './appearance';
-import { Hands, OVERHEAD } from './hands';
+import { appearanceIn } from './appearance';
+import { lose } from './cigarette';
+import { Hands } from './hands';
+import type { Ending, MoveContext } from './move';
+import { moveFor } from './moves';
 import { Overlays } from './overlays';
-import { send } from './send';
-import { lerp, tween } from './tween';
 
 export interface MonkeyMotorOptions {
     // The page's physics and the monkey's body in it, asked each time: the world is built again
@@ -30,85 +23,55 @@ export interface MonkeyMotorOptions {
     wake: () => void;
 }
 
-// Pixels per 60 Hz step, from the prototype.
-const SPEEDS: Record<Pace, number> = {
-    walk: 3,
-    run: 6.5,
-    // After his cigarette in the visitor's hand: the prototype's 4.2.
-    chase: 4.2,
-};
-// He cannot reach a spot nearer a wall than his half width (the port says so, for the search).
-// How far inside the page he is put back: under the top, or from the edge, for a side.
-const ENTRY_GAP = 10;
-// Flying, he has the cigarette once it is within this of his centre: a little more than half his
-// height, so one that lies on the floor is reached too.
-const CATCH = 40;
-// A target that moves this far makes him turn to the new spot.
-const RETARGET = 8;
-
-// Where to walk to: the x that gravity asks for, and the y only a swim reaches.
-interface Target {
-    x: number;
-    y?: number;
-}
-
-// Whether a goal he knows of must be set again for a target that may have moved.
-export const retargets = (known: number, wanted: number): boolean =>
-    Math.abs(known - wanted) > RETARGET;
-// Upright on his feet again: within this many radians of vertical.
-const UPRIGHT = 0.05;
-const LIFT_TIME = 250;
-const TOSS_TIME = 300;
-// How high a piece arcs on its way home.
-const TOSS_ARC = 54;
-
-// A request being carried out: polled each frame until it gives an outcome, or waiting on a timer.
+// A request being carried out: polled each frame until it gives an ending, or waiting on a timer.
 interface Task {
-    poll?: () => Outcome | undefined;
+    poll?: () => Ending | undefined;
     // What to undo if it is cut short.
     undo: () => void;
-    finish: (outcome: Outcome) => void;
+    finish: (ending: Ending) => void;
     cancel: () => void;
     // Cut by the next request, which the Brain did not cancel first: the answer it is owed.
     supersede: () => () => void;
 }
-
-type Steps = Generator<void, Outcome>;
 
 // Carries out the monkey's requests on his body in the world, and tells the Look what to show:
 // the one place that knows both. The body requests run one at a time, the overlays (a flinch, a
 // scared face, a line's gesture) on top of them. `step` runs once per frame, after the world's.
 export class MonkeyMotor implements Motor<MonkeyRequest> {
     readonly #options: MonkeyMotorOptions;
+    readonly #context: MoveContext;
     readonly #overlays: Overlays;
-    readonly #stance: Stance = {
-        pose: 'stand',
-        mood: 'calm',
-        facing: 'right',
-        pace: 'walk',
-    };
-    readonly #hands: Hands;
     #task: Task | undefined;
-    #restoring: number | undefined;
-    // The time the frame in progress adds, for the tweens.
     #elapsed = 0;
 
     constructor(options: MonkeyMotorOptions) {
+        const { world, body, clock } = options;
         this.#options = options;
-        this.#hands = new Hands(options.world, options.body);
-        this.#overlays = new Overlays(options.clock, () => {
+        this.#context = {
+            world,
+            body,
+            elapsed: (): number => this.#elapsed,
+            hands: new Hands(world, body),
+            stance: {
+                pose: 'stand',
+                mood: 'calm',
+                facing: 'right',
+                pace: 'walk',
+            },
+        };
+        this.#overlays = new Overlays(clock, () => {
             this.#show();
         });
     }
 
     // The piece in his hands, if any: a carry cut short leaves it overhead.
     get carrying(): number | undefined {
-        return this.#hands.piece;
+        return this.#context.hands.piece;
     }
 
     // The way he looks, which a behaviour may turn the other way.
     get facing(): Facing {
-        return this.#stance.facing;
+        return this.#context.stance.facing;
     }
 
     // A request that needs a frame each time is pending: the loop must go on.
@@ -129,21 +92,19 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     step(elapsed: number): void {
         this.#elapsed = elapsed;
-        const body = this.#options.body();
-        if (body.heading !== 0) {
-            this.#stance.facing = body.heading === 1 ? 'right' : 'left';
+        const { body, hands, stance } = this.#context;
+        const { heading } = body();
+        if (heading !== 0) {
+            stance.facing = heading === 1 ? 'right' : 'left';
         }
         // Before the poll: a tween that ends this frame must not answer for a piece that is gone.
-        this.#hands.forget();
+        hands.forget();
         const task = this.#task;
-        const outcome = task?.poll?.();
-        if (task && outcome !== undefined) {
-            task.finish(outcome);
-            // Only a finished `place` sets it, and the toss tween always pauses once, so this is
-            // only ever reached from here.
-            this.#restoreDue();
+        const ending = task?.poll?.();
+        if (task && ending !== undefined) {
+            task.finish(ending);
         }
-        this.#hands.follow();
+        hands.follow();
         this.#show();
     }
 
@@ -165,7 +126,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         }
         // Losing the cigarette is instant, with nothing to end, so a reflex may ask for it.
         if (type === 'lose') {
-            this.#lose(request.cause, done);
+            const { outcome, after } = lose(this.#context, request.cause);
+            done(outcome);
+            after();
         } else {
             done('failed');
         }
@@ -185,12 +148,16 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         const task: Task = {
             undo: (): void => undefined,
             // Only the current task finishes: a cut one is never stepped or timed again. That
-            // holds while no step emits an event that could cut it: only `restore` does, and it
-            // runs after this.
-            finish: (outcome): void => {
+            // holds while no move emits an event that could cut it before its `after`.
+            finish: (ending): void => {
+                const { outcome, after } =
+                    typeof ending === 'string'
+                        ? { outcome: ending, after: undefined }
+                        : ending;
                 leave();
                 this.#show();
                 done(outcome);
+                after?.();
             },
             cancel: (): void => {
                 if (open) {
@@ -213,426 +180,48 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         return { cancel: task.cancel };
     }
 
-    // May finish the task at once.
+    // May finish the task at once: a request that cannot be carried out says so right away.
     #start(request: MonkeyRequest, task: Task): void {
-        // A request cut short leaves him standing where he is, not walking on.
-        const halt = (): void => {
-            this.#options.body().halt();
-        };
-        // A piece he was carrying stays held overhead, not frozen half way.
-        const release = (): void => {
-            halt();
-            this.#hands.settle();
-        };
-        switch (request.type) {
-            case 'face':
-                this.#stance.facing = request.direction;
-                task.finish('done');
-                break;
-            case 'stop':
-                // What he was doing, if anything, was cut when this came: it stopped him.
-                task.finish('done');
-                break;
-            case 'send':
-                this.#poll(
-                    task,
-                    send(
-                        request.pieces,
-                        request.gap,
-                        () => this.#elapsed,
-                        (id) => this.#hands.send(id, request.path),
-                    ),
-                );
-                break;
-            case 'drop':
-                // It is let go overlapping his head: solid at once, it would crush or throw him.
-                this.#passThrough();
-                this.#hands.drop();
-                task.finish('done');
-                break;
-            case 'enter':
-                this.#enter(request.from);
-                task.finish('done');
-                break;
-            case 'lose':
-                this.#lose(request.cause, (outcome) => {
-                    task.finish(outcome);
-                });
-                break;
-            case 'pickup':
-            case 'discard':
-                task.finish(
-                    this.#options
-                        .world()
-                        .pickUpCigarette(request.type === 'discard')
-                        ? 'done'
-                        : 'failed',
-                );
-                break;
-            case 'relight':
-                task.finish(
-                    this.#options.world().lightCigarette() ? 'done' : 'failed',
-                );
-                break;
-            case 'jump':
-                this.#poll(
-                    task,
-                    this.#jump(request.vx, request.vy, request.reach),
-                    halt,
-                );
-                break;
-            case 'fly':
-                this.#poll(task, this.#fly(), halt);
-                break;
-            case 'pose':
-                this.#set(
-                    task,
-                    request.ms,
-                    () => {
-                        this.#stance.pose = request.pose;
-                    },
-                    () => {
-                        this.#stance.pose = 'stand';
-                    },
-                );
-                break;
-            case 'mood':
-                this.#set(
-                    task,
-                    request.ms,
-                    () => {
-                        this.#stance.mood = request.mood;
-                    },
-                    () => {
-                        this.#stance.mood = 'calm';
-                    },
-                );
-                break;
-            case 'stand':
-                this.#poll(task, this.#stand());
-                break;
-            case 'walk':
-                if (request.through === true) {
-                    this.#passThrough();
-                }
-                this.#poll(
-                    task,
-                    this.#walkTo(() => ({ x: request.x }), request.pace),
-                    halt,
-                );
-                break;
-            case 'carry':
-                this.#passThrough();
-                this.#poll(
-                    task,
-                    this.#carry(request.piece, request.pace),
-                    release,
-                );
-                break;
-            case 'place':
-                this.#passThrough();
-                this.#poll(
-                    task,
-                    this.#place(request.piece, request.pace),
-                    release,
-                );
-                break;
-            default:
-                // The director sends free JSON.
-                task.finish('failed');
-        }
-    }
-
-    // The cigarette falls in front of him, as he faces. The request is answered first: the fall is
-    // heard by the search, which asks for the body, and a task cannot finish after it is replaced.
-    #lose(cause: CigaretteLoss, answer: (outcome: Outcome) => void): void {
-        const world = this.#options.world();
-        answer(world.cigaretteState === 'lit' ? 'done' : 'failed');
-        // The world refuses it when he has none lit.
-        world.loseCigarette(this.#stance.facing === 'right' ? 1 : -1, cause);
-    }
-
-    // Back in the page: under the top at his x for the top, on the floor inside the edge otherwise.
-    #enter(from: ExitSide): void {
-        const { width, floor } = this.#options.world().bounds;
-        const body = this.#options.body();
-        const inset = WALL_MARGIN + ENTRY_GAP;
-        const x = {
-            top: Math.max(inset, Math.min(width - inset, body.position.x)),
-            left: inset,
-            right: width - inset,
-        }[from];
-        body.placeAt({
-            x,
-            y:
-                from === 'top'
-                    ? MONKEY_HEIGHT / 2 + ENTRY_GAP
-                    : floor - MONKEY_HEIGHT / 2,
-        });
-    }
-
-    // Until the request ends, the loose pieces are no obstacle: walking at one, he would shove it
-    // about and follow it. A page measured again fails the request, and its body starts solid.
-    #passThrough(): void {
-        this.#options.body().passThrough(true);
-    }
-
-    // Sets a pose or a mood, for `ms` if told so, then gives it back.
-    #set(
-        task: Task,
-        ms: number | undefined,
-        apply: () => void,
-        revert: () => void,
-    ): void {
-        apply();
-        if (ms === undefined) {
-            task.finish('done');
-            return;
-        }
-        const cancel = this.#options.clock.after(ms, () => {
-            revert();
-            task.finish('done');
-        });
-        task.undo = (): void => {
-            cancel();
-            revert();
-        };
-    }
-
-    // Starts the steps at once: a request that cannot be carried out says so right away. One that
-    // is cut short is simply not stepped any more, and `cleanup` undoes what it had started.
-    #poll(task: Task, steps: Steps, cleanup?: () => void): void {
-        const poll = (): Outcome | undefined => {
-            const result = steps.next();
-            return result.done ? result.value : undefined;
-        };
-        task.poll = poll;
-        if (cleanup) {
-            task.undo = cleanup;
-        }
-        const outcome = poll();
-        if (outcome !== undefined) {
-            task.finish(outcome);
-        }
-    }
-
-    // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
-    // swims, to its `y` too (without one, at his height).
-    *#walkTo(target: () => Target | undefined, pace: Pace = 'walk'): Steps {
-        let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
-        this.#stance.pace = pace;
-        for (;;) {
-            const wanted = target();
-            const body = this.#options.body();
-            if (wanted === undefined) {
-                body.halt();
-                return 'failed';
-            }
-            const { width, floor } = this.#options.world().bounds;
-            const x = Math.max(
-                WALL_MARGIN,
-                Math.min(width - WALL_MARGIN, wanted.x),
-            );
-            const y =
-                wanted.y === undefined
-                    ? undefined
-                    : Math.max(
-                          MONKEY_HEIGHT / 2,
-                          Math.min(floor - MONKEY_HEIGHT / 2, wanted.y),
-                      );
-            // The body is another one when the page was measured again: it starts over.
-            if (
-                goal?.body !== body ||
-                retargets(goal.x, x) ||
-                (y !== undefined && retargets(goal.y ?? y, y))
-            ) {
-                body.goTo(x, SPEEDS[pace], y);
-                goal = { body, x, y };
-            }
-            if (body.blocked) {
-                body.halt();
-                return 'failed';
-            }
-            if (body.destination === undefined) {
-                return 'done';
-            }
-            yield;
-        }
-    }
-
-    *#stand(): Steps {
-        for (;;) {
-            const body = this.#options.body();
-            if (
-                body.grounded &&
-                Math.abs(body.angle) < UPRIGHT &&
-                !this.#options.world().monkeyHeld
-            ) {
-                return 'done';
-            }
-            yield;
-        }
-    }
-
-    // Leaves his feet at this speed and ends once he is back on them. He can only jump from
-    // them.
-    *#jump(vx: number, vy: number, reach?: number): Steps {
-        const body = this.#options.body();
-        if (!body.grounded) {
-            return 'failed';
-        }
-        body.launch(vx, vy);
-        // The world's step comes before the next poll: he has left the ground by then.
-        for (;;) {
-            yield;
-            const now = this.#options.body();
-            if (now.grounded || this.#holdsWithin(now, reach)) {
-                return 'done';
-            }
-            // Nothing brings him down any more.
-            if (this.#options.world().zeroGravity) {
-                return 'failed';
-            }
-        }
-    }
-
-    // Goes for the cigarette wherever it is taken, and stops dead once upon it. A page measured again
-    // gives him his cigarette back, which ends it too.
-    *#fly(): Steps {
-        for (let started = false; ; started = true) {
-            const body = this.#options.body();
-            const at = this.#options.world().cigarette();
-            // Grabbed while he transformed: taking off, the flight would overwrite the throw.
-            const held = this.#options.world().monkeyHeld;
-            if (!at || held || (started && !body.flying)) {
-                body.halt();
-                return 'failed';
-            }
-            if (withinReach(at, body.position, CATCH)) {
-                body.halt();
-                return 'done';
-            }
-            body.fly(at);
-            yield;
-        }
-    }
-
-    // The cigarette in the visitor's hand is within `reach` of the top of his head.
-    #holdsWithin(body: MonkeyBody, reach: number | undefined): boolean {
-        const world = this.#options.world();
-        const view = world.cigarette();
-        return (
-            reach !== undefined &&
-            view !== undefined &&
-            world.cigaretteHeld &&
-            withinReach(view, { x: body.position.x, y: body.top }, reach)
-        );
-    }
-
-    *#carry(id: number, pace?: Pace): Steps {
-        const { world, body } = this.#options;
-        const hands = this.#hands;
-        const elapsed = (): number => this.#elapsed;
-        if (hands.piece !== undefined) {
-            // His hands are full: with this piece, he has what he was asked for.
-            return hands.piece === id ? 'done' : 'failed';
-        }
-        // Beside the piece, on the side he is on: he would push it from its middle.
-        const beside = (): Target | undefined => {
-            const piece = world().piece(id);
-            if (!piece || piece.pinned || piece.taken || piece.held) {
-                return undefined;
-            }
-            const side = body().position.x < piece.position.x ? -1 : 1;
-            return {
-                x: piece.position.x + (side * (piece.width + MONKEY_WIDTH)) / 2,
-                y: piece.position.y,
+        const move = moveFor(request, this.#context);
+        if (typeof move === 'string' || 'outcome' in move) {
+            task.finish(move);
+        } else if ('steps' in move) {
+            const { steps, cut } = move;
+            const poll = (): Ending | undefined => {
+                const step = steps.next();
+                return step.done ? step.value : undefined;
             };
-        };
-        if ((yield* this.#walkTo(beside, pace)) === 'failed') {
-            return 'failed';
-        }
-        const taken = hands.take(id);
-        if (!taken) {
-            return 'failed';
-        }
-        const { offset: from, angle } = taken;
-        yield* tween(LIFT_TIME, elapsed, (t) => {
-            hands.hold(
-                {
-                    x: lerp(from.x, OVERHEAD.x, t),
-                    y: lerp(from.y, OVERHEAD.y, t),
-                },
-                // Upright by the time it is overhead: he puts it home the right way up.
-                lerp(angle, 0, t),
-            );
-        });
-        return hands.holding(id) ? 'done' : 'failed';
-    }
-
-    *#place(id: number, pace?: Pace): Steps {
-        const { world, body } = this.#options;
-        const hands = this.#hands;
-        const elapsed = (): number => this.#elapsed;
-        const carried = hands.holding(id);
-        if (!carried) {
-            return 'failed';
-        }
-        const { home, offset: from, angle } = carried;
-        // The page measured again on the way: the piece is not his any more.
-        const under = (y: number) => (): Target | undefined =>
-            hands.holding(id) && { x: home.x, y };
-        // His overhead piece at home, so the toss is short (under gravity only the x counts).
-        let outcome = yield* this.#walkTo(under(home.y - OVERHEAD.y), pace);
-        // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to the
-        // floor under home, where he stands in gravity, and the toss then reads as the usual one.
-        if (outcome === 'failed' && world().zeroGravity) {
-            outcome = yield* this.#walkTo(under(world().bounds.floor), pace);
-        }
-        if (outcome === 'failed') {
-            return 'failed';
-        }
-        yield* tween(TOSS_TIME, elapsed, (t) => {
-            const at = body().position;
-            hands.hold(
-                {
-                    x: lerp(from.x, home.x - at.x, t),
-                    y:
-                        lerp(from.y, home.y - at.y, t) -
-                        Math.sin(t * Math.PI) * TOSS_ARC,
-                },
-                angle,
-            );
-        });
-        if (!hands.holding(id)) {
-            return 'failed';
-        }
-        // His hands are free, and the request answered, before `item.restored` is heard: a listener
-        // may ask for the next piece at once.
-        hands.free();
-        this.#restoring = id;
-        return 'done';
-    }
-
-    // The piece a finished `place` threw home is pinned there once the request has been answered.
-    #restoreDue(): void {
-        const id = this.#restoring;
-        this.#restoring = undefined;
-        if (id !== undefined) {
-            this.#options.world().restore(id);
+            task.poll = poll;
+            if (cut) {
+                task.undo = cut;
+            }
+            const ending = poll();
+            if (ending !== undefined) {
+                task.finish(ending);
+            }
+        } else {
+            const { ms, revert } = move;
+            const cancel = this.#options.clock.after(ms, () => {
+                revert();
+                task.finish('done');
+            });
+            task.undo = (): void => {
+                cancel();
+                revert();
+            };
         }
     }
 
     #show(): void {
-        const world = this.#options.world();
+        const { world, body, hands, stance } = this.#context;
         this.#options.look.show(
             appearanceIn({
-                stance: this.#stance,
+                stance,
                 overlay: this.#overlays.shown,
-                body: this.#options.body(),
-                held: world.monkeyHeld,
-                carrying: this.#hands.piece !== undefined,
-                cigarette: world.cigaretteState,
+                body: body(),
+                held: world().monkeyHeld,
+                carrying: hands.piece !== undefined,
+                cigarette: world().cigaretteState,
             }),
         );
     }

@@ -1,0 +1,103 @@
+import type { MonkeyRequest } from '../ports/monkey';
+import type { Outcome } from '../ports/motor';
+import { fly, jump } from './airborne';
+import { carry, place } from './carrying';
+import { lose } from './cigarette';
+import { enter } from './enter';
+import type { Move, MoveContext } from './move';
+import { send } from './send';
+import { stand, walkTo } from './walking';
+
+const doneIf = (carriedOut: boolean): Outcome =>
+    carriedOut ? 'done' : 'failed';
+
+// Kept until another request changes it, or for `ms` if told so.
+const keep = (ms: number | undefined, revert: () => void): Move =>
+    ms === undefined ? 'done' : { ms, revert };
+
+// How each request is carried out: a new move is a module of its own and an entry here.
+export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
+    const { world, body, elapsed, hands, stance } = context;
+    // A request cut short leaves him standing where he is, not walking on.
+    const halt = (): void => {
+        body().halt();
+    };
+    // A piece he was carrying stays held overhead.
+    const settle = (): void => {
+        halt();
+        hands.settle();
+    };
+    // Until the request ends, the loose pieces are no obstacle: walking at one, he would shove it
+    // about and follow it. A page measured again fails the request, and its body starts solid.
+    const passThrough = (): void => {
+        body().passThrough(true);
+    };
+    switch (request.type) {
+        case 'face':
+            stance.facing = request.direction;
+            return 'done';
+        case 'stop':
+            // What he was doing, if anything, was cut when this came: it stopped him.
+            return 'done';
+        case 'pose':
+            stance.pose = request.pose;
+            return keep(request.ms, () => {
+                stance.pose = 'stand';
+            });
+        case 'mood':
+            stance.mood = request.mood;
+            return keep(request.ms, () => {
+                stance.mood = 'calm';
+            });
+        case 'stand':
+            return { steps: stand(context) };
+        case 'walk':
+            if (request.through === true) {
+                passThrough();
+            }
+            return {
+                steps: walkTo(context, () => ({ x: request.x }), request.pace),
+                cut: halt,
+            };
+        case 'jump':
+            return { steps: jump(context, request), cut: halt };
+        case 'fly':
+            return { steps: fly(context), cut: halt };
+        case 'enter':
+            enter(context, request.from);
+            return 'done';
+        case 'carry':
+            passThrough();
+            return {
+                steps: carry(context, request.piece, request.pace),
+                cut: settle,
+            };
+        case 'place':
+            passThrough();
+            return {
+                steps: place(context, request.piece, request.pace),
+                cut: settle,
+            };
+        case 'send':
+            return {
+                steps: send(request.pieces, request.gap, elapsed, (id) =>
+                    hands.send(id, request.path),
+                ),
+            };
+        case 'drop':
+            // It is let go overlapping his head: solid at once, it would crush or throw him.
+            passThrough();
+            hands.drop();
+            return 'done';
+        case 'lose':
+            return lose(context, request.cause);
+        case 'pickup':
+        case 'discard':
+            return doneIf(world().pickUpCigarette(request.type === 'discard'));
+        case 'relight':
+            return doneIf(world().lightCigarette());
+        default:
+            // The director sends free JSON.
+            return 'failed';
+    }
+};

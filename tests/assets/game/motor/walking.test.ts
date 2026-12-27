@@ -1,6 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
-import { retargets } from '../../../../assets/game/motor/monkey_motor';
+import { retargets } from '../../../../assets/game/motor/walking';
 import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import { floating, pieces, setup, spec } from './motor_fixture';
@@ -69,6 +69,17 @@ describe('walking', () => {
             4.2,
             undefined,
         ]);
+    });
+
+    it('walks when the pace is null, as the director’s free JSON may say', () => {
+        const { monkey, ask, frame, last } = setup();
+        const goTo = vi.spyOn(monkey, 'goTo');
+
+        ask({ type: 'walk', x: 800, pace: null } as unknown as MonkeyRequest);
+        frame(5);
+
+        expect(goTo.mock.calls).toEqual([[800, 3, undefined]]);
+        expect(last().gait).toBe('walk');
     });
 
     it('stays between the walls: he cannot go nearer than his half width', () => {

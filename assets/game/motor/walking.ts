@@ -1,0 +1,88 @@
+import { MONKEY_HEIGHT } from '../physics/bodies';
+import type { MonkeyBody } from '../physics/monkey_body';
+import { WALL_MARGIN, type Pace } from '../ports/monkey';
+import type { Outcome } from '../ports/motor';
+import type { MoveContext } from './move';
+
+// Pixels per 60 Hz step, from the prototype.
+const SPEEDS: Record<Pace, number> = {
+    walk: 3,
+    run: 6.5,
+    // After his cigarette in the visitor's hand: the prototype's 4.2.
+    chase: 4.2,
+};
+// A target that moves this far makes him turn to the new spot.
+const RETARGET = 8;
+// Upright on his feet again: within this many radians of vertical.
+const UPRIGHT = 0.05;
+
+// Where to walk to: the x that gravity asks for, and the y only a swim reaches.
+export interface Target {
+    x: number;
+    y?: number;
+}
+
+// Whether a goal he knows of must be set again for a target that may have moved.
+export const retargets = (known: number, wanted: number): boolean =>
+    Math.abs(known - wanted) > RETARGET;
+
+// Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
+// swims, to its `y` too (without one, at his height).
+export function* walkTo(
+    context: MoveContext,
+    target: () => Target | undefined,
+    asked?: Pace,
+): Generator<void, Outcome> {
+    let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
+    // Not a default of the parameter: the director's free JSON may hold a null.
+    const pace = asked ?? 'walk';
+    context.stance.pace = pace;
+    for (;;) {
+        const wanted = target();
+        const body = context.body();
+        if (wanted === undefined) {
+            body.halt();
+            return 'failed';
+        }
+        const { width, floor } = context.world().bounds;
+        const x = Math.max(
+            WALL_MARGIN,
+            Math.min(width - WALL_MARGIN, wanted.x),
+        );
+        const y =
+            wanted.y === undefined
+                ? undefined
+                : Math.max(
+                      MONKEY_HEIGHT / 2,
+                      Math.min(floor - MONKEY_HEIGHT / 2, wanted.y),
+                  );
+        // The body is another one when the page was measured again: it starts over.
+        if (
+            goal?.body !== body ||
+            retargets(goal.x, x) ||
+            (y !== undefined && retargets(goal.y ?? y, y))
+        ) {
+            body.goTo(x, SPEEDS[pace], y);
+            goal = { body, x, y };
+        }
+        if (body.blocked) {
+            body.halt();
+            return 'failed';
+        }
+        if (body.destination === undefined) {
+            return 'done';
+        }
+        yield;
+    }
+}
+
+export function* stand({ world, body }: MoveContext): Generator<void, Outcome> {
+    while (
+        !body().grounded ||
+        Math.abs(body().angle) >= UPRIGHT ||
+        world().monkeyHeld
+    ) {
+        yield;
+    }
+    return 'done';
+}

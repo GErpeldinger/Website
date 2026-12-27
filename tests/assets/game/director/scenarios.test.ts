@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     monkeyAt,
     scenarios,
@@ -9,6 +9,7 @@ import type { Engine } from '../../../../assets/game/brain/engine';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { rect } from '../dom';
+import { framesEvery, pointerLog, type Seen } from './hand_fixture';
 
 // The Brain of the monkey, which the scenarios start behaviours on; `starts` is what it answers.
 const setup = (
@@ -53,49 +54,6 @@ const run = (label: string, game: ScenarioGame): string | undefined => {
         throw new Error(`No scenario ${label}.`);
     }
     return scenario.run(game);
-};
-
-// The browser's frames, run by hand, `ms` apart on a clock of their own.
-const framesEvery = (
-    ms: number,
-): { pending: () => number; step: (count: number) => void } => {
-    const callbacks: (() => void)[] = [];
-    vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
-        callbacks.push(callback),
-    );
-    let time = 1000;
-    vi.spyOn(performance, 'now').mockImplementation(() => time);
-    return {
-        pending: () => callbacks.length,
-        step: (count): void => {
-            for (let i = 0; i < count; i++) {
-                time += ms;
-                callbacks.shift()?.();
-            }
-        },
-    };
-};
-
-type Seen = [type: string, clientX: number, clientY: number][];
-
-// What the window hears from the pointer until the end of the test.
-const pointerLog = (...types: string[]): Seen => {
-    const seen: Seen = [];
-    const stop = new AbortController();
-    onTestFinished(() => {
-        stop.abort();
-    });
-    for (const type of types) {
-        window.addEventListener(
-            type,
-            (event) => {
-                const { clientX, clientY } = event as PointerEvent;
-                seen.push([type, clientX, clientY]);
-            },
-            { signal: stop.signal },
-        );
-    }
-    return seen;
 };
 
 const pageWidth = (width: number): void => {

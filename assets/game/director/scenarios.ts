@@ -1,5 +1,6 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
+import { after, centre, fire, moveBy, nextFrame, now } from './hand';
 import { EDGE } from './poses';
 import { shows } from './shows';
 
@@ -51,56 +52,6 @@ const nearHim =
         return undefined;
     };
 
-// A real pointer moves once per browser frame, and the hand reads its speed from their times: the
-// game clock cannot pace this, and the panel is development only.
-const nextFrame = (callback: () => void): void => {
-    // eslint-disable-next-line no-restricted-globals -- see above
-    requestAnimationFrame(callback);
-};
-
-// A mouse event of the hand at a point of the screen.
-const fire = (target: EventTarget, type: string, { x, y }: Point): void => {
-    target.dispatchEvent(
-        new PointerEvent(type, {
-            bubbles: true,
-            pointerId: 1,
-            pointerType: 'mouse',
-            button: 0,
-            clientX: x,
-            clientY: y,
-        }),
-    );
-};
-
-const centre = (element: Element): Point => {
-    const box = element.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-};
-
-// The visitor's pointer: a press on the element, `moves` moves of (dx, dy), one per animation frame,
-// then a release.
-const moveBy = (
-    element: Element,
-    { x: dx, y: dy }: Point,
-    moves: number,
-): void => {
-    const at = centre(element);
-    fire(element, 'pointerdown', at);
-    let done = 0;
-    const step = (): void => {
-        if (done === moves) {
-            fire(window, 'pointerup', at);
-            return;
-        }
-        done++;
-        at.x += dx;
-        at.y += dy;
-        fire(window, 'pointermove', at);
-        nextFrame(step);
-    };
-    nextFrame(step);
-};
-
 // Throws him with the hand, which takes him whatever tool is chosen.
 const fling =
     (direction: () => Point, moves: number) => (): string | undefined => {
@@ -123,24 +74,6 @@ const HOLD_TOP = 40;
 const HEAD = 30;
 const RISE = 1.2;
 const DRIFT = 0.06;
-
-// The browser's clock, for a hand that does not follow the game's (see `nextFrame`).
-const now = (): number => {
-    // eslint-disable-next-line no-restricted-globals -- see `nextFrame`
-    return performance.now();
-};
-
-const after = (ms: number, then: () => void): void => {
-    const since = now();
-    const wait = (): void => {
-        if (now() - since >= ms) {
-            then();
-            return;
-        }
-        nextFrame(wait);
-    };
-    nextFrame(wait);
-};
 
 // The visitor takes the cigarette he dropped, with the hand: knocked off, left to land, then
 // pressed on, raised above his head and held there, moving slowly away, until it is no longer on

@@ -1,0 +1,73 @@
+import type { Point } from '../events/game_events';
+
+// A real pointer moves once per browser frame, and the hand reads its speed from their times: the
+// game clock cannot pace this, and the panel is development only.
+export const nextFrame = (callback: () => void): void => {
+    // eslint-disable-next-line no-restricted-globals -- see above
+    requestAnimationFrame(callback);
+};
+
+// A mouse event of the hand at a point of the screen.
+export const fire = (
+    target: EventTarget,
+    type: string,
+    { x, y }: Point,
+): void => {
+    target.dispatchEvent(
+        new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 1,
+            pointerType: 'mouse',
+            button: 0,
+            clientX: x,
+            clientY: y,
+        }),
+    );
+};
+
+export const centre = (element: Element): Point => {
+    const box = element.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+};
+
+// The visitor's pointer: a press on the element, `moves` moves of (dx, dy), one per animation frame,
+// then a release.
+export const moveBy = (
+    element: Element,
+    { x: dx, y: dy }: Point,
+    moves: number,
+): void => {
+    const at = centre(element);
+    fire(element, 'pointerdown', at);
+    let done = 0;
+    const step = (): void => {
+        if (done === moves) {
+            fire(window, 'pointerup', at);
+            return;
+        }
+        done++;
+        at.x += dx;
+        at.y += dy;
+        fire(window, 'pointermove', at);
+        nextFrame(step);
+    };
+    nextFrame(step);
+};
+
+// The browser's clock, for a hand that does not follow the game's (see `nextFrame`).
+export const now = (): number => {
+    // eslint-disable-next-line no-restricted-globals -- see `nextFrame`
+    return performance.now();
+};
+
+export const after = (ms: number, then: () => void): void => {
+    const since = now();
+    const wait = (): void => {
+        if (now() - since >= ms) {
+            then();
+            return;
+        }
+        nextFrame(wait);
+    };
+    nextFrame(wait);
+};

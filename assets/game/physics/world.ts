@@ -2,7 +2,6 @@ import {
     Bodies,
     Body,
     Composite,
-    Constraint,
     Engine,
     Events,
     Query,
@@ -40,9 +39,10 @@ import {
     type CigaretteView,
 } from './cigarette';
 import { Deliveries } from './deliveries';
+import { CIGARETTE, Hand, MONKEY } from './hand';
 import type { Traits } from './kinds';
 import { MonkeyBody } from './monkey_body';
-import { capSpeed, kick } from './motion';
+import { kick } from './motion';
 import {
     LEFT_AFTER,
     outOfJump,
@@ -54,7 +54,6 @@ import {
     hurtsMonkey,
     isCalm,
     isHardHit,
-    isThrow,
     loosensPinned,
 } from './rules';
 import { Vortex } from './vortex';
@@ -82,12 +81,8 @@ const CALM_STEPS = 30;
 // The prototype scales the blast's falloff by 0.4 for the cigarette; `kick`'s base push stays.
 const CIGARETTE_KICK = 0.4;
 
+export { CIGARETTE, MONKEY };
 export type { Bounds, PieceSpec };
-
-// What the hand names the monkey by: the pieces are numbered from 0.
-export const MONKEY = -1;
-// ... and the dropped cigarette.
-export const CIGARETTE = -2;
 
 // Where a loose piece is now, as an offset and a turn from its home.
 export interface Placement {
@@ -148,13 +143,6 @@ export interface PieceInfo {
     held: boolean;
 }
 
-// What holds the hand's spring: a piece, the dropped cigarette, or (with neither) the monkey.
-interface Held {
-    piece: Piece | undefined;
-    cigarette: boolean;
-    constraint: Constraint;
-}
-
 interface Bomb {
     id: number;
     body: Body;
@@ -192,6 +180,7 @@ export class PhysicsWorld {
     readonly #pieceOf = new WeakMap<Body, Piece>();
     readonly #bombs = new Map<Body, Bomb>();
     readonly #still = new Stillness(CALM_STEPS);
+    readonly #hand: Hand;
     readonly #cigarette = new Cigarette();
     readonly #deliveries = new Deliveries();
     // Struck hard enough to come loose: freed at the start of the next step, never mid-collision.
@@ -201,7 +190,6 @@ export class PhysicsWorld {
     #hits: Hit[] = [];
     #monkeyHits: MonkeyHit[] = [];
     #monkey: MonkeyBody | undefined;
-    #held: Held | undefined;
     #vortex: { vortex: Vortex; cancelEnd: () => void } | undefined;
     #aim: number | undefined;
     // Cancels the wait that ends in `monkey.left`, while he is out of the page and not held.
@@ -216,6 +204,11 @@ export class PhysicsWorld {
         this.#bounds = bounds;
         this.#options = options;
         this.#engine.gravity.y = 1;
+        this.#hand = new Hand({
+            bounds,
+            space: this.#engine.world,
+            still: this.#still,
+        });
 
         for (const spec of specs) {
             this.#add(spec);
@@ -236,7 +229,7 @@ export class PhysicsWorld {
     }
 
     get holding(): boolean {
-        return this.#held !== undefined;
+        return this.#hand.holding;
     }
 
     get bounds(): Bounds {
@@ -245,16 +238,12 @@ export class PhysicsWorld {
 
     // The visitor has the monkey in hand.
     get monkeyHeld(): boolean {
-        return (
-            this.#held !== undefined &&
-            !this.#held.piece &&
-            !this.#held.cigarette
-        );
+        return this.#hand.holds(MONKEY);
     }
 
     // The visitor has the dropped cigarette in hand.
     get cigaretteHeld(): boolean {
-        return this.#held?.cigarette === true;
+        return this.#hand.holds(CIGARETTE);
     }
 
     // ... and higher than he can jump.
@@ -286,7 +275,7 @@ export class PhysicsWorld {
     get resting(): boolean {
         return (
             this.#still.holds &&
-            this.#held === undefined &&
+            !this.#hand.holding &&
             this.#bombs.size === 0 &&
             this.#deliveries.running.length === 0 &&
             this.#vortex === undefined
@@ -348,74 +337,26 @@ export class PhysicsWorld {
     // Takes hold of a piece at a point of the page, of the monkey (`MONKEY`) or of the dropped
     // cigarette (`CIGARETTE`). Returns false if it can't be held.
     grab(id: number, at: Point): boolean {
+        if (this.#hand.holding) {
+            return false;
+        }
         if (id === MONKEY) {
             return this.#grabMonkey(at);
         }
         if (id === CIGARETTE) {
             return this.#grabCigarette(at);
         }
-        const piece = this.#pieces.get(id);
-        if (
-            !piece?.traits.grabbable ||
-            this.#inHands(piece) ||
-            this.#held ||
-            !isNear(piece.body, at)
-        ) {
-            return false;
-        }
-        this.letGo(id);
-        this.#free(piece, 'grab');
-        this.#held = {
-            piece,
-            cigarette: false,
-            constraint: this.#spring(piece.body, at),
-        };
-        this.#options.events.emit('item.grabbed', {
-            id,
-            kind: piece.kind,
-            at: { x: at.x, y: at.y },
-        });
-        return true;
+        return this.#grabPiece(id, at);
     }
 
-    // The pointer moved: the held piece follows through a spring, so it lags and swings. The
-    // pointer can leave the page; a spring aimed past a wall would pull the body through it.
+    // The pointer moved: what is held follows it.
     drag(to: Point): void {
-        if (this.#held) {
-            const { width, floor } = this.#bounds;
-            this.#held.constraint.pointA = {
-                x: Math.max(0, Math.min(width, to.x)),
-                y: Math.max(0, Math.min(floor, to.y)),
-            };
-        }
+        this.#hand.drag(to);
     }
 
     // Lets go with the pointer's velocity, in pixels per step.
     release(velocity: Point): void {
-        const held = this.#held;
-        if (!held) {
-            return;
-        }
-        this.#held = undefined;
-        Composite.remove(this.#engine.world, held.constraint);
-        if (held.cigarette) {
-            this.#throwCigarette(velocity);
-            return;
-        }
-        if (!held.piece) {
-            this.#throwMonkey(velocity);
-            return;
-        }
-        const thrown = capSpeed(velocity, MAX_THROW);
-        Body.setVelocity(held.piece.body, thrown);
-        this.#still.disturb();
-        const { id, kind } = held.piece;
-        const speed = Math.hypot(thrown.x, thrown.y);
-        if (isThrow(speed)) {
-            this.#options.events.emit('item.thrown', { id, kind, speed });
-        } else {
-            this.#options.events.emit('item.dropped', { id, kind });
-        }
+        this.#hand.release(velocity);
     }
 
     // The monkey stands on the floor at `x`, or at the nearest spot his body fits between the walls.
@@ -456,19 +397,17 @@ export class PhysicsWorld {
         if (!body) {
             return false;
         }
-        const held = this.#held?.cigarette ? this.#held : undefined;
+        const held = this.cigaretteHeld;
         if (held) {
-            Composite.remove(this.#engine.world, held.constraint);
-            this.#held = undefined;
+            this.#hand.open();
         }
         Composite.remove(this.#engine.world, body);
-        if (held && !discard) {
-            this.#options.events.emit('cig.snatched', undefined);
-        }
         if (discard) {
             this.#options.events.emit('cig.discarded', {
                 at: { x: body.position.x, y: body.position.y },
             });
+        } else if (held) {
+            this.#options.events.emit('cig.snatched', undefined);
         }
         return true;
     }
@@ -496,7 +435,7 @@ export class PhysicsWorld {
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
                 pinned: piece.pinned,
                 taken: piece.taken,
-                held: this.#held?.piece === piece,
+                held: this.#hand.holds(id),
             }
         );
     }
@@ -514,10 +453,8 @@ export class PhysicsWorld {
     loose(): LoosePiece[] {
         return [...this.#pieces.values()]
             .filter(
-                (piece) =>
-                    !piece.pinned &&
-                    !piece.taken &&
-                    this.#held?.piece !== piece,
+                ({ id, pinned, taken }) =>
+                    !pinned && !taken && !this.#hand.holds(id),
             )
             .map(({ id, body, home, traits }) => ({
                 id,
@@ -534,7 +471,7 @@ export class PhysicsWorld {
 
     // The visitor has a piece in hand.
     get pieceHeld(): boolean {
-        return this.#held?.piece !== undefined;
+        return [...this.#pieces.keys()].some((id) => this.#hand.holds(id));
     }
 
     // Every piece is back at home and pinned: none loose, held or carried.
@@ -546,12 +483,7 @@ export class PhysicsWorld {
     // False if it is pinned, held by the visitor or already taken.
     take(id: number): boolean {
         const piece = this.#pieces.get(id);
-        if (
-            !piece ||
-            piece.pinned ||
-            piece.taken ||
-            this.#held?.piece === piece
-        ) {
+        if (!piece || piece.pinned || piece.taken || this.#hand.holds(id)) {
             return false;
         }
         piece.taken = true;
@@ -609,7 +541,7 @@ export class PhysicsWorld {
             return;
         }
         this.#deliveries.stop(id);
-        if (this.#held?.piece === piece) {
+        if (this.#hand.holds(id)) {
             this.release({ x: 0, y: 0 });
         }
         Body.setPosition(piece.body, piece.home);
@@ -965,80 +897,83 @@ export class PhysicsWorld {
         );
     }
 
-    #spring(body: Body, at: Point): Constraint {
-        const constraint = Constraint.create({
-            pointA: { x: at.x, y: at.y },
-            bodyB: body,
-            pointB: {
-                x: at.x - body.position.x,
-                y: at.y - body.position.y,
+    #grabPiece(id: number, at: Point): boolean {
+        const piece = this.#pieces.get(id);
+        if (
+            !piece?.traits.grabbable ||
+            this.#inHands(piece) ||
+            !isNear(piece.body, at)
+        ) {
+            return false;
+        }
+        const { kind, body } = piece;
+        const { events } = this.#options;
+        this.letGo(id);
+        this.#free(piece, 'grab');
+        this.#hand.take(
+            {
+                id,
+                body,
+                maxThrow: MAX_THROW,
+                released: (speed, thrown) => {
+                    if (thrown) {
+                        events.emit('item.thrown', { id, kind, speed });
+                    } else {
+                        events.emit('item.dropped', { id, kind });
+                    }
+                },
             },
-            stiffness: 0.14,
-            damping: 0.08,
-            length: 0,
-        });
-        Composite.add(this.#engine.world, constraint);
-        return constraint;
+            at,
+        );
+        events.emit('item.grabbed', { id, kind, at: { x: at.x, y: at.y } });
+        return true;
     }
 
+    // The Motor hears whether he was thrown or only put down.
     #grabMonkey(at: Point): boolean {
         const monkey = this.#monkey;
         // Flying, he is too fast for the hand.
-        if (!monkey || this.#held || monkey.flying) {
+        if (!monkey || monkey.flying) {
             return false;
         }
-        this.#held = {
-            piece: undefined,
-            cigarette: false,
-            constraint: this.#spring(monkey.body, at),
-        };
-        this.#options.events.emit('monkey.grabbed', {
-            at: { x: at.x, y: at.y },
-        });
+        const { events } = this.#options;
+        this.#hand.take(
+            {
+                id: MONKEY,
+                body: monkey.body,
+                maxThrow: MAX_MONKEY_THROW,
+                released: (speed, thrown) => {
+                    if (thrown) {
+                        events.emit('monkey.thrown', { speed });
+                    } else {
+                        events.emit('monkey.dropped', undefined);
+                    }
+                },
+            },
+            at,
+        );
+        events.emit('monkey.grabbed', { at: { x: at.x, y: at.y } });
         return true;
     }
 
     #grabCigarette(at: Point): boolean {
-        const body = this.#cigarette.body;
+        const { body } = this.#cigarette;
         // On touch the grab comes a long press after the press: it may have rolled away.
-        if (!body || this.#held || !this.cigaretteNear(at)) {
+        if (!body || !this.cigaretteNear(at)) {
             return false;
         }
         // Held by its middle, not by the point pressed: it hangs level from the hand.
-        this.#held = {
-            piece: undefined,
-            cigarette: true,
-            constraint: this.#spring(body, body.position),
-        };
+        this.#hand.take(
+            {
+                id: CIGARETTE,
+                body,
+                maxThrow: MAX_CIGARETTE_THROW,
+                released: () => undefined,
+            },
+            body.position,
+        );
         this.#options.events.emit('cig.grabbed', { at: { x: at.x, y: at.y } });
         return true;
-    }
-
-    // Let go of the cigarette: it flies at the pointer's speed, up to a cap.
-    #throwCigarette(velocity: Point): void {
-        const body = this.#cigarette.body;
-        if (body) {
-            Body.setVelocity(body, capSpeed(velocity, MAX_CIGARETTE_THROW));
-            this.#still.disturb();
-        }
-    }
-
-    // Let go of the monkey: he flies at the pointer's speed, up to a cap, and the Motor hears
-    // whether he was thrown or only put down.
-    #throwMonkey(velocity: Point): void {
-        const monkey = this.#monkey;
-        if (!monkey) {
-            return;
-        }
-        const thrown = capSpeed(velocity, MAX_MONKEY_THROW);
-        Body.setVelocity(monkey.body, thrown);
-        this.#still.disturb();
-        const speed = Math.hypot(thrown.x, thrown.y);
-        if (isThrow(speed)) {
-            this.#options.events.emit('monkey.thrown', { speed });
-        } else {
-            this.#options.events.emit('monkey.dropped', undefined);
-        }
     }
 
     // One step of the tornado's air on everything in its reach.

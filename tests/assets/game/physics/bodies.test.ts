@@ -32,6 +32,13 @@ const piece = (over = {}): Body =>
         ...over,
     });
 
+// A chamfer starts at its radius from the corner, along the edge.
+const startsAt = (body: Body, x: number, y: number): boolean =>
+    body.vertices.some(
+        (vertex) =>
+            Math.abs(vertex.x - x) < 0.01 && Math.abs(vertex.y - y) < 0.01,
+    );
+
 describe('pieceBody', () => {
     it('is pinned in place, a rectangle at the measured box', () => {
         const body = piece();
@@ -68,13 +75,6 @@ describe('pieceBody', () => {
         expect(density('medium')).toBe(densityOf('medium'));
         expect(density('heavy')).toBe(densityOf('heavy'));
     });
-
-    // A chamfer starts at its radius from the corner, along the edge.
-    const startsAt = (body: Body, x: number, y: number): boolean =>
-        body.vertices.some(
-            (vertex) =>
-                Math.abs(vertex.x - x) < 0.01 && Math.abs(vertex.y - y) < 0.01,
-        );
 
     it('rounds its corners by 4 px, so it does not snag', () => {
         const body = piece();
@@ -173,15 +173,7 @@ describe('monkeyBody', () => {
     });
 
     it('rounds its corners by 14 px', () => {
-        const body = monkeyBody(300, 700);
-
-        expect(
-            body.vertices.some(
-                (vertex) =>
-                    Math.abs(vertex.x - 280) < 0.01 &&
-                    Math.abs(vertex.y - 644) < 0.01,
-            ),
-        ).toBe(true);
+        expect(startsAt(monkeyBody(300, 700), 280, 644)).toBe(true);
     });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { place, setup, spec, withMonkey } from './world_fixture';
+import { place, setup, spec, withCigarette } from './world_fixture';
 
 describe('the tornado', () => {
     it('does not start under reduced motion', () => {
@@ -150,9 +150,7 @@ describe('what the effects layer sees of it', () => {
 
 describe('a tornado passing over the cigarette', () => {
     it('sweeps it up and the ceiling and walls keep it in the page', () => {
-        const { world, advance } = withMonkey();
-        world.loseCigarette(1, 'hit');
-        advance(200);
+        const { world, advance } = withCigarette();
 
         world.startTornado(317);
         advance(30);
@@ -166,9 +164,7 @@ describe('a tornado passing over the cigarette', () => {
     });
 
     it('leaves it alone when it is out of its reach', () => {
-        const { world, advance } = withMonkey();
-        world.loseCigarette(1, 'hit');
-        advance(200);
+        const { world, advance } = withCigarette();
 
         world.startTornado(900);
         advance(30);

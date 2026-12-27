@@ -1,10 +1,13 @@
-import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { CIGARETTE, MONKEY, STEP } from '../../../../assets/game/physics/world';
+import type {
+    ExitSide,
+    Point,
+} from '../../../../assets/game/events/game_events';
+import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import {
-    cigaretteAt,
+    put,
     setup,
-    withCigarette,
+    withCigaretteInHand,
     withMonkey,
     type MonkeyHarness,
 } from './world_fixture';
@@ -14,17 +17,14 @@ import {
 describe('the monkey leaving the page', () => {
     // High enough that he is still falling back after the 1.5 s wait.
     const above = { x: 400, y: -5000 };
-    const placeAt = (
-        harness: MonkeyHarness,
-        at: { x: number; y: number },
-    ): void => {
-        Body.setPosition(harness.monkey.body, at);
-        Body.setVelocity(harness.monkey.body, { x: 0, y: 0 });
+    const gone = (at: Point = above): MonkeyHarness => {
+        const harness = withMonkey();
+        put(harness.monkey, at);
+        return harness;
     };
 
     it('says so once he has been out for 1.5 s, by the top', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
 
         harness.advance(85);
         expect(harness.events('monkey.left')).toEqual([]);
@@ -33,26 +33,20 @@ describe('the monkey leaving the page', () => {
         expect(harness.events('monkey.left')).toEqual([{ side: 'top' }]);
     });
 
-    it('says the side he went by, on the floor that goes on beyond the page or past its end', () => {
-        const left = withMonkey();
-        placeAt(left, { x: -100, y: 665 });
-        left.advance(100);
-        expect(left.events('monkey.left')).toEqual([{ side: 'left' }]);
+    it.each<[string, ExitSide, Point]>([
+        ['on the floor beyond the page', 'left', { x: -100, y: 665 }],
+        ['on the floor beyond the page', 'right', { x: 1100, y: 665 }],
+        ['past the end of that floor', 'right', { x: 1500, y: 2000 }],
+    ])('says the side he went by, %s: %s', (_where, side, at) => {
+        const { advance, events } = gone(at);
 
-        const right = withMonkey();
-        placeAt(right, { x: 1100, y: 665 });
-        right.advance(100);
-        expect(right.events('monkey.left')).toEqual([{ side: 'right' }]);
+        advance(100);
 
-        const beyond = withMonkey();
-        placeAt(beyond, { x: 1500, y: 2000 });
-        beyond.advance(100);
-        expect(beyond.events('monkey.left')).toEqual([{ side: 'right' }]);
+        expect(events('monkey.left')).toEqual([{ side }]);
     });
 
     it('says it again every 1.5 s while he is still out, as who heard it may have been busy', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
 
         harness.advance(200);
 
@@ -60,23 +54,21 @@ describe('the monkey leaving the page', () => {
     });
 
     it('says nothing once he is back inside, and starts again for the next exit', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
         harness.advance(100);
         expect(harness.events('monkey.left')).toHaveLength(1);
 
-        placeAt(harness, { x: 300, y: 665 });
+        put(harness.monkey, { x: 300, y: 665 });
         harness.advance(150);
         expect(harness.events('monkey.left')).toHaveLength(1);
 
-        placeAt(harness, above);
+        put(harness.monkey, above);
         harness.advance(100);
         expect(harness.events('monkey.left')).toHaveLength(2);
     });
 
     it('does not count him out while any of him is inside, set down on the edge', () => {
-        const harness = withMonkey();
-        placeAt(harness, { x: -19, y: 665 });
+        const harness = gone({ x: -19, y: 665 });
 
         harness.advance(200);
 
@@ -84,14 +76,13 @@ describe('the monkey leaving the page', () => {
     });
 
     it('says nothing when he is back inside before the wait is over, and counts again from the next exit', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
         harness.advance(60);
-        placeAt(harness, { x: 300, y: 665 });
+        put(harness.monkey, { x: 300, y: 665 });
         harness.advance(100);
         expect(harness.events('monkey.left')).toEqual([]);
 
-        placeAt(harness, above);
+        put(harness.monkey, above);
         harness.advance(60);
         expect(harness.events('monkey.left')).toEqual([]);
         harness.advance(40);
@@ -99,13 +90,12 @@ describe('the monkey leaving the page', () => {
     });
 
     it('counts the 1.5 s from the latest exit, not from one he came back from', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
         harness.advance(60);
-        placeAt(harness, { x: 300, y: 665 });
+        put(harness.monkey, { x: 300, y: 665 });
         harness.advance(5);
 
-        placeAt(harness, above);
+        put(harness.monkey, above);
         harness.advance(50);
 
         expect(harness.events('monkey.left')).toEqual([]);
@@ -114,8 +104,7 @@ describe('the monkey leaving the page', () => {
     });
 
     it('says nothing while the visitor holds him, and waits again from the moment he lets go', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
         harness.advance(30);
         harness.world.grab(MONKEY, above);
 
@@ -130,15 +119,13 @@ describe('the monkey leaving the page', () => {
     });
 
     it('does not say it for a timer that fires when he is back inside or taken, before a step noticed', () => {
-        const back = withMonkey();
-        placeAt(back, above);
+        const back = gone();
         back.advance(1);
-        placeAt(back, { x: 300, y: 300 });
+        put(back.monkey, { x: 300, y: 300 });
         back.tickClock(1750);
         expect(back.events('monkey.left')).toEqual([]);
 
-        const held = withMonkey();
-        placeAt(held, above);
+        const held = gone();
         held.advance(1);
         held.world.grab(MONKEY, above);
         held.tickClock(1750);
@@ -149,15 +136,14 @@ describe('the monkey leaving the page', () => {
         const harness = withMonkey();
         expect(harness.clock.next()).toBeUndefined();
 
-        placeAt(harness, above);
+        put(harness.monkey, above);
         harness.advance(1);
 
         expect(harness.clock.next()).toBeDefined();
     });
 
     it('drops the wait when the page is measured again', () => {
-        const harness = withMonkey();
-        placeAt(harness, above);
+        const harness = gone();
         harness.advance(1);
 
         harness.world.dispose();
@@ -179,20 +165,15 @@ describe('the monkey leaving the page', () => {
 describe('keeping the cigarette out of his reach', () => {
     const high = { x: 600, y: 60 };
     const low = { x: 600, y: 600 };
-    const inHand = (): MonkeyHarness => {
-        const h = withCigarette();
-        h.world.grab(CIGARETTE, cigaretteAt(h.world));
-        return h;
-    };
     // The hand's spring takes a moment to bring it there.
-    const at = (h: MonkeyHarness, point: { x: number; y: number }): void => {
+    const at = (h: MonkeyHarness, point: Point): void => {
         h.world.drag(point);
         h.advance(60);
     };
 
     it('is out of his reach only in the hand and up there', () => {
         expect(withMonkey().world.cigaretteOutOfReach).toBe(false);
-        const h = inHand();
+        const h = withCigaretteInHand();
         expect(h.world.cigaretteOutOfReach).toBe(false);
         at(h, high);
         expect(h.world.cigaretteOutOfReach).toBe(true);
@@ -204,7 +185,7 @@ describe('keeping the cigarette out of his reach', () => {
     });
 
     it('is said after 8 s of it, and every 8 s while it lasts', () => {
-        const h = inHand();
+        const h = withCigaretteInHand();
         at(h, high);
 
         h.advance(410);
@@ -219,7 +200,7 @@ describe('keeping the cigarette out of his reach', () => {
     });
 
     it('counts from zero again once it was within his reach', () => {
-        const h = inHand();
+        const h = withCigaretteInHand();
         at(h, high);
         h.advance(380);
         at(h, low);
@@ -233,13 +214,13 @@ describe('keeping the cigarette out of his reach', () => {
     });
 
     it('is not said once he let go or it is gone, even before a step noticed', () => {
-        const free = inHand();
+        const free = withCigaretteInHand();
         at(free, high);
         free.world.release({ x: 0, y: 0 });
         free.tickClock(10_000 + STEP);
         expect(free.events('cig.withheld')).toEqual([]);
 
-        const gone = inHand();
+        const gone = withCigaretteInHand();
         at(gone, high);
         gone.world.pickUpCigarette(false);
         gone.advance(1);
@@ -247,7 +228,7 @@ describe('keeping the cigarette out of his reach', () => {
     });
 
     it('drops the wait when the page is measured again', () => {
-        const h = inHand();
+        const h = withCigaretteInHand();
         at(h, high);
         expect(h.clock.next()).toBeDefined();
 

@@ -4,7 +4,7 @@ import {
     deliveryTime,
 } from '../../../../assets/game/physics/delivery';
 import { STEP, type PieceSpec } from '../../../../assets/game/physics/world';
-import { loosen, setup, spec, type Harness } from './world_fixture';
+import { loosen, positionOf, setup, spec, type Harness } from './world_fixture';
 
 // The pieces the world flies home by itself.
 interface DeliveryHarness extends Harness {
@@ -120,7 +120,7 @@ describe('a piece sent home', () => {
                 heard.push([name, payload]);
             }
         });
-        const lying = world.piece(1)?.position ?? { x: 0, y: 0 };
+        const lying = positionOf(world, 1);
         world.grab(1, lying);
         expect(heard).toEqual([
             ['item.grabbed', { id: 1, kind: 'block', at: lying }],
@@ -129,7 +129,7 @@ describe('a piece sent home', () => {
         world.send(1, 'arc');
         advance(5);
         heard.length = 0;
-        const flying = world.piece(1)?.position ?? { x: 0, y: 0 };
+        const flying = positionOf(world, 1);
 
         world.grab(1, flying);
 
@@ -178,7 +178,7 @@ describe('a flight broken in the air', () => {
 
     it('is caught by the hand, which can drop it', () => {
         const harness = inFlight();
-        const at = harness.world.piece(1)?.position ?? { x: 0, y: 0 };
+        const at = positionOf(harness.world, 1);
 
         expect(harness.world.grab(1, at)).toBe(true);
         expect(harness.world.pieceHeld).toBe(true);
@@ -249,7 +249,7 @@ describe('a flight broken in the air', () => {
 
     it('floats off when gravity goes, and falls when it comes back', () => {
         const harness = inFlight();
-        const { y } = harness.world.piece(1)?.position ?? { y: 0 };
+        const { y } = positionOf(harness.world, 1);
 
         harness.world.setZeroGravity(true);
         harness.advance(60);

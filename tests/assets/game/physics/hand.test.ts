@@ -1,14 +1,17 @@
 import { Composite } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
+import type { Point } from '../../../../assets/game/events/game_events';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import { CIGARETTE, MONKEY } from '../../../../assets/game/physics/world';
 import {
     cigaretteAt,
+    lay,
     loosen,
     place,
     setup,
     spec,
     withCigarette,
+    withCigaretteInHand,
     withMonkey,
 } from './world_fixture';
 
@@ -50,43 +53,26 @@ describe('taking a piece', () => {
     // The press is on the element, which is taller than a letter's body, and the piece may have
     // moved a little since.
     it.each([
-        [
-            'wide',
-            { width: 400, height: 40 },
-            0,
-            { x: 239, y: 0 },
-            { x: 241, y: 0 },
-        ],
-        [
-            'tiny',
-            { width: 10, height: 10 },
-            0,
-            { x: 0, y: 44 },
-            { x: 0, y: 46 },
-        ],
-        [
-            'upright',
-            { width: 400, height: 40 },
-            Math.PI / 2,
-            { x: 0, y: 239 },
-            { x: 61, y: 0 },
-        ],
+        ['wide', 400, 40, 0, { x: 239, y: 0 }, { x: 241, y: 0 }],
+        ['tiny', 10, 10, 0, { x: 0, y: 44 }, { x: 0, y: 46 }],
+        ['upright', 400, 40, Math.PI / 2, { x: 0, y: 239 }, { x: 61, y: 0 }],
         [
             'leaning',
-            { width: 400, height: 40 },
+            400,
+            40,
             Math.PI / 4,
             { x: 140, y: 140 },
             { x: 140, y: -140 },
         ],
     ])(
         'is held up to 40 px around a %s piece, and no further',
-        (_, size, angle, near, far) => {
-            const grab = (by: { x: number; y: number }): boolean => {
-                const { world } = setup({ specs: [spec(1, 500, 300, size)] });
+        (_, width, height, angle, near, far) => {
+            const grab = (by: Point): boolean => {
+                const { world } = setup({
+                    specs: [spec(1, 500, 300, { width, height })],
+                });
                 loosen(world, 1);
-                world.take(1);
-                world.carry(1, { x: 500, y: 300 }, angle);
-                world.letGo(1);
+                lay(world, 1, { x: 500, y: 300 }, angle);
                 return world.grab(1, { x: 500 + by.x, y: 300 + by.y });
             };
 
@@ -336,11 +322,8 @@ describe('taking the monkey', () => {
 describe('taking the cigarette', () => {
     it('is near to a press within 22 px of it, and only while it lies', () => {
         const { world } = withCigarette();
-        const view = world.cigarette();
-        const at = (dx: number): { x: number; y: number } => ({
-            x: (view?.x ?? 0) + dx,
-            y: view?.y ?? 0,
-        });
+        const { x, y } = cigaretteAt(world);
+        const at = (dx: number): Point => ({ x: x + dx, y });
 
         expect(world.cigaretteNear(at(22))).toBe(true);
         expect(world.cigaretteNear(at(-22))).toBe(true);
@@ -370,7 +353,7 @@ describe('taking the cigarette', () => {
         expect(none.cigaretteHeld).toBe(false);
 
         const { world, events } = withCigarette();
-        const at = { x: world.cigarette()?.x ?? 0, y: 690 };
+        const at = cigaretteAt(world);
         expect(world.grab(MONKEY, { x: 300, y: 650 })).toBe(true);
         expect(world.grab(CIGARETTE, at)).toBe(false);
         expect(events('cig.grabbed')).toEqual([]);
@@ -382,10 +365,9 @@ describe('taking the cigarette', () => {
 
     it('is not taken by a grab that comes after it rolled away from the press', () => {
         const { world, events } = withCigarette();
-        const view = world.cigarette();
-        const at = { x: (view?.x ?? 0) + 30, y: view?.y ?? 0 };
+        const { x, y } = cigaretteAt(world);
 
-        expect(world.grab(CIGARETTE, at)).toBe(false);
+        expect(world.grab(CIGARETTE, { x: x + 30, y })).toBe(false);
 
         expect(world.cigaretteHeld).toBe(false);
         expect(events('cig.grabbed')).toEqual([]);
@@ -393,8 +375,8 @@ describe('taking the cigarette', () => {
 
     it('is held by its middle, whatever the point pressed', () => {
         const { world, advance } = withCigarette();
-        const view = world.cigarette();
-        world.grab(CIGARETTE, { x: (view?.x ?? 0) + 15, y: view?.y ?? 0 });
+        const { x, y } = cigaretteAt(world);
+        world.grab(CIGARETTE, { x: x + 15, y });
 
         world.drag({ x: 600, y: 400 });
         advance(200);
@@ -404,8 +386,7 @@ describe('taking the cigarette', () => {
     });
 
     it('follows the pointer through the spring', () => {
-        const { world, advance } = withCigarette();
-        world.grab(CIGARETTE, cigaretteAt(world));
+        const { world, advance } = withCigaretteInHand();
 
         world.drag({ x: 700, y: 400 });
         advance(120);
@@ -415,9 +396,8 @@ describe('taking the cigarette', () => {
     });
 
     it('is thrown at the pointer velocity, capped at 30 px per step', () => {
-        const fast = withCigarette();
+        const fast = withCigaretteInHand();
         const at = cigaretteAt(fast.world);
-        fast.world.grab(CIGARETTE, at);
         fast.advance(40);
         fast.world.release({ x: 0, y: -90 });
         // Thrown, it keeps the page awake without a step to tell.
@@ -427,8 +407,7 @@ describe('taking the cigarette', () => {
         expect(rise).toBeGreaterThan(25);
         expect(rise).toBeLessThan(31);
 
-        const slow = withCigarette();
-        slow.world.grab(CIGARETTE, at);
+        const slow = withCigaretteInHand();
         slow.world.release({ x: 0, y: -10 });
         slow.advance(1);
         const small = at.y - (slow.world.cigarette()?.y ?? 0);
@@ -437,8 +416,7 @@ describe('taking the cigarette', () => {
     });
 
     it('is snatched from the hand: the hand lets go, the body goes, he says so', () => {
-        const { world, events, advance } = withCigarette();
-        world.grab(CIGARETTE, cigaretteAt(world));
+        const { world, events, advance } = withCigaretteInHand();
         const remove = vi.spyOn(Composite, 'remove');
 
         expect(world.pickUpCigarette(false)).toBe(true);
@@ -457,8 +435,7 @@ describe('taking the cigarette', () => {
     });
 
     it('is given up on while held: the hand lets go and it is discarded, not snatched', () => {
-        const { world, events } = withCigarette();
-        world.grab(CIGARETTE, cigaretteAt(world));
+        const { world, events } = withCigaretteInHand();
 
         expect(world.pickUpCigarette(true)).toBe(true);
 

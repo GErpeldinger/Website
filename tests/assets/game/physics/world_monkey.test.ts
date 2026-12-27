@@ -4,13 +4,15 @@ import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import {
     loosen,
+    positionOf,
+    put,
     setup,
+    solid,
     spec,
     withMonkey,
     type MonkeyHarness,
 } from './world_fixture';
 
-// The world's monkey: his body among the pieces.
 // The world's monkey: his body among the pieces, the hand, the bombs.
 describe('adding the monkey', () => {
     it('stands him on the floor where he is told to, and keeps him there', () => {
@@ -109,7 +111,6 @@ describe('a piece he carries, while the page goes on', () => {
 });
 
 describe('passing through the loose pieces', () => {
-    const LOOSE = 8;
     // A loose piece lying on the floor at x = 600, 100 wide.
     const lying = (): MonkeyHarness => {
         const harness = withMonkey({ specs: [spec(1, 600, 680)] });
@@ -117,12 +118,10 @@ describe('passing through the loose pieces', () => {
         harness.advance(60);
         return harness;
     };
-    const mask = (monkey: MonkeyBody): number =>
-        monkey.body.collisionFilter.mask ?? 0;
 
     it('walks through it without moving it', () => {
         const { world, monkey, advance } = lying();
-        const before = world.piece(1)?.position ?? { x: 0, y: 0 };
+        const before = positionOf(world, 1);
 
         monkey.passThrough(true);
         monkey.goTo(800, 3);
@@ -135,14 +134,12 @@ describe('passing through the loose pieces', () => {
 
     it('pushes it when he does not pass', () => {
         const { world, monkey, advance } = lying();
-        const before = world.piece(1)?.position.x ?? 0;
+        const before = positionOf(world, 1).x;
 
         monkey.goTo(800, 3);
         advance(120);
 
-        expect(
-            Math.abs((world.piece(1)?.position.x ?? 0) - before),
-        ).toBeGreaterThan(5);
+        expect(Math.abs(positionOf(world, 1).x - before)).toBeGreaterThan(5);
     });
 
     it('goes out of the page by a side like any walk, the walls being no obstacle to him', () => {
@@ -157,7 +154,7 @@ describe('passing through the loose pieces', () => {
 
     it('waits until he is clear of the pieces to collide with them again', () => {
         const { world, monkey, advance } = lying();
-        const before = world.piece(1)?.position ?? { x: 0, y: 0 };
+        const before = positionOf(world, 1);
         monkey.passThrough(true);
         monkey.goTo(600, 3);
         advance(200);
@@ -166,13 +163,13 @@ describe('passing through the loose pieces', () => {
         monkey.passThrough(false);
         advance(30);
 
-        expect(mask(monkey) & LOOSE).toBe(0);
+        expect(solid(monkey)).toBe(false);
         expect(world.piece(1)?.position.x).toBeCloseTo(before.x, 1);
 
         Body.setPosition(monkey.body, { x: 300, y: 665 });
         advance(1);
 
-        expect(mask(monkey) & LOOSE).toBe(LOOSE);
+        expect(solid(monkey)).toBe(true);
     });
 
     it('collides again on the next step when no piece is under him', () => {
@@ -181,7 +178,7 @@ describe('passing through the loose pieces', () => {
         monkey.passThrough(false);
 
         advance(1);
-        expect(mask(monkey) & LOOSE).toBe(LOOSE);
+        expect(solid(monkey)).toBe(true);
         expect(world.piece(1)?.pinned).toBe(false);
     });
 });
@@ -217,8 +214,7 @@ describe('the walls in zero gravity', () => {
 
     it('wait for him to be in when the gravity goes off while he is out, then close', () => {
         const { world, monkey, advance } = withMonkey();
-        Body.setPosition(monkey.body, { x: 400, y: -5000 });
-        Body.setVelocity(monkey.body, { x: 0, y: 0 });
+        put(monkey, { x: 400, y: -5000 });
 
         world.setZeroGravity(true);
         advance(5);
@@ -230,33 +226,20 @@ describe('the walls in zero gravity', () => {
     });
 
     it.each([
-        ['his left side just on the wall', 20, 300],
-        ['his right side just on the wall', 980, 300],
-        ['his head just under the ceiling', 400, 35],
-    ])('close while %s', (_name, x, y) => {
+        ['close with his left side just on the wall', 20, 300, 2],
+        ['close with his right side just on the wall', 980, 300, 2],
+        ['close with his head just under the ceiling', 400, 35, 2],
+        ['stay open while his left side is past them', 19, 300, 0],
+        ['stay open while his right side is past them', 981, 300, 0],
+        ['stay open while his head is past them', 400, 34, 0],
+    ])('%s', (_what, x, y, side) => {
         const { world, monkey, advance } = withMonkey();
         world.setZeroGravity(true);
-        Body.setPosition(monkey.body, { x, y });
-        Body.setVelocity(monkey.body, { x: 0, y: 0 });
+        put(monkey, { x, y });
 
         advance(1);
 
-        expect(sideBit(monkey)).toBe(2);
-    });
-
-    it.each([
-        ['his left side', 19, 300],
-        ['his right side', 981, 300],
-        ['his head', 400, 34],
-    ])('do not close while %s is past them', (_name, x, y) => {
-        const { world, monkey, advance } = withMonkey();
-        world.setZeroGravity(true);
-        Body.setPosition(monkey.body, { x, y });
-        Body.setVelocity(monkey.body, { x: 0, y: 0 });
-
-        advance(1);
-
-        expect(sideBit(monkey)).toBe(0);
+        expect(sideBit(monkey)).toBe(side);
     });
 });
 
@@ -275,10 +258,8 @@ describe('whether he is free', () => {
     });
 
     it('is not once he is out of the page', () => {
-        const { world } = withMonkey();
-        if (world.monkey) {
-            Body.setPosition(world.monkey.body, { x: 300, y: -100 });
-        }
+        const { world, monkey } = withMonkey();
+        Body.setPosition(monkey.body, { x: 300, y: -100 });
 
         expect(world.monkeyFree).toBe(false);
     });
@@ -286,42 +267,39 @@ describe('whether he is free', () => {
 
 describe('his own jump', () => {
     it('is no fall to be hurt by when he lands on the floor', () => {
-        const { world, advance, events } = withMonkey();
+        const { monkey, advance, events } = withMonkey();
         advance(30);
 
-        world.monkey?.launch(0, -12);
+        monkey.launch(0, -12);
         advance(120);
 
         expect(events('monkey.hit')).toEqual([]);
-        expect(world.monkey?.grounded).toBe(true);
-        expect(world.monkey?.tumbling).toBe(false);
+        expect(monkey.grounded).toBe(true);
+        expect(monkey.tumbling).toBe(false);
     });
 
     it('ends in the air when a blast throws him mid-jump', () => {
-        const { world, advance } = withMonkey();
+        const { world, monkey, advance } = withMonkey();
         advance(30);
         world.placeBomb({ x: 300, y: 690 });
         advance(50);
-        world.monkey?.launch(0, -14);
-        expect(world.monkey?.leaping).toBe(true);
+        monkey.launch(0, -14);
+        expect(monkey.leaping).toBe(true);
 
         while (world.bombs().length > 0) {
             advance(1);
         }
 
         // Still in the air, thrown by the blast: not a leap of his any more.
-        expect(world.monkey?.grounded).toBe(false);
-        expect(world.monkey?.leaping).toBe(false);
+        expect(monkey.grounded).toBe(false);
+        expect(monkey.leaping).toBe(false);
     });
 
     it('is a fall when he was merely dropped from as high', () => {
-        const { world, advance, events } = withMonkey();
+        const { monkey, advance, events } = withMonkey();
         advance(30);
 
-        if (world.monkey) {
-            Body.setPosition(world.monkey.body, { x: 300, y: 300 });
-            Body.setVelocity(world.monkey.body, { x: 0, y: -12 });
-        }
+        put(monkey, { x: 300, y: 300 }, { x: 0, y: -12 });
         advance(240);
 
         expect(events('monkey.hit')).not.toEqual([]);

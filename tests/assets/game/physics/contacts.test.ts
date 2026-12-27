@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import {
     loosen,
+    put,
     setup,
     spec,
     withMonkey,
@@ -111,8 +112,7 @@ describe('the monkey falling and being hit', () => {
 
     it('stands on the floor, but the side walls let him through', () => {
         const { monkey, advance } = withMonkey({ monkeyAt: 600 });
-        Body.setPosition(monkey.body, { x: 995, y: 665 });
-        Body.setVelocity(monkey.body, { x: 6, y: 0 });
+        put(monkey, { x: 995, y: 665 }, { x: 6, y: 0 });
 
         advance(30);
 
@@ -316,8 +316,7 @@ describe('the monkey in the air', () => {
         Body.setPosition(monkey.body, { x: 700, y: 665 });
         world.placeBomb({ x: 300, y: 600 });
         advance(30);
-        Body.setPosition(monkey.body, { x: 300, y: 540 });
-        Body.setVelocity(monkey.body, { x: 0, y: 0 });
+        put(monkey, { x: 300, y: 540 });
         let held = false;
 
         for (let step = 0; step < 40; step++) {
@@ -342,8 +341,7 @@ describe('the monkey in the air', () => {
         const { monkey, advance } = withMonkey({
             specs: [spec(1, 330, 400, { width: 20, height: 800 })],
         });
-        Body.setPosition(monkey.body, { x: 295, y: 300 });
-        Body.setVelocity(monkey.body, { x: 3, y: 0 });
+        put(monkey, { x: 295, y: 300 }, { x: 3, y: 0 });
 
         advance(2);
 

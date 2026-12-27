@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
 import type { Placement } from '../../../../assets/game/physics/world';
 import {
+    cigaretteAt,
+    lay,
     loosen,
     place,
     setup,
     spec,
+    withCigarette,
     withMonkey,
     type MonkeyHarness,
 } from './world_fixture';
@@ -158,9 +161,7 @@ describe('bombs', () => {
             });
             bus.on('item.freed', ({ id }) => {
                 if (carriedTo) {
-                    world.take(id);
-                    world.carry(id, carriedTo);
-                    world.letGo(id);
+                    lay(world, id, carriedTo);
                 }
             });
             world.placeBomb({ x: 500, y: 650 });
@@ -355,20 +356,17 @@ describe('a bomb going off near the monkey', () => {
 
 describe('a bomb going off near the cigarette', () => {
     it('kicks the cigarette on the floor, on 0.4 of the falloff a piece gets', () => {
-        const { world, advance, clock } = withMonkey();
-        advance(10);
-        world.loseCigarette(1, 'hit');
-        advance(200);
-        const before = world.cigarette()?.x ?? 0;
+        const { world, advance, clock } = withCigarette();
+        const before = cigaretteAt(world).x;
         // Bombs hit from 133 px to its right: strength 1 - 133 / 300.
         world.placeBomb({ x: before + 133, y: 690 });
         while (world.bombs().length > 0) {
             advance(1);
         }
-        const exploded = world.cigarette()?.x ?? 0;
+        const exploded = cigaretteAt(world).x;
         advance(1);
 
-        const moved = (world.cigarette()?.x ?? 0) - exploded;
+        const moved = cigaretteAt(world).x - exploded;
         // Power 7 + 24 * 0.4 * (1 - d / r), to the left, a little less for the air.
         expect(moved).toBeLessThan(-8);
         expect(moved).toBeGreaterThan(-14);
@@ -376,11 +374,8 @@ describe('a bomb going off near the cigarette', () => {
     });
 
     it('does not reach it when it lies further than its radius', () => {
-        const { world, advance } = withMonkey();
-        world.addMonkey(100);
-        world.loseCigarette(1, 'hit');
-        advance(200);
-        const before = world.cigarette()?.x ?? 0;
+        const { world, advance } = withCigarette();
+        const before = cigaretteAt(world).x;
 
         world.placeBomb({ x: before + 400, y: 690 });
         advance(120);

@@ -15,6 +15,13 @@ const sequence =
     (): number =>
         values.shift() ?? 0;
 
+// He lost it, and it lies where it fell.
+const lost = (): Cigarette => {
+    const cigarette = new Cigarette();
+    cigarette.lose(monkey(), 1, sequence());
+    return cigarette;
+};
+
 describe('the cigarette in his mouth', () => {
     it('is lit and shows nothing on the page', () => {
         const cigarette = new Cigarette();
@@ -75,8 +82,7 @@ describe('losing it', () => {
     });
 
     it('is lost once: he has only the one', () => {
-        const cigarette = new Cigarette();
-        cigarette.lose(monkey(), 1, sequence());
+        const cigarette = lost();
 
         expect(cigarette.lose(monkey(), 1, sequence())).toBeUndefined();
     });
@@ -107,8 +113,7 @@ describe('finding it again', () => {
     });
 
     it('is lit with the lighter, once', () => {
-        const cigarette = new Cigarette();
-        cigarette.lose(monkey(), 1, sequence());
+        const cigarette = lost();
         cigarette.take();
 
         expect(cigarette.light()).toBe(true);
@@ -117,16 +122,14 @@ describe('finding it again', () => {
     });
 
     it('cannot be lit while it lies on the floor', () => {
-        const cigarette = new Cigarette();
-        cigarette.lose(monkey(), 1, sequence());
+        const cigarette = lost();
 
         expect(cigarette.light()).toBe(false);
         expect(cigarette.state).toBe('lying');
     });
 
     it('cannot be lost while it is being lit', () => {
-        const cigarette = new Cigarette();
-        cigarette.lose(monkey(), 1, sequence());
+        const cigarette = lost();
         cigarette.take();
 
         expect(cigarette.lose(monkey(), 1, sequence())).toBeUndefined();

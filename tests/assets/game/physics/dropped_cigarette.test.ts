@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { setup, spec, withMonkey } from './world_fixture';
 
 // His cigarette in the world.
-// His cigarette in the world.
 describe('his cigarette to begin with', () => {
     it('is lit in his mouth, with nothing on the floor', () => {
         const { world } = withMonkey();

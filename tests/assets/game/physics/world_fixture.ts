@@ -9,6 +9,7 @@ import type { Bounds } from '../../../../assets/game/physics/bodies';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
+    CIGARETTE,
     PhysicsWorld,
     STEP,
     type PieceSpec,
@@ -202,5 +203,12 @@ export const withCigarette = (): MonkeyHarness => {
     const harness = withMonkey();
     harness.world.loseCigarette(1, 'hit');
     harness.advance(120);
+    return harness;
+};
+
+// The same, and the visitor has it in hand.
+export const withCigaretteInHand = (): MonkeyHarness => {
+    const harness = withCigarette();
+    harness.world.grab(CIGARETTE, cigaretteAt(harness.world));
     return harness;
 };

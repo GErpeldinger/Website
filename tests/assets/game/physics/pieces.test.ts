@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { loosen, place, setup, spec, withMonkey } from './world_fixture';
+import {
+    lay,
+    loosen,
+    place,
+    setup,
+    spec,
+    withMonkey,
+    type MonkeyHarness,
+} from './world_fixture';
 
 describe('placements', () => {
     it('gives the offset and turn of every loose piece from its home', () => {
@@ -136,6 +144,14 @@ describe('the centres of the pieces', () => {
 });
 
 describe('a piece the monkey takes', () => {
+    // Piece 1 came loose at (600, 300), and he took it.
+    const holding = (): MonkeyHarness => {
+        const harness = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(harness.world, 1);
+        harness.world.take(1);
+        return harness;
+    };
+
     it('says where each piece is, copies that cannot move it', () => {
         const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
 
@@ -182,9 +198,7 @@ describe('a piece the monkey takes', () => {
             ],
         });
         loosen(world, 1);
-        world.take(1);
-        world.carry(1, { x: 600, y: 679 });
-        world.letGo(1);
+        lay(world, 1, { x: 600, y: 679 });
 
         expect(world.loose()).toMatchObject([{ round: true, onFloor: true }]);
     });
@@ -208,9 +222,7 @@ describe('a piece the monkey takes', () => {
         loosen(world, 2);
         world.grab(3, { x: 800, y: 300 });
         expect(world.loose().map(({ id }) => id)).toEqual([1, 2]);
-        world.take(2);
-        world.carry(2, { x: 250, y: 300 });
-        world.letGo(2);
+        lay(world, 2, { x: 250, y: 300 });
         expect(world.loose()).toEqual([
             {
                 id: 1,
@@ -288,20 +300,14 @@ describe('a piece the monkey takes', () => {
     });
 
     it('cannot be taken by the hand any more, and is listed with the loose', () => {
-        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
-        loosen(world, 1);
-        world.take(1);
+        const { world } = holding();
 
         expect(world.grab(1, { x: 600, y: 300 })).toBe(false);
         expect(world.placements().map(({ id }) => id)).toEqual([1]);
     });
 
     it('stays where it is put, and collides with nothing', () => {
-        const { world, monkey, advance } = withMonkey({
-            specs: [spec(1, 600, 300)],
-        });
-        loosen(world, 1);
-        world.take(1);
+        const { world, monkey, advance } = holding();
 
         world.carry(1, { x: 300, y: 650 });
         advance(60);
@@ -313,9 +319,7 @@ describe('a piece the monkey takes', () => {
     });
 
     it('is turned as he is told, upright unless he says', () => {
-        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
-        loosen(world, 1);
-        world.take(1);
+        const { world } = holding();
 
         world.carry(1, { x: 300, y: 650 }, 1.5);
         expect(world.piece(1)?.angle).toBe(1.5);
@@ -335,9 +339,7 @@ describe('a piece the monkey takes', () => {
     });
 
     it('falls again once let go, and is collided with again', () => {
-        const { world, advance } = withMonkey({ specs: [spec(1, 600, 300)] });
-        loosen(world, 1);
-        world.take(1);
+        const { world, advance } = holding();
         world.carry(1, { x: 600, y: 300 });
         advance(60);
         expect(world.piece(1)?.position.y).toBeCloseTo(300);
@@ -361,9 +363,7 @@ describe('a piece the monkey takes', () => {
     });
 
     it('goes home and is pinned there when restored', () => {
-        const { world, events } = withMonkey({ specs: [spec(1, 600, 300)] });
-        loosen(world, 1);
-        world.take(1);
+        const { world, events } = holding();
         world.carry(1, { x: 100, y: 100 });
 
         world.restore(1);

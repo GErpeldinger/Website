@@ -30,7 +30,11 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - Move to TypeScript 7 once typescript-eslint supports it (it needs the JavaScript API that 7 no longer ships): `tsc` is pinned to 6.0 until then.
 - The first version ([interactions.md](interactions.md), Scope), in this order: the CSS foundation, the physics, the behaviour engine and the monkey's Motor, Look and Voice and his first behaviours (idle smoking, the line reactions, the flinch, fleeing a bomb) the rebuild (hurried, lazy, wrecked) and the dock are done; the `boardGrab` line is missing.
 - Before the director panel ships as an easter egg: its scenarios play through the `Game` API, so their bombs, tornadoes, throws and rebuilds reach the bus as the visitor's (origin `game`) and are counted. Only what its Raw tab fires carries `director`. In development they only reach the local database.
-- Then port the prototype's other behaviours to the activity system described in [architecture.md](architecture.md): hanging and climbing.
+- The monkey's next moves, in this order, as each builds on the one before:
+  1. One contact rule: only a violent shock breaks a piece, whatever brings it (a jump, a fall, a throw, super-monkey's flight). A normal jump, a landing or a grip only makes the piece give a little. Today a jump can free a piece and his flight never does.
+  2. Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it.
+  3. Climbing: he pulls himself up and goes from one piece to the next. Super-monkey is then for what he really can't reach.
+  4. The tornado: he flees it, holds on to a piece, lets go and is swept up, then lands dizzy.
 - The director's tornado scenarios should report "the game is calm" instead of doing nothing.
 - Rename the `reducedMotion` option of `PhysicsWorld`, `Blasts`, `Bombs` and `LostCigarette` to `calm` (a refactor of its own), then keep only the `[data-calm]` rule hiding the dock's Tornado button, so it matches what the world does.
 - Device tiers, what is left: the downgrade during play when the frame rate collapses (the monkey says so), words instead of letters on the lite tier, and solo-only with multiplayer.
@@ -43,7 +47,6 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 - The rebuild is missing what needs other work: the ghost outline of each piece's home, and his coming back when he is away (the tornado, hanging).
 - The patience meter a held cigarette feeds.
 - Jump and climb behaviours: measure whether a running hop that lands on a pinned piece exceeds the 9 px per step that frees it (and the 10 that counts as a hit).
-- The tornado does not take the monkey yet, and he does not flee it: add both with the tornado's behaviour.
 - A walk that fails when he is blocked leaves the behaviour to decide (go round, jump, give up): the first behaviours decide.
 
 ## Multiplayer

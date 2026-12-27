@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onStrongDevice, open, pages } from './pages.ts';
+import { homes, onStrongDevice, open } from './pages.ts';
 
 // The hologram is extra: these check that it comes, rests, and leaves a complete page without it.
 
@@ -24,7 +24,7 @@ declare global {
     }
 }
 
-for (const path of pages) {
+for (const path of homes) {
     test(`${path} shows the hologram, then draws nothing more`, async ({
         page,
     }) => {

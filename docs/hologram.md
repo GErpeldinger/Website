@@ -37,7 +37,7 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 - **It comes last.** The Stimulus `hologram` controller, on the backdrop, waits for the game to run (`game:started`), then downloads the hologram's own chunk. Nothing on the page waits for it or moves when it comes: it is in the backdrop, behind the content, hidden from assistive technology.
 - **`Hologram`** (`hologram.ts`) holds the canvas, the drone's still body (`drone.svg`), the light of the moment and the loop. `Projector` draws one frame with WebGL2 from a picture and a `Shot`, everything that changes between two frames. The shaders are in `shaders/`.
 - **It arrives** in 1.7 s: each dot flies from the lens to its place. Under reduced motion it fades in, in 0.35 s, and nothing flies. When the sky changes, its light turns in 0.7 s, with the sky.
-- **It dims behind the text** marked `data-quiet`, 4 at most (`page_text.ts`), the board included. `contrast.spec.ts` checks the result.
+- **It dims behind the text** marked `data-quiet`, 5 at most (`page_text.ts`), the board included; a test of the home page fails when it marks more. `contrast.spec.ts` checks the result.
 
 - **A blast shakes it** (`disturbance.ts`): bands of the picture slip sideways and its colors come apart for 0.7 s, more when the blast is near the beam, and the drone is thrown and steadies in 0.9 s, its light with it. The board and the page's text don't move, and the light stays dimmed behind them. The `hologram` controller hears `bomb.exploded` and calls `disturb` with a point: the hologram knows no bomb. Under reduced motion nothing moves.
 

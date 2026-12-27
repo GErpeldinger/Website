@@ -22,7 +22,7 @@ const shot = (more: Partial<Shot> = {}): Shot => ({
     view,
     camera,
     look: looks.dusk,
-    quiet: Array<number>(16).fill(0),
+    quiet: Array<number>(20).fill(0),
     reveal: 1,
     calm: false,
     pixels: 2,
@@ -229,7 +229,7 @@ describe('Projector', () => {
         const uniforms = gl.uniforms();
         for (const [name, { value, size }] of Object.entries(uniforms)) {
             // As many numbers as declared: one box, or the list of them.
-            expect(value, name).toHaveLength(name === 'uQuiet[0]' ? 16 : size);
+            expect(value, name).toHaveLength(name === 'uQuiet[0]' ? 20 : size);
             expect(value.every(Number.isFinite), name).toBe(true);
         }
         const values = Object.fromEntries(

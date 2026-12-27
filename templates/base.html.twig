@@ -18,7 +18,8 @@
             {% for locale in locales %}
                 <link rel="alternate" hreflang="{{ locale }}" href="{{ url(route, params|merge({_locale: locale})) }}">
             {% endfor %}
-            <link rel="alternate" hreflang="x-default" href="{{ url('root') }}">
+            {# The home page has an address without a language; another page is in the default one. #}
+            <link rel="alternate" hreflang="x-default" href="{{ route == 'home' ? url('root') : url(route, params|merge({_locale: locales|first})) }}">
         {% endif %}
         {{ include('partials/tab_icon.html.twig') }}
         {{ vite_entry_link_tags('app') }}

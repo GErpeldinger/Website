@@ -106,13 +106,15 @@ export default class extends Controller {
         }
     }
 
-    // A tool is in hand and the event is on the scene, not on the dock.
+    // A tool is in hand and the event is on the scene, not on the dock, nor on a link that no tool
+    // may take from the visitor.
     #aimed(event: Event): boolean {
-        const target = event.target as Node;
+        const target = event.target as Element;
         return (
             this.#tool !== 'grab' &&
             this.#root?.contains(target) === true &&
-            !this.element.contains(target)
+            !this.element.contains(target) &&
+            !target.closest('[data-out-of-play]')
         );
     }
 

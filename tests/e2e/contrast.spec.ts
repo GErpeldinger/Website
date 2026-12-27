@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onStrongDevice, open, pages } from './pages.ts';
+import { homes, onStrongDevice, open } from './pages.ts';
 
 // Axe can't judge text over a picture: this reads the pixels behind the text that sits right on
 // the sky, at each time of day, with whatever is drawn there. The
@@ -44,7 +44,7 @@ const contrasts = async (
     const texts = await page.evaluate(() =>
         [
             ...document.querySelectorAll(
-                'h1, header > p, .board :is(h2, dt, dd, p)',
+                'h1, header > p, .small-print, .board :is(h2, dt, dd, p)',
             ),
         ].map((element) => {
             const { color, fontSize, fontWeight } = getComputedStyle(element);
@@ -126,12 +126,12 @@ for (const time of ['night', 'dusk', 'day']) {
         }) => {
             await page.setViewportSize(size);
             await onStrongDevice(page);
-            await openAt(page, pages[0], time);
+            await openAt(page, homes[0], time);
             await expect(page.locator('.board[data-projected]')).toBeAttached();
             // The colours cross-fade, and the hologram arrives.
             await page.waitForTimeout(2500);
             const found = await contrasts(page);
-            expect(found).toHaveLength(3 + 1 + 4 + 4 + 1);
+            expect(found).toHaveLength(3 + 1 + 1 + 4 + 4 + 1);
             for (const { text, contrast, needed } of found) {
                 expect(contrast, text).toBeGreaterThanOrEqual(needed);
             }

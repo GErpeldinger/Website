@@ -1,6 +1,6 @@
 // The color and the strength of the light. An "ink" is a packed color, below 0 for a plant, and its
 // strength: 0 for a wall that stays blue, below 0 for the hint of its color.
-#define QUIET 4
+#define QUIET 5
 // Where the text is: x, y, width and height.
 uniform vec4 uQuiet[QUIET];
 // Px: device pixels in a CSS pixel.

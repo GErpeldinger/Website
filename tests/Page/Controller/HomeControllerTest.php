@@ -143,7 +143,7 @@ it('describes the portrait, with a file of the right size for each screen densit
     'en' => ['en', 'Drawn portrait of Guillaume Erpeldinger'],
 ]);
 
-it('links to LinkedIn and GitHub from a navigation', function (string $locale): void {
+it('links to LinkedIn, GitHub and the legal page from a navigation', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
     $links = $crawler->filter('main nav a')->each(static fn (Crawler $link): ?string => $link->attr('href'));
 
@@ -151,6 +151,7 @@ it('links to LinkedIn and GitHub from a navigation', function (string $locale): 
         ->and($links)->toBe([
             'https://www.linkedin.com/in/guillaumeerpeldinger/',
             'https://github.com/GErpeldinger',
+            "/{$locale}/legal",
         ]);
 })->with(['fr', 'en']);
 
@@ -298,6 +299,15 @@ it('marks the letters, the links and the content blocks as bodies', function ():
         ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(2)
         ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(5);
 });
+
+it('marks no more text than the hologram can dim behind', function (string $locale): void {
+    $source = (string) file_get_contents(dirname(__DIR__, 3) . '/assets/game/hologram/page_text.ts');
+    preg_match('/^const BOXES = (\d+);$/m', $source, $boxes);
+
+    expect(homePage(static::createClient(), $locale)->filter('[data-quiet]')->count())
+        ->toBeGreaterThan(0)
+        ->toBeLessThanOrEqual((int) ($boxes[1] ?? 0));
+})->with(['fr', 'en']);
 
 it('hands the game the lines of the page language', function (string $locale, array $expected, string $run): void {
     $crawler = homePage(static::createClient(), $locale);

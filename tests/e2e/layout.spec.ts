@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, pages } from './pages.ts';
+import { homes, open, pages } from './pages.ts';
 
 // The narrowest phone the layout supports.
 test.use({ viewport: { width: 320, height: 640 } });
@@ -37,7 +37,11 @@ for (const path of pages) {
             });
             expect(overflow).toEqual({ document: 0, scene: 0, outside: [] });
         });
+    });
+}
 
+for (const path of homes) {
+    test.describe(path, () => {
         test('the name never wraps inside a word', async ({ page }) => {
             await open(page, path);
             // The name is a span per word, each holding a span per letter: a word that wraps puts

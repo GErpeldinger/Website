@@ -31,6 +31,7 @@ let application: Application | undefined;
 const markup = `
     <div id="root">
     <p id="scene">The scene</p>
+    <a id="link" href="#read" data-out-of-play><span>Read</span></a>
     <nav id="dock" data-controller="dock"
         data-action="game:started@window->dock#start game:stopped@window->dock#stop pointerdown@window->dock#place:capture click@window->dock#swallow:capture keydown@window->dock#escape">
         <button id="grab" type="button" aria-pressed="true" data-pressed="true" data-dock-target="tool" data-dock-tool-param="grab" data-action="dock#select">Grab</button>
@@ -483,3 +484,21 @@ it('leaves the dock as it is when the game is not calm', async () => {
 
     expect(dock().hasAttribute('data-calm')).toBe(false);
 });
+
+it.each(['bomb', 'tornado'])(
+    'lets a link out of the game open with the %s in hand',
+    async (tool) => {
+        await play();
+        pick(tool);
+        const heard = heardBy(select('#link'), 'pointerdown');
+
+        const pressed = press(select('#link span'));
+        const clicked = click(select('#link span'));
+
+        expect(heard).toHaveBeenCalledOnce();
+        expect(pressed.defaultPrevented).toBe(false);
+        expect(clicked.defaultPrevented).toBe(false);
+        expect(game.bomb).not.toHaveBeenCalled();
+        expect(game.tornado).not.toHaveBeenCalled();
+    },
+);

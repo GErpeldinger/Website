@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{# What it says of the logs, the counters and the cookies is checked in docs/deploy.md, The legal page:
+   a change to one changes the other. #}
+{% block title %}{{ 'legal.title'|trans }} – {{ 'site.name'|trans }}{% endblock %}
+
+{% block body %}
+    <main class="document">
+        <a class="pill" href="{{ path('home') }}">{{ 'legal.home'|trans }}</a>
+        <h1>{{ 'legal.title'|trans }}</h1>
+
+        <h2>{{ 'legal.publisher.title'|trans }}</h2>
+        <p>{{ 'legal.publisher.text'|trans }}</p>
+        <p>
+            {{ 'legal.publisher.contact'|trans }}
+            <a href="https://www.linkedin.com/in/guillaumeerpeldinger/">LinkedIn</a>,
+            <a href="https://github.com/GErpeldinger">GitHub</a>.
+        </p>
+
+        <h2>{{ 'legal.host.title'|trans }}</h2>
+        <p>{{ 'legal.host.text'|trans }}</p>
+
+        <h2>{{ 'legal.kept.title'|trans }}</h2>
+        <p>{{ 'legal.kept.log'|trans }}</p>
+        <p>{{ 'legal.kept.log_end'|trans }}</p>
+        <p>{{ 'legal.kept.counters'|trans }}</p>
+        <p>{{ 'legal.kept.nothing'|trans }}</p>
+
+        <h2>{{ 'legal.rights.title'|trans }}</h2>
+        <p>{{ 'legal.rights.basis'|trans }}</p>
+        <p>
+            {{ 'legal.rights.text'|trans }}
+            <a href="https://www.cnil.fr/">{{ 'legal.rights.cnil'|trans }}</a>.
+        </p>
+
+        <h2>{{ 'legal.licence.title'|trans }}</h2>
+        <p>
+            {{ 'legal.licence.text'|trans }}
+            <a href="https://github.com/GErpeldinger/Website/blob/main/NOTICE.md">{{ 'legal.licence.notice'|trans }}</a>.
+        </p>
+
+        {# The monkey signs: the icon of the tab, already there. #}
+        <p class="signature">
+            <img src="/favicon.svg" alt="" width="44" height="44">
+            {{ 'legal.signature'|trans }}
+        </p>
+    </main>
+{% endblock %}

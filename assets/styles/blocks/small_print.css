@@ -1,0 +1,17 @@
+/* A link nobody is asked to follow (the legal page), on the sky and as tall as the pills beside it. */
+.small-print {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-size);
+    color: var(--greeting);
+    font-size: var(--step-xs);
+    line-height: 1.25;
+    transition: color var(--sky-fade);
+}
+
+/* On two lines, or it would take a row of its own from the hologram. */
+@media (width <= 360px) {
+    .small-print {
+        width: var(--small-print-width);
+    }
+}

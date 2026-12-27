@@ -263,6 +263,14 @@ Quiet until touched.
 - **Default:** Bench Slate fill, 1 px Steel Seam border, Chalk text at body size, weight 600, no underline.
 - **Hover / Focus:** text and border turn Screen-Light Cyan over 200 ms. Hover only where hovering exists (`@media (hover: hover)`), so it never sticks after a tap.
 
+### Small print
+
+The link to the legal page, at the end of the row of pills: a 13 px underlined link in the greeting's colour, 44 px high, without a panel. It is no piece of the game: nothing moves it, and it opens whatever tool is in hand (`data-out-of-play`). A fallen piece can still cover it. On the narrowest phones it takes two lines rather than a row of its own.
+
+### Document
+
+A page of text (the legal page): one Bench Slate panel with a 1 px Steel Seam border and 12px corners, at most 720 px wide, so that no sky passes behind the words. A pill leads back to the home page, the title is a Headline in the colour of the name, the sections are a Title and Body paragraphs. No game and no hologram; the monkey only signs at the bottom, with the icon of the tab.
+
 ### Card
 
 - **Corner Style:** 12px.

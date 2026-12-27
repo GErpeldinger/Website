@@ -64,6 +64,16 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 
 `make prod-test` checks the limit on the body, the addresses missing from the log, the clean stop with a stream open, the counts kept by a new container, and the allowlist on the page, the counts and the hub.
 
+## The legal page
+
+`/<language>/legal` (`templates/legal.html.twig`, its words in `messages`, under `legal`) says who publishes the site, who hosts it and what it keeps. What it says of the site must stay true: a change to one of these changes the page.
+
+- **The access log** has a line for each request but those of the live board: the visitor's address, the date, the address asked for and the headers his browser sends (its name, version and system, its languages, the page he came from). Caddy leaves the value of a cookie out.
+- **How long:** it is the container's own log, which Docker deletes with the container. A deploy of another version makes a new one, so no line outlives it. A rotation set in the VPS's Docker (`log-opts` in `daemon.json`) can only shorten that: it bounds a size, not a time.
+- **The address in memory:** the rate limit of `/counts` keeps it in APCu when the visitor plays, and stops using it after two minutes at most; APCu frees the entry later, when it needs the room or restarts. The hub counts the open streams of each address, so it holds the visitor's for as long as his page follows the board: until he leaves, or 30 s after he hides the tab. Neither is written to the disk or the log, a refusal included. The counters are four totals.
+- **In the browser:** no cookie, nothing stored, no request to another site. `tests/e2e/legal.spec.ts` checks it.
+- **The host:** its name and address are those of the legal notice of ovhcloud.com. Its telephone isn't there: it is the one OVH SAS gives as a member of the RIPE NCC, and the one of its support.
+
 ## Database migrations
 
 The tables come from the migrations in `migrations/` (Doctrine Migrations, without the ORM), and from nowhere else: the code creates none, and the tests build theirs by running the same migrations.
@@ -106,6 +116,7 @@ The image's `HEALTHCHECK` requests the home route over loopback, which the allow
 - **Allowlist in Caddy.** See above. Rejected: a firewall rule, which blocks ACME validation.
 - **IPv4 only for now.** Accepted until client addresses are preserved over IPv6.
 - **Loopback always allowed, no separate health port.** The healthcheck goes through the real site (TLS, allowlist, PHP); published ports arrive from the bridge gateway, so loopback is unreachable from outside. Rejected: a second listener only for health.
+- **The legal page gives no duration for the log, but the event that ends it.** Nothing in the site measures a time, and a number would be a promise nobody keeps. Rejected: removing the address from the log, which is what tells one visitor who breaks something from many.
 - **Migrations run when the container starts, and a failed one makes it unhealthy instead of stopping it.** The image carries its migrations, so production, dev, `make prod-test` and `make e2e` all run them the same way, and the VPS has nothing to install. By then the old container is gone: stopping would take the site down in a restart loop until somebody rolls back, for four numbers on the page. Rejected: a step in `deploy.sh` before `up`, which would keep the old version running when a migration fails, but covers production only and has to be installed by hand on the VPS. It becomes the better choice once a page can't do without the database.
 - **A hard limit on the time a body takes, not an idle timeout.** FrankenPHP's `request_body_timeout` starts when a thread takes the request, so stalled requests that wait for a thread are cut off one wave after the other. An idle timeout alone also lets a byte now and then hold a thread. 5 s suits what the site receives, under 1 KB: a lost packet can be sent again twice. A form with an upload would need a longer limit. It doesn't stop a client that keeps opening such requests.
 - **HSTS and immutable caching in `compose.prod.yaml`.** Dev on https://localhost is never pinned or cached. HSTS has no `includeSubDomains` because only the apex could pin the homelab's `*.home.erpeldinger.fr` names, and the apex sends no HSTS.

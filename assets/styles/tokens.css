@@ -109,6 +109,8 @@
     /* Sizes */
     --page-width: 1180px;
     --panel-width: 360px;
+    --document-width: 720px;
+    --small-print-width: 5em;
     --photo-size: 124px;
     --ground-size: 92px;
     --touch-size: 44px;

@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
 
-// Every page the app serves (bin/console debug:router): the home page, once per locale. `/`
-// only redirects to one of them, and the error preview exists in dev only.
-export const pages = ['/fr/', '/en/'] as const;
+// Every page the app serves (bin/console debug:router), once per locale. `/` only redirects to one of
+// them, and the error preview exists in dev only.
+export const homes = ['/fr/', '/en/'] as const;
+export const legals = ['/fr/legal', '/en/legal'] as const;
+export const pages = [...homes, ...legals] as const;
 
 // The tests' browser draws without a graphics card: it counts as a weak device, which goes without
 // the hologram. Frames from a timer make it a strong one, however slowly it paints.
@@ -19,8 +21,10 @@ export async function onStrongDevice(page: Page): Promise<void> {
 }
 
 // The dock is hidden until the game has started (fonts, first paint, the script): a test run
-// before that would skip it, axe included.
+// before that would skip it, axe included. A page without a game has none.
 export async function open(page: Page, path: string): Promise<void> {
     await page.goto(path);
-    await page.locator('.dock[data-ready]').waitFor({ state: 'visible' });
+    if ((await page.locator('.dock').count()) > 0) {
+        await page.locator('.dock[data-ready]').waitFor({ state: 'visible' });
+    }
 }

@@ -22,6 +22,33 @@ dock:
     tornado: Tornade
     gravity: Apesanteur
     rebuild: Reconstruire
+legal:
+    link: Mentions légales
+    title: Mentions légales
+    home: Retour à l’accueil
+    publisher:
+        title: Qui publie ce site
+        text: Guillaume Erpeldinger publie ce site et en est le directeur de la publication. C’est un site personnel, sans but commercial.
+        contact: 'Pour m’écrire :'
+    host:
+        title: Où il est hébergé
+        text: 'OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Téléphone : 09 72 10 10 07.'
+    kept:
+        title: Ce que le site garde
+        log: 'Le journal du serveur. Chaque page ou fichier demandé y laisse une ligne : votre adresse IP, la date et l’heure, l’adresse demandée, et ce que votre navigateur dit de lui (son nom, sa version, votre système, sa langue, la page d’où vous venez). Il me sert à repérer les pannes et les abus.'
+        log_end: 'Ce journal n’a pas de durée fixe : il est effacé au plus tard quand je mets en ligne une nouvelle version du site.'
+        counters: Les compteurs de la page d’accueil. Ils disent combien de bombes, de tornades, de lancers et de réparations il y a eu en tout, jamais par qui. Pour éviter les abus, votre adresse IP reste aussi en mémoire pendant que la page d’accueil est ouverte et quand vous jouez. Cette copie ne sert plus quelques minutes après votre départ, n’est jamais enregistrée sur le disque, et disparaît au plus tard au redémarrage du serveur.
+        nothing: Rien d’autre. Pas de cookie, pas de mesure d’audience, pas de publicité, et votre navigateur ne contacte aucun autre site.
+    rights:
+        title: Vos droits
+        basis: Je garde ces adresses parce que j’ai besoin de faire marcher le site et de le protéger. C’est ce que le RGPD appelle l’intérêt légitime.
+        text: Vous pouvez me demander de voir les données qui vous concernent, de les corriger, de les effacer ou d’en limiter l’usage, et vous opposer à leur utilisation. Si ma réponse ne vous convient pas, vous pouvez adresser une plainte à
+        cnil: la CNIL
+    licence:
+        title: Le code et les dessins
+        text: Tous droits réservés, pour les textes, les dessins et le code. Le code est public pour être lu, pas pour être réutilisé sans mon accord. Ce qui vient d’autres auteurs garde sa propre licence, et ils sont cités sur
+        notice: la page des crédits
+    signature: 'Lu et approuvé. Enfin, approuvé.'
 # The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
 # in lines+intl-icu.fr.yaml, which the home page carries whole. `sign` is what he painted: one line a
 # row, only with the characters of config/handwriting.yaml.

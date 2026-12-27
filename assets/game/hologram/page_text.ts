@@ -1,5 +1,5 @@
 // The shaders read this many boxes (shaders/light.glsl).
-const BOXES = 4;
+const BOXES = 5;
 
 // The box of an element in the page's frame, in CSS pixels. From its layout: the game moves pieces
 // with transforms, and the picture dims where the text belongs, not where it was thrown.

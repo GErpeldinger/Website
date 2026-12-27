@@ -22,6 +22,33 @@ dock:
     tornado: Tornado
     gravity: Zero gravity
     rebuild: Rebuild
+legal:
+    link: Legal notice
+    title: Legal notice
+    home: Back to the home page
+    publisher:
+        title: Who publishes this site
+        text: Guillaume Erpeldinger publishes this site and is its publication director. It is a personal site, with no commercial purpose.
+        contact: 'To write to me:'
+    host:
+        title: Where it is hosted
+        text: 'OVH SAS, 2 rue Kellermann, 59100 Roubaix, France. Telephone: +33 9 72 10 10 07.'
+    kept:
+        title: What the site keeps
+        log: 'The server’s log. Each page or file you ask for leaves a line in it: your IP address, the date and time, the address you asked for, and what your browser says about itself (its name, its version, your system, its language, the page you came from). I use it to spot failures and abuse.'
+        log_end: 'This log has no fixed duration: it is erased, at the latest, when I put a new version of the site online.'
+        counters: The counters of the home page. They say how many bombs, tornadoes, throws and repairs there have been in all, never by whom. To prevent abuse, your IP address also stays in memory while the home page is open and when you play. This copy is no longer used a few minutes after you leave, is never saved to the disk, and disappears at the latest when the server restarts.
+        nothing: Nothing else. No cookie, no audience measurement, no advertising, and your browser contacts no other site.
+    rights:
+        title: Your rights
+        basis: I keep these addresses because I need to run the site and protect it. The GDPR calls this a legitimate interest.
+        text: You can ask me to show you the data about you, to correct it, to erase it or to limit its use, and you can object to its use. If my answer doesn’t suit you, you can complain to
+        cnil: the CNIL, the French data protection authority
+    licence:
+        title: The code and the drawings
+        text: All rights reserved, for the texts, the drawings and the code. The code is public so that it can be read, not reused without my permission. What comes from other authors keeps its own licence, and they are named on
+        notice: the credits page
+    signature: 'Read and approved. Well, approved.'
 # The error pages (templates/errors/). `line` is what the monkey says there: his lines for the game are
 # in lines+intl-icu.en.yaml, which the home page carries whole. `sign` is what he painted: one line a
 # row, only with the characters of config/handwriting.yaml.

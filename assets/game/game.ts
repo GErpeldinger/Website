@@ -38,9 +38,9 @@ import { deviceTier, MOST_FLYING } from './ports/device_tier';
 import { stopAll } from './ports/listening';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
-import { monkeyCigarette } from './ports/monkey_cigarette';
-import { monkeyPieces } from './ports/monkey_pieces';
-import { monkeyWorld } from './ports/monkey_world';
+import { sneezes, type MonkeyCigarette } from './ports/monkey_cigarette';
+import type { MonkeyPieces } from './ports/monkey_pieces';
+import type { MonkeyWorld } from './ports/monkey_world';
 import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
 import { visitorPresence } from './ports/visitor';
@@ -128,12 +128,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }),
         mischief(events, now),
         catches(events),
-        monkeyCigarette(events, now, random, () => ({
-            lit: scene.world.cigaretteState === 'lit',
-            lying: scene.world.cigarette(),
-            held: scene.world.cigaretteHeld,
-            outOfReach: scene.world.cigaretteOutOfReach,
-        })),
+        sneezes(events, now, random),
     ];
     const engine = new Engine({
         events,
@@ -144,7 +139,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         sources: [
             (): { reducedMotion: boolean } => ({ reducedMotion }),
             deviceTier(tier),
-            monkeyWorld(() => ({
+            (): MonkeyWorld => ({
                 pageWidth: scene.bounds.width,
                 monkeyX: scene.monkey.position.x,
                 monkeyTop: scene.monkey.top,
@@ -153,13 +148,22 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 free: scene.world.monkeyFree,
                 facing: monkey.motor.facing,
                 zeroGravity: scene.world.zeroGravity,
-            })),
-            monkeyPieces(() => ({
-                loose: scene.world.loose(),
-                flying: scene.world.flying,
-                held: scene.world.pieceHeld,
+            }),
+            (): MonkeyPieces => ({
+                loosePieces: scene.world.loose(),
+                flyingPieces: scene.world.flying,
+                pieceHeld: scene.world.pieceHeld,
                 carrying: monkey.motor.carrying,
-            })),
+            }),
+            (): MonkeyCigarette => {
+                const cigarette = scene.world.cigarette();
+                return {
+                    hasCigarette: scene.world.cigaretteState === 'lit',
+                    cigaretteHeld: scene.world.cigaretteHeld,
+                    cigaretteOutOfReach: scene.world.cigaretteOutOfReach,
+                    ...(cigarette && { cigarette }),
+                };
+            },
             ...listening.map(({ source }) => source),
             chance(random),
         ],

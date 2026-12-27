@@ -7,8 +7,8 @@ import {
 } from '../../../assets/game/brain/behaviour';
 import type { GameOptions } from '../../../assets/game/game';
 import type { MonkeyRequest } from '../../../assets/game/ports/monkey';
-import { byId, press } from './dom';
-import { play, type Playing } from './game_fixture';
+import { byId, lift, move, press, take } from './dom';
+import { dropBlock, monkey, play, type Playing } from './game_fixture';
 
 // A game whose monkey has one behaviour, which never starts: it only notes what it is told.
 const watch = (
@@ -65,12 +65,103 @@ describe('what the game tells his behaviours', () => {
         expect(look()?.deviceTier).toBe(told);
     });
 
-    it('is the page’s width and where he stands', () => {
+    it('is the page’s width, and that he stands on its ground', () => {
         const { look } = watch({ width: 900 });
 
         expect(look()).toMatchObject({
             pageWidth: 900,
             monkeyX: expect.closeTo(64, 0) as number,
+            monkeyTop: expect.closeTo(730, 0) as number,
+            onFloor: true,
+            grounded: true,
+            free: true,
+            facing: 'right',
+            zeroGravity: false,
+        });
+    });
+
+    it('is that he turned round, was lifted, and weighs nothing', () => {
+        const { game, run, ask, look } = watch();
+        ask({ type: 'face', direction: 'left' });
+        expect(look()?.facing).toBe('left');
+
+        take(monkey(), { x: 64, y: 765 }, { x: 400, y: 300 });
+        run(60);
+        expect(look()).toMatchObject({
+            onFloor: false,
+            grounded: false,
+            free: false,
+        });
+
+        game.setZeroGravity(true);
+        expect(look()?.zeroGravity).toBe(true);
+    });
+
+    it('is that he is on his feet, but on a piece and not on the floor', () => {
+        const { run, look } = watch();
+        dropBlock();
+        run();
+
+        take(monkey(), { x: 64, y: 765 }, { x: 500, y: 680 });
+        run(60);
+        lift({ x: 500, y: 680, time: 1000 });
+        run();
+
+        expect(look()).toMatchObject({ grounded: true, onFloor: false });
+    });
+
+    it('is which pieces lie about, are in a hand or fly home', () => {
+        const { run, ask, look } = watch();
+        expect(look()).toMatchObject({
+            loosePieces: [],
+            flyingPieces: [],
+            pieceHeld: false,
+            carrying: [],
+        });
+
+        take(byId('block'), { x: 500, y: 300 }, { x: 520, y: 300 });
+        expect(look()).toMatchObject({ loosePieces: [], pieceHeld: true });
+        lift({ x: 520, y: 300, time: 400 });
+        run();
+        // The block knocked the link off as it fell.
+        expect(look()?.loosePieces?.map(({ id }) => id)).toEqual([0, 2]);
+        expect(look()?.pieceHeld).toBe(false);
+
+        ask({ type: 'carry', piece: 0 });
+        run();
+        expect(look()?.carrying).toEqual([0]);
+        ask({ type: 'send', pieces: [0], path: 'arc', gap: 0 });
+        run(5);
+        expect(look()).toMatchObject({ flyingPieces: [0], carrying: [] });
+    });
+
+    it('is where his cigarette is, and whether he can get it', () => {
+        const { run, ask, look } = watch();
+        const inHisMouth = look();
+        expect(inHisMouth?.hasCigarette).toBe(true);
+        expect(inHisMouth).not.toHaveProperty('cigarette');
+
+        ask({ type: 'lose', cause: 'hit' });
+        run();
+        const { cigarette = { x: 0, y: 0 }, ...lost } = look() ?? {};
+        expect(lost).toMatchObject({
+            hasCigarette: false,
+            cigaretteHeld: false,
+            cigaretteOutOfReach: false,
+        });
+        // On the floor, which is at 800.
+        expect(cigarette.y).toBeGreaterThan(780);
+
+        take(byId('plain'), cigarette, { x: 200, y: 780 });
+        expect(look()).toMatchObject({
+            cigaretteHeld: true,
+            cigaretteOutOfReach: false,
+        });
+        move({ x: 900, y: 20, time: 16 });
+        run(60);
+        expect(look()).toMatchObject({
+            cigaretteHeld: true,
+            cigaretteOutOfReach: true,
         });
     });
 

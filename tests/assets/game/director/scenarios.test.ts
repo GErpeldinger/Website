@@ -490,6 +490,17 @@ describe('the cigarette scenarios', () => {
         expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
     });
 
+    it('has him knock something loose by starting the line', () => {
+        const { game, start } = setup();
+
+        expect(run('He hopes nobody saw', game)).toBeUndefined();
+
+        expect(start).toHaveBeenCalledExactlyOnceWith('monkey/oops');
+        expect(run('He hopes nobody saw', setup(false).game)).toBe(
+            'He has no Brain.',
+        );
+    });
+
     it('says when the reflex did not start', () => {
         const { game } = setup(false);
 
@@ -794,6 +805,7 @@ describe('the list', () => {
             ['Finale: the forgotten letter', true],
             ['Finale: he dusts his hands and lights up', true],
             ['Finale: a bow', true],
+            ['He hopes nobody saw', true],
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
             ['Sneeze now', true],
@@ -818,6 +830,7 @@ describe('the list', () => {
                 () =>
                     'Breaks six pieces, and plays it once he has put them back.',
             ),
+            'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',
             'Fires visitor.idle instead of waiting 15 s.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',

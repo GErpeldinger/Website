@@ -6,7 +6,8 @@ import { isLazy } from './rebuild/state';
 // piece every few seconds, so this covers the rebuild itself and a moment after it.
 const WINDOW_MS = 10_000;
 
-// A reflex: he is cross while he goes on. During a lazy rebuild the visitor's grab is for
+// A reflex: he is cross while he goes on. What came loose by an impact may be his own doing, which is
+// for `monkey/oops`. During a lazy rebuild the visitor's grab is for
 // `lazy_stop` to answer. Not more than once in a while, as a bomb frees several pieces at once.
 export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
@@ -15,11 +16,14 @@ export default defineBehaviour<MonkeyRequest>({
     triggers: ['item.freed'],
     cooldown: 4000,
     canStart: (context) => {
-        const { trigger, restoredAt, now } = context;
-        const grabbed =
-            trigger?.name === 'item.freed' && trigger.payload.by === 'grab';
+        const { trigger, restoredAt, now, visitorBreaking } = context;
+        if (trigger?.name !== 'item.freed') {
+            return false;
+        }
+        const { by } = trigger.payload;
         return (
-            !(grabbed && isLazy(context)) &&
+            !(by === 'grab' && isLazy(context)) &&
+            (by !== 'impact' || visitorBreaking === true) &&
             restoredAt !== undefined &&
             now - restoredAt <= WINDOW_MS
         );

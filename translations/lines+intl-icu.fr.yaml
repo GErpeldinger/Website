@@ -102,6 +102,9 @@ oneMissing:
 cancel:
     - 'Sérieusement ?! Je venais de finir ça !'
     - 'Mais je TRAVAILLE, là !'
+oops:
+    - 'Oups. Personne n’a vu.'
+    - 'C’était déjà comme ça.'
 lazyBack:
     - 'Bon… Puisque personne ne le fait.'
     - 'Pfff. Je suppose que c’est encore pour moi.'

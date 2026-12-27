@@ -426,6 +426,11 @@ export const scenarios: readonly Scenario[] = [
         run: rehearse({ finale }, (id) => id < FEW),
     })),
     {
+        label: 'He hopes nobody saw',
+        note: 'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',
+        run: makeHim('monkey/oops', 'He has no Brain.'),
+    },
+    {
         label: 'Lazy rebuild now',
         note: 'Fires visitor.idle instead of waiting 15 s.',
         run: ({ events }): undefined => {

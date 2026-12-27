@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { shows } from '../../../../assets/game/director/shows';
 import type { Behaviour, Run } from '../../../../assets/game/brain/behaviour';
 import { Engine } from '../../../../assets/game/brain/engine';
 import { Clock } from '../../../../assets/game/clock/clock';
@@ -11,6 +10,7 @@ import {
     eventSamples,
     requestSamples,
 } from '../../../../assets/game/director/samples';
+import { scenarios } from '../../../../assets/game/director/scenarios';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { FakeMotor } from '../../../../assets/game/ports/fake_motor';
@@ -967,13 +967,13 @@ describe('the scenarios tab', () => {
             item.querySelector('small')?.textContent,
         ]);
 
-        expect(items).toHaveLength(24 + shows.length);
+        expect(items).toHaveLength(scenarios.length);
         expect(items[0]).toEqual(['Bomb on him', undefined]);
         expect(items[7]).toEqual([
             'Wreck the page',
             'Zero gravity off, on, then off: every piece is freed and falls.',
         ]);
-        expect(items[17 + shows.length]).toEqual([
+        expect(items).toContainEqual([
             'Lazy rebuild now',
             'Fires visitor.idle instead of waiting 15 s.',
         ]);
@@ -981,7 +981,7 @@ describe('the scenarios tab', () => {
             document.querySelectorAll(
                 '[data-tab="scenarios"] button[type="button"]',
             ),
-        ).toHaveLength(24 + shows.length);
+        ).toHaveLength(scenarios.length);
     });
 
     it('plays the scenario on the game', () => {

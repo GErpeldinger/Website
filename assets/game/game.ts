@@ -34,6 +34,7 @@ import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
+import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
 import { monkeyCigarette } from './ports/monkey_cigarette';
 import { monkeyPieces } from './ports/monkey_pieces';
@@ -119,6 +120,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         now: () => clock.now(),
         away: () => scene.world.placements().length,
     });
+    const breakage = mischief(events, () => clock.now());
     const cigarette = monkeyCigarette(
         events,
         () => clock.now(),
@@ -159,6 +161,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             turns.source,
             visitor.source,
             wrecks.source,
+            breakage.source,
             cigarette.source,
             chance(random),
         ],
@@ -326,6 +329,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         turns.stop,
         visitor.stop,
         wrecks.stop,
+        breakage.stop,
         cigarette.stop,
         quiet.stop,
         // Whatever happens may start a behaviour, which needs the clock to run.

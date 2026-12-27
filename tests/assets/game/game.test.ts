@@ -1853,6 +1853,36 @@ describe('the rebuild', () => {
         expect(idle).toEqual([true, true, false]);
     });
 
+    it('tells his behaviours whose doing it is when something comes loose, by its own clock', () => {
+        const blamed: unknown[] = [];
+        const judge: Behaviour = {
+            id: 'monkey/judge',
+            actor: 'monkey',
+            kind: 'line',
+            priority: 1,
+            triggers: ['item.freed', 'tool.selected'],
+            canStart: ({ visitorBreaking }) => {
+                blamed.push(visitorBreaking);
+                return false;
+            },
+            *run(): Run<MonkeyRequest> {
+                yield wait(1);
+            },
+        };
+        const { game, run } = setup({ behaviours: [judge] });
+
+        game.events.emit('tool.selected', { tool: 'grab' });
+        game.events.emit('gravity.changed', { zero: false });
+        game.events.emit('tool.selected', { tool: 'grab' });
+        game.setZeroGravity(true);
+        run(200);
+        game.events.emit('tool.selected', { tool: 'grab' });
+
+        expect(blamed.at(0)).toBe(false);
+        expect(blamed.at(1)).toBe(true);
+        expect(blamed.at(-1)).toBe(false);
+    });
+
     it('counts a press, even one the page stops from bubbling', () => {
         const { game, get, names, browser, run, pointer } = setup();
         get('plain').addEventListener('pointerdown', (event) => {

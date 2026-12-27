@@ -45,6 +45,27 @@ describe('the monkey seeing his work wrecked', () => {
         expect(never.log).toEqual([]);
     });
 
+    it.each<[string, boolean | undefined, string[]]>([
+        ['complains of what a piece the visitor threw broke', true, ['cancel']],
+        ['blames nobody for what he knocked loose himself', false, []],
+        ['blames nobody when it does not know', undefined, []],
+    ])('%s', (_what, visitorBreaking, lines) => {
+        const { events, log } = stage(
+            { wrecked },
+            { context: { restoredAt: 0, visitorBreaking } },
+        );
+
+        events.emit('item.freed', { ...freed, by: 'impact' });
+
+        expect(log.filter((entry) => entry === 'cancel')).toEqual(lines);
+    });
+
+    it('needs to know what was freed', () => {
+        expect(
+            wrecked.canStart({ actor: 'monkey', now: 0, restoredAt: 0 }),
+        ).toBe(false);
+    });
+
     it('leaves a visitor’s grab to the lazy rebuild’s stop', () => {
         const { events, log } = stage(
             { wrecked },

@@ -102,6 +102,9 @@ oneMissing:
 cancel:
     - 'Seriously?! I just finished that!'
     - 'I’m WORKING here!'
+oops:
+    - 'Oops. Nobody saw that.'
+    - 'It was like that already.'
 lazyBack:
     - 'Well… since nobody else is doing it.'
     - 'Sigh. I guess it’s on me again.'

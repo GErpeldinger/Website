@@ -70,8 +70,10 @@ rebuildOne:
 styleShowman: 'Watch closely. This is art.'
 styleForeman: 'Let’s get organised. Well, me.'
 styleGrump: 'I’m not saying anything. But I’m thinking it very loudly.'
+armful:
+    - 'One piece at a time… Or five.'
+    - 'One trip. I’m not your moving man.'
 build:
-    - 'One piece at a time…'
     - 'This goes here.'
     - 'Hop.'
 done:

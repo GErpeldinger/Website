@@ -145,8 +145,9 @@ describe('a piece the monkey takes', () => {
             position: { x: 600, y: 300 },
             angle: 0,
             home: { x: 600, y: 300 },
-            height: 40,
             width: 100,
+            height: 40,
+            uprightHeight: 40,
             pinned: true,
             taken: false,
             held: false,
@@ -298,6 +299,8 @@ describe('a piece the monkey takes', () => {
 
         world.carry(1, { x: 300, y: 650 }, 1.5);
         expect(world.piece(1)?.angle).toBe(1.5);
+        // Its height is that of the piece upright.
+        expect(world.piece(1)?.uprightHeight).toBe(40);
         world.carry(1, { x: 300, y: 650 });
         expect(world.piece(1)?.angle).toBe(0);
     });

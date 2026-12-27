@@ -2,6 +2,7 @@ import { wait, type Act, type Context } from '../../../brain/behaviour';
 import { unlessCut } from '../../../brain/cut_short';
 import type { Pace } from '../../../ports/monkey';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
+import { deal } from './armful';
 import { hiding } from './aside';
 import { bring, deliver } from './bring';
 import { deservesFinale, finaleFor, forgotten } from './finale';
@@ -130,7 +131,7 @@ export function* tidy(
         const {
             loosePieces = [],
             flyingPieces = [],
-            carrying,
+            carrying = [],
             pieceHeld,
         } = context;
         tries.forgetHome(all);
@@ -139,9 +140,12 @@ export function* tidy(
             ...tries.least(haulOf(all)),
             ...tries.least(all.loosePieces ?? []),
         ];
+        const top = carrying.at(-1);
         const bring =
-            carrying !== undefined
-                ? deliver(act, carrying, pace)
+            top !== undefined
+                ? order && carrying.length > 1 && showing(context)
+                    ? deal(act)
+                    : deliver(act, top, pace)
                 : first
                   ? fetch([first, ...others], context)
                   : last && bringLast(last, context);

@@ -3,6 +3,7 @@ import {
     FINALE,
     HURRY,
     LAZY,
+    gone,
     hasWork,
     isHurrying,
     isLazy,
@@ -14,6 +15,7 @@ import {
     wishOf,
 } from '../../../../../../assets/game/activities/monkey/rebuild/state';
 import type { RebuildWish } from '../../../../../../assets/game/events/game_events';
+import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import { piece } from '../stage';
 
 const now = { actor: 'monkey', now: 0 };
@@ -36,7 +38,8 @@ it('has work when a piece lies about or is in his hands, and not otherwise', () 
     expect(hasWork(now)).toBe(false);
     expect(hasWork({ ...now, loosePieces: [] })).toBe(false);
     expect(hasWork({ ...now, loosePieces: [piece(0, 1)] })).toBe(true);
-    expect(hasWork({ ...now, carrying: 0 })).toBe(true);
+    expect(hasWork({ ...now, carrying: [] })).toBe(false);
+    expect(hasWork({ ...now, carrying: [0] })).toBe(true);
 });
 
 it('is rebuilding while any of the three rebuilds runs', () => {
@@ -59,10 +62,10 @@ it('counts every piece away from home, in the air and in a hand included', () =>
             ...now,
             loosePieces: [piece(1, 1), piece(2, 1)],
             flyingPieces: [3, 4, 5],
-            carrying: 0,
+            carrying: [0, 6],
             pieceHeld: true,
         }),
-    ).toBe(7);
+    ).toBe(8);
 });
 
 it('takes the turn of the hurried rebuilds together, the first being 0', () => {
@@ -102,4 +105,13 @@ it('places a rebuild by the page’s seed and its turn, or by those of the one r
     expect(place()).toEqual({ seed: 0.25, turn: 2 });
     expect(place({ seed: 42 })).toEqual({ seed: 42, turn: 2 });
     expect(place({ count: 0 })).toEqual({ seed: 0.25, turn: 0 });
+});
+
+it('counts those of some pieces that are home, or on their way', () => {
+    const count = (over: Partial<Context>): number =>
+        gone([1, 2, 3], { ...now, ...over });
+
+    expect(count({})).toBe(3);
+    expect(count({ carrying: [1, 9], flyingPieces: [2] })).toBe(2);
+    expect(count({ loosePieces: [piece(2, 0), piece(3, 0)] })).toBe(1);
 });

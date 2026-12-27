@@ -1,5 +1,7 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import { Hands } from '../../../../assets/game/motor/hands';
+import { sway } from '../../../../assets/game/motor/stack';
 import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import {
     BESIDE,
@@ -8,6 +10,7 @@ import {
     pieces,
     setup,
     spec,
+    type Harness,
 } from './motor_fixture';
 
 describe('what he holds', () => {
@@ -54,7 +57,7 @@ it('keeps what he holds overhead when the visitor picks him up', () => {
     harness.world.grab(MONKEY, harness.monkey.position);
     harness.frame(3);
 
-    expect(harness.motor.carrying).toBe(1);
+    expect(harness.motor.carrying).toEqual([1]);
     expectOverhead(harness);
 });
 
@@ -77,7 +80,7 @@ describe('dropping a piece', () => {
 
         const drop = harness.ask({ type: 'drop' });
         expect(drop.outcomes).toEqual(['done']);
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         harness.frame();
         expect(harness.last().pose).toBe('stand');
         expect(harness.world.piece(1)?.taken).toBe(false);
@@ -117,6 +120,161 @@ describe('dropping a piece', () => {
 
         expect(drop.outcomes).toEqual(['done']);
         expect(last().pose).toBe('stand');
+    });
+});
+
+describe('a stack', () => {
+    const specs = [400, 500, 600].map((x, index) => spec(index + 1, x, 680));
+    const LOOSE = 8;
+    const solid = ({ monkey }: Harness): boolean =>
+        ((monkey.body.collisionFilter.mask ?? 0) & LOOSE) === LOOSE;
+    const stacked = (count = 3): Harness => {
+        const harness = setup({ specs, loose: [1, 2, 3] });
+        harness.carryOut({
+            type: 'scoop',
+            pieces: [1, 2, 3].slice(0, count),
+            pace: 'run',
+        });
+        return harness;
+    };
+    const taken = ({ world }: Harness): boolean[] =>
+        [1, 2, 3].map((id) => world.piece(id)?.taken === true);
+
+    it('sways: the top one leans further than the one under it', () => {
+        const harness = stacked();
+        const lean = [0, 0, 0];
+
+        for (let i = 0; i < 60; i++) {
+            harness.frame();
+            for (const level of [0, 1, 2]) {
+                lean[level] = Math.max(
+                    lean[level] ?? 0,
+                    harness.at(level + 1).x - harness.monkey.position.x,
+                );
+            }
+        }
+
+        expect(lean[0]).toBeCloseTo(0);
+        expect(lean[1]).toBeCloseTo(0.9, 1);
+        expect(lean[2]).toBeCloseTo(3.6, 1);
+        expect(harness.world.piece(3)?.angle).not.toBe(0);
+    });
+
+    it('leans as far as the time says, each piece by its place', () => {
+        const { world, monkey } = setup({ specs, loose: [1, 2] });
+        const hands = new Hands(
+            () => world,
+            () => monkey,
+        );
+        hands.take(1);
+        hands.take(2);
+        hands.settle();
+
+        hands.follow(60);
+        hands.follow(40);
+
+        const { x, angle } = sway(1, 100);
+        const top = world.piece(2);
+        expect(top?.position.x).toBeCloseTo(monkey.position.x + x, 6);
+        expect(top?.angle).toBeCloseTo(angle, 6);
+    });
+
+    it('stays out of his way for as long as he walks through the pieces', () => {
+        const harness = stacked(2);
+        const { outcomes } = harness.ask({
+            type: 'walk',
+            x: 100,
+            through: true,
+        });
+        Body.setVelocity(harness.monkey.body, { x: -8, y: -14 });
+        harness.frame(2);
+        expect(taken(harness)).toEqual([false, false, false]);
+
+        // Far from them, and still on his way.
+        harness.until(() => harness.monkey.position.x < 200);
+
+        expect(outcomes).toEqual([]);
+        expect(solid(harness)).toBe(false);
+    });
+
+    it('is dealt from the top, each piece leaving the others where they are', () => {
+        const harness = stacked();
+        const bottom = harness.at(1).y;
+
+        harness.ask({ type: 'send', pieces: [3, 2], path: 'disc', gap: 0 });
+        harness.frame();
+
+        expect(harness.motor.carrying).toEqual([1]);
+        expect(harness.world.flying).toEqual([3, 2]);
+        expect(harness.at(1).y).toBeCloseTo(bottom, 0);
+    });
+
+    it('is put home from the top by hand', () => {
+        const harness = stacked();
+
+        expect(harness.carryOut({ type: 'place', piece: 3 })).toEqual(['done']);
+
+        expect(harness.world.piece(3)?.pinned).toBe(true);
+        expect(harness.motor.carrying).toEqual([1, 2]);
+    });
+
+    it('falls whole when he drops it', () => {
+        const harness = stacked();
+
+        harness.ask({ type: 'drop' });
+
+        expect(taken(harness)).toEqual([false, false, false]);
+        expect(harness.motor.carrying).toEqual([]);
+    });
+
+    it('spills when the visitor takes him in hand, without a blow to him', () => {
+        const harness = stacked();
+
+        harness.world.grab(MONKEY, harness.monkey.position);
+        harness.frame();
+
+        expect(taken(harness)).toEqual([false, false, false]);
+        expect(harness.motor.carrying).toEqual([]);
+        expect(harness.last().pose).not.toBe('carry');
+        expect(solid(harness)).toBe(false);
+        harness.world.release({ x: 0, y: 0 });
+        Body.setPosition(harness.monkey.body, { x: 100, y: 665 });
+        harness.frame(2);
+        expect(solid(harness)).toBe(true);
+        expect(harness.heard('monkey.hit')).toEqual([]);
+    });
+
+    it('spills when something sends him tumbling, whatever he was doing', () => {
+        const harness = stacked(2);
+        harness.ask({ type: 'walk', x: 900 });
+        harness.frame(2);
+        expect(harness.motor.carrying).toEqual([1, 2]);
+
+        Body.setVelocity(harness.monkey.body, { x: 8, y: -14 });
+        harness.frame(2);
+
+        expect(harness.motor.carrying).toEqual([]);
+        // The walk goes on, through what he dropped.
+        expect(solid(harness)).toBe(false);
+        expect(harness.motor.busy).toBe(true);
+    });
+
+    it('is only for two pieces or more: he holds on to one', () => {
+        const harness = stacked(1);
+
+        harness.world.grab(MONKEY, harness.monkey.position);
+        harness.frame(3);
+
+        expect(harness.motor.carrying).toEqual([1]);
+    });
+
+    it('is not his any more once the page is measured again', () => {
+        const harness = stacked();
+
+        harness.rebuild();
+        harness.frame();
+
+        expect(harness.motor.carrying).toEqual([]);
     });
 });
 

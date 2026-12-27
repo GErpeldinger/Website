@@ -62,6 +62,9 @@ export type MonkeyRequest =
     | { type: 'mood'; mood: Mood; ms?: number }
     // Walks to a loose piece and lifts it overhead; `failed` if it is pinned, held or carried.
     | { type: 'carry'; piece: number; pace?: Pace }
+    // Runs past loose pieces and takes each on the way, into a stack over his head; ends once all
+    // are up there. `failed` if he got none, or if something spilled them.
+    | { type: 'scoop'; pieces: readonly number[]; pace?: Pace }
     // Walks, carrying, to the piece's home and puts it back there. It answers `done`, his hands
     // free, before the piece is restored and `item.restored` is heard: it is still taken then.
     | { type: 'place'; piece: number; pace?: Pace }
@@ -78,15 +81,17 @@ export type MonkeyRequest =
     // Runs to a loose piece and pulls it along the floor at `pace` until it is under its home: it is
     // then in his hands, for `place`. Cut short, it stays where it is.
     | { type: 'drag'; piece: number; pace?: Pace }
-    // Sends pieces home, `gap` ms apart, each flying there by itself: the one in his hands, or loose
+    // Sends pieces home, `gap` ms apart, each flying there by itself: those in his hands, or loose
     // ones from where they lie. `done` once the last has left, not landed; `failed` if none could.
+    // `held`: only those still in his hands, and it is over once none is.
     | {
           type: 'send';
           pieces: readonly number[];
           path: DeliveryPath;
           gap: number;
+          held?: true;
       }
-    // Lets the carried piece fall.
+    // Lets what he carries fall.
     | { type: 'drop' }
     // Puts him back in the page after he left it by `from`: just under the top for the top, on the
     // floor just inside the edge for a side. Answers `done` at once; he falls or floats from there.

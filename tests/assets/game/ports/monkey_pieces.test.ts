@@ -25,24 +25,25 @@ it('reads the broken pieces and what he holds each time it is asked', () => {
         loose: LoosePiece[];
         flying: number[];
         held: boolean;
-        carrying?: number;
-    } = { loose: [first], flying: [], held: false };
-    const source = monkeyPieces(() => ({ carrying: undefined, ...world }));
+        carrying: number[];
+    } = { loose: [first], flying: [], held: false, carrying: [] };
+    const source = monkeyPieces(() => world);
 
     expect(source()).toStrictEqual({
         loosePieces: [first],
         flyingPieces: [],
         pieceHeld: false,
+        carrying: [],
     });
 
     world.loose.push(second);
     world.flying.push(3);
     world.held = true;
-    world.carrying = 0;
+    world.carrying.push(0, 4);
     expect(source()).toStrictEqual({
         loosePieces: [first, second],
         flyingPieces: [3],
         pieceHeld: true,
-        carrying: 0,
+        carrying: [0, 4],
     });
 });

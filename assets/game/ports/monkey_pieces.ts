@@ -20,8 +20,8 @@ declare module '../brain/behaviour' {
         readonly flyingPieces: readonly number[];
         // The visitor has one in hand: it is not among the loose ones.
         readonly pieceHeld: boolean;
-        // The piece in his hands: a carry cut short leaves it there.
-        readonly carrying: number;
+        // The pieces in his hands, the bottom one first: a move cut short leaves them there.
+        readonly carrying: readonly number[];
     }
 }
 
@@ -29,7 +29,7 @@ export interface MonkeyPieces {
     loose: readonly LoosePiece[];
     flying: readonly number[];
     held: boolean;
-    carrying: number | undefined;
+    carrying: readonly number[];
 }
 
 // A context source reading the broken pieces when the Brain decides, not when the game starts.
@@ -41,6 +41,6 @@ export const monkeyPieces =
             loosePieces: loose,
             flyingPieces: flying,
             pieceHeld: held,
-            ...(carrying === undefined ? {} : { carrying }),
+            carrying,
         };
     };

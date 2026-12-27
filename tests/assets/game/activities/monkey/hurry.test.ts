@@ -65,7 +65,7 @@ describe('the monkey hurrying', () => {
         ]);
 
         context.running = [LAZY];
-        events.emit('rebuild.requested', undefined);
+        events.emit('rebuild.requested', { opener: 'stomp' });
 
         expect(motor.requests.at(-1)).toEqual({ type: 'jump', vx: 0, vy: -6 });
     });

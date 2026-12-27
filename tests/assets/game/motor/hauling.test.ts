@@ -154,7 +154,7 @@ describe('straining at a piece too heavy for him', () => {
 
         task.cancel();
 
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         expect(harness.world.piece(1)?.taken).toBe(false);
         expect(harness.at(1)).toEqual(at);
         expect(harness.monkey.destination).toBeUndefined();
@@ -169,7 +169,7 @@ describe('straining at a piece too heavy for him', () => {
         harness.frame();
 
         expect(outcomes).toEqual(['failed']);
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         expect(harness.world.piece(1)).toMatchObject({
             taken: false,
             pinned: false,
@@ -182,7 +182,7 @@ describe('straining at a piece too heavy for him', () => {
     ])('drops it when a blast throws him while %s', (_how, request) => {
         const harness = board(320, 500, 800);
         const { outcomes } = harness.ask(request);
-        harness.until(() => harness.motor.carrying === 1);
+        harness.until(() => harness.motor.carrying.length > 0);
         harness.frame(5);
         const { x } = harness.at(1);
 
@@ -192,7 +192,7 @@ describe('straining at a piece too heavy for him', () => {
 
         expect(harness.monkey.tumbling).toBe(true);
         expect(outcomes).toEqual(['failed']);
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         expect(harness.world.piece(1)?.taken).toBe(false);
         expect(Math.abs(harness.at(1).x - x)).toBeLessThan(20);
     });
@@ -206,7 +206,7 @@ describe('straining at a piece too heavy for him', () => {
         });
         full.carryOut({ type: 'carry', piece: 3 });
         expect(full.carryOut(strain())).toEqual(['failed']);
-        expect(full.motor.carrying).toBe(3);
+        expect(full.motor.carrying).toEqual([3]);
 
         const lost = board(320);
         const { outcomes } = lost.ask(strain());
@@ -243,7 +243,7 @@ describe('dragging a piece under its home', () => {
             expect(outcomes).toEqual(['done']);
             expect(Math.abs(harness.at(1).x - home)).toBeLessThanOrEqual(10);
             expect(harness.at(1).y).toBeCloseTo(y, 0);
-            expect(harness.motor.carrying).toBe(1);
+            expect(harness.motor.carrying).toEqual([1]);
         },
     );
 
@@ -292,7 +292,7 @@ describe('dragging a piece under its home', () => {
         expect(at(1)).toEqual({ x, y });
         frame();
 
-        expect(motor.carrying).toBeUndefined();
+        expect(motor.carrying).toEqual([]);
         expect(world.piece(1)?.taken).toBe(false);
         expect(Math.abs(at(1).x - x)).toBeLessThan(5);
     });
@@ -309,7 +309,7 @@ describe('dragging a piece under its home', () => {
         const { world, monkey, motor, frame, outcomes: heave } = heaving();
         world.grab(MONKEY, monkey.position);
         frame();
-        expect(motor.carrying).toBeUndefined();
+        expect(motor.carrying).toEqual([]);
         frame(20);
         expect(heave).toEqual(['failed']);
         expect(world.piece(1)?.pinned).toBe(false);
@@ -321,7 +321,7 @@ describe('dragging a piece under its home', () => {
         harness.until(() => harness.at(1).x > 350);
         task.cancel();
 
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         expect(harness.world.piece(1)?.taken).toBe(false);
 
         const held = board(500, 300, 600);
@@ -330,9 +330,40 @@ describe('dragging a piece under its home', () => {
         vi.spyOn(held.monkey, 'blocked', 'get').mockReturnValue(true);
         held.frame();
         expect(outcomes).toEqual(['failed']);
-        expect(held.motor.carrying).toBeUndefined();
+        expect(held.motor.carrying).toEqual([]);
         expect(held.world.piece(1)?.taken).toBe(false);
     });
+
+    it('lets go of it on the way home too, as he still has it by the edge', () => {
+        const harness = board(500, 300, 600);
+        harness.carryOut(drag);
+        const at = harness.at(1);
+        const { task } = harness.ask({ type: 'place', piece: 1 });
+
+        task.cancel();
+        harness.frame();
+
+        expect(harness.motor.carrying).toEqual([]);
+        expect(harness.at(1).y).toBeCloseTo(at.y, 0);
+    });
+
+    it.each<[string, MonkeyRequest]>([
+        ['pulls', drag],
+        ['strains at', strain()],
+    ])(
+        'lets go of what he %s when the visitor takes him in hand',
+        (_what, request) => {
+            const harness = board(500, 300, 600);
+            harness.ask(request);
+            harness.until(() => harness.motor.carrying.length > 0);
+
+            harness.world.grab(MONKEY, harness.monkey.position);
+            harness.frame();
+
+            expect(harness.motor.carrying).toEqual([]);
+            expect(harness.world.piece(1)?.taken).toBe(false);
+        },
+    );
 
     it('fails with his hands full, or for a piece that is not there or at home', () => {
         const harness = setup({
@@ -343,6 +374,6 @@ describe('dragging a piece under its home', () => {
         expect(harness.carryOut({ ...drag, piece: 2 })).toEqual(['failed']);
         harness.carryOut({ type: 'carry', piece: 3 });
         expect(harness.carryOut(drag)).toEqual(['failed']);
-        expect(harness.motor.carrying).toBe(3);
+        expect(harness.motor.carrying).toEqual([3]);
     });
 });

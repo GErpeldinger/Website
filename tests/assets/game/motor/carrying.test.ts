@@ -128,7 +128,7 @@ describe('carrying a piece', () => {
     it('holds it upright when the lift is cut short', () => {
         const harness = lean(1.5);
         const { task } = harness.ask({ type: 'carry', piece: 1 });
-        harness.until(() => harness.motor.carrying === 1);
+        harness.until(() => harness.motor.carrying.length > 0);
         harness.frame(2);
         expect(harness.world.piece(1)?.angle).not.toBe(0);
 

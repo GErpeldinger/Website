@@ -53,7 +53,7 @@ describe('the monkey requests', () => {
         >();
     });
 
-    it('are the nineteen the Motor understands', () => {
+    it('are the twenty the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
             | 'walk'
             | 'face'
@@ -62,6 +62,7 @@ describe('the monkey requests', () => {
             | 'pose'
             | 'mood'
             | 'carry'
+            | 'scoop'
             | 'place'
             | 'strain'
             | 'drag'
@@ -97,6 +98,7 @@ describe('the monkey requests', () => {
             pieces: readonly number[];
             path: DeliveryPath;
             gap: number;
+            held?: true;
         }>();
         expectTypeOf<Extract<MonkeyRequest, { type: 'jump' }>>().toEqualTypeOf<{
             type: 'jump';

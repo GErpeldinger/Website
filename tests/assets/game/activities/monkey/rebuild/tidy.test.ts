@@ -249,6 +249,39 @@ describe('a hurried tidy', () => {
         ).toMatchObject({ type: 'carry', piece: 9 });
     });
 
+    it('deals the stack in his hands, and puts home by hand the one piece left', () => {
+        const run = script({ carrying: [1, 2, 3], loosePieces: [piece(9, 0)] });
+
+        expect(run.next()).toEqual({
+            type: 'send',
+            pieces: [3, 2, 1],
+            path: 'disc',
+            gap: 100,
+            held: true,
+        });
+        expect(run.next({ carrying: [1] })).toEqual({
+            type: 'place',
+            piece: 1,
+            pace: 'run',
+        });
+    });
+
+    it.each<[string, Fields, Partial<Tidying>]>([
+        ['under reduced motion', { reducedMotion: true }, {}],
+        ['when he does it on his own', {}, { programme: undefined }],
+    ])(
+        'puts a stack home piece by piece, from the top, %s',
+        (_when, fields, options) => {
+            const run = script({ carrying: [1, 2], ...fields }, options);
+
+            expect(run.next()).toMatchObject({ type: 'place', piece: 2 });
+            expect(run.next({ carrying: [1] })).toMatchObject({
+                type: 'place',
+                piece: 1,
+            });
+        },
+    );
+
     it('goes for the pieces a stomp failed to send after the others', () => {
         const crowd = [1, 2, 3, 4].map((id) => light(id, id));
         const run = script({ loosePieces: [...crowd, piece(9, 500)] });
@@ -580,7 +613,7 @@ describe('the finale of a hurried tidy', () => {
         // The letter was flicked in, then piece 9 broke, or came back from the visitor's hand.
         it.each<[string, Fields]>([
             ['lying about', { loosePieces: [piece(9, 900)] }],
-            ['left in his hands', { carrying: 9 }],
+            ['left in his hands', { carrying: [9] }],
         ])(
             'gives way to the frame when another piece came last, %s',
             (_where, broken) => {

@@ -62,6 +62,7 @@ const monkeySamples: {
     pose: { type: 'pose', pose: 'smoke', ms: 4000 },
     mood: { type: 'mood', mood: 'scared', ms: 1500 },
     carry: { type: 'carry', piece: 0, pace: 'walk' },
+    scoop: { type: 'scoop', pieces: [0, 1, 2, 3, 4], pace: 'run' },
     place: { type: 'place', piece: 0, pace: 'walk' },
     strain: {
         type: 'strain',

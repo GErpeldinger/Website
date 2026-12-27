@@ -1,6 +1,7 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { HAUL_LINES } from './rebuild/haul';
+import { NUMBER_LINES } from './rebuild/numbers';
 import { OPENING_LINES, openingLine } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
 import { show } from './rebuild/show';
@@ -21,7 +22,14 @@ export default defineBehaviour<MonkeyRequest>({
     // it would only say `back` and `done`.
     canStart: (context) =>
         hasWork(context) && !isLazy(context) && !isHurrying(context),
-    lines: [...OPENING_LINES, 'build', 'done', 'oneMissing', ...HAUL_LINES],
+    lines: [
+        ...OPENING_LINES,
+        ...NUMBER_LINES,
+        'build',
+        'done',
+        'oneMissing',
+        ...HAUL_LINES,
+    ],
     // The live context: this rebuild is counted in it.
     *run(_context, act) {
         const context = act.context();

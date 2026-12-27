@@ -41,6 +41,7 @@ export function* strain(
         const cos = Math.cos(turn);
         const sin = Math.sin(turn);
         hands.hold(
+            id,
             {
                 x: from.x - x + x * cos - y * sin,
                 y: from.y - y + x * sin + y * cos,

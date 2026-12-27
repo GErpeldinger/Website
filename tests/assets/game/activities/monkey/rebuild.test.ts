@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { RebuildWish } from '../../../../../assets/game/events/game_events';
-import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import finale from '../../../../../assets/game/activities/monkey/finale';
 import flee from '../../../../../assets/game/activities/monkey/flee';
 import hurry from '../../../../../assets/game/activities/monkey/hurry';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
+import type {
+    RebuildNumber,
+    RebuildWish,
+} from '../../../../../assets/game/events/game_events';
+import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
+import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
+import type { Outcome } from '../../../../../assets/game/ports/motor';
 import { piece, pieces, stage, type LiveContext } from './stage';
 
 describe('the monkey rebuilding', () => {
@@ -113,7 +118,7 @@ describe('the monkey rebuilding', () => {
         const context: LiveContext = {
             monkeyX: 0,
             loosePieces: pieces(100),
-            carrying: 7,
+            carrying: [7],
         };
         const { events, motor } = stage({ rebuild }, { context });
 
@@ -230,7 +235,7 @@ describe('the monkey rebuilding', () => {
         const { events, motor, log } = stage({ rebuild, flee }, { context });
         events.emit('rebuild.requested', undefined);
         motor.finish();
-        context.carrying = 0;
+        context.carrying = [0];
 
         events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
 
@@ -327,9 +332,10 @@ describe('the monkey rebuilding', () => {
     );
 
     it('opens with a stomp when light pieces lie around him, except under reduced motion', () => {
-        const letters = [0, 1, 2, 3].map((id) =>
+        const letters = [0, 1, 2, 3, 4, 5].map((id) =>
             piece(id, 100 + id, { light: true }),
         );
+        // His face for the show comes first, where there is one.
         const first = (reducedMotion: boolean): unknown => {
             const { events, motor } = stage(
                 { rebuild },
@@ -343,7 +349,10 @@ describe('the monkey rebuilding', () => {
                 },
             );
             events.emit('rebuild.requested', undefined);
-            return motor.requests[0];
+            if (!reducedMotion) {
+                motor.finish();
+            }
+            return motor.requests.at(-1);
         };
 
         expect(first(false)).toEqual({ type: 'jump', vx: 0, vy: -6 });
@@ -415,4 +424,111 @@ describe('the monkey rebuilding', () => {
             'doneBow',
         ]);
     });
+});
+
+describe('a bomb in the middle of a number', () => {
+    // A world as simple as can be: what he is asked, he does at once, on the pieces that are still
+    // there; the blast spills what he holds and breaks one more piece.
+    const interrupted = (
+        opener: RebuildNumber,
+        cut: MonkeyRequest['type'],
+        loosePieces: LoosePiece[],
+    ): { log: string[]; left: LiveContext; stale: MonkeyRequest[] } => {
+        const context = {
+            reducedMotion: false,
+            pageWidth: 1000,
+            monkeyX: 400,
+            loosePieces,
+            carrying: [] as number[],
+        };
+        const { events, motor, log, advance } = stage(
+            { rebuild, flee },
+            { context },
+        );
+        const stale: MonkeyRequest[] = [];
+        const away = new Map(loosePieces.map((each) => [each.id, each]));
+        const has = (id: number): boolean =>
+            context.carrying.includes(id) ||
+            context.loosePieces.some((each) => each.id === id);
+        const leave = (ids: readonly number[]): Outcome => {
+            const there = ids.filter(has);
+            context.carrying = context.carrying.filter(
+                (id) => !ids.includes(id),
+            );
+            context.loosePieces = context.loosePieces.filter(
+                ({ id }) => !ids.includes(id),
+            );
+            return there.length > 0 ? 'done' : 'failed';
+        };
+        const carryOut = (request: MonkeyRequest): Outcome => {
+            switch (request.type) {
+                case 'walk':
+                    context.monkeyX = request.x;
+                    return 'done';
+                case 'scoop': {
+                    const outcome = leave(request.pieces);
+                    context.carrying = [...request.pieces];
+                    return outcome;
+                }
+                case 'send':
+                    if (!request.pieces.every(has)) {
+                        stale.push(request);
+                    }
+                    return leave(request.pieces);
+                case 'carry': {
+                    const outcome = leave([request.piece]);
+                    context.carrying = [request.piece];
+                    return outcome;
+                }
+                case 'place':
+                    return leave([request.piece]);
+                default:
+                    return 'done';
+            }
+        };
+        const blast = (): void => {
+            events.emit('bomb.placed', { id: 1, at: { x: 500, y: 700 } });
+            const another = piece(9, 700, { light: true });
+            away.set(9, another);
+            context.loosePieces = [
+                ...context.loosePieces,
+                ...context.carrying.flatMap((id) => away.get(id) ?? []),
+                another,
+            ].map((each) => ({ ...each, x: each.x + 150 }));
+            context.carrying = [];
+        };
+        events.emit('rebuild.requested', { opener });
+        let bombed = false;
+        for (let turn = 0; turn < 200 && log.at(-1) !== OVER; turn++) {
+            const [request] = motor.pending as MonkeyRequest[];
+            if (!request) {
+                advance(100);
+            } else if (request.type === cut && !bombed) {
+                bombed = true;
+                blast();
+            } else {
+                motor.finish(carryOut(request));
+            }
+        }
+        expect(bombed).toBe(true);
+        return { log, left: context, stale };
+    };
+    const OVER = '-monkey/rebuild:done';
+    const letters = [420, 440, 460, 480].map((x, id) =>
+        piece(id, x, { homeX: 100, light: true }),
+    );
+
+    it.each<[RebuildNumber, MonkeyRequest['type'], LoosePiece[]]>([
+        ['armful', 'scoop', letters],
+        ['armful', 'send', letters],
+    ])(
+        'has every piece home in the end, an %s cut as he is told to %s',
+        (opener, cut, loosePieces) => {
+            const { log, left, stale } = interrupted(opener, cut, loosePieces);
+
+            expect(log.slice(-2)).toEqual(['done', OVER]);
+            expect(left).toMatchObject({ loosePieces: [], carrying: [] });
+            expect(stale).toEqual([]);
+        },
+    );
 });

@@ -70,8 +70,10 @@ rebuildOne:
 styleShowman: 'Regarde bien. C’est de l’art.'
 styleForeman: 'On s’organise. Enfin, moi.'
 styleGrump: 'Je ne dis rien. Mais je le pense très fort.'
+armful:
+    - 'Une pièce à la fois… Ou cinq.'
+    - 'Un seul voyage. Je suis pas ton déménageur.'
 build:
-    - 'Une pièce à la fois…'
     - 'Ça, ça va là.'
     - 'Hop.'
 done:

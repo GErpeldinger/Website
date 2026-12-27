@@ -41,6 +41,8 @@ export interface PieceInfo {
     // How much room it takes now, turned as it is.
     width: number;
     height: number;
+    // How tall it is upright.
+    uprightHeight: number;
     pinned: boolean;
     taken: boolean;
     held: boolean;
@@ -50,6 +52,8 @@ export interface Piece {
     readonly id: number;
     readonly kind: PieceKind;
     readonly traits: Traits;
+    // Upright.
+    readonly height: number;
     readonly body: Body;
     readonly home: Point;
     pinned: boolean;
@@ -86,12 +90,13 @@ export class Pieces {
     }
 
     #add(spec: PieceSpec): void {
-        const { id, kind, traits, x, y } = spec;
+        const { id, kind, traits, height, x, y } = spec;
         const body = pieceBody(spec);
         const piece = {
             id,
             kind,
             traits,
+            height,
             body,
             home: { x, y },
             pinned: true,
@@ -147,6 +152,7 @@ export class Pieces {
                 home: { ...piece.home },
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
                 height: piece.body.bounds.max.y - piece.body.bounds.min.y,
+                uprightHeight: piece.height,
                 pinned: piece.pinned,
                 taken: piece.taken,
                 held: this.#isHeld(id),

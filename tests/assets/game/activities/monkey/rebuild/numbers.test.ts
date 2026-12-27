@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { numbers } from '../../../../../../assets/game/activities/monkey/rebuild/numbers';
+import {
+    NUMBER_LINES,
+    numbers,
+} from '../../../../../../assets/game/activities/monkey/rebuild/numbers';
 import repertoire from '../../../../../../assets/game/activities/monkey/rebuild/repertoire.json';
 import { piece } from '../stage';
 
@@ -22,6 +25,10 @@ describe('the repertoire', () => {
     it('has several openers', () => {
         expect(new Set(repertoire.openers).size).toBeGreaterThan(1);
     });
+});
+
+it('lists what he may say as he plays', () => {
+    expect(NUMBER_LINES).toEqual(['armful']);
 });
 
 describe('any piece, wherever it lies', () => {

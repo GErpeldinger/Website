@@ -1,6 +1,7 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { HAUL_LINES } from './rebuild/haul';
+import { NUMBER_LINES } from './rebuild/numbers';
 import { STYLES } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
 import { show } from './rebuild/show';
@@ -20,6 +21,7 @@ export default defineBehaviour<MonkeyRequest>({
         'hurry',
         'done',
         'oneMissing',
+        ...NUMBER_LINES,
         ...Object.values(STYLES).map(({ line }) => line),
         ...HAUL_LINES,
     ],

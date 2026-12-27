@@ -214,9 +214,11 @@ describe('the programme of the rebuild that starts', () => {
             programmeFor({ ...context, loosePieces: pieces(1), ...over }).size;
 
         expect(size({})).toBe('one');
-        expect(size({ carrying: 0 })).toBe('few');
+        expect(size({ carrying: [0] })).toBe('few');
         expect(size({ flyingPieces: [1] })).toBe('few');
-        expect(size({ carrying: 0, flyingPieces: [1, 2, 3, 4] })).toBe('some');
+        expect(size({ carrying: [0, 5], flyingPieces: [1, 2, 3] })).toBe(
+            'some',
+        );
     });
 
     it('is the first one of a page it knows nothing of', () => {

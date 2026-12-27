@@ -600,6 +600,7 @@ describe('the motor console', () => {
             'place',
             'pose',
             'relight',
+            'scoop',
             'send',
             'stand',
             'stop',

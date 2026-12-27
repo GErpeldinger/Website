@@ -1,8 +1,10 @@
 import { MONKEY_WIDTH } from '../physics/bodies';
 import type { Pace } from '../ports/monkey';
 import type { Outcome } from '../ports/motor';
-import { OVERHEAD, type Grip, type Hands } from './hands';
+import type { Carried, Grip } from './hands';
 import type { Ending, MoveContext } from './move';
+import { looseNow } from './run_past';
+import { OVERHEAD } from './stack';
 import { lerp, tween } from './tween';
 import { walkTo, type Target } from './walking';
 
@@ -34,12 +36,12 @@ export function* approach(
     context: MoveContext,
     id: number,
     { pace, grip, side }: { pace?: Pace; grip?: Grip; side?: -1 | 1 } = {},
-): Generator<void, ReturnType<Hands['take']>> {
+): Generator<void, Carried | undefined> {
     const { world, body, hands } = context;
     let near: Side | undefined;
     const beside = (): Target | undefined => {
-        const piece = world().piece(id);
-        if (!piece || piece.pinned || piece.taken || piece.held) {
+        const piece = looseNow(world(), id);
+        if (!piece) {
             return undefined;
         }
         const { x, y } = piece.position;
@@ -47,10 +49,26 @@ export function* approach(
         const from = side ?? near.side;
         return { x: x + (from * (piece.width + MONKEY_WIDTH)) / 2, y };
     };
-    return hands.piece !== undefined ||
+    return hands.pieces.length > 0 ||
         (yield* walkTo(context, beside, pace)) === 'failed'
         ? undefined
         : hands.take(id, grip);
+}
+
+// Brings a piece he took up to its place in the stack, upright by the time it is there: he puts it
+// home the right way up.
+export function* lift(
+    { elapsed, hands }: MoveContext,
+    { id, offset: from, angle }: Carried,
+): Generator<void> {
+    const to = hands.slot(id);
+    yield* tween(LIFT_TIME, elapsed, (t) => {
+        hands.hold(
+            id,
+            { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t) },
+            lerp(angle, 0, t),
+        );
+    });
 }
 
 // Walks to a loose piece, takes it and lifts it overhead.
@@ -59,23 +77,16 @@ export function* carry(
     id: number,
     pace?: Pace,
 ): Generator<void, Outcome> {
-    const { elapsed, hands } = context;
-    if (hands.piece !== undefined) {
+    const { hands } = context;
+    if (hands.pieces.length > 0) {
         // His hands are full: with this piece, he has what he was asked for.
-        return hands.piece === id ? 'done' : 'failed';
+        return hands.holding(id) ? 'done' : 'failed';
     }
     const taken = yield* approach(context, id, { pace });
     if (!taken) {
         return 'failed';
     }
-    const { offset: from, angle } = taken;
-    yield* tween(LIFT_TIME, elapsed, (t) => {
-        hands.hold(
-            { x: lerp(from.x, OVERHEAD.x, t), y: lerp(from.y, OVERHEAD.y, t) },
-            // Upright by the time it is overhead: he puts it home the right way up.
-            lerp(angle, 0, t),
-        );
-    });
+    yield* lift(context, taken);
     return hands.holding(id) ? 'done' : 'failed';
 }
 
@@ -107,6 +118,7 @@ export function* place(
     yield* tween(TOSS_TIME, elapsed, (t) => {
         const at = body().position;
         hands.hold(
+            id,
             {
                 x: lerp(from.x, home.x - at.x, t),
                 y:
@@ -121,7 +133,7 @@ export function* place(
     }
     // His hands are free, and the request answered, before `item.restored` is heard: a listener
     // may ask for the next piece at once.
-    hands.free();
+    hands.free(id);
     return {
         outcome: 'done',
         after: (): void => {

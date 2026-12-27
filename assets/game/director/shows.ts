@@ -12,6 +12,7 @@ export interface Show {
 // Typed against the lists: a number or a style added later cannot be left without a button.
 const openers: Record<RebuildNumber, string> = {
     stomp: 'a stomp',
+    armful: 'an armful',
     throw: 'a throw',
     carry: 'a plain carry',
 };

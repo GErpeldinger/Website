@@ -1,20 +1,21 @@
 {
     "sizes": { "few": 2, "some": 6, "full": 15 },
-    "openers": ["stomp", "throw"],
+    "openers": ["stomp", "armful"],
     "look": 400,
     "survey": 200,
     "near": 300,
     "seen": 0.4,
-    "weights": { "stomp": 6, "throw": 3, "carry": 2 },
+    "weights": { "stomp": 6, "armful": 6, "throw": 2, "carry": 2 },
     "most": {
         "stomp": { "one": 0, "few": 1, "some": 1, "full": 3 }
     },
     "styles": {
         "showman": { "throw": 2 },
-        "foreman": { "carry": 2 },
+        "foreman": { "armful": 3 },
         "grump": { "stomp": 2 }
     },
     "stomp": { "least": 4, "most": 9, "reach": 250, "speed": 6, "gap": 60 },
+    "armful": { "least": 3, "most": 5, "reach": 400, "gap": 100 },
     "throw": { "across": 180, "rest": 100 },
     "flick": { "windup": 200, "watch": 1000 },
     "haul": {

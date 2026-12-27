@@ -23,7 +23,7 @@ After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in a
 | Haul   | board          | `block`, heavy, the largest over a set size | dragged, a failed heave, "On three. One, two… Hang on.", heaved: never thrown, always last |
 
 - **Stomp:** he jumps; on landing, up to 9 light pieces within 250 px bounce up and fly home, 60 ms apart. Needs 4 of them.
-- **Armful:** up to 5 letters scooped on the run into a wobbling stack, then dealt home like cards, 100 ms apart.
+- **Armful:** 3 to 5 light pieces within 400 px, scooped on the run into a wobbling stack, then dealt home like cards, 100 ms apart.
 - **Frisbee:** flat, spinning, curving in. Needs 180 px across.
 - **Kick run:** three letters booted home from the floor without stopping.
 - **Whistle:** the letters stand up and hop home in reading order. Also the safety net (below).

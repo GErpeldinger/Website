@@ -154,10 +154,11 @@ describe('the odds of a number', () => {
             thrown / (thrown + weights.carry),
             1,
         );
+        fits({ throw: 0.5, armful: 1 });
         const plain = weights.throw * 0.5;
-        const carried = weights.carry * styles.foreman.carry;
+        const scooped = weights.armful * styles.foreman.armful;
         expect(shares(0, { style: 'foreman' })('throw')).toBeCloseTo(
-            plain / (plain + carried),
+            plain / (plain + scooped),
             1,
         );
     });

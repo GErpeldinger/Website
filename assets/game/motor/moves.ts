@@ -6,6 +6,7 @@ import { lose } from './cigarette';
 import { enter } from './enter';
 import { drag, strain } from './hauling';
 import type { Move, MoveContext } from './move';
+import { scoop } from './scoop';
 import { send } from './send';
 import { stand, walkTo } from './walking';
 
@@ -23,7 +24,7 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
     const halt = (): void => {
         body().halt();
     };
-    // What becomes of a piece he holds is up to how he took it.
+    // What becomes of what he holds is up to how he took it.
     const settle = (): void => {
         halt();
         hands.settle();
@@ -73,6 +74,12 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
                 steps: carry(context, request.piece, request.pace),
                 cut: settle,
             };
+        case 'scoop':
+            passThrough();
+            return {
+                steps: scoop(context, request.pieces, request.pace),
+                cut: settle,
+            };
         case 'place':
             passThrough();
             return {
@@ -91,16 +98,20 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
                 steps: drag(context, request.piece, request.pace),
                 cut: settle,
             };
-        case 'send':
+        case 'send': {
+            const { pieces, path, gap, held } = request;
+            const may = (id: number): boolean =>
+                held !== true || hands.holding(id) !== undefined;
             return {
-                steps: send(
-                    request.pieces,
-                    request.gap,
+                steps: send(pieces, {
+                    gap,
                     elapsed,
-                    () => world().flying.length < context.mostFlying,
-                    (id) => hands.send(id, request.path),
-                ),
+                    room: () => world().flying.length < context.mostFlying,
+                    over: () => !pieces.some(may),
+                    release: (id) => may(id) && hands.send(id, path),
+                }),
             };
+        }
         case 'drop':
             // It is let go overlapping his head: solid at once, it would crush or throw him.
             passThrough();

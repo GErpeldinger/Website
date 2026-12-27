@@ -67,9 +67,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         });
     }
 
-    // The piece in his hands, if any: a carry cut short leaves it overhead.
-    get carrying(): number | undefined {
-        return this.#context.hands.piece;
+    // The pieces in his hands, the bottom one first: a move cut short leaves them overhead.
+    get carrying(): readonly number[] {
+        return this.#context.hands.pieces;
     }
 
     // The way he looks, which a behaviour may turn the other way.
@@ -95,19 +95,22 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     step(elapsed: number): void {
         this.#elapsed = elapsed;
-        const { body, hands, stance } = this.#context;
-        const { heading } = body();
+        const { world, body, hands, stance } = this.#context;
+        const { heading, tumbling } = body();
         if (heading !== 0) {
             stance.facing = heading === 1 ? 'right' : 'left';
         }
         // Before the poll: a tween that ends this frame must not answer for a piece that is gone.
         hands.forget();
+        if (hands.unsteady && (tumbling || world().monkeyHeld)) {
+            this.#spill();
+        }
         const task = this.#task;
         const ending = task?.poll?.();
         if (task && ending !== undefined) {
             task.finish(ending);
         }
-        hands.follow();
+        hands.follow(elapsed);
         this.#show();
     }
 
@@ -215,6 +218,16 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 cancel();
                 revert();
             };
+        }
+    }
+
+    // Let go on top of him: solid at once, they would crush or throw him.
+    #spill(): void {
+        const { body, hands } = this.#context;
+        body().passThrough(true);
+        hands.drop();
+        if (!this.#task) {
+            body().passThrough(false);
         }
     }
 

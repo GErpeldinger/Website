@@ -95,7 +95,7 @@ describe('what he looks like as he carries or flies', () => {
         Body.setVelocity(harness.monkey.body, { x: 8, y: -14 });
         harness.frame(2);
 
-        expect(harness.motor.carrying).toBe(1);
+        expect(harness.motor.carrying).toEqual([1]);
         expect(harness.last().pose).toBe('tumble');
     });
 

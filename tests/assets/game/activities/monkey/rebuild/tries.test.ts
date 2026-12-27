@@ -47,14 +47,18 @@ describe('the tries at each piece', () => {
 });
 
 describe('a piece that got home', () => {
-    it('starts afresh, not one still about or in the air', () => {
+    it('starts afresh, not one still about, in the air or in his hands', () => {
         const tries = new Tries();
-        tries.add([1, 2, 3]);
+        tries.add([1, 2, 3, 4]);
 
         tries.forgetHome(
-            context({ loosePieces: [piece(1, 10)], flyingPieces: [2] }),
+            context({
+                loosePieces: [piece(1, 10)],
+                flyingPieces: [2],
+                carrying: [4],
+            }),
         );
-        expect([1, 2, 3].map((id) => tries.of(id))).toEqual([1, 1, 0]);
+        expect([1, 2, 3, 4].map((id) => tries.of(id))).toEqual([1, 1, 0, 1]);
         tries.forgetHome(context({}));
         expect([1, 2].map((id) => tries.of(id))).toEqual([0, 0]);
     });

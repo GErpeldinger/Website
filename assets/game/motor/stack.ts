@@ -1,0 +1,34 @@
+import type { Point } from '../events/game_events';
+
+// What he holds overhead: straight above his centre.
+export const OVERHEAD: Point = { x: 0, y: -52 };
+
+// Two pieces of a stack overlap: this much of the way between their centres is left.
+const PILED = 0.6;
+// One sway of the stack, in ms, how much later each piece follows, and how far the second one
+// leans, in px and radians: the higher, the further.
+const SWAY = 700;
+const LAG = 0.5;
+const LEAN = 0.9;
+const TILT = 0.04;
+
+// Where a stack of pieces of these heights rests, from his centre, the bottom one first.
+export const slots = (heights: readonly number[]): readonly Point[] => {
+    let { y } = OVERHEAD;
+    return heights.map((height, level) => {
+        const below = heights[level - 1];
+        if (below !== undefined) {
+            y -= ((below + height) / 2) * PILED;
+        }
+        return { x: OVERHEAD.x, y };
+    });
+};
+
+// How far the piece at `level` (from 0, which he holds) leans out of the stack after `ms`.
+export const sway = (
+    level: number,
+    ms: number,
+): { x: number; angle: number } => {
+    const wave = Math.sin((ms / SWAY) * 2 * Math.PI - level * LAG);
+    return { x: wave * LEAN * level * level, angle: wave * TILT * level };
+};

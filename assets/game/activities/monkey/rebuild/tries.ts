@@ -25,6 +25,7 @@ export class Tries {
     forgetHome({
         loosePieces = [],
         flyingPieces = [],
+        carrying = [],
         pieceHeld,
     }: Context): void {
         if (pieceHeld === true) {
@@ -33,6 +34,7 @@ export class Tries {
         const out = new Set([
             ...loosePieces.map(({ id }) => id),
             ...flyingPieces,
+            ...carrying,
         ]);
         for (const id of this.#counts.keys()) {
             if (!out.has(id)) {

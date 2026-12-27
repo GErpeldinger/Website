@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { send } from '../../../../assets/game/motor/send';
+import { MONKEY } from '../../../../assets/game/physics/world';
+import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import type { Outcome } from '../../../../assets/game/ports/motor';
 import { setup, spec, type Harness } from './motor_fixture';
 
@@ -11,20 +13,21 @@ const run = (
         frame = 10,
         stuck = [] as number[],
         room = (time: number): boolean => time >= 0,
+        over = (time: number): boolean => time < 0,
     } = {},
 ): { left: [number, number][]; outcome: Outcome; time: number } => {
     const left: [number, number][] = [];
     let time = 0;
-    const steps = send(
-        pieces,
+    const steps = send(pieces, {
         gap,
-        () => frame,
-        () => room(time),
-        (id) => {
+        elapsed: () => frame,
+        room: () => room(time),
+        over: () => over(time),
+        release: (id) => {
             left.push([id, time]);
             return !stuck.includes(id);
         },
-    );
+    });
     for (;;) {
         const step = steps.next();
         if (step.done) {
@@ -72,6 +75,22 @@ it('holds the next one back until there is room in the air, then makes up for th
     ]);
 });
 
+it('ends as soon as there is nothing left to send, whatever it was waiting for', () => {
+    const over = (time: number): boolean => time >= 30;
+
+    expect(run([1, 2, 3], 60, { over })).toEqual({
+        left: [[1, 0]],
+        outcome: 'done',
+        time: 30,
+    });
+    expect(run([1, 2], 60, { over, stuck: [1] }).outcome).toBe('failed');
+    expect(run([1, 2], 0, { over, room: (time) => time < 0 })).toEqual({
+        left: [],
+        outcome: 'failed',
+        time: 30,
+    });
+});
+
 describe('sending pieces home', () => {
     const pieces = [spec(1, 500, 300), spec(2, 700, 300), spec(3, 850, 300)];
     const scene = (): Harness => setup({ specs: pieces, loose: [1, 2, 3] });
@@ -114,7 +133,7 @@ describe('sending pieces home', () => {
         harness.ask({ type: 'send', pieces: [1], path: 'disc', gap: 0 });
 
         expect(send.mock.calls).toEqual([[1, 'disc']]);
-        expect(harness.motor.carrying).toBeUndefined();
+        expect(harness.motor.carrying).toEqual([]);
         expect(harness.last().pose).toBe('stand');
         expect(harness.at(1)).toEqual(from);
         harness.until(() => harness.world.piece(1)?.pinned === true);
@@ -126,7 +145,7 @@ describe('sending pieces home', () => {
         harness.carryOut({ type: 'carry', piece: 1 });
 
         harness.ask({ type: 'send', pieces: [2], path: 'arc', gap: 0 });
-        expect(harness.motor.carrying).toBe(1);
+        expect(harness.motor.carrying).toEqual([1]);
 
         vi.spyOn(harness.world, 'send').mockReturnValue(false);
         const refused = harness.ask({
@@ -136,7 +155,7 @@ describe('sending pieces home', () => {
             gap: 0,
         });
         expect(refused.outcomes).toEqual(['failed']);
-        expect(harness.motor.carrying).toBe(1);
+        expect(harness.motor.carrying).toEqual([1]);
     });
 
     it('has no more of them in the air at once than the device can take', () => {
@@ -192,5 +211,59 @@ describe('sending pieces home', () => {
         });
 
         expect(outcomes).toEqual(['failed']);
+    });
+
+    describe('from his hands only', () => {
+        const deal: MonkeyRequest = {
+            type: 'send',
+            pieces: [3, 2, 1],
+            path: 'disc',
+            gap: 100,
+            held: true,
+        };
+        const stacked = (): Harness => {
+            const harness = scene();
+            harness.carryOut({ type: 'scoop', pieces: [1, 2, 3] });
+            expect(harness.motor.carrying).toEqual([1, 2, 3]);
+            return harness;
+        };
+
+        it('deals them out', () => {
+            const harness = stacked();
+
+            expect(harness.carryOut(deal)).toEqual(['done']);
+            expect(harness.motor.carrying).toEqual([]);
+            expect(harness.world.loose()).toEqual([]);
+        });
+
+        it('leaves what was spilled on the floor, and ends there', () => {
+            const harness = stacked();
+            const { outcomes } = harness.ask(deal);
+            harness.world.grab(MONKEY, harness.monkey.position);
+
+            harness.frame();
+
+            expect(outcomes).toEqual(['done']);
+            expect(harness.world.flying).toEqual([3]);
+            expect(
+                harness.world
+                    .loose()
+                    .map(({ id }) => id)
+                    .toSorted(),
+            ).toEqual([1, 2]);
+        });
+
+        it('sends none that lies about', () => {
+            const harness = scene();
+            harness.carryOut({ type: 'carry', piece: 1 });
+
+            expect(harness.carryOut(deal)).toEqual(['done']);
+            expect(
+                harness.world
+                    .loose()
+                    .map(({ id }) => id)
+                    .toSorted(),
+            ).toEqual([2, 3]);
+        });
     });
 });

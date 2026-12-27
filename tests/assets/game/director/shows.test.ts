@@ -4,6 +4,10 @@ import { shows } from '../../../../assets/game/director/shows';
 it('orders a rebuild for each opener and for each style', () => {
     expect(shows).toEqual([
         { label: 'Rebuild opening with a stomp', wish: { opener: 'stomp' } },
+        {
+            label: 'Rebuild opening with an armful',
+            wish: { opener: 'armful' },
+        },
         { label: 'Rebuild opening with a throw', wish: { opener: 'throw' } },
         {
             label: 'Rebuild opening with a plain carry',

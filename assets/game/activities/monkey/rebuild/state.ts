@@ -11,8 +11,10 @@ export const isLazy = ({ running }: Context): boolean =>
     running?.includes(LAZY) === true;
 
 // There is a piece away from home that he can bring back: one lying about, or one in his hands.
-export const hasWork = ({ loosePieces = [], carrying }: Context): boolean =>
-    loosePieces.length > 0 || carrying !== undefined;
+export const hasWork = ({
+    loosePieces = [],
+    carrying = [],
+}: Context): boolean => loosePieces.length > 0 || carrying.length > 0;
 
 // A pressed Rebuild is not served while he hurries already: it would only queue behind it.
 export const isHurrying = ({ running }: Context): boolean =>
@@ -26,13 +28,24 @@ export const isRebuilding = ({ running }: Context): boolean =>
 export const piecesOut = ({
     loosePieces = [],
     flyingPieces = [],
-    carrying,
+    carrying = [],
     pieceHeld,
 }: Context): number =>
     loosePieces.length +
     flyingPieces.length +
-    (carrying === undefined ? 0 : 1) +
+    carrying.length +
     (pieceHeld === true ? 1 : 0);
+
+// How many of these pieces are home, or on their way there.
+export const gone = (
+    pieces: readonly number[],
+    { loosePieces = [], carrying = [] }: Context,
+): number =>
+    pieces.filter(
+        (id) =>
+            !carrying.includes(id) &&
+            !loosePieces.some((piece) => piece.id === id),
+    ).length;
 
 // How many hurried rebuilds came before this one, which has started.
 export const turnOf = ({ starts = {} }: Context): number =>

@@ -34,10 +34,6 @@ export class Speaker {
         this.#cooldown = cooldown;
     }
 
-    has(key: string): boolean {
-        return this.#pool(key) !== undefined;
-    }
-
     // The line to show, or undefined when the cooldown held it back. A key the book lacks fails
     // either way, so a typo shows at once rather than whenever the cooldown allows.
     say(

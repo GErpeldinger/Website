@@ -171,14 +171,3 @@ describe('a key the book lacks', () => {
         expect(speaker.say('hurt')).toBe('Ouch!');
     });
 });
-
-describe('has', () => {
-    it('tells whether a pool has lines', () => {
-        const { speaker } = setup();
-
-        expect(speaker.has('grab')).toBe(true);
-        expect(speaker.has('empty')).toBe(false);
-        expect(speaker.has('nope')).toBe(false);
-        expect(speaker.has('toString')).toBe(false);
-    });
-});

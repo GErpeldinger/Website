@@ -2,7 +2,7 @@ import type { ContextSource } from '../brain/behaviour';
 import type { EventBus } from '../events/event_bus';
 import type { FreedBy, GameEvents } from '../events/game_events';
 
-export type WreckedBy = Extract<FreedBy, 'bomb' | 'tornado' | 'gravity'>;
+type WreckedBy = Extract<FreedBy, 'bomb' | 'tornado' | 'gravity'>;
 
 declare module '../brain/behaviour' {
     interface ContextFields {

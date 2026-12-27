@@ -6,7 +6,7 @@ import type {
     Pace,
 } from '../ports/monkey';
 
-export interface PoseButton {
+interface PoseButton {
     label: string;
     // The request, for a page this wide (walks go near its edges).
     request: (pageWidth: number) => MonkeyRequest;

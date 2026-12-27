@@ -570,6 +570,6 @@ describe('in zero gravity', () => {
         // He crossed where the wall stands, and is not thrown out of it when the request ends.
         expect(harness.monkey.position.x).toBeLessThan(500);
         harness.frame(120);
-        expect(harness.monkey.speed).toBeLessThan(5);
+        expect(harness.monkey.body.speed).toBeLessThan(5);
     });
 });

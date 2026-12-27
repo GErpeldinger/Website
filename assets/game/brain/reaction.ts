@@ -12,7 +12,7 @@ import { matches, type Match } from './match';
 
 // An actor that says a line when an event happens, written as data. It is a line behaviour
 // without the code: the Brain runs it like any other.
-export interface Reaction<Name extends TriggerName = TriggerName> {
+interface Reaction<Name extends TriggerName = TriggerName> {
     readonly actor: string;
     readonly on: Name;
     // The pool of lines it draws from: a key of the translation catalogue.

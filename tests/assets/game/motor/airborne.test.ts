@@ -167,7 +167,7 @@ describe('flying at the cigarette', () => {
         expect(gap(harness)).toBeLessThan(40);
         expect(gap(harness)).toBeGreaterThan(20);
         expect(harness.monkey.flying).toBe(false);
-        expect(harness.monkey.speed).toBe(0);
+        expect(harness.monkey.body.speed).toBe(0);
     });
 
     it('is shown flying, with no step of his legs, and a line does not cover it', () => {
@@ -289,7 +289,7 @@ describe('flying at the cigarette', () => {
         fly.task.cancel();
 
         expect(harness.monkey.flying).toBe(false);
-        expect(harness.monkey.speed).toBe(0);
+        expect(harness.monkey.body.speed).toBe(0);
         harness.until(() => harness.monkey.grounded);
         expect(harness.monkey.onFloor).toBe(true);
     });

@@ -105,14 +105,6 @@ export class MonkeyBody {
         return this.body.angle;
     }
 
-    get speed(): number {
-        return this.body.speed;
-    }
-
-    get angularSpeed(): number {
-        return this.body.angularSpeed;
-    }
-
     get grounded(): boolean {
         return isGrounded(
             this.body.velocity.y,

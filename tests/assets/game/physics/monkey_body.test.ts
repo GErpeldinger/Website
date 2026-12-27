@@ -53,15 +53,11 @@ describe('what the body says of itself', () => {
         expect(monkey.position.x).toBeCloseTo(300);
     });
 
-    it('turns, moves and spins as the body does', () => {
+    it('turns as the body does', () => {
         const monkey = standing();
         Body.setAngle(monkey.body, 0.3);
-        Body.setVelocity(monkey.body, { x: 3, y: 4 });
-        Body.setAngularVelocity(monkey.body, 0.07);
 
         expect(monkey.angle).toBeCloseTo(0.3);
-        expect(monkey.speed).toBeCloseTo(5);
-        expect(monkey.angularSpeed).toBeCloseTo(0.07);
     });
 
     it('stands on his feet on the floor, still', () => {
@@ -1192,9 +1188,9 @@ describe('flying', () => {
         expect(monkey.body.velocity.x).toBeCloseTo(3);
         expect(monkey.body.velocity.y).toBeCloseTo(-4);
         step(monkey);
-        expect(monkey.speed).toBeCloseTo(5.04);
+        expect(monkey.body.speed).toBeCloseTo(5.04);
         step(monkey);
-        expect(monkey.speed).toBeCloseTo(5.08);
+        expect(monkey.body.speed).toBeCloseTo(5.08);
     });
 
     it('turns to the point wherever it moves, keeping the speed he has gained', () => {
@@ -1218,7 +1214,7 @@ describe('flying', () => {
 
         at(monkey, 302, 300);
         step(monkey);
-        expect(monkey.speed).toBe(0);
+        expect(monkey.body.speed).toBe(0);
     });
 
     it('aims no lower than where he stands, for a point on the floor', () => {
@@ -1268,7 +1264,7 @@ describe('flying', () => {
         monkey.fly({ x: 600, y: 665 });
         step(monkey);
 
-        expect(monkey.speed).toBeCloseTo(5);
+        expect(monkey.body.speed).toBeCloseTo(5);
     });
 
     it('leaves where he was walking to, and any tumble', () => {
@@ -1344,7 +1340,7 @@ describe('flying', () => {
         step(monkey);
 
         expect(monkey.angle).toBeCloseTo((-Math.PI / 4) * 0.2);
-        expect(monkey.angularSpeed).toBeCloseTo(0);
+        expect(monkey.body.angularSpeed).toBeCloseTo(0);
     });
 
     it('collides with the ground only, zero gravity or not', () => {

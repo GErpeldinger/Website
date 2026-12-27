@@ -7,7 +7,7 @@ import type { LineParams } from '../lines/format';
 import type { SayOptions } from '../lines/speaker';
 import type { MotorRequest, Outcome } from '../ports/motor';
 
-export type Kind = BehaviourKind;
+type Kind = BehaviourKind;
 
 // The events a behaviour can be started by: every event on the bus.
 export type TriggerName = Extract<keyof GameEvents, string>;

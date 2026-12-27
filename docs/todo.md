@@ -22,7 +22,7 @@ Committed work only. Add what comes up, delete what is done. Undecided ideas liv
 
 ## Content
 
-- Launch blocker, with the allowlist removal: replace the photo and intro placeholders on the home page (`home.photo`, `home.intro` in both catalogues) with the real portrait and text, so the owner notes never ship publicly.
+- Launch blocker, with the allowlist removal: replace the photo placeholder on the home page (`home.photo` in both catalogues) with the real portrait, so the owner note never ships publicly.
 - Wire the board's counters to the live values (the live board item below); they render an em dash until then, which has no accessible value. When the board lands, give each counter a spoken value: the dash `aria-hidden` plus visually hidden text, with the `u-visually-hidden` utility.
 - Watch pentatrion/vite-bundle for its fix of the one Symfony 8.2 deprecation left (its cache warmer extends the moved AbstractPhpFileCacheWarmer), and update it then.
 

@@ -101,12 +101,12 @@ it('shows every piece of content, in each language', function (string $locale, a
 })->with([
     'fr' => ['fr', [
         'Bonjour, je suis', 'Développeur web', '[VOTRE PHOTO',
-        '[VOTRE PRÉSENTATION : deux ou trois phrases sur votre expérience.]',
+        'Je construis des trucs avec de l’IA. Le singe les répare.',
         'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations', 'En ligne',
     ]],
     'en' => ['en', [
         "Hi, I'm", 'Web developer', '[YOUR PHOTO',
-        '[YOUR INTRO: two or three sentences about your experience.]',
+        'I build things with AI. The monkey fixes them.',
         'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs', 'Online',
     ]],
 ]);

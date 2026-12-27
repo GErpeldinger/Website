@@ -320,6 +320,7 @@ PROD_BUILD ?= --build
 # Changes the database, then fails.
 WRONG_MIGRATION := Version99991231235959.php
 WRONG_CONTAINER := $(PROD_PROJECT)-wrong-migration
+BROKEN_CONTAINER := $(PROD_PROJECT)-broken
 
 # A signal exits explicitly, so the EXIT cleanup also runs on Ctrl-C (dash skips it otherwise).
 prod-test: ## Build and probe the production image on https://localhost:8443
@@ -380,6 +381,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	done; \
 	echo "no development panel in the production build"; \
 	site=https://localhost:8443; hub="$$site/.well-known/mercure?match=board"; \
+	sh deploy/error-pages-test.sh $$site open; \
 	curl --fail --insecure --silent --show-error --output /dev/null --header "Origin: $$site" --json '{"bombs":3}' "$$site/counts"; \
 	: 'A length that is not announced, then one that is.'; \
 	for body in '--upload-file - /counts' '--data-binary @- /index.php/counts'; do \
@@ -406,13 +408,24 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 		status=$$(curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' "$$url") || :; \
 		test "$$status" = 403 || { echo "the allowlist lets $$url through: HTTP $$status" >&2; exit 1; }; \
 	done; \
+	sh deploy/error-pages-test.sh $$site denied "$$script"; \
+	$$compose exec -T php touch /tmp/repair; \
+	sh deploy/error-pages-test.sh $$site denied "$$script"; \
 	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
 		| grep -qx 3 || { echo "the counts did not outlive the container" >&2; exit 1; }; \
 	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"; \
-	: 'The same database and image, given a migration that is wrong.'; \
+	$$compose up --no-build --force-recreate --wait; \
+	$$compose exec -T php touch /tmp/repair; \
+	sh deploy/error-pages-test.sh $$site repair; \
 	$$compose stop; \
 	php=$$($$compose ps --all --quiet php); \
-	trap "docker stop $(WRONG_CONTAINER) >/dev/null 2>&1; $$compose down -v >/dev/null 2>&1" EXIT; \
+	trap "docker stop $(BROKEN_CONTAINER) $(WRONG_CONTAINER) >/dev/null 2>&1 || :; $$compose down -v >/dev/null 2>&1" EXIT; \
+	: 'The same image in a language that cannot be: PHP fails on every page, and on its error page too.'; \
+	$$compose run --rm --detach --service-ports --name $(BROKEN_CONTAINER) --env 'DEFAULT_LOCALE=?' php >/dev/null; \
+	curl --insecure --silent --retry 30 --retry-delay 1 --retry-all-errors --output /dev/null "$$site/build/nowhere"; \
+	sh deploy/error-pages-test.sh $$site broken; \
+	docker stop $(BROKEN_CONTAINER) >/dev/null; \
+	: 'The same database and image, given a migration that is wrong.'; \
 	docker run --rm --detach --name $(WRONG_CONTAINER) --volumes-from $$php --publish 127.0.0.1:8443:443 --env SERVER_NAME --env APP_SECRET \
 		--volume "$(CURDIR)/tests/Fixtures/Migrations/$(WRONG_MIGRATION):/app/migrations/$(WRONG_MIGRATION):ro" \
 		--health-interval 1s --health-start-period 1s --health-retries 1 $$(docker inspect --format '{{.Image}}' $$php) >/dev/null; \

@@ -1,0 +1,50 @@
+# The error pages (docs/deploy.md), in the production image only: dev keeps Symfony's debug page.
+
+# The folder of the pages in the visitor's language: his address says it, else his browser, else
+# French. Set first, as the address becomes index.php on the way. What a script asks for has none and
+# keeps its own answer: the counts, the hub, the built files.
+@page not path /counts /.well-known/mercure /build/*
+vars @page error_pages fr
+# English comes before French in the header: browsers list the languages by preference.
+@english {
+	not path /counts /.well-known/mercure /build/* /fr /fr/*
+	expression `path('/en', '/en/*') || header_regexp('Accept-Language', '(?i)^(?:(?:[a-dg-z*][^,]*|e[a-mo-z][^,]*|f[a-qs-z][^,]*),\\s*)*en(?:[-,;]|$)')`
+}
+vars @english error_pages en
+@hasPage vars {vars.error_pages} fr en
+
+# Site under repair while this file exists. Loopback passes, for the healthcheck, and so do the
+# built files, for the page, and the hub: a tab that gets a 503 there never listens again.
+@repair {
+	file {
+		root /tmp
+		try_files /repair
+	}
+	not client_ip 127.0.0.1/32 ::1/128
+	not path /build/* /.well-known/mercure
+}
+handle @repair {
+	header Retry-After 300
+	error 503
+}
+
+# PHP's errors.
+intercept @hasPage {
+	@failed status 403 404 500 502 503
+	handle_response @failed {
+		import error_page {resp.status_code}
+	}
+}
+
+# Caddy's own: the allowlist, a PHP that doesn't answer, the site under repair.
+handle_errors {
+	import security_headers
+	@shown {
+		vars {vars.error_pages} fr en
+		expression {err.status_code} in [403, 404, 500, 502, 503]
+	}
+	handle @shown {
+		encode zstd br gzip
+		import error_page {err.status_code}
+	}
+}

@@ -117,12 +117,21 @@ RUN composer install --no-cache --prefer-dist --no-dev --no-autoloader --no-scri
 # copy sources; the front-end sources and tooling stay in assets_builder, only its output comes
 COPY --link --exclude=frankenphp/ --exclude=assets/ --exclude=package.json --exclude=pnpm-lock.yaml --exclude=config/tools/ . ./
 COPY --link --from=assets_builder /app/public/build public/build
+# The error pages show the game's monkey.
+COPY --link assets/game/look/monkey.svg assets/game/look/
 
 RUN <<-EOF
 	mkdir -p var/cache var/data var/log var/share
 	composer dump-autoload --classmap-authoritative --no-dev
 	composer dump-env prod
 	composer run-script --no-dev post-install-cmd
+	# The error pages, as files Caddy serves without PHP. A run a page: the bundle writes the tag of
+	# the stylesheet once a process.
+	for locale in fr en; do
+		for code in 403 404 500 502 503; do
+			DEFAULT_LOCALE=$locale bin/console error:dump --no-interaction "errors/$locale" "$code"
+		done
+	done
 	chmod +x bin/console
 	chmod -R g=u var
 	sync
@@ -163,6 +172,7 @@ COPY --from=frankenphp_prod_builder /usr/local/etc/php/php.ini /usr/local/etc/ph
 COPY --from=frankenphp_prod_builder /usr/local/etc/php/app.conf.d /usr/local/etc/php/app.conf.d
 
 COPY --from=frankenphp_prod_builder /etc/frankenphp/Caddyfile /etc/frankenphp/Caddyfile
+COPY --link frankenphp/error-pages.caddy /etc/frankenphp/error-pages.caddy
 
 # CA certificates for TLS, file/libmagic for Symfony MIME type detection
 COPY --from=frankenphp_prod_builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

@@ -19,13 +19,37 @@ Nothing host-specific is committed. The host, port, key and known hosts are secr
 
 ## Client-IP allowlist
 
-`SITE_ALLOWLIST` (space-separated CIDRs) feeds a `client_ip` matcher in the Caddyfile. Clients outside it get a 403. Unset, the Caddyfile defaults it to everyone (`0.0.0.0/0 ::/0`), so a bare `docker run` is open. Caddy reads an empty value as "nobody", so `compose.yaml` repeats the default for an unset or empty variable: dev, CI and `make prod-test` are open.
+`SITE_ALLOWLIST` (space-separated CIDRs) feeds a `client_ip` matcher in the Caddyfile. Clients outside it get a 403, whose page may load its stylesheet and its fonts, and nothing else. Unset, the Caddyfile defaults it to everyone (`0.0.0.0/0 ::/0`), so a bare `docker run` is open. Caddy reads an empty value as "nobody", so `compose.yaml` repeats the default for an unset or empty variable: dev, CI and `make prod-test` are open.
 
 It is in Caddy and not in the firewall because Let's Encrypt's validation must stay reachable, and Caddy answers it before any route.
 
 The site is published on IPv4 only (`host_ip: 0.0.0.0`) and has no AAAA record. Without `enable_ipv6` on the Compose network, Docker's proxy would hand IPv6 clients to Caddy as the bridge gateway's IPv4 address, so the allowlist would not see their real address. Publishing IPv6 means `host_ip: "::"` entries in `compose.yaml` and in `make ports-test`'s expected list, once that is solved. Never allowlist the bridge range.
 
 The apex redirects permanently to `www.erpeldinger.fr` through `CADDY_EXTRA_CONFIG`, which carries a second site block set in `deploy.env`. Host names stay in the environment, as `SERVER_NAME` does.
+
+## Error pages
+
+The 403, 404, 500, 502 and 503 have a page each, in French and in English: a spot of a night road where the monkey has had his way. They have no script, no inline style and no request to PHP.
+
+- **The build** renders them with `bin/console error:dump` into `/app/errors/<language>/<status>.html`, out of the public folder. The templates are `templates/bundles/TwigBundle/Exception/error<status>.html.twig`, on `templates/errors/page.html.twig`. The drawings are in `templates/errors/art/`, twice for each spot (a wide window, a phone); what both show is drawn once. The monkey is the game's own file. The words he painted come from the translations, letter by letter (`config/handwriting.yaml`). The stylesheet is a Vite entry of its own, `assets/errors.css`.
+- **Caddy** serves them (`frankenphp/error-pages.caddy`), with the error's own status, the security headers and `no-store`. `intercept` takes the place of PHP's errors, `handle_errors` covers Caddy's: the allowlist, a PHP that doesn't answer, the site under repair. The other statuses (405, 408, 413) keep their bare answer.
+- **The language** is the one of the address (`/fr/`, `/en/`), else the first of the two in `Accept-Language`, else French.
+- **What a script asks for** keeps its own answer: `/counts`, the hub, `/build/`.
+- **The 403** shows LinkedIn and GitHub, as every page of the site is refused too.
+- **The 502** has no source today: FrankenPHP runs PHP itself, with no server behind it. Its page is there for the day there is one. While the container is stopped or replaced, nothing answers and no page can show.
+
+To put the site under repair (503, `Retry-After` 5 minutes, all but the healthcheck, the built files and the hub), in `/srv/website` on the VPS:
+
+```sh
+docker compose -p website exec php touch /tmp/repair
+docker compose -p website exec php rm /tmp/repair
+```
+
+The file lasts as long as the container. It survives a restart of the container or of the server, and a deploy of the version already running, which keeps the container and reports a success, as the healthcheck passes. A deploy of another version makes a new container, and ends the repair.
+
+The hub stays open to a visitor who is let in: an `EventSource` that gets a 503 never tries again, and his counts would stay still until he reloads.
+
+In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/en/_error/404` in English. `make prod-test` checks each case on the production image (`deploy/error-pages-test.sh`).
 
 ## The live board: hub, counts and streams
 
@@ -74,7 +98,8 @@ The image's `HEALTHCHECK` requests the home route over loopback, which the allow
 ## Decisions
 
 - **CSP strict in production only, through one environment variable.** Dev needs `unsafe-inline` (Vite's inline preamble and the styles it injects) and a websocket to the dev server, so it keeps `frame-ancestors 'none'` and nothing more; violations show in a browser on the prod-test stack (https://localhost:8443); `prod-test` checks the header and the server-rendered HTML. The header lives in the Caddyfile's site block, fed by `CONTENT_SECURITY_POLICY`, rather than a second `header` in `CADDY_SERVER_EXTRA_DIRECTIVES`, where two directives on one field would depend on their order. Rejected: a nonce from Symfony, with nothing inline to nonce; hashes of the preamble, a dev-only detail.
-- **Symfony's error pages render unstyled in production for now.** Their fallback template (`vendor/symfony/error-handler/Resources/views/error.html.php`) carries an inline `<style>` the policy blocks, so a 404 or 500 shows as bare text. Accepted until the custom error templates in [todo.md](todo.md) exist; loosening `style-src` for them is not worth it.
+- **The error pages are files, rendered by Symfony when the image is built and served by Caddy.** One mechanism for every failure: the page of a PHP that is down can't come from PHP, and one page per error in two places would drift. Caddy replaces PHP's own error pages too (`intercept`), so an error looks the same wherever it comes from. What it costs: ten runs of `error:dump` in the build, since it renders one language a run and the Vite bundle writes a stylesheet's tag once a process, and a page a script asked for must be named in `frankenphp/error-pages.caddy`. `intercept` and the matchers run after the rewrite to `index.php`, so the language is worked out first, in a variable. Rejected: pages rendered by PHP on each error, for the reason above, and `Accept: text/html` as the sign of a visitor, which a crawler or a link checker doesn't send.
+- **A file switches the site to "under repair".** It is one command, it needs neither a deploy nor PHP, and the next version ends it. Rejected: a variable of `deploy.env`, which needs the container recreated twice.
 - **Forced command with the SHA as the command, compose files on stdin.** The job never chooses what runs, and the VPS needs no checkout. Rejected: a general SSH shell, and a webhook on the VPS, which needs another public endpoint.
 - **Image tagged by SHA only, built alongside the tests.** A deploy is reproducible and a rollback is one tag. There is no `:latest`: the VPS pulls the SHA and nothing else reads it, so moving it would cost a GHCR login and write access in `deploy` for nothing. Building alongside the tests shortens push-to-deploy. A SHA tag no longer means its tests passed: roll back only to a commit whose CI run is green. `docker image prune --all` runs after each deploy, as SHA tags are never dangling; a prune failure only warns.
 - **Skip a stale run instead of cancelling it.** Cancelling a deploy half-way is worse than skipping one that has not started.

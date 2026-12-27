@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    wait,
-    type Behaviour,
-    type Run,
-} from '../../../../assets/game/brain/behaviour';
+import type { Behaviour, Run } from '../../../../assets/game/brain/behaviour';
 import { Engine } from '../../../../assets/game/brain/engine';
 import { Clock } from '../../../../assets/game/clock/clock';
 import {
@@ -17,61 +13,33 @@ import {
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { FakeMotor } from '../../../../assets/game/ports/fake_motor';
+import { behaviour, saying, steps, wait } from '../brain/brain_fixture';
 import { select } from '../dom';
 
-const flee: Behaviour = {
-    id: 'monkey/flee',
-    actor: 'monkey',
-    kind: 'activity',
+const flee = behaviour('monkey/flee', {
     priority: 5,
     triggers: ['bomb.placed'],
-    canStart: () => true,
-    *run(): Run {
-        yield wait(1000);
-    },
-};
-
-const flinch: Behaviour = {
-    id: 'monkey/flinch',
-    actor: 'monkey',
+    run: steps(wait(1000)).run,
+});
+const flinch = behaviour('monkey/flinch', {
     kind: 'reflex',
     priority: 1,
     triggers: [],
-    canStart: () => true,
-    *run(): Run {
-        yield wait(100);
-    },
-};
-
-const hover: Behaviour = {
-    id: 'drone/hover',
+    run: steps(wait(100)).run,
+});
+const hover = behaviour('drone/hover', {
     actor: 'drone',
     kind: 'ambient',
     priority: 0,
     triggers: [],
     lines: ['hum'],
-    canStart: () => true,
-    *run(_, act): Run {
-        act.say('hum');
-        yield wait(100);
-    },
-};
-
-// The game's actions are spies: the panel only has to call them.
-const actions = (): Omit<DirectedGame, 'events' | 'engine'> => ({
-    bomb: vi.fn(),
-    tornado: vi.fn(),
-    setZeroGravity: vi.fn(),
-    rebuild: vi.fn(),
+    run: saying('hum', wait(100)),
 });
 
-const setup = (
-    behaviours: Behaviour[] = [flee, flinch, hover],
-): {
-    game: DirectedGame;
-    clock: Clock;
-    unmount: () => void;
-} => {
+// The game's actions are spies: the panel only has to call them.
+const directed = (
+    behaviours: Behaviour[],
+): { game: DirectedGame; clock: Clock } => {
     const events = new EventBus<GameEvents>();
     const clock = new Clock({ maxStep: 100_000 });
     const engine = new Engine({
@@ -84,8 +52,36 @@ const setup = (
             throw error as Error;
         },
     });
-    const game = { events, engine, ...actions() };
+    return {
+        clock,
+        game: {
+            events,
+            engine,
+            bomb: vi.fn(),
+            tornado: vi.fn(),
+            setZeroGravity: vi.fn(),
+            rebuild: vi.fn(),
+        },
+    };
+};
+
+interface Setup {
+    game: DirectedGame;
+    clock: Clock;
+    unmount: () => void;
+}
+
+const setup = (behaviours: Behaviour[] = [flee, flinch, hover]): Setup => {
+    const { game, clock } = directed(behaviours);
     return { game, clock, unmount: mountDirector(game) };
+};
+
+// A monkey with a body of its own, and a drone the panel gives a fake one.
+const setupWithBody = (): Setup & { motor: FakeMotor } => {
+    const { game, clock } = directed([hover]);
+    const motor = new FakeMotor();
+    game.engine.attach('monkey', motor);
+    return { game, clock, motor, unmount: mountDirector(game) };
 };
 
 const panel = (): HTMLElement => select('[data-director]');
@@ -102,9 +98,30 @@ const ticker = (): string[] =>
 const current = (actor: string): string =>
     select(`[data-actor="${actor}"] [data-current]`).textContent;
 
+const actors = (): (string | undefined)[] =>
+    [...document.querySelectorAll<HTMLElement>('[data-actor]')].map(
+        (actor) => actor.dataset.actor,
+    );
+const buttonIn = (tab: string, label: string): HTMLElement => {
+    const found = [
+        ...document.querySelectorAll<HTMLElement>(`[data-tab="${tab}"] button`),
+    ].find((button) => button.textContent === label);
+    if (!found) {
+        throw new Error(`No button ${label} in ${tab}.`);
+    }
+    return found;
+};
+
+const choose = (
+    field: HTMLSelectElement | HTMLTextAreaElement,
+    value: string,
+): void => {
+    field.value = value;
+    field.dispatchEvent(new Event('change'));
+};
+
 const fire = (name: string, payload: string): void => {
-    eventField().value = name;
-    eventField().dispatchEvent(new Event('change'));
+    choose(eventField(), name);
     payloadField().value = payload;
     form().dispatchEvent(new Event('submit', { cancelable: true }));
 };
@@ -126,21 +143,11 @@ describe('mounting', () => {
     });
 
     it('goes into the element it is given', () => {
-        const host = document.createElement('div');
-        document.body.append(host);
-        const events = new EventBus<GameEvents>();
-        const engine = new Engine({
-            events,
-            clock: new Clock(),
-            random: (): number => 0,
-            lines: { locale: 'en', pools: {} },
-            behaviours: [],
-            onError: (): void => undefined,
-        });
+        const element = document.createElement('div');
 
-        mountDirector({ events, engine, ...actions() }, host);
+        mountDirector(directed([]).game, element);
 
-        expect(host.querySelector('[data-director]')).not.toBeNull();
+        expect(element.querySelector('[data-director]')).not.toBeNull();
     });
 
     it('stops listening once removed', () => {
@@ -165,15 +172,12 @@ describe('the actors', () => {
     it('lists each actor with a button to start each of its behaviours', () => {
         setup();
 
-        const actors = [...document.querySelectorAll('[data-actor]')].map(
-            (actor) => actor.getAttribute('data-actor'),
-        );
         const sections = [
             ...document.querySelectorAll('[data-behaviours]'),
         ].map((section) => section.querySelector('h3')?.textContent);
         const buttons = [...document.querySelectorAll('button[data-start]')];
 
-        expect(actors).toEqual(['monkey', 'drone']);
+        expect(actors()).toEqual(['monkey', 'drone']);
         expect(sections).toEqual(['monkey', 'drone']);
         expect(
             buttons.map((button) => button.getAttribute('data-start')),
@@ -187,22 +191,13 @@ describe('the actors', () => {
     });
 
     it('gives a body to an actor that has none, and keeps the one it has', () => {
-        const events = new EventBus<GameEvents>();
-        const engine = new Engine({
-            events,
-            clock: new Clock(),
-            random: (): number => 0,
-            lines: { locale: 'en', pools: {} },
-            behaviours: [flee, hover],
-            onError: (): void => undefined,
-        });
-        const motor = new FakeMotor();
-        const own = engine.attach('monkey', motor);
+        const { game } = directed([flee, hover]);
+        const own = game.engine.attach('monkey', new FakeMotor());
 
-        mountDirector({ events, engine, ...actions() });
+        mountDirector(game);
 
-        expect(engine.brain('monkey')).toBe(own);
-        expect(engine.brain('drone')).toBeDefined();
+        expect(game.engine.brain('monkey')).toBe(own);
+        expect(game.engine.brain('drone')).toBeDefined();
     });
 
     it('starts a behaviour on its button, and shows what each actor is doing', () => {
@@ -283,14 +278,12 @@ describe('the event form', () => {
     it('fills the payload with a sample when the event changes, an empty one for no payload', () => {
         setup();
 
-        eventField().value = 'bomb.placed';
-        eventField().dispatchEvent(new Event('change'));
+        choose(eventField(), 'bomb.placed');
         expect(payloadField().value).toBe(
             JSON.stringify(eventSamples['bomb.placed'], null, 2),
         );
 
-        eventField().value = 'tornado.ended';
-        eventField().dispatchEvent(new Event('change'));
+        choose(eventField(), 'tornado.ended');
         expect(payloadField().value).toBe('');
     });
 
@@ -534,8 +527,7 @@ describe('once removed', () => {
         game.events.on('tornado.ended', heard);
         unmount();
 
-        choice.value = 'bomb.placed';
-        choice.dispatchEvent(new Event('change'));
+        choose(choice, 'bomb.placed');
         choice.value = 'tornado.ended';
         fireForm.dispatchEvent(new Event('submit', { cancelable: true }));
         start.click();
@@ -549,39 +541,13 @@ describe('once removed', () => {
 });
 
 describe('the motor console', () => {
-    // A monkey with a body of its own, and a drone the panel gives a fake one.
-    const mounted = (
-        behaviours: Behaviour[] = [hover],
-    ): {
-        events: EventBus<GameEvents>;
-        engine: Engine;
-        motor: FakeMotor;
-        unmount: () => void;
-    } => {
-        const events = new EventBus<GameEvents>();
-        const engine = new Engine({
-            events,
-            clock: new Clock({ maxStep: 100_000 }),
-            random: (): number => 0,
-            lines: { locale: 'en', pools: {} },
-            behaviours,
-            onError: (error): void => {
-                throw error as Error;
-            },
-        });
-        const motor = new FakeMotor();
-        engine.attach('monkey', motor);
-        const unmount = mountDirector({ events, engine, ...actions() });
-        return { events, engine, motor, unmount };
-    };
     const consoleOf = (actor: string): HTMLFormElement =>
         select(`form[data-motor="${actor}"]`) as HTMLFormElement;
     const field = (name: string): HTMLSelectElement | HTMLTextAreaElement =>
         select(`form[data-motor="monkey"] [name="${name}"]`) as
             HTMLSelectElement | HTMLTextAreaElement;
     const send = (request: string, payload?: string, layer = 'body'): void => {
-        field('request').value = request;
-        field('request').dispatchEvent(new Event('change'));
+        choose(field('request'), request);
         if (payload !== undefined) {
             field('payload').value = payload;
         }
@@ -592,18 +558,14 @@ describe('the motor console', () => {
     };
 
     it('lists the actor that has a body and no behaviour, with a form for its requests', () => {
-        mounted();
+        setupWithBody();
 
-        const actors = [...document.querySelectorAll('[data-actor]')].map(
-            (actor) => actor.getAttribute('data-actor'),
-        );
-
-        expect(actors).toEqual(['drone', 'monkey']);
+        expect(actors()).toEqual(['drone', 'monkey']);
         expect(consoleOf('monkey')).not.toBeNull();
     });
 
     it('has no form for an actor whose requests it does not know', () => {
-        mounted();
+        setupWithBody();
 
         expect(document.querySelectorAll('form[data-motor]')).toHaveLength(1);
         expect(select('[data-actor="drone"]').querySelector('form')).toBeNull();
@@ -616,7 +578,7 @@ describe('the motor console', () => {
     });
 
     it('offers each request, starting from a sample of the first', () => {
-        mounted();
+        setupWithBody();
         const request = field('request') as HTMLSelectElement;
 
         expect(
@@ -651,7 +613,7 @@ describe('the motor console', () => {
     });
 
     it('offers the two layers', () => {
-        mounted();
+        setupWithBody();
 
         expect(
             [...(field('layer') as HTMLSelectElement).options].map(
@@ -661,10 +623,9 @@ describe('the motor console', () => {
     });
 
     it('fills the payload with the sample of the request chosen', () => {
-        mounted();
+        setupWithBody();
 
-        field('request').value = 'face';
-        field('request').dispatchEvent(new Event('change'));
+        choose(field('request'), 'face');
 
         expect(JSON.parse(field('payload').value)).toEqual({
             type: 'face',
@@ -673,7 +634,7 @@ describe('the motor console', () => {
     });
 
     it('sends the request to the Motor, on the body layer, and says how it ended', () => {
-        const { motor } = mounted();
+        const { motor } = setupWithBody();
 
         send('walk', '{"type":"walk","x":700}');
 
@@ -690,7 +651,7 @@ describe('the motor console', () => {
     });
 
     it('is a form with a button to send, which the browser does not submit', () => {
-        mounted();
+        setupWithBody();
         const submit = new Event('submit', { cancelable: true });
 
         consoleOf('monkey').dispatchEvent(submit);
@@ -702,7 +663,7 @@ describe('the motor console', () => {
     });
 
     it('sends it on the overlay layer when asked to', () => {
-        const { motor } = mounted();
+        const { motor } = setupWithBody();
 
         send('mood', '{"type":"mood","mood":"scared","ms":500}', 'overlay');
 
@@ -710,7 +671,7 @@ describe('the motor console', () => {
     });
 
     it('clears the last message when it sends, then tells what comes', () => {
-        const { motor } = mounted();
+        const { motor } = setupWithBody();
         send('walk', '{"type":"walk","x":700}');
         motor.finish('done');
         expect(error().hidden).toBe(false);
@@ -721,7 +682,7 @@ describe('the motor console', () => {
     });
 
     it('says when the payload is not JSON, and sends nothing', () => {
-        const { motor } = mounted();
+        const { motor } = setupWithBody();
 
         send('walk', '{"type":');
 
@@ -730,11 +691,8 @@ describe('the motor console', () => {
     });
 
     it('says what a Motor that refuses a request throws', () => {
-        const { engine } = mounted();
-        vi.spyOn(
-            engine.motor('monkey') as FakeMotor,
-            'perform',
-        ).mockImplementation(() => {
+        const { motor } = setupWithBody();
+        vi.spyOn(motor, 'perform').mockImplementation(() => {
             throw new Error('No body.');
         });
 
@@ -744,15 +702,14 @@ describe('the motor console', () => {
     });
 
     it('is gone with the panel, and stops listening', () => {
-        const { motor, unmount } = mounted();
+        const { motor, unmount } = setupWithBody();
         const consoleForm = consoleOf('monkey');
         const request = field('request');
         const payload = field('payload');
         const before = payload.value;
         unmount();
 
-        request.value = 'face';
-        request.dispatchEvent(new Event('change'));
+        choose(request, 'face');
         const after = payload.value;
         payload.value = '{"type":"stop"}';
         consoleForm.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -990,18 +947,6 @@ describe('the header and the tabs', () => {
 });
 
 describe('the scenarios tab', () => {
-    const scenario = (label: string): HTMLElement => {
-        const found = [
-            ...document.querySelectorAll<HTMLElement>(
-                '[data-tab="scenarios"] button',
-            ),
-        ].find((button) => button.textContent === label);
-        if (!found) {
-            throw new Error(`No scenario ${label}.`);
-        }
-        return found;
-    };
-
     afterEach(() => {
         vi.restoreAllMocks();
     });
@@ -1036,7 +981,7 @@ describe('the scenarios tab', () => {
     it('plays the scenario on the game', () => {
         const { game } = setup();
 
-        scenario('Rebuild').click();
+        buttonIn('scenarios', 'Rebuild').click();
 
         expect(game.rebuild).toHaveBeenCalledOnce();
     });
@@ -1044,7 +989,7 @@ describe('the scenarios tab', () => {
     it('fires its events as the director’s, so the Brain hears them', () => {
         const { game } = setup();
 
-        scenario('Piece hits him').click();
+        buttonIn('scenarios', 'Piece hits him').click();
 
         expect(ticker()[0]).toBe(
             '0.0s monkey.hit {"speed":9,"against":"piece"} (director)',
@@ -1055,11 +1000,11 @@ describe('the scenarios tab', () => {
     it('says what a scenario could not do, then forgets it on the next success', () => {
         const { game } = setup();
 
-        scenario('Bomb on him').click();
+        buttonIn('scenarios', 'Bomb on him').click();
         expect(error().textContent).toBe('The monkey is not on the page.');
         expect(error().hidden).toBe(false);
 
-        scenario('Rebuild').click();
+        buttonIn('scenarios', 'Rebuild').click();
         expect(error().hidden).toBe(true);
         expect(game.bomb).not.toHaveBeenCalled();
     });
@@ -1070,47 +1015,13 @@ describe('the scenarios tab', () => {
             throw new Error('boom');
         });
 
-        scenario('Rebuild').click();
+        buttonIn('scenarios', 'Rebuild').click();
 
         expect(error().textContent).toBe('Error: boom');
     });
 });
 
 describe('the poses tab', () => {
-    const pick = (label: string): HTMLElement => {
-        const found = [
-            ...document.querySelectorAll<HTMLElement>(
-                '[data-tab="poses"] button',
-            ),
-        ].find((button) => button.textContent === label);
-        if (!found) {
-            throw new Error(`No button ${label}.`);
-        }
-        return found;
-    };
-
-    const monkeyWithBody = (): {
-        motor: FakeMotor;
-        engine: Engine;
-        unmount: () => void;
-    } => {
-        const events = new EventBus<GameEvents>();
-        const engine = new Engine({
-            events,
-            clock: new Clock({ maxStep: 100_000 }),
-            random: (): number => 0,
-            lines: { locale: 'en', pools: {} },
-            behaviours: [],
-            onError: (failure): void => {
-                throw failure as Error;
-            },
-        });
-        const motor = new FakeMotor();
-        engine.attach('monkey', motor);
-        const unmount = mountDirector({ events, engine, ...actions() });
-        return { motor, engine, unmount };
-    };
-
     afterEach(() => {
         vi.restoreAllMocks();
     });
@@ -1133,9 +1044,9 @@ describe('the poses tab', () => {
     });
 
     it('sends the request straight to the Motor, on the body layer, and says how it ended', () => {
-        const { motor } = monkeyWithBody();
+        const { motor } = setupWithBody();
 
-        pick('Smoke').click();
+        buttonIn('poses', 'Smoke').click();
 
         expect(motor.requests).toEqual([
             { type: 'pose', pose: 'smoke', ms: 3000 },
@@ -1152,9 +1063,9 @@ describe('the poses tab', () => {
             'clientWidth',
             'get',
         ).mockReturnValue(1000);
-        const { motor } = monkeyWithBody();
+        const { motor } = setupWithBody();
 
-        pick('Run right').click();
+        buttonIn('poses', 'Run right').click();
 
         expect(motor.requests).toEqual([{ type: 'walk', x: 920, pace: 'run' }]);
     });
@@ -1162,25 +1073,25 @@ describe('the poses tab', () => {
     it('says when the monkey has no body', () => {
         setup([hover]);
 
-        pick('Smoke').click();
+        buttonIn('poses', 'Smoke').click();
 
         expect(error().textContent).toBe('Error: The monkey has no body.');
     });
 
     it('says what a Motor that refuses a request throws', () => {
-        const { motor } = monkeyWithBody();
+        const { motor } = setupWithBody();
         vi.spyOn(motor, 'perform').mockImplementation(() => {
             throw new Error('No body.');
         });
 
-        pick('Smoke').click();
+        buttonIn('poses', 'Smoke').click();
 
         expect(error().textContent).toBe('Error: No body.');
     });
 
     it('stops sending once removed', () => {
-        const { motor, unmount } = monkeyWithBody();
-        const button = pick('Smoke');
+        const { motor, unmount } = setupWithBody();
+        const button = buttonIn('poses', 'Smoke');
         unmount();
 
         button.click();

@@ -1,15 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ContextSource } from '../../../../assets/game/brain/behaviour';
-import { Engine } from '../../../../assets/game/brain/engine';
+import {
+    Engine,
+    type EngineOptions,
+} from '../../../../assets/game/brain/engine';
 import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { FakeMotor } from '../../../../assets/game/ports/fake_motor';
-import { behaviour, book, freed, walk } from './brain_fixture';
+import { behaviour, book, freed, saying, wait, walk } from './brain_fixture';
 
 const reduced: ContextSource = () => ({ reducedMotion: true });
 
-const setup = (): {
+const setup = (
+    overrides: Partial<EngineOptions> = {},
+): {
     engine: Engine;
     events: EventBus<GameEvents>;
     clock: Clock;
@@ -41,12 +46,10 @@ const setup = (): {
                 kind: 'line',
                 triggers: [],
                 lines: ['hurt'],
-                *run(_, act) {
-                    act.say('hurt');
-                    yield { type: 'wait', ms: 1 };
-                },
+                run: saying('hurt', wait(1)),
             }),
         ],
+        ...overrides,
     });
     return { engine, events, clock, errors, log };
 };
@@ -165,17 +168,11 @@ describe('attaching a body', () => {
 
     it('hands the Brain the context sources and the idle delay', () => {
         const canStart = vi.fn(() => true);
-        const events = new EventBus<GameEvents>();
-        const custom = new Engine({
-            events,
-            clock: new Clock(),
-            random: (): number => 0,
-            lines: book,
+        const { engine, events } = setup({
             sources: [reduced],
-            onError: (): void => undefined,
             behaviours: [behaviour('monkey/flee', { canStart })],
         });
-        custom.attach('monkey', new FakeMotor());
+        engine.attach('monkey', new FakeMotor());
 
         events.emit('item.freed', freed);
 
@@ -185,19 +182,8 @@ describe('attaching a body', () => {
     });
 
     it('uses the idle delay it is given', () => {
-        const events = new EventBus<GameEvents>();
-        const clock = new Clock();
-        const log: string[] = [];
-        events.on('behaviour.started', ({ id }) => {
-            log.push(id);
-        });
-        const engine = new Engine({
-            events,
-            clock,
-            random: (): number => 0,
-            lines: book,
+        const { engine, clock, log } = setup({
             idleDelay: 100,
-            onError: (): void => undefined,
             behaviours: [
                 behaviour('monkey/smoke', { kind: 'ambient', triggers: [] }),
             ],
@@ -206,7 +192,7 @@ describe('attaching a body', () => {
 
         clock.tick(100);
 
-        expect(log).toEqual(['monkey/smoke']);
+        expect(log).toEqual(['monkey:monkey/smoke']);
     });
 });
 

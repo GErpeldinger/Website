@@ -1,3 +1,4 @@
+import { vi, type Mock } from 'vitest';
 import {
     wait,
     type Behaviour,
@@ -44,25 +45,59 @@ export const behaviour = (
     ...overrides,
 });
 
-// An activity of the given steps; the outcome of each is recorded.
+// A run of the given steps; the outcome of each is recorded, and `closed` is called when it ends
+// or is cut short.
 export const steps = (
     ...requests: Step<Walk>[]
-): { run: Script; outcomes: Outcome[] } => {
+): { run: Script; outcomes: Outcome[]; closed: Mock } => {
     const outcomes: Outcome[] = [];
+    const closed = vi.fn();
     return {
         outcomes,
+        closed,
         run: function* (): Run<Walk> {
-            for (const request of requests) {
-                outcomes.push(yield request);
+            try {
+                for (const request of requests) {
+                    outcomes.push(yield request);
+                }
+            } finally {
+                closed();
             }
         },
     };
 };
 
+// A run that says a line, which a listener of the bus can react to, then asks for the steps.
+export const saying = (
+    key: string,
+    ...requests: Step<Walk>[]
+): Behaviour<Walk>['run'] =>
+    function* (_, act): Run<Walk> {
+        act.say(key);
+        yield* requests;
+    };
+
 export const freed = {
     id: 1,
     kind: 'block' as const,
     by: 'impact' as const,
+};
+
+type Trigger = 'item.freed' | 'item.dropped' | 'item.grabbed' | 'item.thrown';
+
+const payloads: Pick<GameEvents, Trigger> = {
+    'item.freed': freed,
+    'item.dropped': { id: 1, kind: 'block' },
+    'item.grabbed': { id: 1, kind: 'block', at: { x: 0, y: 0 } },
+    'item.thrown': { id: 1, kind: 'block', speed: 1 },
+};
+
+// Emits an event the behaviours are triggered by; the tests don't care what it holds.
+export const fire = (
+    { events }: Pick<Setup, 'events'>,
+    name: Trigger = 'item.freed',
+): void => {
+    events.emit(name, payloads[name]);
 };
 
 export interface Setup {
@@ -77,6 +112,7 @@ export interface Setup {
 }
 
 export interface SetupOptions {
+    events?: EventBus<GameEvents>;
     motor?: FakeMotor;
     random?: () => number;
     sources?: ContextSource[];
@@ -86,10 +122,14 @@ export interface SetupOptions {
 
 export const setup = (
     behaviours: Behaviour<Walk>[],
-    { motor = new FakeMotor(), voiced = true, ...options }: SetupOptions = {},
+    {
+        events = new EventBus<GameEvents>(),
+        motor = new FakeMotor(),
+        voiced = true,
+        ...options
+    }: SetupOptions = {},
 ): Setup => {
     const clock = new Clock({ maxStep: 1_000_000 });
-    const events = new EventBus<GameEvents>();
     const errors: Setup['errors'] = [];
     const log: string[] = [];
     events.on('behaviour.started', ({ id, resumed }) => {

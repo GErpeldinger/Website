@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type {
+    Behaviour,
     Context,
     ContextSource,
     Run,
 } from '../../../../assets/game/brain/behaviour';
-import { Brain } from '../../../../assets/game/brain/brain';
-import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { FakeMotor } from '../../../../assets/game/ports/fake_motor';
@@ -16,22 +15,49 @@ import type {
 } from '../../../../assets/game/ports/motor';
 import {
     behaviour,
+    fire,
     freed,
+    saying,
     setup,
     steps,
     wait,
     walk,
+    type Setup,
     type Walk,
 } from './brain_fixture';
 
 const reducedMotion: ContextSource = () => ({ reducedMotion: true });
 const hijack: ContextSource = () => ({ actor: 'drone', now: 99 }) as never;
 
-const fire = (
-    s: ReturnType<typeof setup>,
-    name: 'item.freed' = 'item.freed',
-): void => {
-    s.events.emit(name, freed);
+// A FakeMotor that keeps its answers, so that one can come late, after its request was cut short.
+const lateMotor = (): {
+    motor: FakeMotor;
+    answers: ((outcome: Outcome) => void)[];
+} => {
+    const motor = new FakeMotor();
+    const answers: ((outcome: Outcome) => void)[] = [];
+    const perform = motor.perform.bind(motor);
+    motor.perform = (request, done, layer): MotorTask => {
+        answers.push(done);
+        return perform(request, done, layer);
+    };
+    return { motor, answers };
+};
+
+// A talker whose line makes something happen that interrupts it, while its own generator runs.
+const interruptedByItsLine = (
+    run: Behaviour<Walk>['run'],
+    { resumes = false } = {},
+): Setup => {
+    const s = setup([
+        behaviour('talker', { priority: 5, resumes, lines: ['grab'], run }),
+        behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
+    ]);
+    s.events.on('line.said', () => {
+        fire(s, 'item.dropped');
+    });
+    fire(s);
+    return s;
 };
 
 describe('an activity', () => {
@@ -209,9 +235,6 @@ describe('cooldown', () => {
         const s = setup([
             behaviour('walker', {
                 cooldown: 1000,
-                *run(): Run<Walk> {
-                    yield walk(1);
-                },
             }),
         ]);
 
@@ -255,7 +278,7 @@ describe('cooldown', () => {
 });
 
 describe('variants', () => {
-    const variants = (roll: number): ReturnType<typeof setup> =>
+    const variants = (roll: number): Setup =>
         setup(
             [
                 behaviour('a', { priority: 5, weight: 1 }),
@@ -281,7 +304,7 @@ describe('variants', () => {
 
     it('never starts a lower priority while a higher one could', () => {
         const s = variants(0.99);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(s.log).toEqual(['+strong']);
     });
@@ -298,14 +321,7 @@ describe('variants', () => {
     });
 
     it('restarts a reflex that its trigger starts again while it runs', () => {
-        const s = setup([
-            behaviour('flinch', {
-                kind: 'reflex',
-                *run(): Run<Walk> {
-                    yield walk(1);
-                },
-            }),
-        ]);
+        const s = setup([behaviour('flinch', { kind: 'reflex' })]);
 
         fire(s);
         fire(s);
@@ -322,10 +338,7 @@ describe('variants', () => {
             behaviour('ouch', {
                 kind: 'line',
                 lines: ['hurt'],
-                *run(_, act): Run<Walk> {
-                    act.say('hurt');
-                    yield wait(1);
-                },
+                run: saying('hurt', wait(1)),
             }),
             behaviour('smoke', { kind: 'ambient' }),
         ]);
@@ -342,28 +355,21 @@ describe('variants', () => {
 
 describe('priorities among activities', () => {
     it('lets a stronger activity interrupt, stopping the Motor and the generator', () => {
-        const cleaned = vi.fn();
+        const script = steps(walk(1), walk(2));
         const s = setup([
             behaviour('rebuild', {
                 priority: 5,
-                *run(): Run<Walk> {
-                    try {
-                        yield walk(1);
-                        yield walk(2);
-                    } finally {
-                        cleaned();
-                    }
-                },
+                run: script.run,
             }),
             behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(s.log).toEqual(['+rebuild', '-rebuild:interrupted', '+flee']);
         expect(s.motor.cancelled).toEqual([walk(1)]);
-        expect(cleaned).toHaveBeenCalledTimes(1);
+        expect(script.closed).toHaveBeenCalledTimes(1);
         expect(s.brain.snapshot()).toMatchObject({
             body: 'flee',
             waiting: [],
@@ -373,13 +379,7 @@ describe('priorities among activities', () => {
 
     it('does not hear the Motor of an interrupted activity any more', () => {
         const script = steps(walk(1), walk(2));
-        const motor = new FakeMotor();
-        const answers: ((outcome: Outcome) => void)[] = [];
-        const perform = motor.perform.bind(motor);
-        motor.perform = (request, done, layer): MotorTask => {
-            answers.push(done);
-            return perform(request, done, layer);
-        };
+        const { motor, answers } = lateMotor();
         const s = setup(
             [
                 behaviour('rebuild', { priority: 5, run: script.run }),
@@ -388,7 +388,7 @@ describe('priorities among activities', () => {
             { motor },
         );
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         answers[0]?.('done');
 
@@ -404,12 +404,8 @@ describe('priorities among activities', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
         expect(s.brain.snapshot()).toMatchObject({
             body: 'first',
             waiting: ['equal', 'lower'],
@@ -431,13 +427,9 @@ describe('priorities among activities', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.thrown', { id: 1, kind: 'block', speed: 1 });
+        fire(s, 'item.grabbed');
+        fire(s, 'item.dropped');
+        fire(s, 'item.thrown');
         s.motor.finish();
         s.motor.finish();
         s.motor.finish();
@@ -463,12 +455,8 @@ describe('priorities among activities', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
         allowed = false;
         s.motor.finish();
 
@@ -493,7 +481,7 @@ describe('priorities among activities', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         broken = true;
         s.motor.finish();
 
@@ -508,15 +496,15 @@ describe('priorities among activities', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
+        fire(s, 'item.dropped');
 
         expect(s.brain.snapshot().waiting).toEqual(['waiter']);
     });
 });
 
 describe('resuming', () => {
-    const build = (): ReturnType<typeof setup> & {
+    const build = (): Setup & {
         outcomes: string[];
     } => {
         const outcomes: string[] = [];
@@ -540,7 +528,7 @@ describe('resuming', () => {
 
         fire(s);
         s.motor.finish();
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         expect(s.brain.snapshot()).toMatchObject({
             body: 'flee',
             suspended: ['rebuild'],
@@ -565,12 +553,8 @@ describe('resuming', () => {
         const s = build();
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
         s.motor.finish();
 
         expect(s.log.at(-1)).toBe('+rebuild (resumed)');
@@ -584,7 +568,7 @@ describe('resuming', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
 
         expect(s.log).toEqual([
@@ -608,12 +592,8 @@ describe('resuming', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
         s.motor.finish();
         s.motor.finish();
 
@@ -633,7 +613,7 @@ describe('resuming', () => {
         ]);
         s.advance(5000);
 
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
 
         expect(s.log.filter((entry) => entry.includes('smoke'))).toEqual([
@@ -644,10 +624,11 @@ describe('resuming', () => {
 });
 
 describe('ambient behaviours', () => {
+    // Fills idle time only: no event starts it.
+    const smoke = behaviour('smoke', { kind: 'ambient', triggers: [] });
+
     it('fill idle time, after the idle delay', () => {
-        const s = setup([
-            behaviour('smoke', { kind: 'ambient', triggers: [] }),
-        ]);
+        const s = setup([smoke]);
 
         s.advance(4999);
         expect(s.log).toEqual([]);
@@ -658,10 +639,7 @@ describe('ambient behaviours', () => {
     });
 
     it('use the idle delay they are given', () => {
-        const s = setup(
-            [behaviour('smoke', { kind: 'ambient', triggers: [] })],
-            { idleDelay: 200 },
-        );
+        const s = setup([smoke], { idleDelay: 200 });
 
         s.advance(199);
         expect(s.log).toEqual([]);
@@ -692,10 +670,7 @@ describe('ambient behaviours', () => {
     });
 
     it('start again after the next idle delay once one ends', () => {
-        const s = setup(
-            [behaviour('smoke', { kind: 'ambient', triggers: [] })],
-            { idleDelay: 100 },
-        );
+        const s = setup([smoke], { idleDelay: 100 });
 
         s.advance(100);
         s.motor.finish();
@@ -707,10 +682,7 @@ describe('ambient behaviours', () => {
     });
 
     it('give way to an activity', () => {
-        const s = setup([
-            behaviour('smoke', { kind: 'ambient', triggers: [] }),
-            behaviour('rebuild', { priority: 1 }),
-        ]);
+        const s = setup([smoke, behaviour('rebuild', { priority: 1 })]);
         s.advance(5000);
 
         fire(s);
@@ -724,7 +696,7 @@ describe('ambient behaviours', () => {
             behaviour('smoke', { kind: 'ambient' }),
             behaviour('rebuild', { priority: 1, triggers: ['item.dropped'] }),
         ]);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.advance(60_000);
         fire(s);
 
@@ -740,13 +712,9 @@ describe('ambient behaviours', () => {
     });
 
     it('do not wait for their turn, but start once the queue is empty', () => {
-        const s = setup(
-            [
-                behaviour('current', { priority: 5 }),
-                behaviour('smoke', { kind: 'ambient', triggers: [] }),
-            ],
-            { idleDelay: 100 },
-        );
+        const s = setup([behaviour('current', { priority: 5 }), smoke], {
+            idleDelay: 100,
+        });
 
         fire(s);
         s.advance(1000);
@@ -765,13 +733,13 @@ describe('ambient behaviours', () => {
                     priority: 1,
                     triggers: ['item.dropped'],
                 }),
-                behaviour('smoke', { kind: 'ambient', triggers: [] }),
+                smoke,
             ],
             { idleDelay: 100 },
         );
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
         s.advance(1000);
 
@@ -779,10 +747,7 @@ describe('ambient behaviours', () => {
     });
 
     it('forget the idle timer of a stopped Brain', () => {
-        const s = setup(
-            [behaviour('smoke', { kind: 'ambient', triggers: [] })],
-            { idleDelay: 100 },
-        );
+        const s = setup([smoke], { idleDelay: 100 });
 
         s.brain.stop();
         s.advance(1000);
@@ -799,14 +764,12 @@ describe('reflexes', () => {
                 kind: 'reflex',
                 priority: 0,
                 triggers: ['item.dropped'],
-                *run(): Run<Walk> {
-                    yield walk(99);
-                },
+                run: steps(walk(99)).run,
             }),
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(s.log).toEqual(['+rebuild', '+flinch']);
         expect(s.motor.requests).toEqual([walk(1), walk(99)]);
@@ -830,7 +793,7 @@ describe('reflexes', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(s.brain.snapshot()).toMatchObject({
             body: 'rebuild',
@@ -858,14 +821,11 @@ describe('reflexes', () => {
 });
 
 describe('lines', () => {
-    const talker = (key: string, extra = {}): ReturnType<typeof behaviour> =>
+    const talker = (key: string, extra = {}): Behaviour<Walk> =>
         behaviour('talker', {
             kind: 'line',
             lines: ['grab', 'hurt'],
-            *run(_, act): Run<Walk> {
-                act.say(key);
-                yield wait(10);
-            },
+            run: saying(key, wait(10)),
             ...extra,
         });
 
@@ -986,7 +946,7 @@ describe('failures', () => {
         ]);
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
 
         expect(s.errors).toEqual([{ id: 'broken', error }]);
@@ -1024,23 +984,7 @@ describe('failures', () => {
 
 describe('a listener that reacts while a behaviour runs', () => {
     it('interrupting a generator that is running is deferred until it yields', () => {
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                lines: ['grab'],
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                    yield walk(1);
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        // The line that talker says makes something happen that interrupts it.
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        });
-
-        fire(s);
+        const s = interruptedByItsLine(saying('grab', walk(1)));
 
         expect(s.errors).toEqual([]);
         expect(s.log).toEqual([
@@ -1054,24 +998,11 @@ describe('a listener that reacts while a behaviour runs', () => {
     });
 
     it('a resumable one interrupted that way asks for its next step when it resumes', () => {
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                resumes: true,
-                lines: ['grab'],
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                    yield walk(1);
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        const s = interruptedByItsLine(saying('grab', walk(1)), {
+            resumes: true,
         });
-
-        fire(s);
         expect(s.motor.requests).toEqual([walk(1)]);
+
         s.motor.finish();
 
         expect(s.log).toContain('+talker (resumed)');
@@ -1079,23 +1010,8 @@ describe('a listener that reacts while a behaviour runs', () => {
     });
 
     it('a resumable one interrupted that finishes meanwhile ends for good', () => {
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                resumes: true,
-                lines: ['grab'],
-                // eslint-disable-next-line require-yield
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        });
+        const s = interruptedByItsLine(saying('grab'), { resumes: true });
 
-        fire(s);
         s.motor.finish();
 
         expect(s.log).toEqual([
@@ -1106,6 +1022,21 @@ describe('a listener that reacts while a behaviour runs', () => {
             '-flee:done',
         ]);
         expect(s.brain.busy).toBe(false);
+    });
+
+    it('closes the generator of one interrupted while it ran, once it yields', () => {
+        const cleaned = vi.fn();
+
+        interruptedByItsLine(function* (_, act): Run<Walk> {
+            try {
+                act.say('grab');
+                yield walk(1);
+            } finally {
+                cleaned();
+            }
+        });
+
+        expect(cleaned).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -1251,11 +1182,7 @@ describe('snapshot and busy', () => {
         s.motor.finish();
         expect(s.brain.busy).toBe(false);
 
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.grabbed');
         expect(s.brain.busy).toBe(true);
         s.motor.finish();
         expect(s.brain.busy).toBe(false);
@@ -1264,30 +1191,20 @@ describe('snapshot and busy', () => {
 
 describe('stop', () => {
     it('ends everything, silences the events and the timers, and ignores the Motor', () => {
-        const cleaned = vi.fn();
+        const script = steps(walk(1));
         const s = setup([
             behaviour('current', {
                 priority: 5,
                 resumes: true,
-                *run(): Run<Walk> {
-                    try {
-                        yield walk(1);
-                    } finally {
-                        cleaned();
-                    }
-                },
+                run: script.run,
             }),
             behaviour('flinch', { kind: 'reflex', triggers: ['item.dropped'] }),
             behaviour('waiter', { priority: 1, triggers: ['item.grabbed'] }),
             behaviour('smoke', { kind: 'ambient', triggers: [] }),
         ]);
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
 
         s.brain.stop();
 
@@ -1297,7 +1214,7 @@ describe('stop', () => {
             '-current:stopped',
             '-flinch:stopped',
         ]);
-        expect(cleaned).toHaveBeenCalledTimes(1);
+        expect(script.closed).toHaveBeenCalledTimes(1);
         expect(s.motor.cancelled).toEqual([walk(1), walk(1)]);
         expect(s.brain.busy).toBe(false);
 
@@ -1307,27 +1224,21 @@ describe('stop', () => {
     });
 
     it('also lets go of an interrupted activity it was keeping', () => {
-        const cleaned = vi.fn();
+        const script = steps(walk(1));
         const s = setup([
             behaviour('rebuild', {
                 priority: 5,
                 resumes: true,
-                *run(): Run<Walk> {
-                    try {
-                        yield walk(1);
-                    } finally {
-                        cleaned();
-                    }
-                },
+                run: script.run,
             }),
             behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
         ]);
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         s.brain.stop();
 
-        expect(cleaned).toHaveBeenCalledTimes(1);
+        expect(script.closed).toHaveBeenCalledTimes(1);
         expect(s.log).toEqual([
             '+rebuild',
             '-rebuild:interrupted',
@@ -1369,26 +1280,16 @@ describe('stop', () => {
 });
 
 describe('what the rules rest on', () => {
-    const interrupting = (): ReturnType<typeof setup> & {
+    const interrupting = (): Setup & {
         answers: ((outcome: Outcome) => void)[];
     } => {
-        const motor = new FakeMotor();
-        const answers: ((outcome: Outcome) => void)[] = [];
-        const perform = motor.perform.bind(motor);
-        motor.perform = (request, done, layer): MotorTask => {
-            answers.push(done);
-            return perform(request, done, layer);
-        };
+        const { motor, answers } = lateMotor();
         const s = setup(
             [
                 behaviour('rebuild', {
                     priority: 5,
                     resumes: true,
-                    *run(): Run<Walk> {
-                        yield walk(1);
-                        yield walk(2);
-                        yield walk(3);
-                    },
+                    run: steps(walk(1), walk(2), walk(3)).run,
                 }),
                 behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
             ],
@@ -1400,7 +1301,7 @@ describe('what the rules rest on', () => {
     it('lets a step go on after a resume, and ignores the answer to the step that was cut', () => {
         const s = interrupting();
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
         expect(s.motor.requests).toEqual([walk(1), walk(1), walk(1)]);
 
@@ -1457,10 +1358,7 @@ describe('what the rules rest on', () => {
             [
                 behaviour('walker', {
                     priority: 1,
-                    *run(): Run<Walk> {
-                        yield walk(1);
-                        yield walk(2);
-                    },
+                    run: steps(walk(1), walk(2)).run,
                 }),
                 behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
             ],
@@ -1468,7 +1366,7 @@ describe('what the rules rest on', () => {
         );
         fire(s);
 
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(cancelled).toEqual([walk(2)]);
     });
@@ -1489,7 +1387,7 @@ describe('what the rules rest on', () => {
         s.events.on('behaviour.started', ({ id }) => {
             if (id === 'slow' && once) {
                 once = false;
-                s.events.emit('item.dropped', { id: 1, kind: 'block' });
+                fire(s, 'item.dropped');
             }
         });
 
@@ -1505,9 +1403,7 @@ describe('what the rules rest on', () => {
             behaviour('slow', {
                 priority: 1,
                 resumes: true,
-                *run(): Run<Walk> {
-                    yield walk(7);
-                },
+                run: steps(walk(7)).run,
             }),
             behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
         ]);
@@ -1515,7 +1411,7 @@ describe('what the rules rest on', () => {
         s.events.on('behaviour.started', ({ id }) => {
             if (id === 'slow' && once) {
                 once = false;
-                s.events.emit('item.dropped', { id: 1, kind: 'block' });
+                fire(s, 'item.dropped');
             }
         });
 
@@ -1537,25 +1433,19 @@ describe('what the rules rest on', () => {
             behaviour('rebuild', {
                 priority: 5,
                 resumes: true,
-                *run(): Run<Walk> {
-                    yield walk(5);
-                },
+                run: steps(walk(5)).run,
             }),
             behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
             behaviour('panic', { priority: 20, triggers: ['item.grabbed'] }),
         ]);
         s.events.on('behaviour.started', ({ id, resumed }) => {
             if (id === 'rebuild' && resumed) {
-                s.events.emit('item.grabbed', {
-                    id: 1,
-                    kind: 'block',
-                    at: { x: 0, y: 0 },
-                });
+                fire(s, 'item.grabbed');
             }
         });
 
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
         s.motor.finish();
 
         expect(s.motor.requests).toEqual([walk(5), walk(1), walk(1)]);
@@ -1565,54 +1455,6 @@ describe('what the rules rest on', () => {
         });
     });
 
-    it('closes the generator of one interrupted while it ran, once it yields', () => {
-        const cleaned = vi.fn();
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                lines: ['grab'],
-                *run(_, act): Run<Walk> {
-                    try {
-                        act.say('grab');
-                        yield walk(1);
-                    } finally {
-                        cleaned();
-                    }
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        });
-
-        fire(s);
-
-        expect(cleaned).toHaveBeenCalledTimes(1);
-    });
-
-    it('ends a behaviour that throws as it is closed from inside without raising', () => {
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                lines: ['grab'],
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                    yield walk(1);
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        });
-
-        expect(() => {
-            fire(s);
-        }).not.toThrow();
-        expect(s.errors).toEqual([]);
-    });
-
     it('does not start a waiting activity when a reflex ends while another holds the body', () => {
         const s = setup([
             behaviour('current', { priority: 9 }),
@@ -1620,12 +1462,8 @@ describe('what the rules rest on', () => {
             behaviour('flinch', { kind: 'reflex', triggers: ['item.grabbed'] }),
         ]);
         fire(s);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
 
         s.motor.finish('done', 'overlay');
 
@@ -1662,12 +1500,8 @@ describe('what the rules rest on', () => {
             behaviour('first', { priority: 9, triggers: ['item.dropped'] }),
             behaviour('next', { priority: 1, triggers: ['item.grabbed'] }),
         ]);
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.dropped');
+        fire(s, 'item.grabbed');
 
         fire(s);
         s.motor.finish();
@@ -1694,13 +1528,9 @@ describe('what the rules rest on', () => {
             }),
         ]);
         fire(s);
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.grabbed');
 
-        s.events.emit('item.dropped', { id: 1, kind: 'block' });
+        fire(s, 'item.dropped');
 
         expect(s.errors).toEqual([{ id: 'flinch', error }]);
         expect(s.brain.snapshot()).toMatchObject({
@@ -1713,45 +1543,30 @@ describe('what the rules rest on', () => {
     it('ignores an event that reaches it after it was stopped', () => {
         const events = new EventBus<GameEvents>();
         // This listener is subscribed first, so it runs before the Brain's own.
-        const held: { brain?: Brain<Walk> } = {};
         events.on('item.freed', () => {
-            held.brain?.stop();
+            s.brain.stop();
         });
-        const motor = new FakeMotor();
-        held.brain = new Brain<Walk>({
-            actor: 'monkey',
-            behaviours: [behaviour('walker')],
-            motor,
-            events,
-            clock: new Clock(),
-            random: (): number => 0,
-            onError: (): void => undefined,
-        });
+        const s = setup([behaviour('walker')], { events });
 
-        events.emit('item.freed', freed);
+        fire(s);
 
-        expect(motor.requests).toEqual([]);
+        expect(s.motor.requests).toEqual([]);
     });
 
     it('stops listening to the bus', () => {
         const events = new EventBus<GameEvents>();
         const off = vi.fn();
         vi.spyOn(events, 'on').mockImplementation(() => off);
-        const brain = new Brain<Walk>({
-            actor: 'monkey',
-            behaviours: [
+        const s = setup(
+            [
                 behaviour('walker', {
                     triggers: ['item.freed', 'item.dropped'],
                 }),
             ],
-            motor: new FakeMotor(),
-            events,
-            clock: new Clock(),
-            random: (): number => 0,
-            onError: (): void => undefined,
-        });
+            { events },
+        );
 
-        brain.stop();
+        s.brain.stop();
 
         expect(off).toHaveBeenCalledTimes(2);
     });
@@ -1774,9 +1589,7 @@ describe('what the rules rest on', () => {
 });
 
 describe('a Motor that starts a stronger behaviour while it starts a request', () => {
-    const run = (
-        resumes: boolean,
-    ): { cancelled: Walk[]; s: ReturnType<typeof setup> } => {
+    const run = (resumes: boolean): { cancelled: Walk[]; s: Setup } => {
         const cancelled: Walk[] = [];
         const bus: { events?: EventBus<GameEvents> } = {};
         let first = true;
@@ -1798,16 +1611,12 @@ describe('a Motor that starts a stronger behaviour while it starts a request', (
                 behaviour('weak', {
                     priority: 1,
                     resumes,
-                    *run(): Run<Walk> {
-                        yield walk(1);
-                    },
+                    run: steps(walk(1)).run,
                 }),
                 behaviour('strong', {
                     priority: 9,
                     triggers: ['item.dropped'],
-                    *run(): Run<Walk> {
-                        yield walk(2);
-                    },
+                    run: steps(walk(2)).run,
                 }),
             ],
             { motor: motor as never },
@@ -1831,37 +1640,17 @@ describe('a Motor that starts a stronger behaviour while it starts a request', (
     );
 });
 
-describe('a behaviour that ends while it is cut short', () => {
-    const build = (
-        resumes: boolean,
-        ending: 'done' | 'throws',
-    ): ReturnType<typeof setup> => {
-        const s = setup([
-            behaviour('talker', {
-                priority: 5,
-                resumes,
-                lines: ['grab'],
-                // eslint-disable-next-line require-yield
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                    if (ending === 'throws') {
-                        throw new Error('late');
-                    }
-                },
-            }),
-            behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
-        ]);
-        s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
-        });
-        fire(s);
-        return s;
+describe('a behaviour that throws while it is cut short', () => {
+    // eslint-disable-next-line require-yield
+    const failing: Behaviour<Walk>['run'] = function* (_, act): Run<Walk> {
+        act.say('grab');
+        throw new Error('late');
     };
 
     it.each([false, true])(
         'says it ended once when it throws (resumes: %s)',
         (resumes) => {
-            const s = build(resumes, 'throws');
+            const s = interruptedByItsLine(failing, { resumes });
 
             expect(s.log.filter((entry) => entry.includes('talker'))).toEqual([
                 '+talker',
@@ -1882,97 +1671,66 @@ describe('a behaviour that ends while it is cut short', () => {
                 priority: 5,
                 triggers: ['item.grabbed'],
                 lines: ['grab'],
-                // eslint-disable-next-line require-yield
-                *run(_, act): Run<Walk> {
-                    act.say('grab');
-                    throw new Error('late');
-                },
+                run: failing,
             }),
             behaviour('flee', { priority: 9, triggers: ['item.dropped'] }),
         ]);
         s.events.on('line.said', () => {
-            s.events.emit('item.dropped', { id: 1, kind: 'block' });
+            fire(s, 'item.dropped');
         });
         fire(s);
 
-        s.events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        fire(s, 'item.grabbed');
 
         expect(s.brain.snapshot()).toMatchObject({
             body: 'flee',
             suspended: ['low'],
         });
     });
-
-    it('is not resumed once it ended by itself', () => {
-        const s = build(true, 'done');
-        s.motor.finish();
-
-        expect(s.log.filter((entry) => entry.includes('talker'))).toEqual([
-            '+talker',
-            '-talker:interrupted',
-        ]);
-        expect(s.brain.busy).toBe(false);
-    });
 });
 
 describe('what it checks at construction', () => {
     const build =
-        (behaviours: ReturnType<typeof behaviour>[]): (() => Brain<Walk>) =>
+        (...behaviours: Behaviour<Walk>[]): (() => Setup) =>
         () =>
-            new Brain<Walk>({
-                actor: 'monkey',
-                behaviours,
-                motor: new FakeMotor(),
-                events: new EventBus<GameEvents>(),
-                clock: new Clock(),
-                random: () => 0,
-                onError: () => undefined,
-            });
+            setup(behaviours);
 
     it('accepts no behaviours', () => {
-        expect(build([])).not.toThrow();
+        expect(build()).not.toThrow();
     });
 
     it('refuses a behaviour of another actor', () => {
-        expect(build([behaviour('x', { actor: 'drone' })])).toThrow(
+        expect(build(behaviour('x', { actor: 'drone' }))).toThrow(
             'The behaviour "x" belongs to the drone, not to the monkey',
         );
     });
 
     it('refuses two behaviours with one id', () => {
-        expect(build([behaviour('x'), behaviour('x')])).toThrow(
+        expect(build(behaviour('x'), behaviour('x'))).toThrow(
             'Two behaviours are called "x"',
         );
     });
 
-    it('refuses a priority, a weight or a cooldown that is not a number in range', () => {
-        expect(build([behaviour('x', { priority: Number.NaN })])).toThrow(
-            'The priority of "x" must be a number, got NaN.',
-        );
-        expect(build([behaviour('x', { priority: Infinity })])).toThrow(
-            'The priority of "x" must be a number, got Infinity.',
-        );
-        expect(build([behaviour('x', { weight: 0 })])).toThrow(
-            'The weight of "x" must be above 0, got 0.',
-        );
-        expect(build([behaviour('x', { weight: Infinity })])).toThrow(
-            'The weight of "x" must be above 0, got Infinity.',
-        );
-        expect(build([behaviour('x', { cooldown: -1 })])).toThrow(
-            'The cooldown of "x" must be at least 0, got -1.',
-        );
-        expect(build([behaviour('x', { cooldown: Number.NaN })])).toThrow(
-            'The cooldown of "x" must be at least 0, got NaN.',
-        );
+    it.each([
+        [{ priority: Number.NaN }, 'priority of "x" must be a number, got NaN'],
+        [
+            { priority: Infinity },
+            'priority of "x" must be a number, got Infinity',
+        ],
+        [{ weight: 0 }, 'weight of "x" must be above 0, got 0'],
+        [{ weight: Infinity }, 'weight of "x" must be above 0, got Infinity'],
+        [{ cooldown: -1 }, 'cooldown of "x" must be at least 0, got -1'],
+        [
+            { cooldown: Number.NaN },
+            'cooldown of "x" must be at least 0, got NaN',
+        ],
+    ])('refuses %o, a number out of its range', (numbers, message) => {
+        expect(build(behaviour('x', numbers))).toThrow(`The ${message}.`);
     });
 
     it('accepts a zero cooldown and a negative priority', () => {
         expect(
-            build([behaviour('x', { cooldown: 0, priority: -3, weight: 0.5 })]),
+            build(behaviour('x', { cooldown: 0, priority: -3, weight: 0.5 })),
         ).not.toThrow();
     });
 });

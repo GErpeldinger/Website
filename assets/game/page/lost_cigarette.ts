@@ -1,5 +1,5 @@
 import '../../styles/blocks/effects.css';
-import type { CigaretteView } from '../physics/cigarette';
+import type { CigaretteView } from '../physics/world';
 import art from './lost_cigarette.svg?raw';
 
 // The art is drawn in a 16 x 24 frame whose origin (-8, -20) puts the stick's centre at the

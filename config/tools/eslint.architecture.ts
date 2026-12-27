@@ -97,12 +97,22 @@ const listenerSignal: Rule.RuleModule = {
 
 interface Restriction {
     patterns?: { regex: string; message: string }[];
-    matterJs?: boolean;
+    // The physics folder itself, which matter-js and its own classes are open to.
+    inPhysics?: boolean;
 }
 
 const matterJs = {
     regex: '^matter-js(/|$)',
     message: 'The physics engine is reached through the physics module only.',
+};
+
+// What the rest of the page may import of the physics. A list of what is open, not of what is
+// closed: a new class there is the world's own business until it is added here.
+const open = ['world', 'monkey_body', 'bodies', 'kinds', 'motion'].join('|');
+const behindTheWorld = {
+    regex: `(^\\.{1,2}|/\\.{1,2}|/game)/physics(?!/(${open})$)(/|$)`,
+    message:
+        'The classes behind PhysicsWorld are its own: ask the world, which also exports their types.',
 };
 
 // The Stimulus controllers link the page to the game, never the reverse.
@@ -115,17 +125,21 @@ const toTheController = {
 // no-restricted-imports is one rule per file: each block states everything that applies to it.
 const imports = ({
     patterns = [],
-    matterJs: restrictMatterJs = true,
+    inPhysics = false,
 }: Restriction = {}): Linter.RulesRecord => ({
     'no-restricted-imports': [
         'error',
-        { patterns: restrictMatterJs ? [matterJs, ...patterns] : patterns },
+        {
+            patterns: inPhysics
+                ? patterns
+                : [matterJs, behindTheWorld, ...patterns],
+        },
     ],
 });
 
 export const architecture: Linter.Config[] = [
     {
-        name: 'architecture/matter-js',
+        name: 'architecture/assets',
         files: [`assets/**/${TS}`],
         rules: {
             ...imports(),
@@ -135,6 +149,11 @@ export const architecture: Linter.Config[] = [
                     selector:
                         'ImportExpression[source.value=/^matter-js(\\/|$)/]',
                     message: matterJs.message,
+                },
+                {
+                    // `source` escapes the slashes, as a selector needs.
+                    selector: `ImportExpression[source.value=/${new RegExp(behindTheWorld.regex).source}/]`,
+                    message: behindTheWorld.message,
                 },
             ],
         },
@@ -195,7 +214,7 @@ export const architecture: Linter.Config[] = [
         files: [`${GAME}/physics/${TS}`],
         rules: imports({
             patterns: [toTheController, toTheDirector],
-            matterJs: false,
+            inPhysics: true,
         }),
     },
     {

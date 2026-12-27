@@ -1,5 +1,5 @@
 import type { Appearance } from '../look/look';
-import type { CigaretteState } from '../physics/cigarette';
+import type { CigaretteState } from '../physics/world';
 import type {
     ChosenPose,
     CigaretteLook,

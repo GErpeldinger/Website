@@ -44,7 +44,16 @@ const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
 
 export { CIGARETTE, MONKEY };
-export type { Bounds, BombView, PieceInfo, PieceSpec, Placement, TornadoView };
+export type {
+    Bounds,
+    BombView,
+    CigaretteState,
+    CigaretteView,
+    PieceInfo,
+    PieceSpec,
+    Placement,
+    TornadoView,
+};
 
 export interface WorldOptions {
     events: EventBus<GameEvents>;

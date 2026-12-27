@@ -266,6 +266,49 @@ const cases: Case[] = [
     imported('assets/game/physics/world.ts', 'matter-js/build/matter'),
     imported('assets/game/motor/motor.ts', '../physics/world'),
 
+    // Outside the physics, only its way in is imported, never the classes behind the world.
+    ...[
+        'hand',
+        'pieces',
+        'bombs',
+        'tornado',
+        'contacts',
+        'watch',
+        'dropped_cigarette',
+        'cigarette',
+        'a_new_one',
+        'world/part',
+    ].map((file) =>
+        imported('assets/game/page/page.ts', `../physics/${file}`, importRule),
+    ),
+    ...['world', 'monkey_body', 'bodies', 'kinds', 'motion'].map((file) =>
+        imported('assets/game/page/page.ts', `../physics/${file}`),
+    ),
+    imported('assets/game/game.ts', './physics/hand', importRule),
+    imported('assets/game/game.ts', './physics/world'),
+    imported('assets/game/director/director.ts', '../physics/hand', importRule),
+    imported(
+        'assets/controllers/game_controller.ts',
+        '../game/physics/hand',
+        importRule,
+    ),
+    imported('assets/game/physics/world.ts', './hand'),
+    // The folder itself, if it ever had an index.
+    imported('assets/game/page/page.ts', '../physics', importRule),
+    imported('assets/game/game.ts', './physics', importRule),
+    // Outside the game, where dynamic imports are allowed.
+    ...['../game/physics/hand', '../game/physics'].map((from) =>
+        used(
+            'assets/controllers/game_controller.ts',
+            `export const physics = await import('${from}');`,
+            syntax,
+        ),
+    ),
+    used(
+        'assets/controllers/game_controller.ts',
+        "export const physics = await import('../game/physics/world');",
+    ),
+
     // The clock and the events bus import no other game module.
     imported('assets/game/clock/clock.ts', '../events/bus', importRule),
     imported('assets/game/clock/clock.ts', '../game', importRule),

@@ -63,7 +63,7 @@ it('refuses another site, and a request that does not say where it is from', fun
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $counters = new CounterRepository(':memory:');
+    $counters = new CounterRepository(database());
     $container->set(CounterRepository::class, $counters);
     $response = report($client, '{"bombs":1}', $origin === null ? [] : [
         'HTTP_ORIGIN' => $origin,

@@ -13,6 +13,8 @@
         "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-pdo_sqlite": "*",
+        "doctrine/dbal": "^4.6",
+        "doctrine/doctrine-bundle": "^3.4.2",
         "pentatrion/vite-bundle": "^8.2.4",
         "symfony/console": "8.2.*",
         "symfony/dotenv": "8.2.*",

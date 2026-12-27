@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Kernel;
+use Doctrine\Bundle\DoctrineBundle\Middleware\IdleConnectionMiddleware;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Middleware;
 use Symfony\Component\Filesystem\Filesystem;
 
 covers(Kernel::class);
@@ -34,3 +37,14 @@ it('boots in each environment it allows', function (string $environment): void {
 it('refuses an environment it does not allow', function (): void {
     new Kernel('staging', false)->boot();
 })->throws(InvalidArgumentException::class, 'is not registered as allowed');
+
+it('neither logs nor records the queries in production', function (): void {
+    $kernel = new Kernel('prod', false);
+    $kernel->boot();
+    /** @var Connection $connection */
+    $connection = $kernel->getContainer()->get('doctrine.dbal.default_connection');
+    $kernel->shutdown();
+
+    expect(array_map(static fn (Middleware $middleware): string => $middleware::class, $connection->getConfiguration()->getMiddlewares()))
+        ->toBe([IdleConnectionMiddleware::class]);
+});

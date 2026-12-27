@@ -29,7 +29,7 @@ A helper has one job and hides only what no assertion depends on: a value a test
 
 ## Copied code
 
-`make clones` (jscpd, `config/tools/jscpd.json`) counts as a clone the same 50 tokens over at least 4 lines. The sources (`assets/`, `src/`, `templates/`) allow none. The tests allow 0.8% of their lines, just above what they hold: lower the threshold (`clones:tests` in `package.json`) when they shrink, don't raise it. To list the clones of the tests: `make run SERVICE=node CMD="pnpm exec jscpd --config config/tools/jscpd.json tests"`.
+`make clones` (jscpd, `config/tools/jscpd.json`) counts as a clone the same 50 tokens over at least 4 lines. An `@phpstan-import-type` line is left out: an import is not a copy. The sources (`assets/`, `src/`, `templates/`) allow none. The tests allow 0.8% of their lines, just above what they hold: lower the threshold (`clones:tests` in `package.json`) when they shrink, don't raise it. To list the clones of the tests: `make run SERVICE=node CMD="pnpm exec jscpd --config config/tools/jscpd.json tests"`.
 
 ## Complexity
 

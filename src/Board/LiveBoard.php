@@ -32,10 +32,10 @@ final readonly class LiveBoard
     {
         try {
             return $this->counters->totals();
-        } catch (\PDOException $pdoException) {
+        } catch (CountersUnavailable $unavailable) {
             $this->logger->error('The live board could not be read: {reason}', [
-                'reason' => $pdoException->getMessage(),
-                'exception' => $pdoException,
+                'reason' => $unavailable->getMessage(),
+                'exception' => $unavailable,
             ]);
 
             return [];
@@ -46,6 +46,8 @@ final readonly class LiveBoard
      * @param Counts $done what one visitor did
      *
      * @return Counts the totals, these included
+     *
+     * @throws CountersUnavailable
      */
     public function count(array $done): array
     {

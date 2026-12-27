@@ -36,6 +36,13 @@ parameters:
                 enabled: true
                 devPaths:
                     - %currentWorkingDirectory%/tests
+    disallowedClasses:
+        -
+            class: ['PDO*', 'Doctrine\*']
+            message: 'only a repository knows the database: the rest of the domain asks it.'
+            allowIn:
+                - src/Board/CounterRepository.php
+                - tests/*
     disallowedFunctionCalls:
         - function: 'exit()'
           message: 'it would kill the FrankenPHP worker.'

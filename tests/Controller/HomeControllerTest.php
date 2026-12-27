@@ -181,7 +181,7 @@ it('writes the totals in the page, grouped as the language does', function (stri
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $counters = new CounterRepository(':memory:');
+    $counters = new CounterRepository(database());
     $container->set(CounterRepository::class, $counters);
     $counters->add([
         'bombs' => 7,
@@ -221,7 +221,7 @@ it('shows the page without its totals when the storage cannot answer', function 
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $container->set(CounterRepository::class, new CounterRepository($file));
+    $container->set(CounterRepository::class, new CounterRepository(database($file)));
     $crawler = homePage($client, 'en');
     $totals = $crawler->filter('section dd[data-board-target="total"]');
 

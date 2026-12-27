@@ -3,27 +3,13 @@
 declare(strict_types=1);
 
 use App\Board\CounterRepository;
+use App\Board\CountersUnavailable;
 
 covers(CounterRepository::class);
 
-/**
- * A database of its own for a test, on disk: two repositories on one file are two workers.
- *
- * @param Closure(string): void $test
- */
-function onDisk(Closure $test): void
-{
-    $file = (string) tempnam(sys_get_temp_dir(), 'counts');
-    try {
-        $test($file);
-    } finally {
-        unlink($file);
-    }
-}
-
 it('starts at zero on an empty volume', function (): void {
     onDisk(static function (string $file): void {
-        expect(new CounterRepository($file)->totals())->toBe([
+        expect(new CounterRepository(database($file))->totals())->toBe([
             'bombs' => 0,
             'tornadoes' => 0,
             'throws' => 0,
@@ -34,7 +20,7 @@ it('starts at zero on an empty volume', function (): void {
 
 it('adds to the totals and answers with all of them', function (): void {
     onDisk(static function (string $file): void {
-        $counters = new CounterRepository($file);
+        $counters = new CounterRepository(database($file));
         $counters->add([
             'bombs' => 2,
             'repairs' => 1,
@@ -56,8 +42,8 @@ it('adds to the totals and answers with all of them', function (): void {
 
 it('adds to what another worker has just written', function (): void {
     onDisk(static function (string $file): void {
-        $one = new CounterRepository($file);
-        $other = new CounterRepository($file);
+        $one = new CounterRepository(database($file));
+        $other = new CounterRepository(database($file));
         $one->add([
             'throws' => 1,
         ]);
@@ -74,12 +60,12 @@ it('adds to what another worker has just written', function (): void {
 
 it('keeps the totals of an existing volume, and ignores a counter it does not know', function (): void {
     onDisk(static function (string $file): void {
-        new CounterRepository($file)->add([
+        new CounterRepository(database($file))->add([
             'bombs' => 7,
         ]);
-        new PDO('sqlite:' . $file)->exec("INSERT INTO counter (action, total) VALUES ('fireworks', 9)");
+        database($file)->executeStatement("INSERT INTO counter (action, total) VALUES ('fireworks', 9)");
 
-        expect(new CounterRepository($file)->totals())->toBe([
+        expect(new CounterRepository(database($file))->totals())->toBe([
             'bombs' => 7,
             'tornadoes' => 0,
             'throws' => 0,
@@ -90,7 +76,7 @@ it('keeps the totals of an existing volume, and ignores a counter it does not kn
 
 it('keeps one connection for all its requests', function (): void {
     // A database in memory lasts as long as its connection.
-    $counters = new CounterRepository(':memory:');
+    $counters = new CounterRepository(database());
     $counters->add([
         'bombs' => 1,
     ]);
@@ -100,12 +86,30 @@ it('keeps one connection for all its requests', function (): void {
 
 it('waits for another worker\'s write, a second at most', function (): void {
     onDisk(static function (string $file): void {
-        new CounterRepository($file)->totals();
-        $other = new PDO('sqlite:' . $file);
-        $other->exec('BEGIN EXCLUSIVE');
+        $counters = new CounterRepository(database($file));
+        $counters->totals();
+        $other = database($file);
+        $other->executeStatement('BEGIN EXCLUSIVE');
         $start = microtime(true);
 
-        expect(static fn (): array => new CounterRepository($file)->totals())->toThrow(PDOException::class, 'database is locked')
+        expect(static fn (): array => $counters->totals())->toThrow(CountersUnavailable::class, 'database is locked')
             ->and(microtime(true) - $start)->toBeGreaterThan(0.8)->toBeLessThan(1.9);
+    });
+});
+
+it('works again on the same connection once the lock is gone', function (): void {
+    onDisk(static function (string $file): void {
+        $counters = new CounterRepository(database($file));
+        $counters->totals();
+        $other = database($file);
+        $other->executeStatement('BEGIN EXCLUSIVE');
+        expect(static fn (): array => $counters->add([
+            'bombs' => 1,
+        ]))->toThrow(CountersUnavailable::class);
+        $other->executeStatement('ROLLBACK');
+
+        expect($counters->add([
+            'bombs' => 1,
+        ])['bombs'])->toBe(1);
     });
 });

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Board;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception;
 
 /**
  * The totals of the live board, one row per action, in an SQLite file on a volume.
@@ -14,18 +15,18 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * @phpstan-import-type Counts from Action
  */
-final class CounterRepository
+final readonly class CounterRepository
 {
-    private ?\PDO $connection = null;
-
+    // Asks nothing of the database: the site must start, and show its page, without its counters.
     public function __construct(
-        #[Autowire(param: 'app.counts_file')]
-        private readonly string $file,
+        private Connection $connection,
     ) {
     }
 
     /**
      * @return Counts
+     *
+     * @throws CountersUnavailable
      */
     public function totals(): array
     {
@@ -36,6 +37,8 @@ final class CounterRepository
      * @param Counts $counts
      *
      * @return Counts the totals as this addition leaves them
+     *
+     * @throws CountersUnavailable
      */
     public function add(array $counts): array
     {
@@ -53,14 +56,19 @@ final class CounterRepository
      * @param list<string> $parameters
      *
      * @return array<string, int>
+     *
+     * @throws CountersUnavailable
      */
     private function query(string $sql, array $parameters): array
     {
-        $statement = $this->connection()->prepare($sql);
-        $statement->execute($parameters);
+        try {
+            $this->connection->executeStatement('CREATE TABLE IF NOT EXISTS counter (action TEXT PRIMARY KEY, total INTEGER NOT NULL) STRICT');
 
-        /** @var array<string, int> */
-        return $statement->fetchAll(\PDO::FETCH_KEY_PAIR);
+            /** @var array<string, int> */
+            return $this->connection->fetchAllKeyValue($sql, $parameters);
+        } catch (Exception $exception) {
+            throw new CountersUnavailable($exception);
+        }
     }
 
     /**
@@ -76,21 +84,5 @@ final class CounterRepository
         }
 
         return $complete;
-    }
-
-    // Opened at the first use: the site must start, and show its page, without its counters.
-    private function connection(): \PDO
-    {
-        if ($this->connection instanceof \PDO) {
-            return $this->connection;
-        }
-
-        // A second to wait for another worker's write, not PDO's 60: the page is held meanwhile.
-        $connection = new \PDO('sqlite:' . $this->file, options: [
-            \PDO::ATTR_TIMEOUT => 1,
-        ]);
-        $connection->exec('CREATE TABLE IF NOT EXISTS counter (action TEXT PRIMARY KEY, total INTEGER NOT NULL) STRICT');
-
-        return $this->connection = $connection;
     }
 }

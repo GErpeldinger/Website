@@ -1,6 +1,7 @@
 {
     "minTokens": 50,
     "minLines": 4,
+    "ignorePattern": ["@phpstan-import-type .*"],
     "reporters": ["console"],
     "noTips": true
 }

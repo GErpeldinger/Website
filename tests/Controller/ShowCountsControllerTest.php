@@ -17,7 +17,7 @@ it('gives the totals as JSON', function (): void {
     $client = static::createClient();
     /** @var ContainerInterface $container */
     $container = static::getContainer();
-    $counters = new CounterRepository(':memory:');
+    $counters = new CounterRepository(database());
     $container->set(CounterRepository::class, $counters);
     $counters->add([
         'bombs' => 12,

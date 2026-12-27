@@ -100,15 +100,36 @@ it('shows every piece of content, in each language', function (string $locale, a
     }
 })->with([
     'fr' => ['fr', [
-        'Bonjour, je suis', 'Développeur web', '[VOTRE PHOTO',
+        'Bonjour, je suis', 'Développeur web',
         'Je construis des trucs avec de l’IA. Le singe les répare.',
         'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations', 'En ligne',
     ]],
     'en' => ['en', [
-        "Hi, I'm", 'Web developer', '[YOUR PHOTO',
+        "Hi, I'm", 'Web developer',
         'I build things with AI. The monkey fixes them.',
         'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs', 'Online',
     ]],
+]);
+
+it('describes the portrait, with a file of the right size for each screen density', function (string $locale, string $alt): void {
+    $portrait = homePage(static::createClient(), $locale)->filter('main .photo img');
+    $public = dirname(__DIR__, 2) . '/public';
+    $widths = [];
+    foreach (explode(', ', (string) $portrait->attr('srcset')) as $candidate) {
+        [$path, $density] = explode(' ', $candidate);
+        $widths[$density] = getimagesize($public . $path)[0] ?? null;
+    }
+
+    expect($portrait->attr('alt'))->toBe($alt)
+        ->and($widths)->toBe([
+            '1x' => 128,
+            '2x' => 256,
+            '3x' => 384,
+        ])
+        ->and($portrait->attr('src'))->toBe('/images/portrait-128.webp');
+})->with([
+    'fr' => ['fr', 'Portrait dessiné de Guillaume Erpeldinger'],
+    'en' => ['en', 'Drawn portrait of Guillaume Erpeldinger'],
 ]);
 
 it('links to LinkedIn and GitHub from a navigation', function (string $locale): void {

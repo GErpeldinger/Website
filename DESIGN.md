@@ -94,8 +94,6 @@ components:
     width: '360px'
   photo:
     backgroundColor: '{colors.panel}'
-    textColor: '{colors.muted}'
-    typography: '{typography.caption}'
     rounded: '{rounded.round}'
     size: '124px'
   dock:
@@ -177,7 +175,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 - **Bench Slate** (`panel`): pills, the card, the dock, the photo, the director panel.
 - **Steel Seam** (`line`): every 1–2 px border, the ground's edge and its dashed line, the hover fill of a dock tool.
 - **Chalk** (`fg`): text, and the speech bubble's fill.
-- **Ash** (`muted`): the greeting, the board's labels and note, the photo placeholder.
+- **Ash** (`muted`): the greeting, the board's labels and note.
 
 ### Named Rules
 
@@ -205,7 +203,7 @@ Self-hosted woff2, latin subset, weights 400 to 800, `font-display: swap`.
 - **Title** (700, 18px): section headings such as the board's, in gold there.
 - **Body** (400, 18px, 1.5; 1.35 in the card): the intro and running text.
 - **Label** (600, 15px, 1.25): dock tools and the speech bubble; the board's labels at 400.
-- **Caption** (400, 13px, 1.25): the board's note, the photo placeholder, the director panel.
+- **Caption** (400, 13px, 1.25): the board's note, the director panel.
 
 ### Named Rules
 
@@ -283,7 +281,7 @@ The visitor's remote: plain buttons, not part of the scene.
 
 ### The photo
 
-A 124 px disc, Bench Slate, 4 px cyan ring. It holds a placeholder caption until the owner supplies a portrait.
+A 124 px disc, Bench Slate, 4 px cyan ring. It holds the owner's portrait, a pen and watercolour drawing whose violet and teal stay inside the ring.
 
 ### The speech bubble
 

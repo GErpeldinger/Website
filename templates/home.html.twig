@@ -19,7 +19,16 @@
 
         <div class="l-stack">
             <div class="l-aside">
-                <div class="photo" data-physics="block" data-breakable="true" data-shape="round">{{ 'home.photo'|trans }}</div>
+                {# One file per screen density: the disc is about 120 px wide on every screen. #}
+                <div class="photo" data-physics="block" data-breakable="true" data-shape="round">
+                    <img
+                        src="/images/portrait-128.webp"
+                        srcset="/images/portrait-128.webp 1x, /images/portrait-256.webp 2x, /images/portrait-384.webp 3x"
+                        alt="{{ 'home.photo'|trans }}"
+                        width="128"
+                        height="128"
+                    >
+                </div>
                 <p class="card" data-physics="block" data-breakable="true">{{ 'home.intro'|trans }}</p>
             </div>
 

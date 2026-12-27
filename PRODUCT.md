@@ -52,8 +52,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 
 ## Evidence on Hand
 
-- Real: the name, the role, the LinkedIn and GitHub links, the anonymous live counters (once built).
-- Placeholders still to be supplied by the owner: the portrait photo and the two-or-three-sentence intro (`home.photo`, `home.intro`). Do not write them.
+- Real: the name, the role, the drawn portrait, the one-line intro, the LinkedIn and GitHub links, the anonymous live counters (once built).
 - Absent on purpose: projects, case studies, career history, clients, testimonials, stack lists. Do not invent any.
 - References: the playable prototype (private artifact, linked from `.claude/CLAUDE.md`) for feel and timings; the old site on the `dev` branch for spirit only.
 

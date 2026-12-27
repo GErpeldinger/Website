@@ -9,6 +9,7 @@ The illustrations are all rights reserved. They may not be copied, modified or r
 - `assets/game/look/monkey.svg`: the monkey.
 - `assets/game/page/bomb.svg`: the bomb.
 - `assets/game/page/lost_cigarette.svg`: the cigarette he loses.
+- `public/images/portrait-*.webp`: the owner's portrait.
 - `design/monkey/index.html`: the monkey's workbench, which embeds his art.
 
 ## Third-party files

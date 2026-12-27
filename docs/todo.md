@@ -12,14 +12,14 @@ It ends with the site open to everyone. Everything below this section comes afte
 
 - The page's background: the sky of the moment and its contrast tested, the projected house, the live counters in its light, the drone still, a flicker when a bomb blows, opaque window frames, a sturdier probe of the device.
 - One contact rule: only a violent shock breaks a piece, whatever brings it (a jump, a fall, a throw, super-monkey's flight). A jump, a landing or a grip only makes it give a little.
-- `src/` by domain and role.
-- The monkey never stays stuck among the letters: a small fix. The real work is in "He hangs and climbs". **S**
+- The monkey never stays stuck among the letters, however he got there (thrown, dropped by the hand, walled in by the piece he puts back), and never blocks the rebuild: a small fix. The real work is in "He hangs and climbs". **S**
 
 ### Missing
 
-- Error pages (`templates/bundles/TwigBundle/Exception/`) in French and English, with the built stylesheet: Symfony's fallback has an inline `<style>` the CSP blocks, and it is English only. **S**
+- Error pages with the monkey, in French and English, each error with its own gag: the wrong address, the broken site, the site under repair. The owner picks the design from mockups. Today Symfony's fallback shows as bare text, in English only: the CSP blocks its inline `<style>`. The pages for a broken or stopped site must work without PHP or scripts. **M**
 - A legal page in both languages, linked from the home page: the host's name, address and telephone, who publishes the site or that he stays anonymous, and what is kept (the visitor's address in the access log, and for how long; the anonymous counters). The text comes from the owner. **S**
 - A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A long press on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a swipe still scrolls, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
+- A favicon, a `robots.txt`, a description and a picture for a shared link: today a link to the site shows its title alone. **S**
 
 ### Opening
 

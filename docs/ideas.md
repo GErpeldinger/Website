@@ -4,7 +4,6 @@ Not planned work. An idea moves to [todo.md](todo.md), which holds the order, on
 
 ## Around the opening
 
-- A favicon, a description and a picture for a shared link: today a link to the site shows its title alone. Before the opening.
 - A daily copy of the counters' database, off the server: nothing backs it up.
 - A message to the owner when the site is down.
 - Phones: a composition that fits one screen. On a phone the page scrolls, the fixed dock covers the board on first view, and the monkey is below the fold. To decide on a real phone, with the hologram in.

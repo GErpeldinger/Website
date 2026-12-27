@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { Clock, type ClockView } from '../../../../assets/game/clock/clock';
 import { Blasts } from '../../../../assets/game/page/blasts';
+import { pass } from '../clock/pass';
 
 afterEach(() => {
     document.body.innerHTML = '';
@@ -20,26 +21,37 @@ const sequence = (...values: number[]): (() => number) => {
     return (): number => values[next++ % values.length] ?? 0;
 };
 
-// The clock takes at most 250 ms a tick.
-const pass = (clock: Clock, ms: number): void => {
-    for (let left = ms; left > 0; left -= 250) {
-        clock.tick(Math.min(250, left));
-    }
+interface Over {
+    reducedMotion?: boolean;
+    random?: () => number;
+}
+
+const blastsOn = (clock: ClockView, over: Over = {}): Blasts =>
+    new Blasts({
+        parent: document.body,
+        clock,
+        random: (): number => 0.5,
+        reducedMotion: false,
+        ...over,
+    });
+
+const setup = (over?: Over): { blasts: Blasts; clock: Clock } => {
+    const clock = new Clock();
+    return { clock, blasts: blastsOn(clock, over) };
 };
 
-const setup = (
-    over: { reducedMotion?: boolean; random?: () => number } = {},
-): { blasts: Blasts; clock: Clock } => {
-    const clock = new Clock();
-    return {
-        clock,
-        blasts: new Blasts({
-            parent: document.body,
-            clock,
-            random: over.random ?? ((): number => 0.5),
-            reducedMotion: over.reducedMotion ?? false,
-        }),
+// Blasts whose timers the test runs, and sees cancelled.
+const setupTimers = (): {
+    blasts: Blasts;
+    timers: { run: () => void; cancel: Mock }[];
+} => {
+    const timers: { run: () => void; cancel: Mock }[] = [];
+    const after: ClockView['after'] = (_delay, run) => {
+        const cancel = vi.fn();
+        timers.push({ run, cancel });
+        return cancel;
     };
+    return { timers, blasts: blastsOn({ now: (): number => 0, after }) };
 };
 
 describe('a blast', () => {
@@ -160,22 +172,7 @@ describe('a blast', () => {
     });
 
     it('forgets a blast once its timer has run, so nothing cancels it later', () => {
-        const timers: { run: () => void; cancel: ReturnType<typeof vi.fn> }[] =
-            [];
-        const clock: ClockView = {
-            now: (): number => 0,
-            after: (_delay, run): (() => void) => {
-                const cancel = vi.fn();
-                timers.push({ run, cancel });
-                return cancel;
-            },
-        };
-        const effects = new Blasts({
-            parent: document.body,
-            clock,
-            random: (): number => 0.5,
-            reducedMotion: false,
-        });
+        const { blasts: effects, timers } = setupTimers();
         effects.add({ x: 0, y: 0 }, 250);
         effects.add({ x: 1, y: 0 }, 250);
         timers[0]?.run();
@@ -205,32 +202,18 @@ describe('a blast', () => {
 
 describe('the timers of the blasts', () => {
     it('are cancelled for a blast dropped to make room, and for each one cleared', () => {
-        const cancels: (() => void)[] = [];
-        const clock: ClockView = {
-            now: (): number => 0,
-            after: (): (() => void) => {
-                const cancel = vi.fn();
-                cancels.push(cancel);
-                return cancel;
-            },
-        };
-        const effects = new Blasts({
-            parent: document.body,
-            clock,
-            random: (): number => 0.5,
-            reducedMotion: false,
-        });
+        const { blasts: effects, timers } = setupTimers();
         for (let i = 0; i < 7; i++) {
             effects.add({ x: i, y: 0 }, 250);
         }
 
-        expect(cancels[0]).toHaveBeenCalledTimes(1);
-        expect(cancels[1]).not.toHaveBeenCalled();
+        expect(timers[0]?.cancel).toHaveBeenCalledTimes(1);
+        expect(timers[1]?.cancel).not.toHaveBeenCalled();
 
         effects.clear();
 
-        expect(cancels[1]).toHaveBeenCalledTimes(1);
-        expect(cancels[6]).toHaveBeenCalledTimes(1);
+        expect(timers[1]?.cancel).toHaveBeenCalledTimes(1);
+        expect(timers[6]?.cancel).toHaveBeenCalledTimes(1);
     });
 });
 

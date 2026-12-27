@@ -11,7 +11,7 @@ import {
     setState,
     writePlacements,
 } from '../../../../assets/game/page/page';
-import { byId, rect } from '../dom';
+import { byId, rect, select } from '../dom';
 
 afterEach(() => {
     document.body.innerHTML = '';
@@ -22,11 +22,24 @@ afterEach(() => {
 const measured = (html: string, boxes: Record<string, DOMRect>): void => {
     document.body.innerHTML = html;
     for (const [selector, box] of Object.entries(boxes)) {
-        const element = document.querySelector(selector);
-        if (!element) {
-            throw new Error(`No ${selector}`);
-        }
-        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(box);
+        vi.spyOn(select(selector), 'getBoundingClientRect').mockReturnValue(
+            box,
+        );
+    }
+};
+
+// The sizes of the document, which happy-dom does not lay out.
+const rootIs = (
+    sizes: Partial<
+        Record<'clientWidth' | 'clientHeight' | 'scrollHeight', number>
+    >,
+): void => {
+    for (const [name, size] of Object.entries(sizes)) {
+        vi.spyOn(
+            document.documentElement,
+            name as keyof typeof sizes,
+            'get',
+        ).mockReturnValue(size);
     }
 };
 
@@ -201,8 +214,6 @@ describe('pieceAt', () => {
             </section>
             <p id="plain">plain</p>`;
         const found = measurePieces(document.body, { x: 0, y: 0 });
-        const byId = (id: string): Element =>
-            document.getElementById(id) as Element;
 
         expect(pieceAt(found, byId('inner'))).toBe(1);
         expect(pieceAt(found, byId('link'))).toBe(1);
@@ -216,16 +227,7 @@ describe('measureViewport', () => {
     it('is what the visitor sees: the scroll and the size of the window', () => {
         vi.spyOn(window, 'scrollX', 'get').mockReturnValue(30);
         vi.spyOn(window, 'scrollY', 'get').mockReturnValue(250);
-        vi.spyOn(
-            document.documentElement,
-            'clientWidth',
-            'get',
-        ).mockReturnValue(1000);
-        vi.spyOn(
-            document.documentElement,
-            'clientHeight',
-            'get',
-        ).mockReturnValue(700);
+        rootIs({ clientWidth: 1000, clientHeight: 700 });
 
         expect(measureViewport()).toEqual({
             x: 30,
@@ -238,16 +240,10 @@ describe('measureViewport', () => {
 
 describe('measureBounds', () => {
     it('puts the floor at the top of the ground strip, on the page', () => {
-        document.body.innerHTML = '<footer id="ground" data-ground></footer>';
-        vi.spyOn(
-            document.documentElement,
-            'clientWidth',
-            'get',
-        ).mockReturnValue(1000);
-        vi.spyOn(
-            document.getElementById('ground') as Element,
-            'getBoundingClientRect',
-        ).mockReturnValue(rect(0, 400, 1000, 100));
+        measured('<footer data-ground></footer>', {
+            '[data-ground]': rect(0, 400, 1000, 100),
+        });
+        rootIs({ clientWidth: 1000 });
 
         expect(measureBounds({ x: 0, y: 250 })).toEqual({
             width: 1000,
@@ -256,21 +252,7 @@ describe('measureBounds', () => {
     });
 
     it('falls back to the bottom of the document without a ground strip', () => {
-        vi.spyOn(
-            document.documentElement,
-            'clientWidth',
-            'get',
-        ).mockReturnValue(800);
-        vi.spyOn(
-            document.documentElement,
-            'clientHeight',
-            'get',
-        ).mockReturnValue(600);
-        vi.spyOn(
-            document.documentElement,
-            'scrollHeight',
-            'get',
-        ).mockReturnValue(2400);
+        rootIs({ clientWidth: 800, clientHeight: 600, scrollHeight: 2400 });
 
         expect(measureBounds({ x: 0, y: 0 })).toEqual({
             width: 800,
@@ -279,16 +261,7 @@ describe('measureBounds', () => {
     });
 
     it('never puts the floor above the viewport on a short page', () => {
-        vi.spyOn(
-            document.documentElement,
-            'clientHeight',
-            'get',
-        ).mockReturnValue(900);
-        vi.spyOn(
-            document.documentElement,
-            'scrollHeight',
-            'get',
-        ).mockReturnValue(500);
+        rootIs({ clientHeight: 900, scrollHeight: 500 });
 
         expect(measureBounds({ x: 0, y: 0 }).floor).toBe(900);
     });

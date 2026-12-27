@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Clock, type ClockView } from '../../../../assets/game/clock/clock';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { Clock } from '../../../../assets/game/clock/clock';
 import { Tornado } from '../../../../assets/game/page/tornado';
+import { pass } from '../clock/pass';
 
 afterEach(() => {
     document.body.innerHTML = '';
@@ -15,18 +16,23 @@ const bands = (): SVGEllipseElement[] =>
 const number = (element: Element | undefined, name: string): number =>
     Number(element?.getAttribute(name));
 
-// The clock takes at most 250 ms a tick.
-const pass = (clock: Clock, ms: number): void => {
-    for (let left = ms; left > 0; left -= 250) {
-        clock.tick(Math.min(250, left));
-    }
-};
-
 const setup = (floor = 800): { tornado: Tornado; clock: Clock } => {
     const clock = new Clock();
     return {
         clock,
         tornado: new Tornado(document.body, clock, () => floor),
+    };
+};
+
+// A tornado whose timer never runs: the test sees it asked for, and cancelled.
+const setupTimer = (): { tornado: Tornado; after: Mock; cancel: Mock } => {
+    const cancel = vi.fn();
+    const after = vi.fn((): (() => void) => cancel);
+    const clock = { now: (): number => 0, after };
+    return {
+        after,
+        cancel,
+        tornado: new Tornado(document.body, clock, () => 800),
     };
 };
 
@@ -166,9 +172,7 @@ describe('ending', () => {
     });
 
     it('does not start fading twice', () => {
-        const after = vi.fn((): (() => void) => () => undefined);
-        const clock: ClockView = { now: (): number => 0, after };
-        const tornado = new Tornado(document.body, clock, () => 800);
+        const { tornado, after } = setupTimer();
         tornado.step({ x: 500, phase: 0 });
 
         tornado.step(undefined);
@@ -178,12 +182,7 @@ describe('ending', () => {
     });
 
     it('is replaced at once by a new tornado that starts while one fades', () => {
-        const cancel = vi.fn();
-        const clock: ClockView = {
-            now: (): number => 0,
-            after: (): (() => void) => cancel,
-        };
-        const tornado = new Tornado(document.body, clock, () => 800);
+        const { tornado, cancel } = setupTimer();
         tornado.step({ x: 500, phase: 0 });
         tornado.step(undefined);
 
@@ -195,12 +194,7 @@ describe('ending', () => {
     });
 
     it('is wiped by clear, the fading one too, and its timer with it', () => {
-        const cancel = vi.fn();
-        const clock: ClockView = {
-            now: (): number => 0,
-            after: (): (() => void) => cancel,
-        };
-        const tornado = new Tornado(document.body, clock, () => 800);
+        const { tornado, cancel } = setupTimer();
         tornado.step({ x: 500, phase: 0 });
 
         tornado.clear();

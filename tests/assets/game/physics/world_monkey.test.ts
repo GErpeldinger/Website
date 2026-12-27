@@ -1,101 +1,20 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { Clock } from '../../../../assets/game/clock/clock';
-import { EventBus } from '../../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
+import { MONKEY } from '../../../../assets/game/physics/world';
 import {
-    MONKEY,
-    PhysicsWorld,
-    STEP,
-    type PieceSpec,
-} from '../../../../assets/game/physics/world';
+    loosen,
+    setup,
+    spec,
+    withMonkey,
+    type MonkeyHarness,
+} from './world_fixture';
 
-// The world's monkey: his body among the pieces, the hand, the bombs. A 1000 px wide page whose
-// ground starts at 700, so he stands with his centre at 665.
-const names = [
-    'item.freed',
-    'item.grabbed',
-    'item.dropped',
-    'item.thrown',
-    'item.hit',
-    'item.restored',
-    'monkey.grabbed',
-    'monkey.dropped',
-    'monkey.thrown',
-    'monkey.landed',
-    'monkey.hit',
-    'monkey.blasted',
-    'monkey.left',
-    'bomb.exploded',
-] as const satisfies readonly (keyof GameEvents)[];
-
-const spec = (id: number, x: number, y: number, over = {}): PieceSpec => ({
-    id,
-    kind: 'block',
-    traits: traitsOf('block', {}),
-    x,
-    y,
-    width: 100,
-    height: 40,
-    ...over,
-});
-
-interface Options {
-    specs?: PieceSpec[];
-    // Where he stands.
-    monkeyAt?: number;
-}
-
-interface Bare {
-    world: PhysicsWorld;
-    advance: (steps: number) => void;
-    events: (name: string) => unknown[];
-    log: { name: string; payload: unknown }[];
-    clock: Clock;
-}
-
-interface Harness extends Bare {
-    monkey: MonkeyBody;
-}
-
-// A world with no monkey in it yet.
-const bare = (specs: PieceSpec[] = []): Bare => {
-    const bus = new EventBus<GameEvents>();
-    const clock = new Clock();
-    const log: { name: string; payload: unknown }[] = [];
-    for (const name of names) {
-        bus.on(name, (payload): void => {
-            log.push({ name, payload });
-        });
-    }
-    const world = new PhysicsWorld({ width: 1000, floor: 700 }, specs, {
-        events: bus,
-        clock,
-        random: (): number => 0.5,
-        reducedMotion: false,
-    });
-    const advance = (steps: number): void => {
-        for (let i = 0; i < steps; i++) {
-            clock.tick(STEP);
-            world.step(STEP);
-        }
-    };
-    const events = (name: string): unknown[] =>
-        log.filter((entry) => entry.name === name).map((e) => e.payload);
-    return { world, advance, events, log, clock };
-};
-
-const setup = ({ specs = [], monkeyAt = 300 }: Options = {}): Harness => {
-    const harness = bare(specs);
-    const monkey = harness.world.addMonkey(monkeyAt);
-    return { ...harness, monkey };
-};
-
+// The world's monkey: his body among the pieces, the hand, the bombs.
 describe('adding the monkey', () => {
     it('stands him on the floor where he is told to, and keeps him there', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
 
         advance(60);
 
@@ -106,21 +25,21 @@ describe('adding the monkey', () => {
     });
 
     it('has none until he is added', () => {
-        const { world } = bare();
+        const { world } = setup({ specs: [] });
 
         expect(world.monkey).toBeUndefined();
     });
 
     it('puts him within the walls, as far as his body fits', () => {
-        expect(setup({ monkeyAt: 5 }).monkey.position.x).toBe(20);
-        expect(setup({ monkeyAt: 20 }).monkey.position.x).toBe(20);
-        expect(setup({ monkeyAt: 995 }).monkey.position.x).toBe(980);
-        expect(setup({ monkeyAt: 980 }).monkey.position.x).toBe(980);
-        expect(setup({ monkeyAt: 500 }).monkey.position.x).toBe(500);
+        expect(withMonkey({ monkeyAt: 5 }).monkey.position.x).toBe(20);
+        expect(withMonkey({ monkeyAt: 20 }).monkey.position.x).toBe(20);
+        expect(withMonkey({ monkeyAt: 995 }).monkey.position.x).toBe(980);
+        expect(withMonkey({ monkeyAt: 980 }).monkey.position.x).toBe(980);
+        expect(withMonkey({ monkeyAt: 500 }).monkey.position.x).toBe(500);
     });
 
     it('leaves the page at rest once he has settled', () => {
-        const { world, advance } = setup();
+        const { world, advance } = withMonkey();
 
         expect(world.resting).toBe(true);
         advance(60);
@@ -128,7 +47,7 @@ describe('adding the monkey', () => {
     });
 
     it('keeps the loop going while he moves', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         monkey.goTo(600, 3);
 
         advance(20);
@@ -137,7 +56,7 @@ describe('adding the monkey', () => {
     });
 
     it('knows the walls around him', () => {
-        const { world } = setup();
+        const { world } = withMonkey();
 
         expect(world.bounds).toEqual({ width: 1000, floor: 700 });
     });
@@ -145,7 +64,7 @@ describe('adding the monkey', () => {
 
 describe('the hand taking him', () => {
     it('takes him by a point, and says so', () => {
-        const { world, events } = setup();
+        const { world, events } = withMonkey();
 
         expect(world.grab(MONKEY, { x: 300, y: 650 })).toBe(true);
 
@@ -156,25 +75,25 @@ describe('the hand taking him', () => {
     });
 
     it('does not take him twice, nor while a piece is held, nor when he is not there', () => {
-        const { world, events } = setup({ specs: [spec(1, 600, 300)] });
+        const { world, events } = withMonkey({ specs: [spec(1, 600, 300)] });
         expect(world.grab(MONKEY, { x: 300, y: 650 })).toBe(true);
 
         expect(world.grab(MONKEY, { x: 300, y: 650 })).toBe(false);
         expect(world.grab(1, { x: 600, y: 300 })).toBe(false);
         expect(events('monkey.grabbed')).toHaveLength(1);
 
-        const piece = setup({ specs: [spec(1, 600, 300)] });
+        const piece = withMonkey({ specs: [spec(1, 600, 300)] });
         piece.world.grab(1, { x: 600, y: 300 });
         expect(piece.world.grab(MONKEY, { x: 300, y: 650 })).toBe(false);
         expect(piece.world.monkeyHeld).toBe(false);
 
-        const none = bare();
+        const none = setup({ specs: [] });
         expect(none.world.grab(MONKEY, { x: 300, y: 650 })).toBe(false);
         expect(none.world.holding).toBe(false);
     });
 
     it('does not catch him while he flies', () => {
-        const { world, monkey, events } = setup();
+        const { world, monkey, events } = withMonkey();
         monkey.fly({ x: 600, y: 100 });
         expect(world.grab(MONKEY, { x: 300, y: 660 })).toBe(false);
         expect(world.monkeyHeld).toBe(false);
@@ -185,7 +104,7 @@ describe('the hand taking him', () => {
     });
 
     it('is not what a piece being held means', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
         world.grab(1, { x: 600, y: 300 });
 
         expect(world.holding).toBe(true);
@@ -193,7 +112,7 @@ describe('the hand taking him', () => {
     });
 
     it('carries him to the pointer, on a spring', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
 
         world.drag({ x: 300, y: 400 });
@@ -204,7 +123,7 @@ describe('the hand taking him', () => {
     });
 
     it('lets go of a piece he is not holding', () => {
-        const { world, events } = setup();
+        const { world, events } = withMonkey();
 
         world.release({ x: 10, y: 0 });
 
@@ -213,7 +132,7 @@ describe('the hand taking him', () => {
     });
 
     it('puts him down when let go slowly, and says he was dropped', () => {
-        const { world, monkey, events, advance } = setup();
+        const { world, monkey, events, advance } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
         // He is still in the hand: the world is calm, but for the hand.
         advance(40);
@@ -229,7 +148,7 @@ describe('the hand taking him', () => {
     });
 
     it('throws him at the pointer’s speed from 4 px per step', () => {
-        const { world, monkey, events } = setup();
+        const { world, monkey, events } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
 
         world.release({ x: 4, y: 0 });
@@ -240,19 +159,19 @@ describe('the hand taking him', () => {
     });
 
     it('caps the throw at 26 px per step, a piece at 32', () => {
-        const { world, monkey, events } = setup();
+        const { world, monkey, events } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
 
         world.release({ x: 30, y: 40 });
 
-        const [thrown] = events('monkey.thrown') as { speed: number }[];
+        const [thrown] = events('monkey.thrown');
         expect(thrown?.speed).toBeCloseTo(26, 5);
         expect(monkey.body.speed).toBeCloseTo(26, 3);
         expect(monkey.body.velocity.x).toBeCloseTo(15.6, 2);
     });
 
     it('is let go of when the world is disposed', () => {
-        const { world, events } = setup();
+        const { world, events } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
 
         world.dispose();
@@ -262,7 +181,7 @@ describe('the hand taking him', () => {
     });
 
     it('leaves him alone in the hand: he is not stood up or walked', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         monkey.goTo(900, 3);
         world.grab(MONKEY, { x: 300, y: 665 });
         world.drag({ x: 300, y: 400 });
@@ -275,8 +194,8 @@ describe('the hand taking him', () => {
 });
 
 describe('falling and being hit', () => {
-    const drop = (from: number): Harness => {
-        const world = setup();
+    const drop = (from: number): MonkeyHarness => {
+        const world = withMonkey();
         Body.setPosition(world.monkey.body, { x: 300, y: from });
         world.advance(160);
         return world;
@@ -285,7 +204,7 @@ describe('falling and being hit', () => {
     it('lands softly from a short fall: a landing, no hit', () => {
         const { events } = drop(600);
 
-        const landed = events('monkey.landed') as { speed: number }[];
+        const landed = events('monkey.landed');
         expect(landed).toHaveLength(1);
         expect(landed[0]?.speed).toBeGreaterThan(2);
         expect(landed[0]?.speed).toBeLessThan(10);
@@ -295,10 +214,7 @@ describe('falling and being hit', () => {
     it('is hit by the floor after a hard fall', () => {
         const { events } = drop(100);
 
-        const hits = events('monkey.hit') as {
-            speed: number;
-            against: string;
-        }[];
+        const hits = events('monkey.hit');
         expect(hits.length).toBeGreaterThan(0);
         expect(hits[0]?.against).toBe('floor');
         expect(hits[0]?.speed).toBeGreaterThanOrEqual(10);
@@ -306,7 +222,7 @@ describe('falling and being hit', () => {
     });
 
     it('stands on the floor, but the side walls let him through', () => {
-        const { monkey, advance } = setup({ monkeyAt: 600 });
+        const { monkey, advance } = withMonkey({ monkeyAt: 600 });
         Body.setPosition(monkey.body, { x: 995, y: 665 });
         Body.setVelocity(monkey.body, { x: 6, y: 0 });
 
@@ -317,7 +233,7 @@ describe('falling and being hit', () => {
     });
 
     it('goes through the ceiling when thrown up, with no hit on the way', () => {
-        const { world, monkey, advance, events } = setup();
+        const { world, monkey, advance, events } = withMonkey();
         world.grab(MONKEY, { x: 300, y: 665 });
         world.release({ x: 0, y: -26 });
 
@@ -329,14 +245,10 @@ describe('falling and being hit', () => {
     });
 
     it('is hit by a piece thrown at him at 7 px per step or more, and by the floor only from 10', () => {
-        const piece = setup({ specs: [spec(1, 400, 665)] });
-        piece.world.grab(1, { x: 400, y: 665 });
-        piece.world.release({ x: -8, y: 0 });
+        const piece = withMonkey({ specs: [spec(1, 400, 665)] });
+        loosen(piece.world, 1, { x: -8, y: 0 });
         piece.advance(30);
-        const hits = piece.events('monkey.hit') as {
-            speed: number;
-            against: string;
-        }[];
+        const hits = piece.events('monkey.hit');
         expect(hits[0]?.against).toBe('piece');
         expect(hits[0]?.speed).toBeGreaterThanOrEqual(7);
         expect(hits[0]?.speed).toBeLessThan(10);
@@ -348,32 +260,27 @@ describe('falling and being hit', () => {
     });
 
     it('is hit by a piece thrown at him, which is hit by him', () => {
-        const { world, events, advance } = setup({
+        const { world, events, advance } = withMonkey({
             specs: [spec(1, 700, 665)],
         });
-        world.grab(1, { x: 700, y: 665 });
-        world.release({ x: -30, y: 0 });
+        loosen(world, 1, { x: -30, y: 0 });
 
         advance(30);
 
-        const hits = events('monkey.hit') as {
-            speed: number;
-            against: string;
-        }[];
+        const hits = events('monkey.hit');
         expect(hits[0]?.against).toBe('piece');
         expect(hits[0]?.speed).toBeGreaterThan(20);
-        const items = events('item.hit') as { id: number; against: string }[];
+        const items = events('item.hit');
         expect(items).toContainEqual(
             expect.objectContaining({ id: 1, against: 'monkey' }),
         );
     });
 
     it('is not hit by a piece rolling gently against him', () => {
-        const { world, events, advance } = setup({
+        const { world, events, advance } = withMonkey({
             specs: [spec(1, 700, 665)],
         });
-        world.grab(1, { x: 700, y: 665 });
-        world.release({ x: -5, y: 0 });
+        loosen(world, 1, { x: -5, y: 0 });
 
         advance(40);
 
@@ -381,7 +288,7 @@ describe('falling and being hit', () => {
     });
 
     it('is not hit by what he walks into at his own pace', () => {
-        const { monkey, events, advance } = setup({
+        const { monkey, events, advance } = withMonkey({
             specs: [spec(1, 500, 600, { width: 40, height: 200 })],
         });
         monkey.goTo(900, 3);
@@ -394,7 +301,7 @@ describe('falling and being hit', () => {
 
 describe('standing on the page', () => {
     it('does not free a pinned piece he steps onto or settles on', () => {
-        const { monkey, events, advance } = setup({
+        const { monkey, events, advance } = withMonkey({
             // Its top is at 480; he lands on it from 30 px above.
             specs: [spec(1, 300, 500)],
         });
@@ -408,11 +315,10 @@ describe('standing on the page', () => {
     });
 
     it('frees a pinned piece struck by a piece at more than 2.2 px per step', () => {
-        const { world, events, advance } = setup({
+        const { world, events, advance } = withMonkey({
             specs: [spec(1, 600, 300), spec(2, 480, 300)],
         });
-        world.grab(2, { x: 480, y: 300 });
-        world.release({ x: 5, y: 0 });
+        loosen(world, 2, { x: 5, y: 0 });
 
         advance(30);
 
@@ -424,7 +330,7 @@ describe('standing on the page', () => {
     });
 
     it('frees it after a hard fall onto it', () => {
-        const { monkey, events, advance } = setup({
+        const { monkey, events, advance } = withMonkey({
             specs: [spec(1, 300, 500)],
         });
         Body.setPosition(monkey.body, { x: 300, y: 480 - 35 - 200 });
@@ -437,7 +343,7 @@ describe('standing on the page', () => {
     });
 
     it('is stopped by a pinned piece in his way, hops it three times, and gives up', () => {
-        const { world, monkey, events, advance } = setup({
+        const { world, monkey, events, advance } = withMonkey({
             // A wall from the floor to far above his highest hop.
             specs: [spec(1, 500, 300, { width: 40, height: 800 })],
         });
@@ -454,7 +360,7 @@ describe('standing on the page', () => {
     });
 
     it('hops a low obstacle and goes on', () => {
-        const { monkey, advance } = setup({
+        const { monkey, advance } = withMonkey({
             specs: [spec(1, 500, 680, { width: 40, height: 40 })],
         });
         monkey.goTo(700, 3);
@@ -467,8 +373,8 @@ describe('standing on the page', () => {
 });
 
 describe('a bomb going off near him', () => {
-    const blast = (bombX: number): Harness => {
-        const world = setup();
+    const blast = (bombX: number): MonkeyHarness => {
+        const world = withMonkey();
         world.world.placeBomb({ x: bombX, y: 680 });
         // The fuse is 1.5 s of game time.
         world.advance(91);
@@ -484,7 +390,7 @@ describe('a bomb going off near him', () => {
     });
 
     it('says the blast caught him, after the explosion, with the bomb’s id', () => {
-        const world = setup();
+        const world = withMonkey();
         const id = world.world.placeBomb({ x: 400, y: 680 });
 
         world.advance(91);
@@ -525,7 +431,7 @@ describe('a bomb going off near him', () => {
 
 describe('a piece he takes', () => {
     it('says where each piece is, copies that cannot move it', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
 
         const info = world.piece(1);
 
@@ -548,7 +454,7 @@ describe('a piece he takes', () => {
     });
 
     it('says when the visitor holds it, or the monkey has it', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
         world.grab(1, { x: 600, y: 300 });
 
         expect(world.piece(1)).toMatchObject({ pinned: false, held: true });
@@ -560,7 +466,7 @@ describe('a piece he takes', () => {
     });
 
     it('lists the loose pieces he could carry, not those pinned, held or in his hands', () => {
-        const { world } = setup({
+        const { world } = withMonkey({
             specs: [
                 spec(1, 600, 300),
                 spec(2, 200, 300, {
@@ -575,8 +481,7 @@ describe('a piece he takes', () => {
         world.grab(1, { x: 600, y: 300 });
         expect(world.loose()).toEqual([]);
         world.release({ x: 0, y: 0 });
-        world.grab(2, { x: 200, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 2);
         world.grab(3, { x: 800, y: 300 });
         expect(world.loose().map(({ id }) => id)).toEqual([1, 2]);
         world.take(2);
@@ -594,7 +499,7 @@ describe('a piece he takes', () => {
     });
 
     it('says when the visitor has a piece in hand, and only a piece', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
         expect(world.pieceHeld).toBe(false);
 
         world.grab(1, { x: 600, y: 300 });
@@ -608,7 +513,7 @@ describe('a piece he takes', () => {
     });
 
     it('has every piece home only when none is loose, held or in his hands', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
         expect(world.allHome()).toBe(true);
 
         world.grab(1, { x: 600, y: 300 });
@@ -621,20 +526,18 @@ describe('a piece he takes', () => {
     });
 
     it('can only be a loose piece, taken once', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
 
         expect(world.take(1)).toBe(false);
         expect(world.take(7)).toBe(false);
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         expect(world.take(1)).toBe(true);
         expect(world.take(1)).toBe(false);
     });
 
     it('cannot be taken by the hand any more, and is listed with the loose', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(world, 1);
         world.take(1);
 
         expect(world.grab(1, { x: 600, y: 300 })).toBe(false);
@@ -642,11 +545,10 @@ describe('a piece he takes', () => {
     });
 
     it('stays where it is put, and collides with nothing', () => {
-        const { world, monkey, advance } = setup({
+        const { world, monkey, advance } = withMonkey({
             specs: [spec(1, 600, 300)],
         });
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         world.take(1);
 
         world.carry(1, { x: 300, y: 650 });
@@ -659,9 +561,8 @@ describe('a piece he takes', () => {
     });
 
     it('is turned as he is told, upright unless he says', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(world, 1);
         world.take(1);
 
         world.carry(1, { x: 300, y: 650 }, 1.5);
@@ -671,7 +572,7 @@ describe('a piece he takes', () => {
     });
 
     it('is moved only if it is taken', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
 
         world.carry(1, { x: 10, y: 10 });
         world.carry(7, { x: 10, y: 10 });
@@ -680,9 +581,8 @@ describe('a piece he takes', () => {
     });
 
     it('falls again once let go, and is collided with again', () => {
-        const { world, advance } = setup({ specs: [spec(1, 600, 300)] });
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        const { world, advance } = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(world, 1);
         world.take(1);
         world.carry(1, { x: 600, y: 300 });
         advance(60);
@@ -698,7 +598,7 @@ describe('a piece he takes', () => {
     });
 
     it('lets go of nothing that is not his', () => {
-        const { world } = setup({ specs: [spec(1, 600, 300)] });
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
 
         world.letGo(1);
         world.letGo(7);
@@ -707,9 +607,8 @@ describe('a piece he takes', () => {
     });
 
     it('goes home and is pinned there when restored', () => {
-        const { world, events } = setup({ specs: [spec(1, 600, 300)] });
-        world.grab(1, { x: 600, y: 300 });
-        world.release({ x: 0, y: 0 });
+        const { world, events } = withMonkey({ specs: [spec(1, 600, 300)] });
+        loosen(world, 1);
         world.take(1);
         world.carry(1, { x: 100, y: 100 });
 
@@ -727,7 +626,7 @@ describe('a piece he takes', () => {
 
 describe('in the air', () => {
     it('is no landing at the top of a throw straight up: only back down', () => {
-        const { monkey, advance, events } = setup();
+        const { monkey, advance, events } = withMonkey();
         Body.setVelocity(monkey.body, { x: 0, y: -12 });
 
         for (let step = 0; step < 200; step++) {
@@ -743,9 +642,8 @@ describe('in the air', () => {
     });
 
     it('is not held up by what rests nearby, nor by what he bumps his head on', () => {
-        const rest = setup({ specs: [spec(1, 500, 680)] });
-        rest.world.grab(1, { x: 500, y: 680 });
-        rest.world.release({ x: 0, y: 0 });
+        const rest = withMonkey({ specs: [spec(1, 500, 680)] });
+        loosen(rest.world, 1);
         rest.advance(60);
         Body.setVelocity(rest.monkey.body, { x: 0, y: -12 });
         for (let step = 0; step < 70; step++) {
@@ -756,13 +654,13 @@ describe('in the air', () => {
             }
         }
 
-        const first = setup();
+        const first = withMonkey();
         Body.setPosition(first.monkey.body, { x: 300, y: 300 });
         first.advance(1);
         expect(first.monkey.grounded).toBe(false);
 
         // A piece 50 px above his head: he hits it with his head, going up.
-        const bump = setup({ specs: [spec(1, 300, 560)] });
+        const bump = withMonkey({ specs: [spec(1, 300, 560)] });
         Body.setVelocity(bump.monkey.body, { x: 0, y: -4 });
         for (let step = 0; step < 30; step++) {
             bump.advance(1);
@@ -773,13 +671,12 @@ describe('in the air', () => {
     });
 
     it('is held up by a bomb under him, which the engine names after him', () => {
-        const { world, monkey, advance } = setup({
+        const { world, monkey, advance } = withMonkey({
             specs: [spec(1, 300, 680)],
         });
         // The bomb rests on a piece lying on the floor: its top is 70 px above the floor, so
         // only the contact holds him.
-        world.grab(1, { x: 300, y: 680 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         Body.setPosition(monkey.body, { x: 700, y: 665 });
         world.placeBomb({ x: 300, y: 600 });
         advance(30);
@@ -796,7 +693,7 @@ describe('in the air', () => {
     });
 
     it('is held up by a piece under him, which is what stands him on it', () => {
-        const { monkey, advance } = setup({ specs: [spec(1, 300, 500)] });
+        const { monkey, advance } = withMonkey({ specs: [spec(1, 300, 500)] });
         Body.setPosition(monkey.body, { x: 300, y: 480 - 35 - 30 });
 
         advance(120);
@@ -806,7 +703,7 @@ describe('in the air', () => {
     });
 
     it('is not held up by a piece he only leans on from the side', () => {
-        const { monkey, advance } = setup({
+        const { monkey, advance } = withMonkey({
             specs: [spec(1, 330, 400, { width: 20, height: 800 })],
         });
         Body.setPosition(monkey.body, { x: 295, y: 300 });
@@ -818,12 +715,12 @@ describe('in the air', () => {
     });
 
     it('is hurt by a hard fall onto a pinned piece, like onto the floor, and not by a lesser one', () => {
-        const soft = setup({ specs: [spec(1, 300, 500)] });
+        const soft = withMonkey({ specs: [spec(1, 300, 500)] });
         Body.setPosition(soft.monkey.body, { x: 300, y: 480 - 35 - 145 });
         soft.advance(120);
         expect(soft.events('monkey.hit')).toEqual([]);
 
-        const hard = setup({ specs: [spec(1, 300, 500)] });
+        const hard = withMonkey({ specs: [spec(1, 300, 500)] });
         Body.setPosition(hard.monkey.body, { x: 300, y: 480 - 35 - 260 });
         hard.advance(60);
         expect(hard.events('monkey.hit')).toContainEqual(
@@ -833,10 +730,9 @@ describe('in the air', () => {
 });
 
 describe('a piece he carries, while the page goes on', () => {
-    const carried = (): Harness => {
-        const harness = setup({ specs: [spec(1, 400, 300)] });
-        harness.world.grab(1, { x: 400, y: 300 });
-        harness.world.release({ x: 0, y: 0 });
+    const carried = (): MonkeyHarness => {
+        const harness = withMonkey({ specs: [spec(1, 400, 300)] });
+        loosen(harness.world, 1);
         harness.world.take(1);
         harness.world.carry(1, { x: 400, y: 640 });
         return harness;
@@ -882,10 +778,9 @@ describe('a piece he carries, while the page goes on', () => {
 describe('passing through the loose pieces', () => {
     const LOOSE = 8;
     // A loose piece lying on the floor at x = 600, 100 wide.
-    const lying = (): Harness => {
-        const harness = setup({ specs: [spec(1, 600, 680)] });
-        harness.world.grab(1, { x: 600, y: 680 });
-        harness.world.release({ x: 0, y: 0 });
+    const lying = (): MonkeyHarness => {
+        const harness = withMonkey({ specs: [spec(1, 600, 680)] });
+        loosen(harness.world, 1);
         harness.advance(60);
         return harness;
     };
@@ -963,13 +858,16 @@ describe('passing through the loose pieces', () => {
 describe('leaving the page', () => {
     // High enough that he is still falling back after the 1.5 s wait.
     const above = { x: 400, y: -5000 };
-    const placeAt = (harness: Harness, at: { x: number; y: number }): void => {
+    const placeAt = (
+        harness: MonkeyHarness,
+        at: { x: number; y: number },
+    ): void => {
         Body.setPosition(harness.monkey.body, at);
         Body.setVelocity(harness.monkey.body, { x: 0, y: 0 });
     };
 
     it('says so once he has been out for 1.5 s, by the top', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
 
         harness.advance(85);
@@ -980,24 +878,24 @@ describe('leaving the page', () => {
     });
 
     it('says the side he went by, on the floor that goes on beyond the page or past its end', () => {
-        const left = setup();
+        const left = withMonkey();
         placeAt(left, { x: -100, y: 665 });
         left.advance(100);
         expect(left.events('monkey.left')).toEqual([{ side: 'left' }]);
 
-        const right = setup();
+        const right = withMonkey();
         placeAt(right, { x: 1100, y: 665 });
         right.advance(100);
         expect(right.events('monkey.left')).toEqual([{ side: 'right' }]);
 
-        const beyond = setup();
+        const beyond = withMonkey();
         placeAt(beyond, { x: 1500, y: 2000 });
         beyond.advance(100);
         expect(beyond.events('monkey.left')).toEqual([{ side: 'right' }]);
     });
 
     it('says it again every 1.5 s while he is still out, as who heard it may have been busy', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
 
         harness.advance(200);
@@ -1006,7 +904,7 @@ describe('leaving the page', () => {
     });
 
     it('says nothing once he is back inside, and starts again for the next exit', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
         harness.advance(100);
         expect(harness.events('monkey.left')).toHaveLength(1);
@@ -1021,7 +919,7 @@ describe('leaving the page', () => {
     });
 
     it('does not count him out while any of him is inside, set down on the edge', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, { x: -19, y: 665 });
 
         harness.advance(200);
@@ -1030,7 +928,7 @@ describe('leaving the page', () => {
     });
 
     it('says nothing when he is back inside before the wait is over, and counts again from the next exit', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
         harness.advance(60);
         placeAt(harness, { x: 300, y: 665 });
@@ -1045,7 +943,7 @@ describe('leaving the page', () => {
     });
 
     it('counts the 1.5 s from the latest exit, not from one he came back from', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
         harness.advance(60);
         placeAt(harness, { x: 300, y: 665 });
@@ -1060,7 +958,7 @@ describe('leaving the page', () => {
     });
 
     it('says nothing while the visitor holds him, and waits again from the moment he lets go', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
         harness.advance(30);
         harness.world.grab(MONKEY, above);
@@ -1076,27 +974,23 @@ describe('leaving the page', () => {
     });
 
     it('does not say it for a timer that fires when he is back inside or taken, before a step noticed', () => {
-        const back = setup();
+        const back = withMonkey();
         placeAt(back, above);
         back.advance(1);
         placeAt(back, { x: 300, y: 300 });
-        for (let i = 0; i < 7; i++) {
-            back.clock.tick(250);
-        }
+        back.tickClock(1750);
         expect(back.events('monkey.left')).toEqual([]);
 
-        const held = setup();
+        const held = withMonkey();
         placeAt(held, above);
         held.advance(1);
         held.world.grab(MONKEY, above);
-        for (let i = 0; i < 7; i++) {
-            held.clock.tick(250);
-        }
+        held.tickClock(1750);
         expect(held.events('monkey.left')).toEqual([]);
     });
 
     it('puts a wait on the game clock, which the sleeping loop wakes for', () => {
-        const harness = setup();
+        const harness = withMonkey();
         expect(harness.clock.next()).toBeUndefined();
 
         placeAt(harness, above);
@@ -1106,7 +1000,7 @@ describe('leaving the page', () => {
     });
 
     it('drops the wait when the page is measured again', () => {
-        const harness = setup();
+        const harness = withMonkey();
         placeAt(harness, above);
         harness.advance(1);
 
@@ -1116,7 +1010,7 @@ describe('leaving the page', () => {
     });
 
     it('has no one to watch before he is added', () => {
-        const { world, advance, events } = bare();
+        const { world, advance, events } = setup({ specs: [] });
 
         advance(100);
 
@@ -1131,7 +1025,7 @@ describe('the walls in zero gravity', () => {
         (monkey.body.collisionFilter.mask ?? 0) & 2;
 
     it('keep him under the ceiling, where he floats, with no exit', () => {
-        const { world, monkey, advance, events } = setup();
+        const { world, monkey, advance, events } = withMonkey();
         world.setZeroGravity(true);
         Body.setVelocity(monkey.body, { x: 0, y: -8 });
 
@@ -1142,7 +1036,7 @@ describe('the walls in zero gravity', () => {
     });
 
     it('close on him once the gravity is off and his whole body is inside, and open when it is back', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         expect(sideBit(monkey)).toBe(0);
 
         world.setZeroGravity(true);
@@ -1155,7 +1049,7 @@ describe('the walls in zero gravity', () => {
     });
 
     it('wait for him to be in when the gravity goes off while he is out, then close', () => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         Body.setPosition(monkey.body, { x: 400, y: -5000 });
         Body.setVelocity(monkey.body, { x: 0, y: 0 });
 
@@ -1173,7 +1067,7 @@ describe('the walls in zero gravity', () => {
         ['his right side just on the wall', 980, 300],
         ['his head just under the ceiling', 400, 35],
     ])('close while %s', (_name, x, y) => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         world.setZeroGravity(true);
         Body.setPosition(monkey.body, { x, y });
         Body.setVelocity(monkey.body, { x: 0, y: 0 });
@@ -1188,7 +1082,7 @@ describe('the walls in zero gravity', () => {
         ['his right side', 981, 300],
         ['his head', 400, 34],
     ])('do not close while %s is past them', (_name, x, y) => {
-        const { world, monkey, advance } = setup();
+        const { world, monkey, advance } = withMonkey();
         world.setZeroGravity(true);
         Body.setPosition(monkey.body, { x, y });
         Body.setVelocity(monkey.body, { x: 0, y: 0 });

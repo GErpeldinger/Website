@@ -1,105 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Clock } from '../../../../assets/game/clock/clock';
-import { EventBus } from '../../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
-import {
-    PhysicsWorld,
-    STEP,
-    type PieceSpec,
-    type Placement,
-} from '../../../../assets/game/physics/world';
-
-const names = [
-    'item.freed',
-    'item.grabbed',
-    'item.dropped',
-    'item.thrown',
-    'item.hit',
-    'item.restored',
-    'bomb.placed',
-    'bomb.cancelled',
-    'bomb.exploded',
-    'tornado.started',
-    'tornado.ended',
-    'gravity.changed',
-] as const satisfies readonly (keyof GameEvents)[];
-
-// A 1000 px wide page whose ground strip starts at 700.
-const spec = (id: number, x: number, y: number, over = {}): PieceSpec => ({
-    id,
-    kind: 'block',
-    traits: traitsOf('block', {}),
-    x,
-    y,
-    width: 100,
-    height: 40,
-    ...over,
-});
-
-interface Options {
-    specs?: PieceSpec[];
-    reducedMotion?: boolean;
-    random?: () => number;
-}
-
-interface Harness {
-    world: PhysicsWorld;
-    clock: Clock;
-    // `steps` frames of 60 Hz, the clock and the physics together.
-    advance: (steps: number) => void;
-    // Game time only, in whole chunks the clock accepts.
-    tickClock: (ms: number) => void;
-    events: (name: string) => unknown[];
-    log: { name: string; payload: unknown }[];
-}
-
-const setup = ({
-    specs = [spec(1, 500, 300)],
-    reducedMotion = false,
-    random = (): number => 0.5,
-}: Options = {}): Harness => {
-    const bus = new EventBus<GameEvents>();
-    const clock = new Clock();
-    const log: { name: string; payload: unknown }[] = [];
-    for (const name of names) {
-        bus.on(name, (payload): void => {
-            log.push({ name, payload });
-        });
-    }
-    const world = new PhysicsWorld({ width: 1000, floor: 700 }, specs, {
-        events: bus,
-        clock,
-        random,
-        reducedMotion,
-    });
-    return {
-        world,
-        clock,
-        advance: (steps: number): void => {
-            for (let i = 0; i < steps; i++) {
-                clock.tick(STEP);
-                world.step(STEP);
-            }
-        },
-        tickClock: (ms: number): void => {
-            for (let left = ms; left > 0; left -= 250) {
-                clock.tick(Math.min(250, left));
-            }
-        },
-        events: (name: string): unknown[] =>
-            log.filter((entry) => entry.name === name).map((e) => e.payload),
-        log,
-    };
-};
-
-const place = (world: PhysicsWorld, id: number): Placement => {
-    const found = world.placements().find((placement) => placement.id === id);
-    if (!found) {
-        throw new Error(`Piece ${String(id)} is not loose.`);
-    }
-    return found;
-};
+import { STEP } from '../../../../assets/game/physics/world';
+import { loosen, place, setup, spec, type Harness } from './world_fixture';
 
 describe('a fresh world', () => {
     it('pins every piece in place and is at rest', () => {
@@ -116,8 +18,7 @@ describe('a fresh world', () => {
 describe('accumulating time', () => {
     it('steps once per 1/60 s, and keeps the remainder', () => {
         const { world } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
 
         world.step(10);
         expect(place(world, 1).dy).toBe(0);
@@ -127,13 +28,11 @@ describe('accumulating time', () => {
 
     it('runs at most 3 steps for a long frame, and forgets the rest', () => {
         const long = setup();
-        long.world.grab(1, { x: 500, y: 300 });
-        long.world.release({ x: 0, y: 0 });
+        loosen(long.world, 1);
         long.world.step(5000);
 
         const three = setup();
-        three.world.grab(1, { x: 500, y: 300 });
-        three.world.release({ x: 0, y: 0 });
+        loosen(three.world, 1);
         three.world.step(50);
 
         expect(place(long.world, 1).dy).toBeGreaterThan(0);
@@ -150,8 +49,7 @@ describe('accumulating time', () => {
 describe('the bounds', () => {
     it('stops a falling piece on the floor', () => {
         const { world, advance } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
 
         advance(200);
 
@@ -162,22 +60,19 @@ describe('the bounds', () => {
 
     it('keeps a piece thrown sideways inside both walls', () => {
         const left = setup();
-        left.world.grab(1, { x: 500, y: 300 });
-        left.world.release({ x: -30, y: 0 });
+        loosen(left.world, 1, { x: -30, y: 0 });
         left.advance(60);
         expect(500 + place(left.world, 1).dx).toBeGreaterThanOrEqual(48);
 
         const right = setup();
-        right.world.grab(1, { x: 500, y: 300 });
-        right.world.release({ x: 30, y: 0 });
+        loosen(right.world, 1, { x: 30, y: 0 });
         right.advance(60);
         expect(500 + place(right.world, 1).dx).toBeLessThanOrEqual(952);
     });
 
     it('stops a piece thrown up at the top of the page', () => {
         const { world, advance } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: -32 });
+        loosen(world, 1, { x: 0, y: -32 });
 
         advance(40);
 
@@ -193,8 +88,7 @@ describe('impacts', () => {
 
     it('frees a pinned piece a fast one lands on, and reports both hits', () => {
         const { world, advance, events } = stack(60);
-        world.grab(1, { x: 500, y: 560 });
-        world.release({ x: 0, y: 12 });
+        loosen(world, 1, { x: 0, y: 12 });
 
         advance(30);
 
@@ -202,12 +96,7 @@ describe('impacts', () => {
             { id: 1, kind: 'block', by: 'grab' },
             { id: 2, kind: 'block', by: 'impact' },
         ]);
-        const hits = events('item.hit') as {
-            id: number;
-            speed: number;
-            against: string;
-            kind: string;
-        }[];
+        const hits = events('item.hit');
         const ids = hits.filter((h) => h.against === 'piece').map((h) => h.id);
         expect(ids.sort()).toEqual([1, 2]);
         expect(hits[0]?.kind).toBe('block');
@@ -217,8 +106,7 @@ describe('impacts', () => {
 
     it('leaves a pinned piece alone when one rests on it gently', () => {
         const { world, advance, events } = stack(2);
-        world.grab(1, { x: 500, y: 618 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
 
         advance(30);
 
@@ -231,36 +119,33 @@ describe('impacts', () => {
         const { world, advance, events } = setup({
             specs: [spec(1, 500, 600)],
         });
-        world.grab(1, { x: 500, y: 600 });
-        world.release({ x: 0, y: 14 });
+        loosen(world, 1, { x: 0, y: 14 });
 
         advance(20);
 
-        const hits = events('item.hit') as { id: number; against: string }[];
+        const hits = events('item.hit');
         expect(hits).toHaveLength(1);
         expect(hits[0]).toMatchObject({ id: 1, against: 'floor' });
     });
 
     it('reports a hard hit on a wall', () => {
         const { world, advance, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: -25, y: 0 });
+        loosen(world, 1, { x: -25, y: 0 });
 
         advance(30);
 
-        const hits = events('item.hit') as { against: string }[];
+        const hits = events('item.hit');
         expect(hits[0]?.against).toBe('wall');
     });
 
     it('reports a hard hit on a bomb', () => {
         const { world, advance, events } = setup();
         world.placeBomb({ x: 500, y: 650 });
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 15 });
+        loosen(world, 1, { x: 0, y: 15 });
 
         advance(30);
 
-        const hits = events('item.hit') as { id: number; against: string }[];
+        const hits = events('item.hit');
         expect(hits.some((h) => h.id === 1 && h.against === 'bomb')).toBe(true);
     });
 });
@@ -335,8 +220,7 @@ describe('grab', () => {
         (_, size, angle, near, far) => {
             const grab = (by: { x: number; y: number }): boolean => {
                 const { world } = setup({ specs: [spec(1, 500, 300, size)] });
-                world.grab(1, { x: 500, y: 300 });
-                world.release({ x: 0, y: 0 });
+                loosen(world, 1);
                 world.take(1);
                 world.carry(1, { x: 500, y: 300 }, angle);
                 world.letGo(1);
@@ -350,8 +234,7 @@ describe('grab', () => {
 
     it('does not free a piece that is already loose', () => {
         const { world, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
 
         world.grab(1, { x: 500, y: 300 });
 
@@ -411,8 +294,7 @@ describe('grab', () => {
 describe('release', () => {
     it('throws the piece at the pointer velocity, and says how fast', () => {
         const { world, advance, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 20, y: -10 });
+        loosen(world, 1, { x: 20, y: -10 });
 
         advance(1);
 
@@ -427,9 +309,7 @@ describe('release', () => {
 
     it('puts the piece down when it is let go slowly', () => {
         const { world, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-
-        world.release({ x: 3, y: 0 });
+        loosen(world, 1, { x: 3, y: 0 });
 
         expect(events('item.dropped')).toEqual([{ id: 1, kind: 'block' }]);
         expect(events('item.thrown')).toEqual([]);
@@ -437,20 +317,16 @@ describe('release', () => {
 
     it('calls a release at 4 px per step a throw', () => {
         const { world, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-
-        world.release({ x: 0, y: 4 });
+        loosen(world, 1, { x: 0, y: 4 });
 
         expect(events('item.thrown')).toHaveLength(1);
     });
 
     it('caps the speed at 32', () => {
         const { world, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
+        loosen(world, 1, { x: 300, y: 400 });
 
-        world.release({ x: 300, y: 400 });
-
-        const [thrown] = events('item.thrown') as { speed: number }[];
+        const [thrown] = events('item.thrown');
         expect(thrown?.speed).toBeCloseTo(32, 5);
     });
 
@@ -468,8 +344,7 @@ describe('placements', () => {
         const { world, advance } = setup({
             specs: [spec(1, 500, 300), spec(2, 200, 300)],
         });
-        world.grab(2, { x: 200, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 2);
         advance(10);
 
         const [placement] = world.placements();
@@ -493,8 +368,7 @@ describe('placements', () => {
 describe('restore', () => {
     it('sends a loose piece home and pins it again', () => {
         const { world, advance, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 15, y: 0 });
+        loosen(world, 1, { x: 15, y: 0 });
         advance(30);
 
         world.restore(1);
@@ -514,8 +388,7 @@ describe('restore', () => {
 
         world.restore(1);
         advance(30);
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         advance(1);
 
         const placement = place(world, 1);
@@ -528,8 +401,7 @@ describe('restore', () => {
         const { world, advance } = setup({
             specs: [spec(1, 500, 660 - 40 - 60), spec(2, 500, 660)],
         });
-        world.grab(1, { x: 500, y: 560 });
-        world.release({ x: 0, y: 12 });
+        loosen(world, 1, { x: 0, y: 12 });
         advance(30);
         world.restore(2);
         advance(5);
@@ -539,8 +411,7 @@ describe('restore', () => {
 
     it('can free the restored piece again', () => {
         const { world, events } = setup();
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         world.restore(1);
 
         world.grab(1, { x: 500, y: 300 });
@@ -564,8 +435,7 @@ describe('restore', () => {
         const { world } = setup({
             specs: [spec(1, 500, 300), spec(2, 200, 300)],
         });
-        world.grab(2, { x: 200, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 2);
         world.grab(1, { x: 500, y: 300 });
 
         world.restore(2);
@@ -728,7 +598,7 @@ describe('bombs', () => {
         expect(events('bomb.exploded')).toEqual([]);
         advance(2);
 
-        const [exploded] = events('bomb.exploded') as { at: { y: number } }[];
+        const [exploded] = events('bomb.exploded');
         expect(exploded?.at.y).toBeGreaterThan(660);
     });
 
@@ -739,7 +609,7 @@ describe('bombs', () => {
         advance(80);
         tickClock(250);
 
-        const [exploded] = events('bomb.exploded') as { at: { y: number } }[];
+        const [exploded] = events('bomb.exploded');
         // At rest on the floor it would sit at 685.
         expect(exploded?.at.y).toBeLessThan(675);
     });
@@ -761,8 +631,7 @@ describe('bombs', () => {
         const { world, advance, tickClock } = setup();
         world.placeBomb({ x: 500, y: 650 });
         tickClock(1500);
-        world.grab(1, { x: 500, y: 300 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
 
         advance(250);
 
@@ -811,8 +680,7 @@ describe('bombs', () => {
         const { world, tickClock, advance, events } = setup({
             specs: [spec(1, 600, 650)],
         });
-        world.grab(1, { x: 600, y: 650 });
-        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
         world.placeBomb({ x: 500, y: 650 });
 
         tickClock(1500);
@@ -823,25 +691,15 @@ describe('bombs', () => {
     });
 
     it('scales the radius with the page width', () => {
-        const bus = new EventBus<GameEvents>();
-        const clock = new Clock();
-        const exploded: unknown[] = [];
-        bus.on('bomb.exploded', (payload): void => {
-            exploded.push(payload);
-        });
-        const world = new PhysicsWorld({ width: 400, floor: 700 }, [], {
-            events: bus,
-            clock,
-            random: (): number => 0.5,
-            reducedMotion: false,
+        const { world, events, tickClock } = setup({
+            specs: [],
+            bounds: { width: 400, floor: 700 },
         });
         world.placeBomb({ x: 200, y: 200 });
 
-        for (let i = 0; i < 6; i++) {
-            clock.tick(250);
-        }
+        tickClock(1500);
 
-        expect(exploded).toMatchObject([{ radius: 220 }]);
+        expect(events('bomb.exploded')).toMatchObject([{ radius: 220 }]);
     });
 
     it('kicks a bomb beside it away', () => {
@@ -854,10 +712,7 @@ describe('bombs', () => {
         advance(5);
         tickClock(500);
 
-        const exploded = events('bomb.exploded') as {
-            id: number;
-            at: { x: number; y: number };
-        }[];
+        const exploded = events('bomb.exploded');
         expect(exploded.map((e) => e.id)).toEqual([1, 2]);
         // Bomb 2 was straight above bomb 1: pushed up, by half what a piece there would get.
         expect(exploded[1]?.at.y).toBeLessThan(200);
@@ -875,9 +730,7 @@ describe('bombs', () => {
         advance(5);
         tickClock(450);
 
-        const exploded = events('bomb.exploded') as {
-            at: { x: number; y: number };
-        }[];
+        const exploded = events('bomb.exploded');
         expect(exploded).toHaveLength(3);
         // They only fell, a few pixels in 5 steps: no push up, none to the side.
         expect(exploded[1]?.at.x).toBeCloseTo(500, 0);
@@ -897,7 +750,7 @@ describe('bombs', () => {
         advance(5);
         tickClock(450);
 
-        const exploded = events('bomb.exploded') as { at: { x: number } }[];
+        const exploded = events('bomb.exploded');
         expect(exploded[1]?.at.x).toBeCloseTo(501, 0);
     });
 });
@@ -958,7 +811,7 @@ describe('the tornado', () => {
         advance(30);
         tickClock(1500);
 
-        const [exploded] = events('bomb.exploded') as { at: { y: number } }[];
+        const [exploded] = events('bomb.exploded');
         expect(exploded?.at.y).toBeLessThan(500);
     });
 
@@ -971,7 +824,7 @@ describe('the tornado', () => {
         advance(30);
         tickClock(1500);
 
-        const [exploded] = events('bomb.exploded') as { at: { y: number } }[];
+        const [exploded] = events('bomb.exploded');
         expect(exploded?.at.y).toBeGreaterThan(350);
     });
 

@@ -1,41 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Clock } from '../../../../assets/game/clock/clock';
-import { EventBus } from '../../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
-import { PhysicsWorld, STEP } from '../../../../assets/game/physics/world';
+import { setup } from './world_fixture';
 
 // What the world shows of its bombs and its tornado, for the effects layer to draw.
-const setup = (): {
-    world: PhysicsWorld;
-    advance: (steps: number) => void;
-    tickClock: (ms: number) => void;
-} => {
-    const clock = new Clock();
-    const world = new PhysicsWorld({ width: 1000, floor: 700 }, [], {
-        events: new EventBus<GameEvents>(),
-        clock,
-        random: (): number => 0.5,
-        reducedMotion: false,
-    });
-    return {
-        world,
-        advance: (steps): void => {
-            for (let i = 0; i < steps; i++) {
-                clock.tick(STEP);
-                world.step(STEP);
-            }
-        },
-        tickClock: (ms): void => {
-            for (let left = ms; left > 0; left -= 250) {
-                clock.tick(Math.min(250, left));
-            }
-        },
-    };
-};
-
 describe('bombs', () => {
     it('lists each pending bomb with its place, turn and how far its fuse has burnt', () => {
-        const { world, tickClock } = setup();
+        const { world, tickClock } = setup({ specs: [] });
         world.placeBomb({ x: 400, y: 200 });
         tickClock(750);
         world.placeBomb({ x: 300, y: 100 });
@@ -49,7 +18,7 @@ describe('bombs', () => {
     });
 
     it('follows the body as it falls', () => {
-        const { world, advance } = setup();
+        const { world, advance } = setup({ specs: [] });
         world.placeBomb({ x: 400, y: 200 });
 
         advance(40);
@@ -60,7 +29,7 @@ describe('bombs', () => {
     });
 
     it('reads the turn of the body', () => {
-        const { world, advance } = setup();
+        const { world, advance } = setup({ specs: [] });
         world.placeBomb({ x: 400, y: 200 });
         world.startTornado(300);
 
@@ -70,7 +39,7 @@ describe('bombs', () => {
     });
 
     it('drops a bomb once it has blown or been cancelled', () => {
-        const { world, tickClock } = setup();
+        const { world, tickClock } = setup({ specs: [] });
         world.placeBomb({ x: 400, y: 200 });
         tickClock(1500);
         world.placeBomb({ x: 300, y: 100 });
@@ -84,7 +53,7 @@ describe('bombs', () => {
 
 describe('tornado', () => {
     it('is absent until one starts, and once it ends', () => {
-        const { world, tickClock } = setup();
+        const { world, tickClock } = setup({ specs: [] });
         expect(world.tornado()).toBeUndefined();
 
         world.startTornado(500);
@@ -95,7 +64,7 @@ describe('tornado', () => {
     });
 
     it('gives the axis and the sway as the air moves them', () => {
-        const { world, advance } = setup();
+        const { world, advance } = setup({ specs: [] });
         world.startTornado(500);
 
         advance(10);

@@ -1,65 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { Clock } from '../../../../assets/game/clock/clock';
-import { EventBus } from '../../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
 import {
     deliveredAt,
     deliveryTime,
 } from '../../../../assets/game/physics/delivery';
-import { traitsOf } from '../../../../assets/game/physics/kinds';
-import {
-    PhysicsWorld,
-    STEP,
-    type PieceSpec,
-} from '../../../../assets/game/physics/world';
+import { STEP, type PieceSpec } from '../../../../assets/game/physics/world';
+import { loosen, setup, spec, type Harness } from './world_fixture';
 
-// The pieces the world flies home by itself. A page 1000 px wide whose ground starts at 700.
-const spec = (id: number, x: number, y: number): PieceSpec => ({
-    id,
-    kind: 'block',
-    traits: traitsOf('block', {}),
-    x,
-    y,
-    width: 100,
-    height: 40,
-});
-
-interface Harness {
-    world: PhysicsWorld;
-    advance: (steps: number) => void;
+// The pieces the world flies home by itself.
+interface DeliveryHarness extends Harness {
     restored: number[];
     freed: number[];
 }
 
 // Piece 1 lies loose on the floor under its home.
-const setup = (specs: PieceSpec[] = [spec(1, 500, 300)]): Harness => {
-    const events = new EventBus<GameEvents>();
-    const clock = new Clock();
+const withLoose = (specs?: PieceSpec[]): DeliveryHarness => {
+    const harness = setup(specs && { specs });
     const restored: number[] = [];
     const freed: number[] = [];
-    const world = new PhysicsWorld({ width: 1000, floor: 700 }, specs, {
-        events,
-        clock,
-        random: (): number => 0.5,
-        reducedMotion: false,
-    });
-    const advance = (steps: number): void => {
-        for (let i = 0; i < steps; i++) {
-            clock.tick(STEP);
-            world.step(STEP);
-        }
-    };
-    world.grab(1, { x: 500, y: 300 });
-    world.release({ x: 0, y: 0 });
-    advance(200);
-    events.on('item.restored', ({ id }) => restored.push(id));
-    events.on('item.freed', ({ id }) => freed.push(id));
-    return { world, advance, restored, freed };
+    loosen(harness.world, 1);
+    harness.advance(200);
+    harness.bus.on('item.restored', ({ id }) => restored.push(id));
+    harness.bus.on('item.freed', ({ id }) => freed.push(id));
+    return { ...harness, restored, freed };
 };
 
 describe('a piece sent home', () => {
     it('flies there from where it lies, turned as it is, and is pinned as it arrives', () => {
-        const { world, advance, restored } = setup();
+        const { world, advance, restored } = withLoose();
         world.take(1);
         world.carry(1, { x: 200, y: 600 }, 1);
         const flight = {
@@ -93,7 +60,7 @@ describe('a piece sent home', () => {
 
     it('is out of the monkey’s reach, collides with nothing and keeps the loop going', () => {
         // Piece 2 is pinned half way.
-        const { world, advance, freed } = setup([
+        const { world, advance, freed } = withLoose([
             spec(1, 500, 300),
             spec(2, 350, 490),
         ]);
@@ -118,7 +85,7 @@ describe('a piece sent home', () => {
     });
 
     it('is a loose one, sent once: not one at home, in the hand or unknown', () => {
-        const { world } = setup([spec(1, 500, 300), spec(2, 200, 300)]);
+        const { world } = withLoose([spec(1, 500, 300), spec(2, 200, 300)]);
 
         expect(world.send(2, 'arc')).toBe(false);
         expect(world.send(7, 'arc')).toBe(false);
@@ -130,7 +97,7 @@ describe('a piece sent home', () => {
     });
 
     it('is home at once when it is restored on the way', () => {
-        const { world, advance, restored } = setup();
+        const { world, advance, restored } = withLoose();
         world.send(1, 'arc');
         advance(5);
 
@@ -141,7 +108,7 @@ describe('a piece sent home', () => {
     });
 
     it('is forgotten when the page is measured again', () => {
-        const { world, advance, restored } = setup();
+        const { world, advance, restored } = withLoose();
         world.send(1, 'arc');
 
         world.dispose();
@@ -153,13 +120,13 @@ describe('a piece sent home', () => {
 
 describe('a flight broken in the air', () => {
     // Sent, and 10 steps on its way: some 150 px over the floor.
-    const inFlight = (): Harness => {
-        const harness = setup();
+    const inFlight = (): DeliveryHarness => {
+        const harness = withLoose();
         harness.world.send(1, 'arc');
         harness.advance(10);
         return harness;
     };
-    const falls = ({ world, advance, restored }: Harness): void => {
+    const falls = ({ world, advance, restored }: DeliveryHarness): void => {
         expect(world.piece(1)?.taken).toBe(false);
         advance(200);
         expect(restored).toEqual([]);
@@ -181,7 +148,7 @@ describe('a flight broken in the air', () => {
     // On touch the grab comes 450 ms after the press, with the point where the press began.
     it('is not caught where it was before it left, on its way or home', () => {
         const pressed = { x: 500, y: 680 };
-        const { world, advance, restored } = setup();
+        const { world, advance, restored } = withLoose();
         world.send(1, 'arc');
         advance(27);
 
@@ -196,7 +163,7 @@ describe('a flight broken in the air', () => {
     });
 
     it('is not caught by a hand that holds something else', () => {
-        const harness = setup([spec(1, 500, 300), spec(2, 200, 300)]);
+        const harness = withLoose([spec(1, 500, 300), spec(2, 200, 300)]);
         harness.world.send(1, 'arc');
         harness.world.grab(2, { x: 200, y: 300 });
 
@@ -207,8 +174,8 @@ describe('a flight broken in the air', () => {
     });
 
     it('is thrown by a blast in reach, and flies on past one that is not', () => {
-        const blast = (x: number): Harness => {
-            const harness = setup();
+        const blast = (x: number): DeliveryHarness => {
+            const harness = withLoose();
             harness.world.placeBomb({ x, y: 600 });
             harness.advance(80);
             harness.world.send(1, 'arc');

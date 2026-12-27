@@ -14,6 +14,10 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 
 A helper has one job and hides only what no assertion depends on: a value a test expects is written in that test. One that a single file needs stays in that file.
 
+## Dead code
+
+- **TypeScript:** `make knip` (`config/tools/knip.ts`) fails on a file, an export or an npm package that nothing uses. A test counts as a use, and class members are not checked. To see what only the tests use: `make run SERVICE=node CMD="pnpm run knip --production"`, a list to read, not a gate: most of it is a function or a threshold with a test of its own.
+
 ## End-to-end tests
 
 `make e2e` starts the production image in a stack of its own (project `e2e-<folder>`), then runs Playwright against it from the official image `mcr.microsoft.com/playwright`. Nothing is installed on the Mac. The browser container joins the php container's network (`--network container:…`) and reaches the site on `https://localhost`, so the stack publishes no port (`config/tools/compose.e2e.yaml` resets them): it clashes with neither the dev stack nor another worktree, and the LAN can't reach it.
@@ -39,3 +43,4 @@ The keyboard-only test of every game action, the contrast of each time-of-day pa
 - **A network namespace shared with the site, not published ports.** No port to choose or to expose, and the certificate Caddy issues for `localhost` matches.
 - **Chromium only.** The tests check markup and layout, which don't differ by engine; a second browser would double the time for no new signal. Revisit when a test depends on rendering or input.
 - **No rule exclusion for axe.** A violation is fixed or listed in [todo.md](todo.md) as blocked, and the test stays red until then.
+- **knip gates what nothing uses, not what only the tests use.** Its production mode lists about twenty exports, each a function or a threshold with a test of its own: a gate would need an exemption for every one.

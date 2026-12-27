@@ -14,7 +14,8 @@
         "lint:architecture": "node tests/eslint/architecture.ts",
         "lint:css": "stylelint --config config/tools/stylelint.config.ts --cache --cache-location .cache/stylelint/ \"assets/**/*.css\"",
         "lint:css:fix": "pnpm run lint:css --fix",
-        "lint:css-rules": "node tests/stylelint/rules.ts"
+        "lint:css-rules": "node tests/stylelint/rules.ts",
+        "knip": "knip --config config/tools/knip.ts --treat-config-hints-as-errors"
     },
     "dependencies": {
         "@fontsource/baloo-2": "6.0.0",
@@ -35,6 +36,7 @@
         "happy-dom": "21.0.4",
         "jiti": "2.7.0",
         "js-yaml": "5.6.1",
+        "knip": "6.58.0",
         "postcss": "8.5.35",
         "postcss-selector-parser": "7.2.1",
         "prettier": "3.10.3",

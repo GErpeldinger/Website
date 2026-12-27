@@ -119,6 +119,14 @@ caughtAgain:
 caughtEnough:
     - 'D’accord. Joue avec. Moi, je bosse.'
     - 'Je ne dis plus rien. Attrape-les toutes.'
+rush:
+    - 'Ah, c’est urgent ? Très bien. Poussez-vous.'
+    - 'Plus vite ? D’accord. Je ne garantis pas l’atterrissage.'
+    - 'Mode express. Baisse la tête.'
+rushing:
+    - 'Appuyer plus fort n’y change rien.'
+    - 'Je suis déjà à fond.'
+    - 'Ça vient, ça vient.'
 oops:
     - 'Oups. Personne n’a vu.'
     - 'C’était déjà comme ça.'

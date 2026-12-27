@@ -374,6 +374,20 @@ export const scenarios: readonly Scenario[] = [
             return undefined;
         },
     },
+    {
+        label: 'Rebuild pressed twice',
+        note: 'Wrecks the page, asks for the rebuild, and asks again 1.5 s later: he throws everything home. Under reduced motion, he only answers.',
+        run: (game): undefined => {
+            wreck(game);
+            after(FALL_MS, () => {
+                game.rebuild();
+                after(1500, () => {
+                    game.rebuild();
+                });
+            });
+            return undefined;
+        },
+    },
     ...(Object.keys(gags) as Gag[]).map((gag) => ({
         label: `The board: ${gags[gag]}`,
         note: 'Breaks the board and five pieces, and struggles in full, however few they are.',

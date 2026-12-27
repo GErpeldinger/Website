@@ -103,6 +103,20 @@ describe('the monkey rebuilding', () => {
         ]);
     });
 
+    it('asks for the only broken piece, in the visitor’s hand', () => {
+        const { events, motor, log } = stage(
+            { rebuild },
+            { context: { loosePieces: [], pieceHeld: true } },
+        );
+
+        events.emit('rebuild.requested', undefined);
+
+        expect(log).toEqual(['+monkey/rebuild', 'rebuildOne', 'give']);
+        expect(motor.requests).toEqual([
+            { type: 'pose', pose: 'impatient', ms: 100 },
+        ]);
+    });
+
     it('does not start when nothing is away from home', () => {
         const { events, log } = stage(
             { rebuild },

@@ -119,6 +119,14 @@ caughtAgain:
 caughtEnough:
     - 'Fine. Play with it. I’ve got work to do.'
     - 'I’m done talking. Catch them all.'
+rush:
+    - 'Oh, it’s urgent? Fine. Stand back.'
+    - 'Faster? All right. I can’t promise the landings.'
+    - 'Express mode. Mind your head.'
+rushing:
+    - 'Pressing harder won’t help.'
+    - 'This is my top speed.'
+    - 'It’s coming, it’s coming.'
 oops:
     - 'Oops. Nobody saw that.'
     - 'It was like that already.'

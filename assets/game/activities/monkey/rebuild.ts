@@ -6,7 +6,7 @@ import { NUMBER_LINES } from './rebuild/numbers';
 import { OPENING_LINES, openingLine } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
 import { show } from './rebuild/show';
-import { hasWork, isHurrying, isLazy } from './rebuild/state';
+import { isAskedFor, isLazy, piecesOut } from './rebuild/state';
 
 // The prototype said a word about the work on the third piece, then on every seventh after it.
 const SAYS_BUILD_EVERY = 7;
@@ -20,10 +20,10 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 62,
     triggers: ['rebuild.requested'],
     resumes: 'choosing',
-    // `monkey/hurry` takes the request when he is already tidying, slowly. With nothing to bring home
-    // it would only say `back` and `done`.
+    // `monkey/hurry` takes the request when he is already tidying, slowly. With no piece
+    // away it would only say `back` and `done`; one in the visitor's hand, he asks for.
     canStart: (context) =>
-        hasWork(context) && !isLazy(context) && !isHurrying(context),
+        piecesOut(context) > 0 && !isLazy(context) && !isAskedFor(context),
     lines: [
         ...OPENING_LINES,
         ...NUMBER_LINES,

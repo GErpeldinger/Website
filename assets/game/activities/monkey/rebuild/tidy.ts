@@ -28,6 +28,8 @@ export interface Tidying {
     // the board and the finale.
     programme?: Programme;
     pause: (placed: number) => Pause | undefined;
+    // How many pieces were away when he set to work, if some may have gone home since.
+    size?: number;
     // What he says once every piece is home, unless he makes a finale of it.
     done: string;
 }
@@ -40,13 +42,13 @@ const GAP_MS = 60;
 // again each time. It always ends: tries, flights and the wait for the visitor's hand are capped.
 export function* tidy(
     whole: Act,
-    { pace, programme, pause, done }: Tidying,
+    { pace, programme, pause, done, size: before = 0 }: Tidying,
 ): Steps<void> {
     const tries = new Tries();
     const order = programme && new RunningOrder(programme);
     const finale = programme && finaleFor(whole.context());
     // The most pieces that were out at once: the size of the job.
-    let size = 0;
+    let size = before;
     // Which of the pieces he brought home was the letter he flicked, if any.
     let flicked = -1;
     // The numbers do not see what is left for the end.

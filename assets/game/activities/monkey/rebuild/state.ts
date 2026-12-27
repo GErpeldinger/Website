@@ -5,6 +5,8 @@ import type { RebuildWish } from '../../../events/game_events';
 export const REBUILD = 'monkey/rebuild';
 export const LAZY = 'monkey/lazy_rebuild';
 export const HURRY = 'monkey/hurry';
+export const RUSH = 'monkey/rush';
+export const SUPER = 'monkey/super';
 export const FINALE = 'monkey/finale';
 
 export const isLazy = ({ running }: Context): boolean =>
@@ -16,13 +18,20 @@ export const hasWork = ({
     carrying = [],
 }: Context): boolean => loosePieces.length > 0 || carrying.length > 0;
 
-// A pressed Rebuild is not served while he hurries already: it would only queue behind it.
-export const isHurrying = ({ running }: Context): boolean =>
-    running?.includes(HURRY) === true;
-
-// He is at a rebuild the visitor asked for.
+// He is at a rebuild the visitor asked for: another must not queue behind it.
 export const isAskedFor = ({ running }: Context): boolean =>
-    running?.some((id) => [REBUILD, HURRY].includes(id)) === true;
+    running?.some((id) => [REBUILD, HURRY, RUSH].includes(id)) === true;
+
+// Pressed again, he can throw home what lies about, unless he does already or motion is reduced.
+export const canRush = (context: Context): boolean => {
+    const { running, loosePieces = [], reducedMotion } = context;
+    return (
+        isAskedFor(context) &&
+        running?.includes(RUSH) !== true &&
+        reducedMotion === false &&
+        loosePieces.length > 0
+    );
+};
 
 // How many pieces the visitor caught in the air since he last asked for a rebuild.
 export const catchesIn = ({ caughtSince = {} }: Context): number =>
@@ -30,7 +39,8 @@ export const catchesIn = ({ caughtSince = {} }: Context): number =>
 
 // He is tidying up, hurried or not, or taking his bow: whatever else happens, he does not lose his cigarette now.
 export const isRebuilding = ({ running }: Context): boolean =>
-    running?.some((id) => [REBUILD, LAZY, HURRY, FINALE].includes(id)) === true;
+    running?.some((id) => [REBUILD, LAZY, HURRY, RUSH, FINALE].includes(id)) ===
+    true;
 
 // How many pieces are away from home, wherever they are.
 export const piecesOut = ({

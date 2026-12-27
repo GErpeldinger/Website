@@ -4,6 +4,7 @@ import { STYLES } from './opening';
 import { isShow, type Programme } from './programme';
 import repertoire from './repertoire.json';
 import type { Steps } from './show_number';
+import { piecesOut } from './state';
 import { tidy, type Pause } from './tidy';
 
 // He takes his time over a single piece: a look at it, then one neat move.
@@ -53,6 +54,8 @@ export function* show(
     yield* tidy(act, {
         pace: 'run',
         programme,
+        // Before he looked about: a second press meanwhile may have emptied the page.
+        size: piecesOut(context),
         done: 'done',
         pause: (placed) => {
             // Held back while another line is up: he says it after a later piece.

@@ -6,8 +6,9 @@ import {
     gone,
     catchesIn,
     isAskedFor,
+    canRush,
+    RUSH,
     hasWork,
-    isHurrying,
     isLazy,
     isRebuilding,
     piecesOut,
@@ -27,13 +28,10 @@ it('knows the slow rebuild from the hurried one by the running behaviours', () =
     expect(HURRY).toBe('monkey/hurry');
     expect(isLazy({ ...now, running: [HURRY, LAZY] })).toBe(true);
     expect(isLazy({ ...now, running: [HURRY] })).toBe(false);
-    expect(isHurrying({ ...now, running: [LAZY, HURRY] })).toBe(true);
-    expect(isHurrying({ ...now, running: [LAZY] })).toBe(false);
 });
 
-it('says neither when it is not told what runs', () => {
+it('does not say so when it is not told what runs', () => {
     expect(isLazy(now)).toBe(false);
-    expect(isHurrying(now)).toBe(false);
 });
 
 it('has work when a piece lies about or is in his hands, and not otherwise', () => {
@@ -49,6 +47,8 @@ it('is rebuilding while any of the three rebuilds runs', () => {
     expect(isRebuilding({ ...now, running: [REBUILD] })).toBe(true);
     expect(isRebuilding({ ...now, running: ['monkey/flee', LAZY] })).toBe(true);
     expect(isRebuilding({ ...now, running: [HURRY] })).toBe(true);
+    expect(RUSH).toBe('monkey/rush');
+    expect(isRebuilding({ ...now, running: [RUSH] })).toBe(true);
     expect(FINALE).toBe('monkey/finale');
     expect(isRebuilding({ ...now, running: [FINALE] })).toBe(true);
     expect(isRebuilding({ ...now, running: ['monkey/flee'] })).toBe(false);
@@ -59,8 +59,24 @@ it('is rebuilding while any of the three rebuilds runs', () => {
 it('knows a rebuild the visitor asked for from his own', () => {
     expect(isAskedFor({ ...now, running: [REBUILD] })).toBe(true);
     expect(isAskedFor({ ...now, running: ['monkey/flee', HURRY] })).toBe(true);
+    expect(isAskedFor({ ...now, running: [RUSH] })).toBe(true);
     expect(isAskedFor({ ...now, running: [LAZY, FINALE] })).toBe(false);
     expect(isAskedFor(now)).toBe(false);
+});
+
+it('can rush what lies about, once, where motion is welcome', () => {
+    const rebuilding = {
+        ...now,
+        running: [REBUILD],
+        loosePieces: [piece(0, 1)],
+        reducedMotion: false,
+    };
+    expect(canRush(rebuilding)).toBe(true);
+    expect(canRush({ ...rebuilding, running: [HURRY] })).toBe(true);
+    expect(canRush({ ...rebuilding, running: [LAZY] })).toBe(false);
+    expect(canRush({ ...rebuilding, running: [RUSH] })).toBe(false);
+    expect(canRush({ ...rebuilding, loosePieces: [] })).toBe(false);
+    expect(canRush({ ...rebuilding, reducedMotion: true })).toBe(false);
 });
 
 it('counts the catches from the last rebuild the visitor asked for', () => {

@@ -414,6 +414,23 @@ describe('the rehearsals', () => {
     });
 });
 
+it('Rebuild pressed twice: asks for it once they fell, and again 1.5 s later', () => {
+    const { game } = setup();
+    const frames = framesEvery(100);
+
+    expect(run('Rebuild pressed twice', game)).toBeUndefined();
+
+    expect(game.setZeroGravity).toHaveBeenCalledTimes(3);
+    frames.step(11);
+    expect(game.rebuild).not.toHaveBeenCalled();
+    frames.step(1);
+    expect(game.rebuild).toHaveBeenCalledOnce();
+    frames.step(14);
+    expect(game.rebuild).toHaveBeenCalledOnce();
+    frames.step(1);
+    expect(game.rebuild).toHaveBeenCalledTimes(2);
+});
+
 describe('the hand on the last piece', () => {
     it.each([
         ['The last piece: given back', 30],
@@ -862,6 +879,7 @@ describe('the list', () => {
             ...shows.map(({ label }) => [label, true]),
             ['Rebuild while he looks for his cigarette', true],
             ['Catch pieces in the air', true],
+            ['Rebuild pressed twice', true],
             ['The board: he drags it', true],
             ['The board: he heaves it and fails', true],
             ['The board: he counts to three', true],
@@ -888,6 +906,7 @@ describe('the list', () => {
             ...shows.slice(1).map(() => expect.any(String) as string),
             'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
             'Wrecks the page, asks for the rebuild, then the hand catches four pieces on their way home: he answers three times, then lets it go.',
+            'Wrecks the page, asks for the rebuild, and asks again 1.5 s later: he throws everything home. Under reduced motion, he only answers.',
             ...Array.from(
                 { length: 3 },
                 () =>

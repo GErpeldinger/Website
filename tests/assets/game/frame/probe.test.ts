@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { probeFrameRate, PROBE_MS } from '../../../../assets/game/frame/probe';
+import { tierFor } from '../../../../assets/game/tier/tier';
 
 // A fake rAF: the test fires the frames itself, at the times it chooses.
 interface FakeFrames {
@@ -63,6 +64,33 @@ describe('probeFrameRate', () => {
         expect(await probe.result).toBeCloseTo(60, 0);
     });
 
+    it('forgives a capable device one stall', async () => {
+        const frames = fakeFrames();
+        const probe = probeFrameRate(frames);
+        // As many frames before the stall as after: only their order can tell it apart.
+        for (const from of [0, 700]) {
+            for (let frame = 0; frame <= 18; frame += 1) {
+                frames.fire(from + (frame * 1000) / 60);
+            }
+        }
+
+        const rate = await probe.result;
+        expect(rate).toBeCloseTo(60, 0);
+        expect(tierFor(rate)).toBe('full');
+    });
+
+    it('is not fooled by a device that holds a steady 30', async () => {
+        const frames = fakeFrames();
+        const probe = probeFrameRate(frames);
+        // One frame came early.
+        frames.fire(990);
+        run(frames, 1000 / 30);
+
+        const rate = await probe.result;
+        expect(rate).toBeCloseTo(30, 5);
+        expect(tierFor(rate)).toBe('lite');
+    });
+
     it('measures a device that manages 20 frames a second', async () => {
         const frames = fakeFrames();
         const probe = probeFrameRate(frames);
@@ -100,7 +128,7 @@ describe('probeFrameRate', () => {
     it('starts again when the tab comes back, whatever the hidden gap', async () => {
         const frames = fakeFrames();
         const probe = probeFrameRate(frames);
-        for (let time = 0; time <= 500; time += 1000 / 60) {
+        for (let time = 0; time <= 500; time += 100) {
             frames.fire(time);
         }
         frames.changeVisibility();

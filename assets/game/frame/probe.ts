@@ -5,15 +5,20 @@ import type { FrameEnvironment } from './frame';
 export const PROBE_MS = 1000;
 
 export interface FrameProbe {
-    // The average frame rate, or undefined when stopped before it finished.
+    // The usual frame rate, or undefined when stopped before it finished.
     readonly result: Promise<number | undefined>;
     readonly stop: () => void;
 }
 
-// The average frame rate over PROBE_MS of frames, counted from the first one (its time is the
-// start, so the page's load is not in it). A hidden tab fires no frame, so the probe waits for
-// the tab to show; a change of visibility starts the count again, since the first frame back
-// carries the whole time the tab was hidden.
+const median = (values: number[]): number => {
+    const half = Math.floor(values.length / 2);
+    const [middle = 0] = values.sort((a, b) => a - b).slice(half);
+    return middle;
+};
+
+// The rate of the median frame over PROBE_MS, counted from the first one (its time is the start, so
+// the page's load is not in it): a stall while the page loads says nothing about the device. A
+// change of visibility starts again: the first frame back carries the whole time the tab was hidden.
 export const probeFrameRate = (
     environment: Pick<
         FrameEnvironment,
@@ -22,7 +27,8 @@ export const probeFrameRate = (
 ): FrameProbe => {
     let handle: number | undefined;
     let start: number | undefined;
-    let frames = 0;
+    let last = 0;
+    let intervals: number[] = [];
     let finish: (fps: number | undefined) => void = () => undefined;
     const watch = new AbortController();
     const result = new Promise<number | undefined>((resolve) => {
@@ -32,20 +38,20 @@ export const probeFrameRate = (
         if (start === undefined) {
             start = time;
         } else {
-            frames += 1;
+            intervals.push(time - last);
         }
-        const elapsed = time - start;
-        if (elapsed >= PROBE_MS) {
+        last = time;
+        if (time - start >= PROBE_MS) {
             handle = undefined;
             watch.abort();
-            finish((frames * 1000) / elapsed);
+            finish(1000 / median(intervals));
             return;
         }
         handle = environment.request(onFrame);
     };
     environment.watchVisibility(() => {
         start = undefined;
-        frames = 0;
+        intervals = [];
     }, watch.signal);
     handle = environment.request(onFrame);
     return {

@@ -4,11 +4,28 @@
     position: relative;
     isolation: isolate;
     display: flex;
-    align-items: center;
+    flex-direction: column;
     min-height: 100svh;
     padding-block: var(--space-xl)
         calc(var(--ground-size) + var(--monkey-height) + var(--space-s));
     padding-inline: max(var(--space-m), env(safe-area-inset-left, 0px))
         max(var(--space-m), env(safe-area-inset-right, 0px));
     overflow: hidden;
+}
+
+/* The free height goes to the hologram: a fifth above the content, the rest below. */
+.scene::before,
+.scene::after {
+    flex: 1;
+    content: '';
+}
+
+.scene::after {
+    flex-grow: 4;
+}
+
+@media (width <= 860px) {
+    .scene {
+        padding-top: var(--space-m);
+    }
 }

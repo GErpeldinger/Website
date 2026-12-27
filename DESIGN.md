@@ -227,7 +227,7 @@ Self-hosted woff2, latin subset, weights 400 to 800, `font-display: swap`.
 
 ## Layout
 
-The page is a stage, `min-height: 100svh`, with the content centred vertically above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 24 px row gap. The side panels (card, board) cap at 360 px.
+The page is a stage, `min-height: 100svh`, with the content above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. A fifth of the free height goes above the content and the rest below it, where the hologram shows; on a page with none, nothing moves. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 16 px row gap and tighter stacks. The side panels (card, board) cap at 360 px.
 
 Four layout primitives place things and style nothing: a stack (16 px gap, children as wide as their content), a cluster (wrapping row, 10 px gap), an aside (the photo above the intro; beside it from 860 px down, where height is scarce) and the two-column stage. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 

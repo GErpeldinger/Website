@@ -14,7 +14,7 @@
 @media (width <= 860px) {
     .l-stage {
         grid-template-columns: minmax(0, max-content);
-        row-gap: var(--space-l);
+        row-gap: var(--space-m);
         justify-content: center;
     }
 }
@@ -26,6 +26,13 @@
     gap: var(--space-m);
     align-items: flex-start;
     min-width: 0;
+}
+
+/* Height is scarce on a phone, and what the content leaves shows the hologram. */
+@media (width <= 860px) {
+    .l-stack {
+        gap: var(--space-s);
+    }
 }
 
 /* Children side by side, wrapping when the line is full. */

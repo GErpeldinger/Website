@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
 import lazyStop from '../../../../../assets/game/activities/monkey/lazy_stop';
-import { pieces, stage, type LiveContext } from './stage';
+import { grabbed, pieces, stage, type LiveContext } from './stage';
 
 const LAZY = 'monkey/lazy_rebuild';
 // The stage names a behaviour by its key, as the registry does by its file.
@@ -18,11 +18,7 @@ describe('the monkey stopped by the visitor', () => {
         events.emit('visitor.idle', undefined);
         context.running = [LAZY];
 
-        events.emit('item.grabbed', {
-            id: 0,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        events.emit('item.grabbed', grabbed);
 
         expect(log).toEqual([
             '+monkey/lazy_rebuild',
@@ -47,11 +43,7 @@ describe('the monkey stopped by the visitor', () => {
             context: { running: ['monkey/rebuild'] },
         });
 
-        events.emit('item.grabbed', {
-            id: 0,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        events.emit('item.grabbed', grabbed);
 
         expect(log).toEqual([]);
     });

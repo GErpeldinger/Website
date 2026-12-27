@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import wrecked from '../../../../../assets/game/activities/monkey/wrecked';
 import comments from '../../../../../assets/game/activities/monkey/comments';
-import { stage } from './stage';
+import { grabbed, stage } from './stage';
 
 const freed = { id: 0, kind: 'block', by: 'bomb' } as const;
 
@@ -27,11 +27,7 @@ describe('the monkey seeing his work wrecked', () => {
             { wrecked, comments },
             { context: { restoredAt: 0 } },
         );
-        events.emit('item.grabbed', {
-            id: 0,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        events.emit('item.grabbed', grabbed);
 
         events.emit('item.freed', freed);
 

@@ -20,6 +20,28 @@ const land = (monkey: MonkeyBody): void => {
     Body.setVelocity(monkey.body, { x: 0, y: 0 });
 };
 
+const mask = (monkey: MonkeyBody): number =>
+    monkey.body.collisionFilter.mask ?? 0;
+
+const walkingTo = (x: number, speed = 3): MonkeyBody => {
+    const monkey = standing();
+    monkey.goTo(x, speed);
+    return monkey;
+};
+
+// Steps of the engine that leave the body where it is, unless the test moves it.
+const step = (monkey: MonkeyBody, steps = 1): void => {
+    for (let i = 0; i < steps; i++) {
+        monkey.beforeStep(false);
+    }
+};
+
+const swim = (monkey: MonkeyBody, steps = 1): void => {
+    for (let i = 0; i < steps; i++) {
+        monkey.beforeStep(false, true);
+    }
+};
+
 describe('what the body says of itself', () => {
     it('is the body’s centre, a copy that does not move him', () => {
         const monkey = standing();
@@ -107,8 +129,7 @@ describe('where his head and feet are', () => {
 
 describe('leaping', () => {
     it('throws him at the speed asked, forgetting where he was walking to', () => {
-        const monkey = standing();
-        monkey.goTo(600, 3);
+        const monkey = walkingTo(600);
 
         monkey.launch(4, -10);
 
@@ -176,19 +197,17 @@ describe('leaping', () => {
 
 describe('walking', () => {
     it('sets his speed towards the goal, keeping what he falls at', () => {
-        const right = standing();
-        right.goTo(500, 3);
+        const right = walkingTo(500);
         Body.setVelocity(right.body, { x: 0, y: 0.5 });
-        right.beforeStep(false);
+        step(right);
 
         expect(right.body.velocity.x).toBe(3);
         expect(right.body.velocity.y).toBe(0.5);
         expect(right.heading).toBe(1);
         expect(right.destination).toBe(500);
 
-        const left = standing();
-        left.goTo(100, 6.5);
-        left.beforeStep(false);
+        const left = walkingTo(100, 6.5);
+        step(left);
 
         expect(left.body.velocity.x).toBe(-6.5);
         expect(left.heading).toBe(-1);
@@ -198,55 +217,54 @@ describe('walking', () => {
         const monkey = standing();
         Body.setVelocity(monkey.body, { x: 1, y: 0 });
 
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.body.velocity.x).toBe(1);
     });
 
     it('does not walk while the visitor holds him, nor in the air', () => {
-        const held = standing();
-        held.goTo(500, 3);
+        const held = walkingTo(500);
         Body.setAngle(held.body, 0.5);
         held.beforeStep(true);
 
         expect(held.body.velocity.x).toBe(0);
         expect(held.body.angle).toBeCloseTo(0.5);
 
-        const flying = standing();
-        flying.goTo(500, 3);
+        const flying = walkingTo(500);
         lift(flying, 5);
-        flying.beforeStep(false);
+        step(flying);
 
         expect(flying.body.velocity.x).toBe(0);
     });
 
-    it('arrives within 10 px of the goal, stops there, and keeps falling if he was', () => {
-        const near = standing();
-        near.goTo(310, 3);
-        Body.setVelocity(near.body, { x: 2, y: 0.5 });
-        near.beforeStep(false);
+    it('stops where he arrives, and keeps falling if he was', () => {
+        const monkey = walkingTo(310);
+        Body.setVelocity(monkey.body, { x: 2, y: 0.5 });
 
-        expect(near.destination).toBeUndefined();
-        expect(near.heading).toBe(0);
-        expect(near.body.velocity.x).toBe(0);
-        expect(near.body.velocity.y).toBe(0.5);
+        step(monkey);
 
-        const nearLeft = standing();
-        nearLeft.goTo(290, 3);
-        nearLeft.beforeStep(false);
-        expect(nearLeft.destination).toBeUndefined();
-
-        const far = standing();
-        far.goTo(310.5, 3);
-        far.beforeStep(false);
-        expect(far.destination).toBe(310.5);
-        expect(far.body.velocity.x).toBe(3);
-
-        const farLeft = standing();
-        farLeft.goTo(289.5, 3);
-        farLeft.beforeStep(false);
-        expect(farLeft.destination).toBe(289.5);
+        expect(monkey.destination).toBeUndefined();
+        expect(monkey.heading).toBe(0);
+        expect(monkey.body.velocity.x).toBe(0);
+        expect(monkey.body.velocity.y).toBe(0.5);
     });
+
+    it.each([
+        { goal: 310, speed: 0 },
+        { goal: 290, speed: 0 },
+        { goal: 310.5, speed: 3 },
+        { goal: 289.5, speed: -3 },
+    ])(
+        'arrives within 10 px of the goal: from 300 to $goal he goes at $speed',
+        ({ goal, speed }) => {
+            const monkey = walkingTo(goal);
+
+            step(monkey);
+
+            expect(monkey.destination).toBe(speed === 0 ? undefined : goal);
+            expect(monkey.body.velocity.x).toBeCloseTo(speed);
+        },
+    );
 
     it('heads left for a goal on the spot he stands on, which he is already at', () => {
         const monkey = standing();
@@ -257,8 +275,7 @@ describe('walking', () => {
     });
 
     it('heads the way of the goal, not the way he last went', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
+        const monkey = walkingTo(500);
         expect(monkey.heading).toBe(1);
 
         monkey.goTo(100, 3);
@@ -266,9 +283,8 @@ describe('walking', () => {
     });
 
     it('stops where he is when halted, whatever he was doing', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
-        monkey.beforeStep(false);
+        const monkey = walkingTo(500);
+        step(monkey);
         Body.setVelocity(monkey.body, { x: 3, y: 0.5 });
 
         monkey.halt();
@@ -281,8 +297,7 @@ describe('walking', () => {
 });
 
 describe('the walls closing on him', () => {
-    const sideMask = (monkey: MonkeyBody): number =>
-        (monkey.body.collisionFilter.mask ?? 0) & 2;
+    const sideMask = (monkey: MonkeyBody): number => mask(monkey) & 2;
 
     it('only once they are wanted and he is inside, and they stay while they are wanted', () => {
         const monkey = standing();
@@ -318,22 +333,21 @@ describe('the walls closing on him', () => {
         const monkey = standing();
         monkey.passThrough(true);
         monkey.closeIn(true, true);
-        expect(monkey.body.collisionFilter.mask).toBe(1 | 2 | 32);
+        expect(mask(monkey)).toBe(1 | 2 | 32);
 
         monkey.passThrough(false);
-        expect(monkey.body.collisionFilter.mask).toBe(1 | 2 | 32);
+        expect(mask(monkey)).toBe(1 | 2 | 32);
         monkey.rejoin(() => false);
-        expect(monkey.body.collisionFilter.mask).toBe(1 | 2 | 4 | 8 | 32);
+        expect(mask(monkey)).toBe(1 | 2 | 4 | 8 | 32);
 
         monkey.closeIn(false, true);
-        expect(monkey.body.collisionFilter.mask).toBe(1 | 4 | 8 | 32);
+        expect(mask(monkey)).toBe(1 | 4 | 8 | 32);
     });
 });
 
 describe('being put somewhere', () => {
     it('stands him upright and still at the point, with nothing left to walk to', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
+        const monkey = walkingTo(500);
         Body.setAngle(monkey.body, 1);
         Body.setVelocity(monkey.body, { x: 5, y: 7 });
         Body.setAngularVelocity(monkey.body, 0.4);
@@ -351,192 +365,165 @@ describe('being put somewhere', () => {
 // What he does when something is in the way: his step gets him nowhere, so after 22 of them in a
 // row he hops, and after three hops that got him nowhere the way is blocked.
 describe('being stuck', () => {
-    // A step with no progress, since the body is not moved.
-    const stuck = (monkey: MonkeyBody, steps: number): void => {
-        for (let i = 0; i < steps; i++) {
-            monkey.beforeStep(false);
+    // Each hop comes at the 23rd step, and leaves him where he was.
+    const hopInVain = (monkey: MonkeyBody, hops: number): void => {
+        for (let hop = 0; hop < hops; hop++) {
+            step(monkey, 23);
+            land(monkey);
         }
     };
 
     it('hops on the 23rd step that got him nowhere, still going on', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
+        const monkey = walkingTo(500);
 
-        stuck(monkey, 22);
+        step(monkey, 22);
         expect(monkey.body.velocity.y).toBe(0);
 
-        stuck(monkey, 1);
+        step(monkey);
         expect(monkey.body.velocity.y).toBe(-9);
         expect(monkey.body.velocity.x).toBe(3);
     });
 
     it('hops towards the goal on the left too', () => {
-        const monkey = standing();
-        monkey.goTo(100, 3);
+        const monkey = walkingTo(100);
 
-        stuck(monkey, 23);
+        step(monkey, 23);
 
         expect(monkey.body.velocity).toEqual({ x: -3, y: -9 });
     });
 
     it('counts the next hop from zero again', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
-        stuck(monkey, 23);
+        const monkey = walkingTo(500);
+        step(monkey, 23);
         land(monkey);
 
-        stuck(monkey, 22);
+        step(monkey, 22);
         expect(monkey.body.velocity.y).toBe(0);
-        stuck(monkey, 1);
+        step(monkey);
         expect(monkey.body.velocity.y).toBe(-9);
     });
 
     it('is blocked after three hops in a row, and not before', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
+        const monkey = walkingTo(500);
 
-        for (let hop = 1; hop <= 3; hop++) {
-            expect(monkey.blocked).toBe(false);
-            stuck(monkey, 23);
-            land(monkey);
-        }
+        hopInVain(monkey, 2);
+        expect(monkey.blocked).toBe(false);
+        hopInVain(monkey, 1);
 
         expect(monkey.blocked).toBe(true);
     });
 
     it('counts a step that moved him by half a pixel as progress, a smaller one as none', () => {
-        const small = standing();
-        small.goTo(500, 3);
-        stuck(small, 22);
+        const small = walkingTo(500);
+        step(small, 22);
         Body.setPosition(small.body, { x: 300.49, y: 665 });
-        stuck(small, 1);
+        step(small);
         expect(small.body.velocity.y).toBe(-9);
 
-        const half = standing();
-        half.goTo(500, 3);
-        stuck(half, 22);
+        const half = walkingTo(500);
+        step(half, 22);
         Body.setPosition(half.body, { x: 300.5, y: 665 });
-        stuck(half, 1);
+        step(half);
         expect(half.body.velocity.y).toBe(0);
         // Progress starts the count again.
-        stuck(half, 22);
+        step(half, 22);
         expect(half.body.velocity.y).toBe(0);
-        stuck(half, 1);
+        step(half);
         expect(half.body.velocity.y).toBe(-9);
     });
 
     it('does not count a step back as progress, nor one past the goal’s side', () => {
-        const right = standing();
-        right.goTo(500, 3);
-        stuck(right, 22);
+        const right = walkingTo(500);
+        step(right, 22);
         Body.setPosition(right.body, { x: 299, y: 665 });
-        stuck(right, 1);
+        step(right);
         expect(right.body.velocity.y).toBe(-9);
 
-        const left = standing();
-        left.goTo(100, 3);
-        stuck(left, 22);
+        const left = walkingTo(100);
+        step(left, 22);
         Body.setPosition(left.body, { x: 301, y: 665 });
-        stuck(left, 1);
+        step(left);
         expect(left.body.velocity.y).toBe(-9);
     });
 
     it('counts a step towards the goal on the left as progress', () => {
-        const monkey = standing();
-        monkey.goTo(100, 3);
-        stuck(monkey, 22);
+        const monkey = walkingTo(100);
+        step(monkey, 22);
         Body.setPosition(monkey.body, { x: 299.5, y: 665 });
-        stuck(monkey, 1);
+        step(monkey);
 
         expect(monkey.body.velocity.y).toBe(0);
     });
 
     it('counts only getting further than before as progress, so being pushed back and forth is none', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
+        const monkey = walkingTo(500);
         Body.setPosition(monkey.body, { x: 310, y: 665 });
-        stuck(monkey, 1);
+        step(monkey);
 
         for (let i = 0; i < 11; i++) {
             Body.setPosition(monkey.body, { x: 306, y: 665 });
-            stuck(monkey, 1);
+            step(monkey);
             Body.setPosition(monkey.body, { x: 310, y: 665 });
-            stuck(monkey, 1);
+            step(monkey);
         }
         expect(monkey.body.velocity.y).toBe(0);
         Body.setPosition(monkey.body, { x: 306, y: 665 });
-        stuck(monkey, 1);
+        step(monkey);
 
         expect(monkey.body.velocity.y).toBe(-9);
     });
 
     it('starts again from where he is when pushed past the goal, which turns him round', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
-        stuck(monkey, 22);
+        const monkey = walkingTo(500);
+        step(monkey, 22);
 
         Body.setPosition(monkey.body, { x: 520, y: 665 });
-        stuck(monkey, 1);
+        step(monkey);
         expect(monkey.body.velocity.x).toBe(-3);
-        stuck(monkey, 22);
+        step(monkey, 22);
         expect(monkey.body.velocity.y).toBe(0);
-        stuck(monkey, 1);
+        step(monkey);
 
         expect(monkey.body.velocity.y).toBe(-9);
     });
 
     it('forgets the hops that got him nowhere once he moves', () => {
-        const monkey = standing();
-        monkey.goTo(500, 3);
-        for (let hop = 1; hop <= 2; hop++) {
-            stuck(monkey, 23);
-            land(monkey);
-        }
+        const monkey = walkingTo(500);
+        hopInVain(monkey, 2);
         Body.setPosition(monkey.body, { x: 310, y: 665 });
-        stuck(monkey, 1);
-        for (let hop = 1; hop <= 2; hop++) {
-            stuck(monkey, 23);
-            land(monkey);
-        }
+        step(monkey);
+        hopInVain(monkey, 2);
 
         expect(monkey.blocked).toBe(false);
     });
 
-    it('starts over with a new goal, or when halted', () => {
-        const goal = standing();
-        goal.goTo(500, 3);
-        for (let hop = 1; hop <= 2; hop++) {
-            stuck(goal, 23);
-            land(goal);
-        }
-        stuck(goal, 10);
-        goal.goTo(500, 3);
-        stuck(goal, 22);
-        expect(goal.body.velocity.y).toBe(0);
-        stuck(goal, 1);
-        land(goal);
-        stuck(goal, 23);
-        land(goal);
-        expect(goal.blocked).toBe(false);
+    it.each<[string, (monkey: MonkeyBody) => void]>([
+        [
+            'given a new goal',
+            (monkey): void => {
+                monkey.goTo(500, 3);
+            },
+        ],
+        [
+            'halted then sent on',
+            (monkey): void => {
+                monkey.halt();
+                monkey.goTo(500, 3);
+            },
+        ],
+    ])('starts over when %s', (_, restart) => {
+        const monkey = walkingTo(500);
+        hopInVain(monkey, 2);
+        step(monkey, 10);
 
-        const halted = standing();
-        halted.goTo(500, 3);
-        for (let hop = 1; hop <= 2; hop++) {
-            stuck(halted, 23);
-            land(halted);
-        }
-        stuck(halted, 10);
-        halted.halt();
-        halted.goTo(500, 3);
-        halted.halt();
-        halted.goTo(500, 3);
-        stuck(halted, 22);
-        expect(halted.body.velocity.y).toBe(0);
-        stuck(halted, 1);
-        land(halted);
-        stuck(halted, 23);
-        land(halted);
-        expect(halted.blocked).toBe(false);
+        restart(monkey);
+
+        step(monkey, 22);
+        expect(monkey.body.velocity.y).toBe(0);
+        step(monkey);
+        land(monkey);
+        hopInVain(monkey, 1);
+        expect(monkey.blocked).toBe(false);
     });
 
     it('measures progress from where the goal was set', () => {
@@ -544,9 +531,9 @@ describe('being stuck', () => {
         Body.setPosition(monkey.body, { x: 400, y: 665 });
         monkey.goTo(600, 3);
 
-        stuck(monkey, 22);
+        step(monkey, 22);
         expect(monkey.body.velocity.y).toBe(0);
-        stuck(monkey, 1);
+        step(monkey);
         expect(monkey.body.velocity.y).toBe(-9);
     });
 });
@@ -557,7 +544,7 @@ describe('standing up', () => {
         Body.setAngle(monkey.body, 0.5);
         Body.setAngularVelocity(monkey.body, 0.1);
 
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.body.angle).toBeCloseTo(0.4);
         expect(monkey.body.angularVelocity).toBeCloseTo(0.07);
@@ -569,7 +556,7 @@ describe('standing up', () => {
         Body.setAngle(monkey.body, 0.5);
         Body.setAngularVelocity(monkey.body, 0.1);
 
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.body.angle).toBeCloseTo(0.485);
         expect(monkey.body.angularVelocity).toBeCloseTo(0.1);
@@ -665,6 +652,13 @@ describe('landing', () => {
 });
 
 describe('tumbling', () => {
+    const thrown = (): MonkeyBody => {
+        const monkey = standing();
+        lift(monkey, -12);
+        monkey.afterStep(false);
+        return monkey;
+    };
+
     it('starts when he flies faster than a hop, at 10 px per step', () => {
         const slow = standing();
         lift(slow, -9.99);
@@ -678,9 +672,7 @@ describe('tumbling', () => {
     });
 
     it('goes on while he is in the air, however slow', () => {
-        const monkey = standing();
-        lift(monkey, -12);
-        monkey.afterStep(false);
+        const monkey = thrown();
 
         lift(monkey, -3);
         monkey.afterStep(false);
@@ -689,9 +681,7 @@ describe('tumbling', () => {
     });
 
     it('ends after 10 steps on his feet in a row', () => {
-        const monkey = standing();
-        lift(monkey, -12);
-        monkey.afterStep(false);
+        const monkey = thrown();
 
         land(monkey);
         for (let i = 0; i < 9; i++) {
@@ -704,9 +694,7 @@ describe('tumbling', () => {
     });
 
     it('counts the steps on his feet from the last time he left them', () => {
-        const monkey = standing();
-        lift(monkey, -12);
-        monkey.afterStep(false);
+        const monkey = thrown();
         land(monkey);
         for (let i = 0; i < 9; i++) {
             monkey.afterStep(false);
@@ -732,9 +720,7 @@ describe('tumbling', () => {
     });
 
     it('ends in the hand', () => {
-        const monkey = standing();
-        lift(monkey, -12);
-        monkey.afterStep(false);
+        const monkey = thrown();
 
         monkey.afterStep(true);
 
@@ -744,8 +730,6 @@ describe('tumbling', () => {
 
 describe('passing through the loose pieces', () => {
     const LOOSE = 8;
-    const mask = (monkey: MonkeyBody): number =>
-        monkey.body.collisionFilter.mask ?? 0;
 
     it('collides with every kind of piece to begin with', () => {
         expect(mask(standing()) & LOOSE).toBe(LOOSE);
@@ -855,14 +839,14 @@ describe('swimming', () => {
         const monkey = afloat();
         monkey.goTo(340, 5, 330);
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.body.velocity.x).toBeCloseTo(2.4);
         expect(monkey.body.velocity.y).toBeCloseTo(1.8);
 
         const grounded = standing();
         grounded.goTo(500, 5, 665);
-        grounded.beforeStep(false, true);
+        swim(grounded);
         expect(grounded.body.velocity.x).toBeCloseTo(3);
         expect(grounded.body.velocity.y).toBeCloseTo(0);
     });
@@ -872,7 +856,7 @@ describe('swimming', () => {
         Body.setVelocity(monkey.body, { x: 0, y: -2 });
         monkey.goTo(100, 5);
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.body.velocity.x).toBeCloseTo(-3);
         expect(monkey.body.velocity.y).toBeCloseTo(0);
@@ -882,7 +866,7 @@ describe('swimming', () => {
         const monkey = afloat();
         monkey.goTo(300, 5, 100);
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.body.velocity.x).toBeCloseTo(0);
         expect(monkey.body.velocity.y).toBeCloseTo(-3);
@@ -911,7 +895,7 @@ describe('swimming', () => {
         const near = afloat();
         near.goTo(306, 5, 308);
         Body.setVelocity(near.body, { x: 2, y: -1 });
-        near.beforeStep(false, true);
+        swim(near);
 
         expect(near.destination).toBeUndefined();
         expect(near.body.velocity.x).toBe(0);
@@ -919,18 +903,18 @@ describe('swimming', () => {
 
         const far = afloat();
         far.goTo(307, 5, 308);
-        far.beforeStep(false, true);
+        swim(far);
         expect(far.destination).toBe(307);
 
         const above = afloat();
         above.goTo(300, 5, 289.5);
-        above.beforeStep(false, true);
+        swim(above);
         expect(above.destination).toBe(300);
 
         const without = afloat();
         without.goTo(305, 5);
         Body.setPosition(without.body, { x: 300, y: 50 });
-        without.beforeStep(false, true);
+        swim(without);
         expect(without.destination).toBeUndefined();
     });
 
@@ -938,96 +922,78 @@ describe('swimming', () => {
         const monkey = afloat();
         monkey.goTo(294, 5, 306);
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.destination).toBeUndefined();
     });
 
-    it('keeps his heading while he swims straight up or down, so his legs go on', () => {
-        const monkey = afloat();
-        monkey.goTo(200, 5, 100);
-        expect(monkey.heading).toBe(-1);
+    // Which way he heads after a step that begins at x.
+    const headingAt = (monkey: MonkeyBody, x: number): number => {
+        Body.setPosition(monkey.body, { x, y: 250 });
+        swim(monkey);
+        return monkey.heading;
+    };
 
-        Body.setPosition(monkey.body, { x: 195, y: 250 });
-        monkey.beforeStep(false, true);
-        expect(monkey.heading).toBe(-1);
-        Body.setPosition(monkey.body, { x: 205, y: 250 });
-        monkey.beforeStep(false, true);
-        expect(monkey.heading).toBe(-1);
+    it('keeps his heading while he swims straight up or down, so his legs go on', () => {
+        const left = afloat();
+        left.goTo(200, 5, 100);
+        expect(left.heading).toBe(-1);
+        expect(headingAt(left, 195)).toBe(-1);
+        expect(headingAt(left, 205)).toBe(-1);
 
         const right = afloat();
         right.goTo(400, 5, 100);
-        Body.setPosition(right.body, { x: 405, y: 250 });
-        right.beforeStep(false, true);
-        expect(right.heading).toBe(1);
-        Body.setPosition(right.body, { x: 395, y: 250 });
-        right.beforeStep(false, true);
-        expect(right.heading).toBe(1);
+        expect(headingAt(right, 405)).toBe(1);
+        expect(headingAt(right, 395)).toBe(1);
     });
 
     it('turns round once the goal is more than 10 px across', () => {
-        const left = afloat();
-        left.goTo(400, 5, 100);
-        Body.setPosition(left.body, { x: 410, y: 250 });
-        left.beforeStep(false, true);
-        expect(left.heading).toBe(1);
-        Body.setPosition(left.body, { x: 410.5, y: 250 });
-        left.beforeStep(false, true);
-        expect(left.heading).toBe(-1);
-
         const right = afloat();
-        right.goTo(100, 5, 100);
-        Body.setPosition(right.body, { x: 90, y: 250 });
-        right.beforeStep(false, true);
-        expect(right.heading).toBe(-1);
-        Body.setPosition(right.body, { x: 89.5, y: 250 });
-        right.beforeStep(false, true);
-        expect(right.heading).toBe(1);
-    });
+        right.goTo(400, 5, 100);
+        expect(headingAt(right, 410)).toBe(1);
+        expect(headingAt(right, 410.5)).toBe(-1);
 
-    // A step with no progress, since the body is not moved.
-    const stuck = (monkey: MonkeyBody, steps: number): void => {
-        for (let i = 0; i < steps; i++) {
-            monkey.beforeStep(false, true);
-        }
-    };
+        const left = afloat();
+        left.goTo(100, 5, 100);
+        expect(headingAt(left, 90)).toBe(-1);
+        expect(headingAt(left, 89.5)).toBe(1);
+    });
 
     it('is blocked after three stretches of 23 steps that got him nowhere, with no hop', () => {
         const monkey = afloat();
         monkey.goTo(500, 5, 100);
 
-        stuck(monkey, 22);
+        swim(monkey, 22);
         expect(monkey.blocked).toBe(false);
-        stuck(monkey, 1);
+        swim(monkey);
         expect(monkey.body.velocity.y).toBeLessThan(0);
         expect(monkey.body.velocity.y).toBeGreaterThan(-3);
-        stuck(monkey, 22);
+        swim(monkey, 22);
         expect(monkey.blocked).toBe(false);
-        stuck(monkey, 1);
-        stuck(monkey, 22);
+        swim(monkey);
+        swim(monkey, 22);
         expect(monkey.blocked).toBe(false);
-        stuck(monkey, 1);
+        swim(monkey);
         expect(monkey.blocked).toBe(true);
     });
 
     it('counts getting 0.5 px nearer as progress, less as none', () => {
         const small = afloat();
         small.goTo(500, 5, 300);
-        stuck(small, 22);
+        swim(small, 22);
         Body.setPosition(small.body, { x: 300.49, y: 300 });
-        stuck(small, 1);
-        stuck(small, 46);
+        swim(small, 47);
         expect(small.blocked).toBe(true);
 
         const half = afloat();
         half.goTo(500, 5, 300);
-        stuck(half, 22);
+        swim(half, 22);
         Body.setPosition(half.body, { x: 300.5, y: 300 });
-        stuck(half, 22 * 3);
+        swim(half, 22 * 3);
         expect(half.blocked).toBe(false);
-        stuck(half, 3);
+        swim(half, 3);
         expect(half.blocked).toBe(false);
-        stuck(half, 1);
+        swim(half);
         expect(half.blocked).toBe(true);
     });
 
@@ -1035,10 +1001,9 @@ describe('swimming', () => {
         const monkey = afloat();
         monkey.goTo(300, 5, 100);
         Body.setPosition(monkey.body, { x: 300, y: 290 });
-        stuck(monkey, 1);
-        stuck(monkey, 22);
+        swim(monkey, 23);
         Body.setPosition(monkey.body, { x: 300, y: 295 });
-        stuck(monkey, 47);
+        swim(monkey, 47);
         expect(monkey.blocked).toBe(true);
     });
 });
@@ -1048,9 +1013,7 @@ describe('gravity changing on the way', () => {
         const monkey = standing();
         monkey.goTo(500, 3, 100);
         Body.setPosition(monkey.body, { x: 300, y: 300 });
-        for (let i = 0; i < 40; i++) {
-            monkey.beforeStep(false, true);
-        }
+        swim(monkey, 40);
 
         land(monkey);
         monkey.beforeStep(false, false);
@@ -1070,7 +1033,7 @@ describe('gravity changing on the way', () => {
         expect(monkey.blocked).toBe(false);
 
         Body.setVelocity(monkey.body, { x: 0, y: 0 });
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.blocked).toBe(true);
     });
@@ -1081,7 +1044,7 @@ describe('gravity changing on the way', () => {
         monkey.beforeStep(false, false);
         expect(monkey.body.velocity.y).toBe(0);
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.body.velocity.y).toBeLessThan(0);
     });
@@ -1099,13 +1062,13 @@ describe('being flung while he swims', () => {
         const monkey = swimming();
         Body.setVelocity(monkey.body, { x: 0, y: -12 });
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
         expect(monkey.body.velocity.y).toBe(-12);
         expect(monkey.body.velocity.x).toBe(0);
 
         // Air friction has slowed him to his walking speed: he swims again.
         Body.setVelocity(monkey.body, { x: 0, y: -5 });
-        monkey.beforeStep(false, true);
+        swim(monkey);
         expect(monkey.body.velocity.x).toBeCloseTo(3);
         expect(monkey.body.velocity.y).toBeCloseTo(0);
     });
@@ -1113,36 +1076,28 @@ describe('being flung while he swims', () => {
     it('is carried while faster than his walking speed, and swims at exactly that', () => {
         const fast = swimming();
         Body.setVelocity(fast.body, { x: 0, y: -5.5 });
-        fast.beforeStep(false, true);
+        swim(fast);
         expect(fast.body.velocity.y).toBeCloseTo(-5.5);
 
         const edge = swimming();
         Body.setVelocity(edge.body, { x: 0, y: -5 });
-        edge.beforeStep(false, true);
+        swim(edge);
         expect(edge.body.velocity.x).toBeCloseTo(3);
     });
 
     it('is not blocked, nor arrived, while he is carried, and counts again after', () => {
         const monkey = swimming();
-        for (let i = 0; i < 60; i++) {
-            monkey.beforeStep(false, true);
-        }
+        swim(monkey, 60);
         Body.setVelocity(monkey.body, { x: 0, y: -12 });
-        for (let i = 0; i < 100; i++) {
-            monkey.beforeStep(false, true);
-        }
+        swim(monkey, 100);
         expect(monkey.blocked).toBe(false);
 
         // Pushed 150 px away: the way back is no failure to get nearer than before.
         Body.setPosition(monkey.body, { x: 150, y: 300 });
         Body.setVelocity(monkey.body, { x: 0, y: 0 });
-        for (let i = 0; i < 60; i++) {
-            monkey.beforeStep(false, true);
-        }
+        swim(monkey, 60);
         expect(monkey.blocked).toBe(false);
-        for (let i = 0; i < 12; i++) {
-            monkey.beforeStep(false, true);
-        }
+        swim(monkey, 12);
         expect(monkey.blocked).toBe(true);
     });
 
@@ -1151,7 +1106,7 @@ describe('being flung while he swims', () => {
         Body.setPosition(monkey.body, { x: 600, y: 300 });
         Body.setVelocity(monkey.body, { x: 0, y: -12 });
 
-        monkey.beforeStep(false, true);
+        swim(monkey);
 
         expect(monkey.destination).toBe(600);
         expect(monkey.body.velocity.y).toBe(-12);
@@ -1163,30 +1118,28 @@ describe('flying', () => {
     const at = (monkey: MonkeyBody, x: number, y: number): void => {
         Body.setPosition(monkey.body, { x, y });
     };
-    const mask = (monkey: MonkeyBody): number =>
-        monkey.body.collisionFilter.mask ?? 0;
 
     it('takes off straight at the point at 5 px per step, 0.04 faster at each step', () => {
         const monkey = standing();
         // 300 across and 400 up from his centre: a slope of 3, 4 and 5.
         monkey.fly({ x: 600, y: 265 });
 
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.body.velocity.x).toBeCloseTo(3);
         expect(monkey.body.velocity.y).toBeCloseTo(-4);
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.speed).toBeCloseTo(5.04);
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.speed).toBeCloseTo(5.08);
     });
 
     it('turns to the point wherever it moves, keeping the speed he has gained', () => {
         const monkey = standing();
         monkey.fly({ x: 600, y: 665 });
-        monkey.beforeStep(false);
+        step(monkey);
 
         monkey.fly({ x: 300, y: 100 });
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.body.velocity.x).toBeCloseTo(0);
         expect(monkey.body.velocity.y).toBeCloseTo(-5.04);
@@ -1196,11 +1149,11 @@ describe('flying', () => {
         const monkey = standing();
         at(monkey, 300, 300);
         monkey.fly({ x: 302, y: 300 });
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.body.velocity.x).toBeCloseTo(2);
 
         at(monkey, 302, 300);
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.speed).toBe(0);
     });
 
@@ -1209,7 +1162,7 @@ describe('flying', () => {
         at(monkey, 300, 663);
         monkey.fly({ x: 300, y: 698 });
 
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.body.velocity.y).toBeCloseTo(2);
     });
@@ -1218,7 +1171,7 @@ describe('flying', () => {
         const monkey = standing();
         expect(monkey.flying).toBe(false);
         monkey.fly({ x: 600, y: 265 });
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.flying).toBe(true);
 
         monkey.halt();
@@ -1230,11 +1183,11 @@ describe('flying', () => {
     it('stops flying, and leaping, when something throws him, at the speed it gave', () => {
         const monkey = standing();
         monkey.fly({ x: 600, y: 265 });
-        monkey.beforeStep(false);
+        step(monkey);
 
         monkey.struck();
         Body.setVelocity(monkey.body, { x: 9, y: -9 });
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.flying).toBe(false);
         expect(monkey.leaping).toBe(false);
@@ -1244,19 +1197,18 @@ describe('flying', () => {
     it('starts again at 5 px per step the next time', () => {
         const monkey = standing();
         monkey.fly({ x: 600, y: 665 });
-        monkey.beforeStep(false);
-        monkey.beforeStep(false);
+        step(monkey);
+        step(monkey);
         monkey.halt();
 
         monkey.fly({ x: 600, y: 665 });
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.speed).toBeCloseTo(5);
     });
 
     it('leaves where he was walking to, and any tumble', () => {
-        const monkey = standing();
-        monkey.goTo(100, 3);
+        const monkey = walkingTo(100);
         lift(monkey, -12);
         monkey.afterStep(false);
         expect(monkey.tumbling).toBe(true);
@@ -1270,9 +1222,9 @@ describe('flying', () => {
     it('is a leap, even begun on his feet: the drop after it is no tumble', () => {
         const monkey = standing();
         monkey.fly({ x: 600, y: 665 });
-        monkey.beforeStep(false);
+        step(monkey);
         monkey.afterStep(false);
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.leaping).toBe(true);
 
         monkey.halt();
@@ -1285,15 +1237,15 @@ describe('flying', () => {
     it('faces the way he goes, and keeps facing it straight up', () => {
         const monkey = standing();
         monkey.fly({ x: 100, y: 265 });
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.heading).toBe(-1);
 
         monkey.fly({ x: 305, y: 265 });
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.heading).toBe(-1);
 
         monkey.fly({ x: 600, y: 265 });
-        monkey.beforeStep(false);
+        step(monkey);
         expect(monkey.heading).toBe(1);
         monkey.halt();
         expect(monkey.heading).toBe(0);
@@ -1305,7 +1257,7 @@ describe('flying', () => {
         at(monkey, 300, 300);
         for (let i = 0; i < 60; i++) {
             monkey.fly({ x: 300 + x, y: 300 + y });
-            monkey.beforeStep(false);
+            step(monkey);
         }
         return monkey.angle;
     };
@@ -1325,7 +1277,7 @@ describe('flying', () => {
         Body.setAngularVelocity(monkey.body, 0.3);
         monkey.fly({ x: 500, y: 100 });
 
-        monkey.beforeStep(false);
+        step(monkey);
 
         expect(monkey.angle).toBeCloseTo((-Math.PI / 4) * 0.2);
         expect(monkey.angularSpeed).toBeCloseTo(0);

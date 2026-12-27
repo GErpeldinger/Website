@@ -46,28 +46,17 @@ describe('the sneeze', () => {
         ]);
     });
 
-    const never = (over: Partial<ContextFields>): void => {
+    it.each<[string, Partial<ContextFields>]>([
+        ['it is not due', { sneezeDue: false }],
+        ['he has no lit cigarette to lose', { hasCigarette: false }],
+        ['he is in the air', { grounded: false }],
+        ['he is out of the page or in the visitor’s hand', { free: false }],
+    ])('does not come when %s', (_, over) => {
         const { motor, advance } = stage({ sneeze }, { context: due(over) });
 
         advance(20_000);
 
         expect(motor.requests).toEqual([]);
-    };
-
-    it('does not come when it is not due', () => {
-        never({ sneezeDue: false });
-    });
-
-    it('does not come without a lit cigarette to lose', () => {
-        never({ hasCigarette: false });
-    });
-
-    it('does not come while he is in the air', () => {
-        never({ grounded: false });
-    });
-
-    it('does not come while he is out of the page or in the visitor’s hand', () => {
-        never({ free: false });
     });
 
     it('does not come when the world says nothing', () => {

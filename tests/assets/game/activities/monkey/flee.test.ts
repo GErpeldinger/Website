@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import flee from '../../../../../assets/game/activities/monkey/flee';
-import { stage } from './stage';
+import { grabbed, stage } from './stage';
 
 const world = { pageWidth: 1000, monkeyX: 500 };
 
@@ -27,12 +27,13 @@ describe('the monkey fleeing a bomb', () => {
         expect(motor.requests).toEqual([{ type: 'walk', x: 40, pace: 'run' }]);
     });
 
-    it('takes the longer way when the bomb is level with him', () => {
-        for (const { monkeyX, x } of [
-            { monkeyX: 400, x: 960 },
-            { monkeyX: 500, x: 40 },
-            { monkeyX: 600, x: 40 },
-        ]) {
+    it.each([
+        { monkeyX: 400, x: 960 },
+        { monkeyX: 500, x: 40 },
+        { monkeyX: 600, x: 40 },
+    ])(
+        'takes the longer way when the bomb is level with him: from $monkeyX to $x',
+        ({ monkeyX, x }) => {
             const { events, motor } = stage(
                 { flee },
                 { context: { pageWidth: 1000, monkeyX } },
@@ -41,8 +42,8 @@ describe('the monkey fleeing a bomb', () => {
             events.emit('bomb.placed', { id: 1, at: { x: monkeyX, y: 700 } });
 
             expect(motor.requests).toEqual([{ type: 'walk', x, pace: 'run' }]);
-        }
-    });
+        },
+    );
 
     it('ends when the walk is blocked, without trying again', () => {
         const { events, motor, log } = stage({ flee }, { context: world });
@@ -56,11 +57,7 @@ describe('the monkey fleeing a bomb', () => {
 
     it('shouts even right after another line', () => {
         const { events, log } = stage({ flee, comments }, { context: world });
-        events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        events.emit('item.grabbed', grabbed);
 
         events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
 
@@ -75,11 +72,7 @@ describe('the monkey fleeing a bomb', () => {
         events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
         advance(1700);
 
-        events.emit('item.grabbed', {
-            id: 1,
-            kind: 'block',
-            at: { x: 0, y: 0 },
-        });
+        events.emit('item.grabbed', grabbed);
 
         expect(log.filter((entry) => !entry.startsWith('-'))).toEqual([
             '+monkey/flee',

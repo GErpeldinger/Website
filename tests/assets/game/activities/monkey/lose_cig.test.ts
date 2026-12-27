@@ -22,6 +22,18 @@ const hit = (against: HitAgainst): GameEvents['monkey.hit'] => ({
     against,
 });
 
+const fall = { type: 'lose', cause: 'hit' };
+
+// What a hit makes him ask of his body, in that context.
+const requests = (
+    context: LiveContext,
+    against: HitAgainst = 'piece',
+): readonly unknown[] => {
+    const { events, motor } = stage({ lose_cig: loseCig }, { context });
+    events.emit('monkey.hit', hit(against));
+    return motor.requests;
+};
+
 describe('a hit that knocks the cigarette off', () => {
     it('is a reflex that makes it fall, asked of the body’s overlay', () => {
         const { events, motor, log } = stage(
@@ -32,7 +44,7 @@ describe('a hit that knocks the cigarette off', () => {
         events.emit('monkey.hit', hit('piece'));
 
         expect(log).toEqual(['+monkey/lose_cig']);
-        expect(motor.requests).toEqual([{ type: 'lose', cause: 'hit' }]);
+        expect(motor.requests).toEqual([fall]);
         expect(motor.layers).toEqual(['overlay']);
     });
 
@@ -45,7 +57,7 @@ describe('a hit that knocks the cigarette off', () => {
         events.emit('monkey.hit', hit('floor'));
 
         expect(log).toEqual(['+monkey/lose_cig']);
-        expect(motor.requests).toEqual([{ type: 'lose', cause: 'hit' }]);
+        expect(motor.requests).toEqual([fall]);
     });
 
     it('leaves the flinch to a hit that does not', () => {
@@ -62,121 +74,49 @@ describe('a hit that knocks the cigarette off', () => {
         ]);
     });
 
-    it('falls half the time to a piece: the dice below 0.5', () => {
-        const at = (roll: number): boolean =>
-            loseCig.canStart({
-                actor: 'monkey',
-                now: 0,
-                ...free({ roll }),
-                trigger: { name: 'monkey.hit', payload: hit('piece') },
-            });
-        expect(at(0.499)).toBe(true);
-        expect(at(0.5)).toBe(false);
-    });
+    it.each([
+        { against: 'piece', chance: 0.5 },
+        { against: 'floor', chance: 0.6 },
+    ] as const)(
+        'falls to a $against when the dice are below $chance',
+        ({ against, chance }) => {
+            expect(requests(free({ roll: chance - 0.001 }), against)).toEqual([
+                fall,
+            ]);
+            expect(requests(free({ roll: chance }), against)).toEqual([]);
+        },
+    );
 
-    it('falls six times in ten to the floor: the dice below 0.6', () => {
-        const at = (roll: number): boolean =>
-            loseCig.canStart({
-                actor: 'monkey',
-                now: 0,
-                ...free({ roll }),
-                trigger: { name: 'monkey.hit', payload: hit('floor') },
-            });
-
-        expect(at(0.599)).toBe(true);
-        expect(at(0.6)).toBe(false);
-    });
-
-    it('does not fall to a bomb, the monkey or anything else', () => {
-        for (const against of ['bomb', 'monkey', 'wall'] as const) {
-            const { events, motor } = stage(
-                { lose_cig: loseCig },
-                { context: free() },
-            );
-
-            events.emit('monkey.hit', hit(against));
-
-            expect(motor.requests).toEqual([]);
-        }
-    });
+    it.each(['bomb', 'monkey', 'wall'] as const)(
+        'does not fall to a hit against the %s',
+        (against) => {
+            expect(requests(free(), against)).toEqual([]);
+        },
+    );
 
     it('does not fall without the dice being told', () => {
-        const { events, motor } = stage(
-            { lose_cig: loseCig },
-            { context: { hasCigarette: true, free: true } },
-        );
-
-        events.emit('monkey.hit', hit('piece'));
-
-        expect(motor.requests).toEqual([]);
+        expect(requests({ hasCigarette: true, free: true })).toEqual([]);
     });
 });
 
 describe('when he cannot lose it', () => {
-    const stays = (over: LiveContext): void => {
-        const { events, motor } = stage(
-            { lose_cig: loseCig },
-            { context: free(over) },
-        );
-
-        events.emit('monkey.hit', hit('piece'));
-
-        expect(motor.requests).toEqual([]);
-    };
-
-    it('has it already on the floor, or being lit', () => {
-        stays({ hasCigarette: false });
-    });
-
-    it('does not know whether he has it', () => {
-        const without = free();
-        delete without.hasCigarette;
-        const { events, motor } = stage(
-            { lose_cig: loseCig },
-            { context: without },
-        );
-
-        events.emit('monkey.hit', hit('piece'));
-
-        expect(motor.requests).toEqual([]);
-    });
-
-    it('is out of the page or in the visitor’s hand', () => {
-        stays({ free: false });
-    });
-
-    it('does not know whether he is free', () => {
-        const without = free();
-        delete without.free;
-        const { events, motor } = stage(
-            { lose_cig: loseCig },
-            { context: without },
-        );
-
-        events.emit('monkey.hit', hit('piece'));
-
-        expect(motor.requests).toEqual([]);
-    });
-
-    it('is tidying up, whichever way', () => {
-        stays({ running: ['monkey/rebuild'] });
-        stays({ running: ['monkey/hurry'] });
-        stays({ running: ['monkey/lazy_rebuild'] });
-    });
-
-    it('is burnt: a blast does not make him lose it', () => {
-        stays({ running: [BURNT] });
+    it.each<[string, LiveContext]>([
+        ['has it already on the floor, or being lit', { hasCigarette: false }],
+        ['does not know whether he has it', { hasCigarette: undefined }],
+        ['is out of the page or in the visitor’s hand', { free: false }],
+        ['does not know whether he is free', { free: undefined }],
+        ['is rebuilding', { running: ['monkey/rebuild'] }],
+        ['is hurrying', { running: ['monkey/hurry'] }],
+        ['is tidying up slowly', { running: ['monkey/lazy_rebuild'] }],
+        ['is burnt: a blast does not make him lose it', { running: [BURNT] }],
+    ])('%s', (_, over) => {
+        expect(requests(free(over))).toEqual([]);
     });
 
     it('loses it while something else runs, a flee for one', () => {
-        const { events, motor } = stage(
-            { lose_cig: loseCig },
-            { context: free({ running: ['monkey/flee'] }) },
-        );
-
-        events.emit('monkey.hit', hit('floor'));
-
-        expect(motor.requests).toEqual([{ type: 'lose', cause: 'hit' }]);
+        expect(requests(free({ running: ['monkey/flee'] }), 'floor')).toEqual([
+            fall,
+        ]);
     });
 
     it('ignores what is not a hit', () => {

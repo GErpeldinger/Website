@@ -37,6 +37,13 @@ export type LiveContext = {
     -readonly [Key in keyof ContextFields]?: ContextFields[Key];
 };
 
+// The visitor takes a block, which an ordinary line comments on.
+export const grabbed: GameEvents['item.grabbed'] = {
+    id: 0,
+    kind: 'block',
+    at: { x: 0, y: 0 },
+};
+
 export interface StageOptions {
     context?: Partial<ContextFields>;
     random?: () => number;

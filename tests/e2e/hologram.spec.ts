@@ -264,6 +264,21 @@ test('scripts that never come leave the board seen all the same', async ({
     await expect.poll(() => opacity(page), { timeout: 10_000 }).toBe('1');
 });
 
+// The page served with no other piece than the board and one letter, the first: nothing else can be
+// knocked loose, and drift or fall in front of it.
+const oneLetterOnly = async (page: Page, path: string): Promise<void> => {
+    await page.route(`**${path}`, async (route) => {
+        const response = await route.fetch();
+        let letters = 0;
+        const body = (await response.text()).replace(
+            /(aria-labelledby="board-title"\s+)?data-physics="(\w+)"/g,
+            (piece: string, board: string | undefined, kind: string) =>
+                board || (kind === 'letter' && letters++ === 0) ? piece : '',
+        );
+        await route.fulfill({ response, body });
+    });
+};
+
 // On the page's own board, a piece like the others, a letter knocks it down instead.
 test('a loose letter passes in front of the projected board, and is grabbed there', async ({
     page,
@@ -271,14 +286,20 @@ test('a loose letter passes in front of the projected board, and is grabbed ther
     // Before the timer that stands for the frames, so that the game's time can be stopped.
     await page.clock.install();
     await onStrongDevice(page);
+    // A picture that fades in without flying, and a page that keeps still: much less for a machine
+    // without a graphics card to draw before the test can start.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await oneLetterOnly(page, '/en/');
     await open(page, '/en/');
     const board = page.locator('.board');
     await expect(board).toHaveAttribute('data-projected');
+    // The board is no piece while projected: the letter is the only one.
+    await expect(page.locator('[data-physics]')).toHaveCount(1);
     const box = await board.boundingBox();
     if (!box) {
         throw new Error('The board has no box.');
     }
-    const letter = page.locator('[data-physics="letter"]').first();
+    const letter = page.locator('[data-physics="letter"]');
     const isInFront = (): Promise<boolean> =>
         letter.evaluate((element) => {
             const { x, y, width, height } = element.getBoundingClientRect();
@@ -291,27 +312,18 @@ test('a loose letter passes in front of the projected board, and is grabbed ther
                 over.some((below) => below.matches('.board'))
             );
         });
-    // Taken at home, where nothing moves.
+    // From here the game only moves when told to, however slow the machine.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await letter.hover({ force: true });
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + 20, { steps: 20 });
-    // Once it hangs nearly still, or letting go would throw it.
-    let last = 0;
-    await expect
-        .poll(
-            async () => {
-                const before = last;
-                last = (await letter.boundingBox())?.x ?? 0;
-                return Math.abs(last - before);
-            },
-            { intervals: [300], timeout: 20_000 },
-        )
-        .toBeLessThan(4);
-    expect(await isInFront()).toBe(true);
+    await expect(letter).toHaveAttribute('data-state', 'held');
+    // Time for it to come to the pointer.
+    await page.clock.runFor(2000);
+    // Seen there from the next paint on.
+    await expect.poll(isInFront).toBe(true);
 
-    // The game's time stops: let go of, the letter stays there, and nothing drifts over it before
-    // the next press.
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    // Let go of, it stays there: no time passes for it to fall.
     await page.mouse.up();
     await expect(letter).toHaveAttribute('data-state', 'loose');
     expect(await isInFront()).toBe(true);

@@ -61,6 +61,18 @@ ESLint allows a function of `assets/` a cyclomatic complexity of 15. In `motor/m
 - The specs open pages with `open()` (`tests/e2e/pages.ts`), which waits for the dock on a page that has one: it stays hidden until the game has started, and axe skips hidden elements.
 - `make e2e IMAGE=… PROD_BUILD=--no-build` tests an image already built, as CI does.
 
+**A change runs the specs it touches locally; CI runs them all before the deploy.** `make e2e` alone runs everything, and these variables narrow it:
+
+| Variable  | Runs                                            | Example                                      |
+| --------- | ----------------------------------------------- | -------------------------------------------- |
+| `SPEC`    | the spec files whose path matches this regex    | `make e2e SPEC=touch`, `SPEC='touch\|board'` |
+| `TITLE`   | the tests whose title matches this regex        | `TITLE='scrolls a long page'`                |
+| `REPEAT`  | each of them this many times                    | `REPEAT=20`                                  |
+| `WORKERS` | on this many workers, instead of half the cores | `WORKERS=1`                                  |
+| `SHARD`   | one part of the whole, as `index/count` from 1  | `SHARD=2/3`                                  |
+
+A filter that matches nothing fails. Given after `make e2e`, a value goes through make first, which expands its `$`: a regex that ends with one goes before the command, as in `TITLE='and stays$' make e2e`. Every repeat shares the stack's server, so `REPEAT` can't run everything: the tests of `board.spec.ts` that count bombs need `WORKERS=1`, and a test that sends a message can only run while the site's limit of 5 an hour allows it.
+
 In CI the `e2e` job runs on every push and pull request, in parallel with `tests` and `image`, and `deploy` waits for it.
 
 ## What is left
@@ -70,6 +82,7 @@ The keyboard-only test of every game action and the performance budget are in [t
 ## Decisions
 
 - **Against the production image, not the dev stack.** The tests see the built assets and the real headers, and they don't need the ports 80 and 443, which the main checkout's dev stack holds. Cost: a build of the image, which CI takes from the cache the `image` job fills.
+- **Only the touched specs locally.** The whole run takes minutes, and CI runs it anyway before it can deploy.
 - **Not in `make check`.** It needs the production image and the Playwright image (about 2 GB), like `make prod-test`, which `check` doesn't run either. The pre-commit hook stays fast; CI is the gate.
 - **A separate CI job, required by `deploy`.** An accessibility regression is a reason not to ship, like a failing test. A separate job runs in parallel with the others, so it adds nothing to the deploy unless it is the slowest, and the pull of the Playwright image never delays the push of the production image. On failure the job uploads `.cache/playwright` (traces) as an artifact.
 - **A network namespace shared with the site, not published ports.** No port to choose or to expose, and the certificate Caddy issues for `localhost` matches.

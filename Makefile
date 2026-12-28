@@ -450,7 +450,12 @@ E2E_PROJECT := e2e-$(SLUG)
 PLAYWRIGHT_VERSION := 1.66.1
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v$(PLAYWRIGHT_VERSION)-noble
 
-IN_BROWSER := node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts
+# All the tests, unless SPEC (a regex of spec files), TITLE (of test titles) or SHARD (1/3) picks
+# some; REPEAT and WORKERS are Playwright's --repeat-each and --workers. From the environment, as CI
+# sets them, the shell reads them as they are; after `make e2e`, make first expands any `$`.
+E2E_OPTIONS := $${SPEC:+"$$SPEC"} $${TITLE:+--grep "$$TITLE"} $${REPEAT:+--repeat-each "$$REPEAT"} \
+	$${WORKERS:+--workers "$$WORKERS"} $${SHARD:+--shard "$$SHARD"}
+IN_BROWSER := node_modules/.bin/playwright test --config $(TOOLS)/playwright.config.ts $(E2E_OPTIONS)
 
 # Not in `check`: it needs the production image, like prod-test. IMAGE and PROD_BUILD work as there.
 e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the production image
@@ -465,7 +470,7 @@ e2e: node_modules ## Run the Playwright tests (axe, 320 px layout) against the p
 	mkdir -p $(CACHE)/errors; \
 	$$compose cp php:/app/errors/. $(CACHE)/errors; \
 	docker run --rm --init --ipc=host --network "container:$$($$compose ps -q php)" \
-		-v "$(CURDIR):/app" -w /app $(PLAYWRIGHT_IMAGE) $(IN_BROWSER)
+		-v "$(CURDIR):/app" -w /app -e PWTEST_SHARD_WEIGHTS $(PLAYWRIGHT_IMAGE) $(IN_BROWSER)
 
 # Not a check: run it when favicon.svg or what a picture shows changes, and commit the result.
 pictures: IN_BROWSER := node $(TOOLS)/pictures.ts

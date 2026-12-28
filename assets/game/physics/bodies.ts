@@ -67,6 +67,12 @@ export const monkeyFlyingFilter = (): ICollisionFilter => ({
     mask: GROUND | PINNED,
     group: 0,
 });
+// In the background, he is behind the page: nothing touches him.
+export const monkeyAwayFilter = (): ICollisionFilter => ({
+    category: MONKEY,
+    mask: 0,
+    group: 0,
+});
 // The cigarette he drops lands on the floor and stays in the page, which he can leave.
 export const cigaretteFilter = (): ICollisionFilter => ({
     category: CIGARETTE,

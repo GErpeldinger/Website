@@ -14,6 +14,7 @@ import {
     measureBounds,
     measurePieces,
     measureViewport,
+    isControl,
     pieceAt,
     prefersReducedMotion,
     resetPiece,
@@ -43,6 +44,7 @@ import { monkeyActivity } from './ports/monkey_activity';
 import { sneezes, type MonkeyCigarette } from './ports/monkey_cigarette';
 import type { MonkeyPieces } from './ports/monkey_pieces';
 import type { MonkeyWorld } from './ports/monkey_world';
+import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
 import { visitorPresence } from './ports/visitor';
@@ -76,6 +78,8 @@ export interface Game {
     // Changes which elements are pieces, then measures the page again: at once while it is whole and
     // still, or as soon as it is. A later call takes the place of one that waits.
     reshape(change: () => void): void;
+    // The background is there, with the places the monkey can go to, or gone: he falls from it.
+    showScenery(shown: Scenery | undefined): void;
     stop(): void;
 }
 
@@ -155,6 +159,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 free: scene.world.monkeyFree,
                 facing: monkey.motor.facing,
                 zeroGravity: scene.world.zeroGravity,
+                inBackground: monkey.motor.away,
+                places: scenery?.names ?? [],
             }),
             (): MonkeyPieces => ({
                 loosePieces: scene.world.loose(),
@@ -200,6 +206,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         calm,
     });
     let resizing = false;
+    let scenery: Scenery | undefined;
     let reshaping: (() => void) | undefined;
     let cancelResize: (() => void) | undefined;
 
@@ -250,6 +257,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         reducedMotion,
         mostFlying: MOST_FLYING[tier],
         viewport: measureViewport,
+        scenery: (): Scenery | undefined => scenery,
         wake,
     });
     engine.attach('monkey', monkey.motor, { speaks: true });
@@ -285,18 +293,21 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         signal: abort.signal,
         hooks: {
             pick: (target, at): number | undefined => {
+                const id = pieceAt(scene.measured, target);
+                if (id === undefined && isControl(target)) {
+                    return undefined;
+                }
                 // The dropped cigarette comes first: it is small, and lies over the page.
                 if (at && scene.world.cigaretteNear(at)) {
                     return CIGARETTE;
                 }
-                if (monkey.look.contains(target)) {
-                    return MONKEY;
+                // A piece in front of him in the background comes before him.
+                if (id !== undefined) {
+                    return scene.measured.specs[id]?.traits.grabbable
+                        ? id
+                        : undefined;
                 }
-                const id = pieceAt(scene.measured, target);
-                return id !== undefined &&
-                    scene.measured.specs[id]?.traits.grabbable
-                    ? id
-                    : undefined;
+                return monkey.isUnder(target, at) ? MONKEY : undefined;
             },
             grab: (id, at): boolean => scene.world.grab(id, at),
             drag: (to): void => {
@@ -403,10 +414,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     };
 
     // What is in play would be lost with the old world, and the monkey starts anew on the floor: he
-    // would drop from a piece he stands on.
+    // would drop from a piece he stands on. In the background he keeps his place.
     const whole = (): boolean =>
         scene.monkey.grounded &&
-        scene.monkey.onFloor &&
+        (scene.monkey.onFloor || scene.monkey.away) &&
         scene.world.monkeyFree &&
         scene.world.cigaretteState === 'lit' &&
         !scene.world.zeroGravity &&
@@ -478,6 +489,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }),
         reshape: live((change) => {
             reshaping = change;
+        }),
+        showScenery: live((shown) => {
+            scenery = shown;
         }),
         // Safe to call twice: each step is.
         stop: (): void => {

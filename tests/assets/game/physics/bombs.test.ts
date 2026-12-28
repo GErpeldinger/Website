@@ -330,6 +330,19 @@ describe('a bomb going off near the monkey', () => {
         ).toEqual(['bomb.exploded', 'monkey.blasted']);
     });
 
+    it('does nothing to him in the background, however near it looks', () => {
+        const { world, monkey, events, advance } = withMonkey();
+        monkey.recede({ x: 400, y: 660 }, 0.5);
+        world.placeBomb({ x: 400, y: 680 });
+
+        advance(91);
+
+        expect(events('bomb.exploded')).toHaveLength(1);
+        expect(events('monkey.blasted')).toEqual([]);
+        expect(monkey.away).toBe(true);
+        expect(monkey.position).toEqual({ x: 400, y: 642.5 });
+    });
+
     it('says it at the edge of his reach, a bit past a piece’s', () => {
         expect(blast(630).events('monkey.blasted')).toHaveLength(1);
     });

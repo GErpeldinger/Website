@@ -36,6 +36,7 @@ describe('the monkey requests', () => {
             | 'drag'
             | 'tumble'
             | 'fly'
+            | 'sit'
         >();
         expectTypeOf<Mood>().toEqualTypeOf<
             'calm' | 'scared' | 'cross' | 'proud' | 'burnt'
@@ -62,9 +63,10 @@ describe('the monkey requests', () => {
         >();
     });
 
-    it('are the twenty-three the Motor understands', () => {
+    it('are the twenty-five the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
             | 'walk'
+            | 'visit'
             | 'face'
             | 'stand'
             | 'stop'

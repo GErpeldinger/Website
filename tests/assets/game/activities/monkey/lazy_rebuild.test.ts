@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import comments from '../../../../../assets/game/activities/monkey/comments';
 import lazyRebuild from '../../../../../assets/game/activities/monkey/lazy_rebuild';
+import sit from '../../../../../assets/game/activities/monkey/sit';
+import { restful } from './sit/restful';
 import { grabbed, pieces, stage, type LiveContext, type Stage } from './stage';
 
 // The stage names a behaviour by its key, as the registry does by its file.
@@ -139,5 +141,45 @@ describe('the lazy rebuild’s rest', () => {
             'lazyDone',
             '-monkey/lazy_rebuild:done',
         ]);
+    });
+});
+
+describe('what he does once he is done', () => {
+    const tidied = (over: LiveContext): Stage => {
+        const context: LiveContext = {
+            ...restful,
+            visitorIdle: true,
+            loosePieces: pieces(100),
+            roll: 0,
+            ...over,
+        };
+        const s = stage({ ...lazy, sit }, { context });
+        s.events.emit('visitor.idle', undefined);
+        putHome(s, context);
+        return s;
+    };
+
+    it.each([0, 0.49])('is going to sit down, half of the time: %f', (roll) => {
+        const { log, motor } = tidied({ roll });
+
+        expect(log).toContain('sitDown');
+        expect(log).not.toContain('lazyDone');
+        expect(motor.requests.at(-1)).toEqual({
+            type: 'visit',
+            place: 'armchair',
+        });
+    });
+
+    it.each<[string, LiveContext]>([
+        ['the other half', { roll: 0.5 }],
+        ['without a roll', { roll: undefined }],
+        ['when he has nowhere to sit', { places: [] }],
+        ['without his cigarette', { hasCigarette: false }],
+    ])('is only saying that he is done, %s', (_when, over) => {
+        const { log, motor } = tidied(over);
+
+        expect(log).toContain('lazyDone');
+        expect(log).not.toContain('sitDown');
+        expect(motor.requests.at(-1)).toMatchObject({ type: 'place' });
     });
 });

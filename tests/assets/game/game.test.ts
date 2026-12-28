@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
+import type { Spot } from '../../../assets/game/ports/scenery';
 import { visitorActions } from '../../../assets/game/ports/visitor_actions';
 import { byId, lift, move, press, select, selectAll, take } from './dom';
 import {
@@ -186,6 +187,26 @@ describe('resizing', () => {
             run(60);
             expect(byId('locked').dataset.state).toBeUndefined();
             expect(byId('block').dataset.state).toBe('loose');
+        });
+
+        it('measures it at once while the monkey is in the background', (): void => {
+            const { game, heard, run, ask } = play();
+            game.showScenery({
+                names: ['bench'],
+                place: () => ({
+                    length: 100,
+                    at: (): Spot => ({ x: 300, y: 700, size: 0.5 }),
+                    rest: { x: 300, y: 600, size: 0.5 },
+                    pose: 'sit',
+                }),
+            });
+            ask({ type: 'visit', place: 'bench' });
+            run();
+            game.reshape(without('locked'));
+            run();
+
+            expect(heard('page.measured')).toHaveLength(1);
+            expect(monkey().dataset.pose).toBe('sit');
         });
 
         it('waits until every piece is home', (): void => {

@@ -594,3 +594,92 @@ describe('his own jump', () => {
         expect(events('monkey.hit')).not.toEqual([]);
     });
 });
+
+describe('in the background', () => {
+    const away = (specs = [spec(1, 400, 680)]): MonkeyHarness => {
+        const harness = withMonkey({ specs });
+        harness.monkey.recede({ x: 400, y: 640 }, 0.5);
+        return harness;
+    };
+
+    it('lets the page rest: his way there is none of the physics', () => {
+        const { world, monkey, advance } = away();
+        advance(60);
+
+        expect(world.resting).toBe(true);
+        expect(monkey.position).toEqual({ x: 400, y: 622.5 });
+    });
+
+    it('is taken by the hand, and has his size back there', () => {
+        const { world, monkey, advance } = away();
+
+        world.grab(MONKEY, { x: 400, y: 622 });
+        expect(monkey.away).toBe(false);
+        expect(world.monkeyHeld).toBe(true);
+        world.drag({ x: 200, y: 400 });
+        advance(60);
+
+        expect(monkey.size).toBe(1);
+        expect(monkey.position.x).toBeCloseTo(200, -1);
+    });
+
+    it('floats out in front when the gravity goes, not when it comes back', () => {
+        const { world, monkey } = away();
+        world.setZeroGravity(false);
+        expect(monkey.away).toBe(true);
+
+        world.setZeroGravity(true);
+
+        expect(monkey.away).toBe(false);
+    });
+
+    it('falls in front of the pieces to the floor, and moves none', () => {
+        const harness = away();
+        const { world, monkey, advance } = harness;
+        loosen(world, 1);
+        advance(60);
+        const before = positionOf(world, 1);
+
+        monkey.comeForward();
+        expect(world.resting).toBe(false);
+        advance(60);
+
+        expect(monkey.position.y).toBeCloseTo(665, 0);
+        expect(monkey.size).toBe(1);
+        expect(positionOf(world, 1).x).toBeCloseTo(before.x, 1);
+        expect(positionOf(world, 1).y).toBeCloseTo(before.y, 1);
+    });
+
+    it('keeps the loop going until he is his own size', () => {
+        const { world, monkey, advance } = withMonkey();
+        advance(60);
+        expect(world.resting).toBe(true);
+        monkey.recede({ x: 300, y: 700 }, 0.2);
+        advance(60);
+        monkey.comeForward();
+        Body.setPosition(monkey.body, { x: 300, y: 665 });
+
+        advance(20);
+        expect(monkey.size).toBeLessThan(1);
+        expect(world.resting).toBe(false);
+        advance(30);
+        expect(world.resting).toBe(true);
+    });
+
+    it('has nothing in his way to his cigarette', () => {
+        const { world, monkey, advance } = withMonkey({
+            monkeyAt: 300,
+            specs: [spec(1, 370, 680)],
+        });
+        loosen(world, 1);
+        advance(60);
+        world.loseCigarette(1, 'hit');
+        advance(60);
+        const wall = monkey.position;
+        expect(world.inHisWay()).toEqual([1]);
+
+        monkey.recede({ x: wall.x, y: 700 }, 1);
+
+        expect(world.inHisWay()).toEqual([]);
+    });
+});

@@ -25,7 +25,9 @@ export default defineBehaviour<MonkeyRequest>({
     kind: 'activity',
     priority: 80,
     triggers: ['bomb.placed'],
-    canStart: (context) => refuge(context) !== undefined,
+    // In the background no blast reaches him: he would run towards it.
+    canStart: (context) =>
+        context.inBackground !== true && refuge(context) !== undefined,
     lines: ['run'],
     *run(context, act) {
         const x = refuge(context);

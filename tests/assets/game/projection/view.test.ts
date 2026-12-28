@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOUSE } from '../../../../assets/game/projection/house';
+import { land } from '../../../../assets/game/projection/land';
 import { viewOf } from '../../../../assets/game/projection/view';
-import { landing } from './picture';
 
 const page = (
     width: number,
@@ -90,7 +90,7 @@ describe('viewOf', () => {
                 HOUSE.floor,
                 eye[2] + Math.cos(yaw) * HOUSE.road,
             ] as const;
-            const [x, y] = landing(nearest, HOUSE.camera, view);
+            const { x, y } = land(nearest, HOUSE.camera, view);
             expect(x).toBeCloseTo(view.center);
             expect(y).toBeCloseTo(view.ground);
         },

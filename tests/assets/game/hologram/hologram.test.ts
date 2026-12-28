@@ -15,7 +15,10 @@ import {
 import type { Shot } from '../../../../assets/game/hologram/projector';
 import { blend, looks } from '../../../../assets/game/projection/looks';
 import type { Picture } from '../../../../assets/game/projection/pen';
-import type { Scene } from '../../../../assets/game/projection/scene';
+import type {
+    Scene,
+    SceneObject,
+} from '../../../../assets/game/projection/scene';
 import { FakeBrowser } from '../frame/fake_environment';
 
 // The projector has its own test: this one keeps what it is asked for.
@@ -82,8 +85,10 @@ const screen = {
         }
     },
 };
-const onShown = vi.fn();
-const told = (): unknown[] => onShown.mock.calls.flat();
+const onShown = vi.fn<HologramOptions['onShown']>();
+// Whether the picture was there, each time it said so.
+const told = (): boolean[] =>
+    onShown.mock.calls.map(([scenery]) => scenery !== undefined);
 let gl: { getExtension: (name: string) => unknown } | null;
 let asked: unknown[];
 let browser: FakeBrowser;
@@ -242,6 +247,37 @@ describe('the hologram', () => {
         start({ scene: undefined });
         sizes.change();
         expect(mocks.loads[0]?.lines.length).toBeGreaterThan(12_000);
+    });
+
+    it('gives its places as the page shows them, whatever its size becomes', () => {
+        const [pole] = scene.objects;
+        const way = [
+            [0, -5],
+            [0, 0],
+        ] as const;
+        const rest = { way, spot: [1, 0.5, 0], tall: 3, pose: 'sit' } as const;
+        start({
+            scene: { ...scene, objects: [{ ...pole, rest } as SceneObject] },
+        });
+        const [shown] = onShown.mock.lastCall ?? [];
+
+        expect(shown?.names).toEqual(['pole']);
+        expect(shown?.place('moon', 70)).toBeUndefined();
+        const before = shown?.place('pole', 70)?.at(0);
+        expect(before?.y).toBeCloseTo(808);
+        // Twice as tall, half as big for the same place.
+        const [big, small] = [70, 140].map(
+            (height) => shown?.place('pole', height)?.rest.size ?? 0,
+        ) as [number, number];
+        expect(small).toBeCloseTo(big / 2);
+        page.height = 700;
+        expect(shown?.place('pole', 70)?.at(0).y).toBeCloseTo(608);
+
+        const lost = canvas();
+        context('lost', lost);
+        context('restored', lost);
+        expect(onShown).toHaveBeenCalledTimes(3);
+        expect(onShown.mock.lastCall?.[0]?.names).toEqual(['pole']);
     });
 
     it('draws the page as it is laid out', () => {

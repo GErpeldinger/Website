@@ -139,6 +139,8 @@ export interface GameEvents {
     // A hurried rebuild brought every piece home, and there were enough of them to end on a show: this
     // one.
     'rebuild.finished': { finale: Finale };
+    // He has put everything back by himself, and will go and rest.
+    'chores.finished': undefined;
     // The director wishes the monkey to miss each throw of the search that comes. Nothing else says it.
     'misses.wished': { how: Miss };
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
@@ -161,4 +163,4 @@ export interface GameEvents {
 }
 
 // What a behaviour may put on the bus itself. The rest is for the world, the visitor and the Brain.
-export type Announcement = 'rebuild.finished';
+export type Announcement = 'rebuild.finished' | 'chores.finished';

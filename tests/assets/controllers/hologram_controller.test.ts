@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HologramController from '../../../assets/controllers/hologram_controller';
 import { EventBus } from '../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../assets/game/events/game_events';
+import type { Scenery } from '../../../assets/game/ports/scenery';
 import { select } from '../game/dom';
 
 const mocks = vi.hoisted(() => {
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => {
         startHologram:
             vi.fn<
                 (options: {
-                    onShown: (shown: boolean) => void;
+                    onShown: (scenery: Scenery | undefined) => void;
                 }) => typeof hologram | undefined
             >(),
     };
@@ -27,8 +28,9 @@ const say = (name: string, detail?: unknown): void => {
     window.dispatchEvent(new CustomEvent(name, { detail }));
 };
 const reshape = vi.fn<(change: () => void) => void>();
+const showScenery = vi.fn();
 const play = (tier = 'full'): void => {
-    say('game:started', { game: { tier, reshape, events } });
+    say('game:started', { game: { tier, reshape, showScenery, events } });
 };
 let events: EventBus<GameEvents>;
 const explode = (): void => {
@@ -36,8 +38,9 @@ const explode = (): void => {
     events.emit('bomb.exploded', { id: 1, at, radius: 260, freed: [] });
 };
 // The hologram says that it came or went.
+const scenery: Scenery = { names: ['bench'], place: () => undefined };
 const shown = (on: boolean): void => {
-    mocks.startHologram.mock.lastCall?.[0].onShown(on);
+    mocks.startHologram.mock.lastCall?.[0].onShown(on ? scenery : undefined);
 };
 // The import settles in a few turns of the queue.
 const settle = async (): Promise<void> => {
@@ -166,6 +169,15 @@ describe('the hologram controller', () => {
         expect(reshape).toHaveBeenCalledTimes(2);
         reshape.mock.lastCall?.[0]();
         expect(board.dataset.physics).toBe('block');
+    });
+
+    it('shows the monkey the places of the picture, for as long as it is there', async () => {
+        play();
+        await settle();
+        shown(true);
+        expect(showScenery).toHaveBeenCalledExactlyOnceWith(scenery);
+        shown(false);
+        expect(showScenery).toHaveBeenLastCalledWith(undefined);
     });
 
     it('brings in a board that was not seen yet, as part of the picture', async () => {

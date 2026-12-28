@@ -3,6 +3,7 @@ import type { PhysicsWorld } from '../physics/world';
 import type { Outcome } from '../ports/motor';
 import type { Stance } from './appearance';
 import type { Hands } from './hands';
+import type { Outing } from './outing';
 
 // What a move works with. The world and the body are asked each time: they are built again when the
 // page is measured again.
@@ -13,6 +14,7 @@ export interface MoveContext {
     readonly elapsed: () => number;
     readonly hands: Hands;
     readonly stance: Stance;
+    readonly outing: Outing;
     // How many pieces may be on their way home at once.
     readonly mostFlying: number;
 }

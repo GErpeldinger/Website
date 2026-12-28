@@ -4,6 +4,7 @@ import {
     measureBounds,
     measureViewport,
     measurePieces,
+    isControl,
     pieceAt,
     prefersReducedMotion,
     resetPiece,
@@ -220,6 +221,20 @@ describe('pieceAt', () => {
         expect(pieceAt(found, byId('text'))).toBe(0);
         expect(pieceAt(found, byId('plain'))).toBeUndefined();
         expect(pieceAt(found, null)).toBeUndefined();
+    });
+});
+
+describe('isControl', () => {
+    it.each([
+        ['<a href="#"><b id="on">x</b></a>', true],
+        ['<button id="on">x</button>', true],
+        ['<aside data-out-of-play><p id="on">x</p></aside>', true],
+        ['<p id="on">x</p>', false],
+    ])('says whether a press is for the page: %s', (html, control) => {
+        document.body.innerHTML = html;
+
+        expect(isControl(byId('on'))).toBe(control);
+        expect(isControl(null)).toBe(false);
     });
 });
 

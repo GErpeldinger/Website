@@ -15,6 +15,10 @@ export interface MonkeyWorld {
     readonly facing: Facing;
     // Nothing weighs anything: he swims.
     readonly zeroGravity: boolean;
+    // He is in the background, on his way or at rest: nothing of the page reaches him but a hand.
+    readonly inBackground: boolean;
+    // The places he can go to there. None without a background.
+    readonly places: readonly string[];
 }
 
 declare module '../brain/behaviour' {

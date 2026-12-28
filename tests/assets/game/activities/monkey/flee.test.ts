@@ -87,6 +87,14 @@ describe('the monkey fleeing a bomb', () => {
         expect(act.say).not.toHaveBeenCalled();
     });
 
+    it('does not start in the background, where no blast reaches him', () => {
+        const flees = (inBackground: boolean): number =>
+            fleeing(300, { ...world, inBackground }).motor.requests.length;
+
+        expect(flees(true)).toBe(0);
+        expect(flees(false)).toBe(1);
+    });
+
     it('does not start without knowing the page and where he stands', () => {
         for (const context of [{ pageWidth: 1000 }, { monkeyX: 500 }, {}]) {
             expect(fleeing(300, context).motor.requests).toEqual([]);

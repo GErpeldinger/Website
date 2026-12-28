@@ -441,6 +441,11 @@ export const scenarios: readonly Scenario[] = [
         },
     },
     {
+        label: 'He goes and sits down',
+        note: 'What he does half of the time once he has tidied up by himself: he walks to the armchair of the hologram and smokes there for 90 s, or until something calls him. With no hologram, he only says so.',
+        run: makeHim('monkey/sit', 'He is at something more important.'),
+    },
+    {
         label: 'Knock his cigarette off',
         note: 'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
         run: knockOff,

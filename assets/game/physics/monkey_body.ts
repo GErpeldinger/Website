@@ -2,6 +2,7 @@ import { Body } from 'matter-js';
 import type { Point } from '../events/game_events';
 import {
     MONKEY_HEIGHT,
+    monkeyAwayFilter,
     monkeyBody,
     monkeyFilter,
     monkeyFlyingFilter,
@@ -46,6 +47,9 @@ const TAKE_OFF = 5;
 const ACCELERATION = 0.6;
 const FULL_SPEED = 22;
 const GAIN = 0.04;
+// Out of the background, he is back to his own size at this much a step: a quarter of a second from
+// the far end of the garden.
+const GROWTH = 0.035;
 // How much of the way to his new tilt he turns at each step.
 const TURN = 0.2;
 
@@ -106,6 +110,9 @@ export class MonkeyBody {
     #through: 'off' | 'on' | 'ending' = 'off';
     // The ceiling and the side walls collide with him.
     #walled = false;
+    // In the background, where nothing reaches him and his legs are not the body's.
+    #away = false;
+    #size = 1;
 
     constructor(x: number, floor: number) {
         this.body = monkeyBody(x, floor);
@@ -121,12 +128,24 @@ export class MonkeyBody {
     }
 
     get grounded(): boolean {
-        return isGrounded(
-            this.body.velocity.y,
-            this.#soles,
-            this.#floor,
-            this.#supported || this.#still >= WEDGED_STEPS,
+        return (
+            this.#away ||
+            isGrounded(
+                this.body.velocity.y,
+                this.#soles,
+                this.#floor,
+                this.#supported || this.#still >= WEDGED_STEPS,
+            )
         );
+    }
+
+    get away(): boolean {
+        return this.#away;
+    }
+
+    // How big he looks, from 1 on the page: less in the background, and until he has grown back.
+    get size(): number {
+        return this.#size;
     }
 
     // The y of the top of his head.
@@ -206,6 +225,7 @@ export class MonkeyBody {
     // of him in a single step. `overlaps` is told whether the pinned pieces count.
     rejoin(overlaps: (pinned: boolean) => boolean): void {
         if (
+            !this.#away &&
             this.#through === 'ending' &&
             (!this.#aloft || this.#walled || this.grounded) &&
             !overlaps(this.#walled || this.#aloft)
@@ -227,11 +247,13 @@ export class MonkeyBody {
     }
 
     #filter(): void {
-        this.body.collisionFilter = this.#aloft
-            ? monkeyFlyingFilter()
-            : this.#through !== 'off'
-              ? monkeyPassingFilter(this.#walled)
-              : monkeyFilter(this.#walled);
+        this.body.collisionFilter = this.#away
+            ? monkeyAwayFilter()
+            : this.#aloft
+              ? monkeyFlyingFilter()
+              : this.#through !== 'off'
+                ? monkeyPassingFilter(this.#walled)
+                : monkeyFilter(this.#walled);
     }
 
     // Walks to `x` at `speed`, in pixels per step. In zero gravity he swims to the point
@@ -270,6 +292,34 @@ export class MonkeyBody {
         this.#filter();
     }
 
+    // Puts him in the background, still, his soles at a point of the page and this big.
+    recede(soles: Point, size: number): void {
+        if (!this.#away) {
+            this.placeAt(this.position);
+            this.#away = true;
+            // Where he stood still says nothing of where he will come out.
+            this.#spot = undefined;
+            this.#still = 0;
+            Body.setStatic(this.body, true);
+            this.#filter();
+        }
+        this.#size = size;
+        Body.setPosition(this.body, {
+            x: soles.x,
+            y: soles.y - (MONKEY_HEIGHT / 2) * size,
+        });
+    }
+
+    // Back in the page's own plane where he is, in front of it all until he is on the floor.
+    comeForward(): void {
+        if (this.#away) {
+            this.#away = false;
+            Body.setStatic(this.body, false);
+            Body.setVelocity(this.body, { x: 0, y: 0 });
+            this.stepInFront();
+        }
+    }
+
     // Broke a piece in flight: he keeps this share of his speed, and gathers it again.
     slow(share: number): void {
         if (this.#flight) {
@@ -279,6 +329,7 @@ export class MonkeyBody {
 
     // Puts him upright and still at a point, as if he had just arrived there.
     placeAt(at: Point): void {
+        this.comeForward();
         this.halt();
         Body.setPosition(this.body, at);
         Body.setVelocity(this.body, { x: 0, y: 0 });
@@ -312,6 +363,10 @@ export class MonkeyBody {
     // Before the engine's step. Held by the visitor he is the spring's to move. `weightless`
     // is zero gravity, which the world says each step.
     beforeStep(held: boolean, weightless = false): void {
+        if (this.#away) {
+            return;
+        }
+        this.#size = Math.min(1, this.#size + GROWTH);
         this.#stay(held || weightless);
         this.#getOut(held || weightless);
         if (held) {

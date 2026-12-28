@@ -13,6 +13,7 @@ const calm: Appearance = {
     facing: 'right',
     gait: undefined,
     held: false,
+    behind: false,
     cigarette: 'lit',
 };
 
@@ -38,6 +39,7 @@ describe('the art', () => {
             '.flip .pose .breath .tail',
             '.leg-a',
             '.leg-b',
+            '.lap .shin-b',
             '.arms-up',
             '.head',
             '.eyes-white',
@@ -157,6 +159,7 @@ describe('what it shows', () => {
             facing: 'left',
             gait: undefined,
             held: false,
+            behind: false,
             cigarette: 'lit',
         });
 
@@ -320,6 +323,31 @@ describe('his eyes', () => {
         look.lookAt(undefined);
 
         expect(glance(look)).toEqual([null, null]);
+    });
+});
+
+describe('his place in the background', () => {
+    it('is behind the content, and in front of it anywhere else', () => {
+        const { look } = mount();
+        expect(look.element.dataset.plane).toBe('front');
+
+        look.show({ ...calm, behind: true });
+        expect(look.element.dataset.plane).toBe('back');
+        look.show(calm);
+        expect(look.element.dataset.plane).toBe('front');
+    });
+
+    it('makes him smaller, around his centre', () => {
+        const { look } = mount();
+
+        look.place({ x: 300, y: 665 }, 0, 0.45);
+        expect(look.element.style.transform).toBe(
+            'translate(272.0px, 629.0px) rotate(0.000rad) scale(0.450)',
+        );
+        look.place({ x: 300, y: 665 }, 0, 1);
+        expect(look.element.style.transform).toBe(
+            'translate(272.0px, 629.0px) rotate(0.000rad)',
+        );
     });
 });
 

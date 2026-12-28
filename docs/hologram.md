@@ -10,6 +10,8 @@ What the drone projects behind the page: a house and its garden, drawn in light.
 - **`colors`:** each has the light it is drawn in and how strong it is, from 0 to 1. A plant's follows the time of day.
 - **`objects`:** a name, a color, a place and a list of shapes. `narrow` slides an object sideways on a narrow page, to keep it in the frame.
 
+- **`rest`**, on an object, says that someone can go there: the `way` to it, on the floor, from the page's road, the `spot` where he then has his soles, how `tall` he would stand for the object, and his `pose`. The armchair has one. Another place (the door, the car) is another `rest`.
+
 A shape has a kind (`face`, `opening`, `box`, `pine`, `ground`…), drawn by `project.ts` and `shapes/`. The scene says what is there and in which material; how a wall, a tile or a curtain looks is in `materials.ts`, shared by every scene. Another scene is another file, and a kind only if it needs one. `scene.test.ts` reads each scene and checks its shapes, colors and materials.
 
 ## From a scene to a picture
@@ -31,6 +33,12 @@ A wall of plaster is one screen of dots, blue and tinted in turn, each a little 
 A small page gets fewer dots (`density`), in four steps, so that a resize rarely draws the scene again.
 
 `looks.ts` holds the light of each time of day, how much of each object's own color shows (75 %), and how much of the walls' (20 %).
+
+## Who walks in it
+
+`placeIn` (`places.ts`) says where a `rest` and the way to it land on the page, and how big someone is there: 1 on the road, then what the perspective gives, turning on the way into the size that suits the object: about 0.55 at the armchair on a 1280 px page, 0.25 on a phone. `land` (`land.ts`) is the shaders' own projection, in TypeScript, so he stands where the picture shows the ground, at every size. A step is as long all the way in the scene, so shorter on the page the farther he is.
+
+The hologram gives this to `onShown` as a `Scenery` (`ports/scenery.ts`), and nothing when it goes; the `hologram` controller hands it to `Game.showScenery`. Its places are computed at each look, so they follow a resize. The game knows neither the scene nor the hologram, and the hologram no monkey: how he walks there is in [architecture.md](architecture.md) (The monkey).
 
 ## On the page
 
@@ -66,6 +74,8 @@ On a page with scripts it first waits, unseen: its place is kept and a screen re
 ## Decisions
 
 - **A scene is data, and the projector is shared.** The drone will switch between scenes, so the projection is handed one and may not import it (ESLint). Rejected: a function that draws the house, which is what the study had, and where a second scene means a second drawing code.
+- **The way to a place is data too, not found.** The scene knows its own ground: three points go round the car, where a search for a way would need to know what each shape blocks.
+- **He is the page's own monkey, made smaller,** not a part of the picture. The picture draws nothing at rest, and he moves; and he keeps his colours against the blue. He is always the page's size on the road, while the picture shrinks with the page: with the perspective alone he hid the whole armchair on a phone. So the scene says how tall he is for it, and he takes that size little by little on the way, as nothing may jump.
 - **Projected with WebGL from numbers computed once**, over an image: it stays sharp at every size, its light turns with the time of day, and it can move with the drone.
 - **Colors at 75 %, walls at 20 %.** Full color looked like a drawing, and a tint alone like a plan. The walls stay almost blue: in their own sand color they were the brightest thing on the page.
 - **The hologram by day is the same blue, over a darker veil** of the sky. A cyan glow alone is weak on a light sky.

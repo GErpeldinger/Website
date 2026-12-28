@@ -16,6 +16,7 @@ import {
     type PieceSpec,
 } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
+import type { Scenery } from '../../../../assets/game/ports/scenery';
 import type {
     Layer,
     MotorTask,
@@ -46,6 +47,8 @@ interface Options {
     // The pieces that came loose and rest on the floor.
     loose?: number[];
     mostFlying?: number;
+    // What the background shows at each look.
+    scenery?: () => Scenery | undefined;
 }
 
 interface Scene {
@@ -93,6 +96,7 @@ export const setup = ({
     monkeyAt = 300,
     loose = [],
     mostFlying,
+    scenery,
 }: Options = {}): Harness => {
     const page = openPage();
     const { clock } = page;
@@ -114,6 +118,7 @@ export const setup = ({
         clock,
         wake,
         mostFlying,
+        scenery,
     });
     const frame = (count = 1, elapsed = STEP): void => {
         for (let i = 0; i < count; i++) {

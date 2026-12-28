@@ -9,6 +9,7 @@ import {
     cigaretteBody,
     cigaretteFilter,
     looseFilter,
+    monkeyAwayFilter,
     monkeyBody,
     monkeyFilter,
     monkeyFlyingFilter,
@@ -133,6 +134,10 @@ describe('the filters', () => {
             mask: GROUND | 4,
             group: 0,
         });
+    });
+
+    it('make the monkey in the background meet nothing', () => {
+        expect(monkeyAwayFilter()).toEqual({ category: 16, mask: 0, group: 0 });
     });
 
     it('make a taken piece collide with nothing', () => {

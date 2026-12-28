@@ -19,6 +19,12 @@
 <g class="smudge" fill="#0d0c0b" opacity=".45"><ellipse cx="33" cy="50" rx="4" ry="2.4"/><ellipse cx="21" cy="56" rx="3" ry="1.8"/></g>
 <circle class="badge" cx="19.6" cy="46.6" r="4.6" fill="#f4b547" stroke="#fff3c4" stroke-width=".8"/>
 <text class="print" x="16.2" y="48.6" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="700" font-size="6" fill="#e9e1d2">&gt;_</text>
+<g class="lap">
+  <g class="shin-a"><rect x="10.5" y="54" width="8" height="15" rx="3.6" fill="#7d756b"/><ellipse cx="13.4" cy="69.5" rx="5.6" ry="3.8" fill="#ddd2c3"/></g>
+  <g class="shin-b"><rect x="37.5" y="54" width="8" height="15" rx="3.6" fill="#7d756b"/><ellipse cx="42.6" cy="69.5" rx="5.6" ry="3.8" fill="#ddd2c3"/></g>
+  <path d="M25 53L15.5 56M31 53L40.5 56" stroke="#5b5650" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="14.6" cy="56" r="5.2" fill="#968e84"/><circle cx="41.4" cy="56" r="5.2" fill="#968e84"/>
+</g>
 <g class="head">
   <circle class="ear" cx="9" cy="23" r="6.5" fill="#968e84"/><circle class="ear" cx="47" cy="23" r="6.5" fill="#968e84"/>
   <circle cx="9" cy="23" r="3.4" fill="#ddd2c3"/><circle cx="47" cy="23" r="3.4" fill="#ddd2c3"/>

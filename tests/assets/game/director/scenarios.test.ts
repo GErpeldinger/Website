@@ -518,6 +518,19 @@ describe('the scenarios that fire an event', () => {
     });
 });
 
+describe('the armchair', () => {
+    it('has him go there by starting the activity', () => {
+        const { game, start } = setup();
+
+        expect(run('He goes and sits down', game)).toBeUndefined();
+
+        expect(start).toHaveBeenCalledExactlyOnceWith('monkey/sit');
+        expect(run('He goes and sits down', setup(false).game)).toBe(
+            'He is at something more important.',
+        );
+    });
+});
+
 describe('the cigarette scenarios', () => {
     it('knocks his cigarette off by starting the reflex on his Brain', () => {
         const { game, start } = setup();
@@ -923,6 +936,7 @@ describe('the list', () => {
             ['The last piece: kept', true],
             ['He hopes nobody saw', true],
             ['Lazy rebuild now', true],
+            ['He goes and sits down', true],
             ['Knock his cigarette off', true],
             ['Pieces between him and his cigarette', true],
             ['The same, and he misses every throw', true],
@@ -957,6 +971,7 @@ describe('the list', () => {
             'The same, but the hand keeps it for 8 s: he gives up after 6 s, says so, and does not bow.',
             'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',
             'Fires visitor.idle instead of waiting 15 s.',
+            'What he does half of the time once he has tidied up by himself: he walks to the armchair of the hologram and smokes there for 90 s, or until something calls him. With no hologram, he only says so.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
             'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
             'Where the page has room, he plants them in its side; elsewhere, and under reduced motion, they go home.',

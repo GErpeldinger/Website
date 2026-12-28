@@ -178,9 +178,11 @@ export class Bombs {
             }
         }
         const him = monkey();
-        // The blast reaches him a little further than a piece, and never pushes him gently.
-        const caught = him && blast.reach(him.body, 1.15);
-        if (caught) {
+        // The blast reaches him a little further than a piece, and never pushes him gently. Not in
+        // the background, which is behind the page.
+        const caught =
+            him && !him.away ? blast.reach(him.body, 1.15) : undefined;
+        if (him && caught) {
             him.struck();
             blast.throw(him.body, caught, Math.max(0.45, caught.near));
         }

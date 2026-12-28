@@ -56,7 +56,9 @@ export function* show(
         programme,
         // Before he looked about: a second press meanwhile may have emptied the page.
         size: piecesOut(context),
-        done: 'done',
+        done: (last) => {
+            last.say('done', undefined, { force: true });
+        },
         pause: (placed) => {
             // Held back while another line is up: he says it after a later piece.
             said ||= act.say(line);

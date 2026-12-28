@@ -4,7 +4,7 @@ import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
 import type { TimeOfDay } from '../sky/schedule';
 
-type Playing = Pick<Game, 'tier' | 'reshape' | 'events'>;
+type Playing = Pick<Game, 'tier' | 'reshape' | 'events' | 'showScenery'>;
 
 // What the page shows in the hologram's light while it is there. It waits, unseen, until it is
 // projected or settled: nothing more to wait for, it shows as the page's own (board_wait.css).
@@ -116,8 +116,9 @@ export default class extends Controller<HTMLElement> {
                 ],
                 time: this.#time,
                 reducedMotion: prefersReducedMotion(),
-                onShown: (shown): void => {
-                    project(game, shown);
+                onShown: (scenery): void => {
+                    game.showScenery(scenery);
+                    project(game, scenery !== undefined);
                 },
             });
             if (!this.#hologram) {

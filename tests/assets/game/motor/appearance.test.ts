@@ -16,6 +16,7 @@ describe('what he looks like', () => {
             facing: 'right',
             gait: undefined,
             held: false,
+            behind: false,
             cigarette: 'lit',
         });
     });

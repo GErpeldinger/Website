@@ -3,12 +3,14 @@ import type { Appearance } from '../look/look';
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { PhysicsWorld } from '../physics/world';
 import type { Facing, MonkeyRequest } from '../ports/monkey';
+import type { Scenery } from '../ports/scenery';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
 import { appearanceIn } from './appearance';
 import { lose } from './cigarette';
 import { Hands } from './hands';
 import type { Ending, MoveContext } from './move';
 import { moveFor } from './moves';
+import { Outing } from './outing';
 import { Overlays } from './overlays';
 
 export interface MonkeyMotorOptions {
@@ -21,6 +23,8 @@ export interface MonkeyMotorOptions {
     clock: ClockView;
     // A request came in outside the game's own events: the loop must run to carry it out.
     wake: () => void;
+    // What the background shows, while there is one.
+    scenery?: () => Scenery | undefined;
     // How many pieces a weak device can have in the air at once. No limit when not said.
     mostFlying?: number;
 }
@@ -47,7 +51,13 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     #elapsed = 0;
 
     constructor(options: MonkeyMotorOptions) {
-        const { world, body, clock, mostFlying = Infinity } = options;
+        const {
+            world,
+            body,
+            clock,
+            scenery = (): undefined => undefined,
+            mostFlying = Infinity,
+        } = options;
         this.#options = options;
         this.#context = {
             world,
@@ -55,6 +65,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             elapsed: (): number => this.#elapsed,
             hands: new Hands(world, body),
             mostFlying,
+            outing: new Outing({ body, scenery }),
             stance: {
                 pose: 'stand',
                 mood: 'calm',
@@ -77,9 +88,14 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         return this.#context.stance.facing;
     }
 
+    // He is in the background.
+    get away(): boolean {
+        return this.#context.outing.away;
+    }
+
     // A request that needs a frame each time is pending: the loop must go on.
     get busy(): boolean {
-        return this.#task?.poll !== undefined;
+        return this.#task?.poll !== undefined || this.#context.outing.astray;
     }
 
     perform(
@@ -95,7 +111,8 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
 
     step(elapsed: number): void {
         this.#elapsed = elapsed;
-        const { world, body, hands, stance } = this.#context;
+        const { world, body, hands, outing, stance } = this.#context;
+        outing.follow();
         const { heading, tumbling } = body();
         if (heading !== 0) {
             stance.facing = heading === 1 ? 'right' : 'left';
@@ -109,6 +126,10 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         const ending = task?.poll?.();
         if (task && ending !== undefined) {
             task.finish(ending);
+        }
+        // Cut on his way, by what then left him there: he comes back by himself.
+        if (!this.#task && outing.astray) {
+            this.#body({ type: 'stand' }, () => undefined);
         }
         hands.follow(elapsed);
         this.#show();
@@ -232,12 +253,13 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     }
 
     #show(): void {
-        const { world, body, hands, stance } = this.#context;
+        const { world, body, hands, outing, stance } = this.#context;
         this.#options.look.show(
             appearanceIn({
                 stance,
                 overlay: this.#overlays.shown,
                 body: body(),
+                outing,
                 held: world().monkeyHeld,
                 grip: hands.grip,
                 cigarette: world().cigaretteState,

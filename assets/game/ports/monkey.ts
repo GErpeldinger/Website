@@ -1,7 +1,9 @@
 import type { CigaretteLoss, ExitSide } from '../events/game_events';
+import type { RestPose } from './scenery';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
-// `strain`, `drag`, `tumble` and `fly` follow the body; a behaviour chooses the others. Walking is not a pose: it is
+// `strain`, `drag`, `tumble` and `fly` follow the body, and `sit` the place he rests at; a behaviour
+// chooses the others. Walking is not a pose: it is
 // the legs, whatever the upper body does.
 export type Pose =
     | 'stand'
@@ -21,10 +23,11 @@ export type Pose =
     | 'strain'
     | 'drag'
     | 'tumble'
-    | 'fly';
+    | 'fly'
+    | RestPose;
 export type ChosenPose = Exclude<
     Pose,
-    'carry' | 'strain' | 'drag' | 'tumble' | 'fly'
+    'carry' | 'strain' | 'drag' | 'tumble' | 'fly' | RestPose
 >;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
@@ -56,6 +59,8 @@ export type Misplaced = 'swapped' | 'crooked';
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
 // `mood` need `ms`: an overlay must end, or the reflex that asked would wait for ever.
+// In the background (`visit`), what moves him or needs his feet on the ground first brings him back to
+// the road, at the pace of the request, or at a run.
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
     // the way he cannot climb).
@@ -68,6 +73,9 @@ export type MonkeyRequest =
           through?: boolean;
           wary?: true;
       }
+    // Walks off the road into the background, to a place its scenery names (`places`), and rests there
+    // until another request moves him. `failed` if there is none (any more), or if he is taken on the way.
+    | { type: 'visit'; place: string; pace?: Pace }
     | { type: 'face'; direction: Facing }
     // Stops walking and stays still, upright on his feet; ends once he is.
     | { type: 'stand' }

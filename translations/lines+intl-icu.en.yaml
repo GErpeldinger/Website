@@ -161,6 +161,7 @@ hurry:
     - 'Yes, yes, speeding up.'
 lazyDone:
     - 'There. Nobody helped me, by the way.'
+sitDown:
     - 'Done. I’m going to sit down.'
 lostCig:
     - 'My smoke!'

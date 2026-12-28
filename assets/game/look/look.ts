@@ -12,6 +12,8 @@ export interface Appearance {
     gait: Pace | undefined;
     // The visitor has him in hand.
     held: boolean;
+    // He is in the background, behind the content.
+    behind: boolean;
     cigarette: CigaretteLook;
 }
 
@@ -46,17 +48,27 @@ export class Look {
             facing: 'right',
             gait: undefined,
             held: false,
+            behind: false,
             cigarette: 'lit',
         });
         host.append(element);
     }
 
-    show({ pose, mood, facing, gait, held, cigarette }: Appearance): void {
+    show({
+        pose,
+        mood,
+        facing,
+        gait,
+        held,
+        behind,
+        cigarette,
+    }: Appearance): void {
         const { dataset } = this.element;
         dataset.pose = pose;
         dataset.mood = mood;
         dataset.facing = facing;
         dataset.state = held ? 'held' : 'free';
+        dataset.plane = behind ? 'back' : 'front';
         if (cigarette === 'lit') {
             delete dataset.cigarette;
         } else {
@@ -71,10 +83,10 @@ export class Look {
         this.#glance();
     }
 
-    // His centre on the page, and how far he is turned.
-    place(at: Point, angle: number): void {
+    // His centre on the page, how far he is turned, and how big he is there.
+    place(at: Point, angle: number, size = 1): void {
         this.#at = at;
-        this.element.style.transform = `translate(${(at.x - FRAME.width / 2).toFixed(1)}px, ${(at.y - FRAME.height / 2).toFixed(1)}px) rotate(${angle.toFixed(3)}rad)`;
+        this.element.style.transform = `translate(${(at.x - FRAME.width / 2).toFixed(1)}px, ${(at.y - FRAME.height / 2).toFixed(1)}px) rotate(${angle.toFixed(3)}rad)${size < 1 ? ` scale(${size.toFixed(3)})` : ''}`;
         this.#glance();
     }
 

@@ -620,6 +620,7 @@ describe('the motor console', () => {
             'stop',
             'strain',
             'topple',
+            'visit',
             'walk',
         ]);
         expect(JSON.parse(field('payload').value)).toEqual(

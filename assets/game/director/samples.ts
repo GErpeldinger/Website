@@ -40,6 +40,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'page.measured': undefined,
     'rebuild.requested': { seed: 42, count: 7 },
     'rebuild.finished': { finale: 'bow' },
+    'chores.finished': undefined,
     'visitor.idle': undefined,
     'behaviour.started': {
         actor: 'monkey',
@@ -62,6 +63,7 @@ const monkeySamples: {
     [Type in MonkeyRequestType]: Extract<MonkeyRequest, { type: Type }>;
 } = {
     walk: { type: 'walk', x: 600, pace: 'walk' },
+    visit: { type: 'visit', place: 'armchair', pace: 'walk' },
     face: { type: 'face', direction: 'left' },
     stand: { type: 'stand' },
     stop: { type: 'stop' },

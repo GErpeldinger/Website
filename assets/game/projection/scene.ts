@@ -34,7 +34,19 @@ export interface SceneObject {
     at?: Point;
     // How far it slides sideways in a narrow frame, to stay in it.
     narrow?: number;
+    // Someone can go and rest there.
+    rest?: Rest;
     shapes: Shape[];
+}
+
+// How to get to an object, and how to stay there. The way is on the floor, from the page's road, and
+// the spot, where his soles are, is from the object's place.
+export interface Rest {
+    way: readonly [Pair, Pair, ...Pair[]];
+    spot: Point;
+    // How tall who rests there would stand, in the scene's metres: his size goes with the object's.
+    tall: number;
+    pose: 'sit';
 }
 
 export type Shape = { color?: string } & (

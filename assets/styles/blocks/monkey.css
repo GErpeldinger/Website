@@ -29,6 +29,11 @@
         cursor: grabbing;
     }
 
+    /* In the hologram's garden: in front of the picture, behind the content. */
+    .monkey[data-plane='back'] {
+        z-index: -1;
+    }
+
     .monkey .flip {
         transform-origin: 28px 36px;
     }
@@ -59,6 +64,14 @@
 
     .monkey .leg-b {
         transform-origin: 34px 58px;
+    }
+
+    .monkey .lap {
+        display: none;
+    }
+
+    .monkey .shin-b {
+        transform-origin: 41px 56px;
     }
 
     .monkey .arm-l .upper {
@@ -369,6 +382,30 @@
         transform: rotate(-88deg);
     }
 
+    /* Seated, seen from the front: his knees come at us over the edge of the seat, his feet hang from
+       them, and his head is low between his shoulders. An arm lies on the armrest. */
+    .monkey[data-pose='sit'] .leg-a,
+    .monkey[data-pose='sit'] .leg-b {
+        display: none;
+    }
+
+    .monkey[data-pose='sit'] .lap {
+        display: block;
+    }
+
+    .monkey[data-pose='sit'] .head {
+        translate: 0 5px;
+        scale: 0.9;
+    }
+
+    .monkey[data-pose='sit'] .arm-l .upper {
+        transform: rotate(52deg);
+    }
+
+    .monkey[data-pose='sit'] .arm-l .fore {
+        transform: rotate(-22deg);
+    }
+
     /* The board is too much for him, or a letter is not where it should be: teeth clenched, whatever the
        mood. */
     .monkey:is([data-pose='strain'], [data-pose='drag'], [data-pose='swat'])
@@ -511,39 +548,45 @@
             animation: monkey-tremble 0.12s linear infinite;
         }
 
-        /* Smoking: hand to mouth, a drag, the cigarette held up, an exhale, and back (6 s). */
-        .monkey[data-pose='smoke'] .cig-hand,
-        .monkey[data-pose='smoke'] .exhale {
+        /* Smoking: hand to mouth, a drag, the cigarette held up, an exhale, and back (6 s).
+           Seated, he does the same. */
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-hand,
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .exhale {
             display: block;
         }
 
-        .monkey[data-pose='smoke'] .arm-r .upper {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .arm-r .upper {
             animation: monkey-smoke-upper 6s ease-in-out infinite;
         }
 
-        .monkey[data-pose='smoke'] .arm-r .fore {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .arm-r .fore {
             animation: monkey-smoke-fore 6s ease-in-out infinite;
         }
 
-        .monkey[data-pose='smoke'] .head {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .head {
             animation: monkey-smoke-head 6s ease-in-out infinite;
         }
 
-        .monkey[data-pose='smoke'] .cig,
-        .monkey[data-pose='smoke'] .cig-smoke {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig,
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-smoke {
             animation: monkey-smoke-mouth 6s step-end infinite;
         }
 
-        .monkey[data-pose='smoke'] .cig-hand {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-hand {
             animation: monkey-smoke-hand 6s step-end infinite;
         }
 
-        .monkey[data-pose='smoke'] .cig .ember {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig .ember {
             animation: monkey-smoke-drag 6s ease-in-out infinite;
         }
 
-        .monkey[data-pose='smoke'] .exhale {
+        .monkey:is([data-pose='smoke'], [data-pose='sit']) .exhale {
             animation: monkey-smoke-exhale 6s linear infinite;
+        }
+
+        /* ... and swings the foot that hangs. */
+        .monkey[data-pose='sit'] .shin-b {
+            animation: monkey-swing 2.8s ease-in-out infinite;
         }
 
         .monkey .exhale circle {
@@ -1775,6 +1818,17 @@
         100% {
             opacity: 0;
             transform: translate(-7px, -11px) scale(2.6);
+        }
+    }
+
+    @keyframes monkey-swing {
+        0%,
+        100% {
+            transform: rotate(-14deg);
+        }
+
+        50% {
+            transform: rotate(6deg);
         }
     }
 

@@ -4,8 +4,10 @@ import type { Box, GameEvents, Point } from '../events/game_events';
 import { Look } from '../look/look';
 import { MonkeyMotor } from '../motor/monkey_motor';
 import { scrollOffset } from '../page/page';
+import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { PhysicsWorld } from '../physics/world';
+import type { Scenery } from '../ports/scenery';
 import { Voice, LINE_TIME } from '../voice/voice';
 
 export interface MonkeyOptions {
@@ -24,10 +26,15 @@ export interface MonkeyOptions {
     // How many pieces he may have in the air at once.
     mostFlying: number;
     viewport: () => Box;
+    // What the background shows, while there is one.
+    scenery?: () => Scenery | undefined;
     // Something needs the loop: a request from outside the game's own events.
     wake: () => void;
     scroll?: () => Point;
 }
+
+// Half of the least a finger can aim at, in px.
+const FINGER = 22;
 
 // The talk lasts with the line, never past its bubble.
 const talkTime = (text: string): number =>
@@ -53,13 +60,21 @@ export class Monkey {
             clock,
             wake: options.wake,
             mostFlying: options.mostFlying,
+            scenery: options.scenery,
         });
         this.#voice = new Voice({
             host,
             events,
             clock,
             actor: 'monkey',
-            anchor: (): Point => body().position,
+            // Small, he has his head nearer his centre: the bubble comes down with it.
+            anchor: (): Point => {
+                const { position, size } = body();
+                return {
+                    x: position.x,
+                    y: position.y + (MONKEY_HEIGHT / 2) * (1 - size),
+                };
+            },
             viewport,
         });
         // He talks while the line is up: a gesture over whatever he is doing.
@@ -102,6 +117,21 @@ export class Monkey {
         );
     }
 
+    // A press at `at` is on him. In the background he is behind the boxes of the content, which the
+    // pointer meets first, even where they are empty: he is found by his place, and no smaller than a finger.
+    isUnder(target: EventTarget | null, at?: Point): boolean {
+        const { away, position, size } = this.#options.body();
+        return (
+            this.look.contains(target) ||
+            (away &&
+                at !== undefined &&
+                Math.abs(at.x - position.x) <=
+                    Math.max(FINGER, (MONKEY_WIDTH / 2) * size) &&
+                Math.abs(at.y - position.y) <=
+                    Math.max(FINGER, (MONKEY_HEIGHT / 2) * size))
+        );
+    }
+
     // The Motor has requests to follow frame by frame.
     get busy(): boolean {
         return this.motor.busy;
@@ -111,7 +141,7 @@ export class Monkey {
     step(elapsed: number): void {
         this.motor.step(elapsed);
         const body = this.#options.body();
-        this.look.place(body.position, body.angle);
+        this.look.place(body.position, body.angle, body.size);
         this.#voice.place();
     }
 

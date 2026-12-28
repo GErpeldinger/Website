@@ -83,6 +83,8 @@ describe('what the game tells his behaviours', () => {
             free: true,
             facing: 'right',
             zeroGravity: false,
+            inBackground: false,
+            places: [],
         });
     });
 

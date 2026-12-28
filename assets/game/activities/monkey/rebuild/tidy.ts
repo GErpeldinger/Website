@@ -32,8 +32,8 @@ export interface Tidying {
     pause: (placed: number) => Pause | undefined;
     // How many pieces were away when he set to work, if some may have gone home since.
     size?: number;
-    // What he says once every piece is home, unless he makes a finale of it.
-    done: string;
+    // What he says or does once every piece is home, unless he makes a finale of it.
+    done: (act: Act) => void;
 }
 
 // Between two pieces sent from where they lie.
@@ -180,7 +180,11 @@ export function* tidy(
     // The last word: `monkey/finale` has it when the page is whole again after a job of some size.
     const conclude = (missing: boolean): void => {
         if (missing || !finale || !deservesFinale(size)) {
-            act.say(missing ? 'oneMissing' : done, undefined, { force: true });
+            if (missing) {
+                act.say('oneMissing', undefined, { force: true });
+            } else {
+                done(act);
+            }
             return;
         }
         act.emit('rebuild.finished', {

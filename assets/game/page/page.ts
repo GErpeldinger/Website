@@ -83,6 +83,10 @@ export const pieceAt = (
     return element ? measured.ids.get(element) : undefined;
 };
 
+// A link, a button or the dock: a press on it is its own, whatever the game shows under it.
+export const isControl = (target: Element | null): boolean =>
+    target?.closest('a, button, [data-out-of-play]') != null;
+
 // The floor is the top of the ground strip, which the CSS places: it is measured, never assumed.
 // Without a strip the page's own bottom is the floor.
 export const measureBounds = (scroll: Point): Bounds => {

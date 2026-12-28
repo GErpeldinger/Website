@@ -144,6 +144,7 @@ describe('the monkey', () => {
             facing: 'right',
             gait: undefined,
             held: false,
+            behind: false,
             cigarette: 'lit',
         });
 
@@ -269,6 +270,44 @@ describe('his eyes', () => {
         move({ x: 900, y: 665 });
 
         expect(pupils()).toEqual([null, null]);
+    });
+});
+
+describe('in the background', () => {
+    it('is drawn as small as he is there, his bubble nearer his head', () => {
+        const { monkey, bubble, say, body } = setup();
+        body.recede({ x: 300, y: 565 }, 0.5);
+        monkey.step(0);
+        say('Salut');
+
+        // His centre is at 547.5, and his head half as far over it.
+        expect(monkey.look.element.style.transform).toBe(
+            'translate(272.0px, 511.5px) rotate(0.000rad) scale(0.500)',
+        );
+        expect(bubble().style.transform).toBe('translate(250.0px, 477.0px)');
+    });
+
+    it('is under a press near him, though the content is over him', () => {
+        const { monkey, body, host } = setup();
+        const at = (x: number, y: number): boolean =>
+            monkey.isUnder(host, { x, y });
+        expect(at(300, 665)).toBe(false);
+
+        body.recede({ x: 300, y: 508.75 }, 0.25);
+        // His centre is at 500, and he is smaller than a finger.
+        expect([at(278, 500), at(322, 500)]).toEqual([true, true]);
+        expect([at(277, 500), at(323, 500)]).toEqual([false, false]);
+        expect([at(300, 478), at(300, 522)]).toEqual([true, true]);
+        expect([at(300, 477), at(300, 523)]).toEqual([false, false]);
+        expect(monkey.isUnder(host)).toBe(false);
+        expect(monkey.isUnder(monkey.look.element)).toBe(true);
+
+        // Nearly his own size: 38 by 66.5 px.
+        body.recede({ x: 300, y: 533.25 }, 0.95);
+        expect([at(300, 467), at(300, 533)]).toEqual([true, true]);
+        expect([at(300, 466), at(300, 534)]).toEqual([false, false]);
+        body.recede({ x: 300, y: 570 }, 2);
+        expect([at(260, 500), at(259, 500)]).toEqual([true, false]);
     });
 });
 

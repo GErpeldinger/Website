@@ -74,6 +74,7 @@
         class="dock"
         aria-label="{{ 'dock.label'|trans }}"
         data-controller="dock"
+        data-out-of-play
         data-action="game:started@window->dock#start game:stopped@window->dock#stop pointerdown@window->dock#place:capture pointerup@window->dock#lift pointercancel@window->dock#forget contextmenu@window->dock#refuseMenu click@window->dock#swallow:capture keydown@window->dock#escape"
     >
         {% set tool = {'data-dock-target': 'tool', 'data-action': 'dock#select'} %}

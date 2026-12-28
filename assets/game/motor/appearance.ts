@@ -9,6 +9,7 @@ import type {
     Pose,
 } from '../ports/monkey';
 import type { Grip } from './hands';
+import type { Outing } from './outing';
 import type { Overlay } from './overlays';
 
 const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
@@ -44,7 +45,13 @@ export interface Stance {
 export interface Situation {
     stance: Stance;
     overlay: Overlay;
-    body: { flying: boolean; tumbling: boolean; heading: -1 | 0 | 1 };
+    body: {
+        flying: boolean;
+        tumbling: boolean;
+        heading: -1 | 0 | 1;
+        away: boolean;
+    };
+    outing: Pick<Outing, 'pose' | 'walking'>;
     // The visitor has him in hand.
     held: boolean;
     // How he holds the piece in his hands, if there is one.
@@ -52,7 +59,10 @@ export interface Situation {
     cigarette: CigaretteState;
 }
 
-const poseIn = ({ stance, overlay, body, grip }: Situation): Pose => {
+const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
+    if (outing.pose) {
+        return outing.pose;
+    }
     if (body.flying) {
         return 'fly';
     }
@@ -68,14 +78,17 @@ const poseIn = ({ stance, overlay, body, grip }: Situation): Pose => {
 
 // What the Look is told to show of him.
 export const appearanceIn = (situation: Situation): Appearance => {
-    const { stance, overlay, body, held, cigarette } = situation;
-    const steps = !held && !body.tumbling && !body.flying && body.heading !== 0;
+    const { stance, overlay, body, outing, held, cigarette } = situation;
+    const steps =
+        outing.walking ||
+        (!held && !body.tumbling && !body.flying && body.heading !== 0);
     return {
         pose: poseIn(situation),
         mood: overlay.mood ?? stance.mood,
         facing: stance.facing,
         gait: steps ? stance.pace : undefined,
         held,
+        behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
     };
 };

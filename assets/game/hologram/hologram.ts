@@ -4,7 +4,9 @@ import { Clock } from '../clock/clock';
 import { Frame, type FrameEnvironment } from '../frame/frame';
 import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
+import { placeIn, placesOf } from '../projection/places';
 import { project } from '../projection/project';
+import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
 import { viewOf, type View } from '../projection/view';
 import { Disturbance, knockOf } from './disturbance';
@@ -20,8 +22,9 @@ export interface HologramOptions {
     texts: readonly HTMLElement[];
     time: TimeOfDay;
     reducedMotion: boolean;
-    // Told each time the picture comes or goes, for what the page shows in its light.
-    onShown: (shown: boolean) => void;
+    // Told each time the picture comes, with the places it shows, or goes, with nothing: for what the
+    // page shows in its light, and for who walks in it.
+    onShown: (scenery: Scenery | undefined) => void;
     scene?: Scene;
     environment?: FrameEnvironment;
 }
@@ -101,7 +104,7 @@ export class Hologram {
             this.#sizes.observe(text);
         }
         this.#frame.wake();
-        options.onShown(true);
+        options.onShown(this.#scenery);
     }
 
     // The light of another time of day.
@@ -152,6 +155,15 @@ export class Hologram {
         return viewOf({ width, height, ground: ground.offsetTop }, this.#scene);
     }
 
+    // Its places follow the page: each is computed when asked for, from the view the picture is drawn in.
+    get #scenery(): Scenery {
+        return {
+            names: placesOf(this.#scene),
+            place: (name, height) =>
+                placeIn(this.#scene, this.#view, name, height),
+        };
+    }
+
     get #settled(): boolean {
         return (
             !this.#projector ||
@@ -163,7 +175,7 @@ export class Hologram {
     #remove(): void {
         this.#canvas.remove();
         this.#drone.remove();
-        this.#options.onShown(false);
+        this.#options.onShown(undefined);
     }
 
     // A phone takes the context of a page in the background: the page goes on without the hologram,
@@ -195,7 +207,7 @@ export class Hologram {
                 this.#appeared = this.#clock.now();
                 this.#options.backdrop.append(this.#canvas, this.#drone);
                 this.#frame.wake();
-                this.#options.onShown(true);
+                this.#options.onShown(this.#scenery);
             },
             { signal },
         );

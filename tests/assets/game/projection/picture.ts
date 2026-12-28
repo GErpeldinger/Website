@@ -3,8 +3,7 @@ import {
     Pen,
     type Picture,
 } from '../../../../assets/game/projection/pen';
-import type { Camera, Color } from '../../../../assets/game/projection/scene';
-import type { View } from '../../../../assets/game/projection/view';
+import type { Color } from '../../../../assets/game/projection/scene';
 import type { Point } from '../../../../assets/game/projection/vector';
 
 // What the tests of the shapes share: a pen, and ways to read what it drew.
@@ -109,16 +108,4 @@ export const printOf = (picture: Picture): string => {
         hullOf(picture).length / 3,
     ];
     return `${counts.join(' ')} ${(sum >>> 0).toString(16)}`;
-};
-
-// Where a point of the scene lands on the page: what the shaders compute.
-export const landing = (
-    [x, y, z]: Point,
-    { eye, yaw }: Camera,
-    { center, horizon, focal }: View,
-): [x: number, y: number] => {
-    const [dx, dy, dz] = [x - eye[0], y - eye[1], z - eye[2]];
-    const depth = Math.sin(yaw) * dx + Math.cos(yaw) * dz;
-    const aside = Math.cos(yaw) * dx - Math.sin(yaw) * dz;
-    return [center + (focal * aside) / depth, horizon - (focal * dy) / depth];
 };

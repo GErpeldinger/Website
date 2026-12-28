@@ -11,13 +11,19 @@ import { piece } from '../stage';
 
 type Script = ReturnType<typeof answering>;
 
+const saying =
+    (line: string): Tidying['done'] =>
+    (act) => {
+        act.say(line, undefined, { force: true });
+    };
+
 // A tidy, answered step by step: at a run, with nothing to say on the way, unless told otherwise.
 const tidying = (world: Changing, options: Partial<Tidying> = {}): Script =>
     answering(
         (act) =>
             tidy(act, {
                 pace: 'run',
-                done: 'done',
+                done: saying('done'),
                 pause: () => undefined,
                 ...options,
             }),
@@ -564,7 +570,7 @@ describe('the finale of a hurried tidy', () => {
         [
             'a rebuild of his own accord',
             { loosePieces: six },
-            { programme: undefined, done: 'lazyDone' },
+            { programme: undefined, done: saying('lazyDone') },
             'lazyDone',
         ],
     ])('is not for %s', (_what, fields, options, line) => {

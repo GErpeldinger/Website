@@ -186,7 +186,11 @@ export class PhysicsWorld {
             this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
             !this.#pieces.quivering &&
-            !this.#tornado.running
+            !this.#tornado.running &&
+            // He falls from the background, or grows back in the hand.
+            (this.#monkey === undefined ||
+                this.#monkey.away ||
+                this.#monkey.size === 1)
         );
     }
 
@@ -303,7 +307,7 @@ export class PhysicsWorld {
     inHisWay(): number[] {
         const { monkey } = this;
         const cigarette = this.cigarette();
-        return monkey && cigarette && !this.cigaretteHeld
+        return monkey && !monkey.away && cigarette && !this.cigaretteHeld
             ? this.#pieces.beside(
                   monkey.position,
                   Math.sign(cigarette.x - monkey.position.x),
@@ -377,6 +381,8 @@ export class PhysicsWorld {
         this.#options.events.emit('gravity.changed', { zero: on });
         if (on) {
             this.#pieces.setAdrift(this.#options.random);
+            // It reaches everything real, wherever he is: he floats out to the front.
+            this.#monkey?.comeForward();
         }
     }
 
@@ -484,6 +490,7 @@ export class PhysicsWorld {
             return false;
         }
         const { events } = this.#options;
+        monkey.comeForward();
         this.#hand.take(
             {
                 id: MONKEY,

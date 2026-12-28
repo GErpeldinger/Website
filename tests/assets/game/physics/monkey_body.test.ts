@@ -1577,3 +1577,96 @@ describe('flying', () => {
         expect(mask(monkey)).toBe(1 | 2 | 4 | 8 | 32);
     });
 });
+
+describe('in the background', () => {
+    const away = (size = 0.5): MonkeyBody => {
+        const monkey = standing();
+        monkey.recede({ x: 400, y: 600 }, size);
+        return monkey;
+    };
+
+    it('is nowhere else, and as big as he always is', () => {
+        const monkey = standing();
+
+        expect([monkey.away, monkey.size]).toEqual([false, 1]);
+        expect(monkey.trapped).toBe(false);
+        monkey.comeForward();
+        expect(monkey.body.collisionFilter.group).toBe(0);
+        expect(solid(monkey)).toBe(true);
+    });
+
+    it('has his soles where he is told, at the size he is there', () => {
+        const monkey = away();
+
+        expect(monkey.away).toBe(true);
+        expect(monkey.size).toBe(0.5);
+        expect(monkey.position).toEqual({ x: 400, y: 582.5 });
+        const filter = monkey.body.collisionFilter;
+        monkey.recede({ x: 410, y: 590 }, 0.4);
+        // Already there: only moved.
+        expect(monkey.body.collisionFilter).toBe(filter);
+        expect(monkey.size).toBe(0.4);
+        expect(monkey.position).toEqual({ x: 410, y: 576 });
+    });
+
+    it('is still and upright there, touched by nothing, and on his feet', () => {
+        const monkey = walkingTo(800);
+        Body.setAngle(monkey.body, 1);
+        Body.setVelocity(monkey.body, { x: 5, y: 5 });
+        monkey.recede({ x: 400, y: 600 }, 0.5);
+        step(monkey, 10);
+
+        expect(monkey.angle).toBe(0);
+        expect(monkey.body.isStatic).toBe(true);
+        expect(monkey.heading).toBe(0);
+        expect(monkey.grounded).toBe(true);
+        expect(mask(monkey)).toBe(0);
+        expect(monkey.size).toBe(0.5);
+        // What was to end his passing through the pieces has no say there.
+        monkey.passThrough(false);
+        monkey.rejoin(() => true);
+        expect(mask(monkey)).toBe(0);
+    });
+
+    it('comes back in front of the page, still, and grows to his size', () => {
+        const monkey = away();
+        const front = standing();
+        front.stepInFront();
+
+        monkey.comeForward();
+
+        expect(monkey.away).toBe(false);
+        expect(monkey.body.isStatic).toBe(false);
+        expect(monkey.body.velocity).toEqual({ x: 0, y: 0 });
+        expect(mask(monkey)).toBe(mask(front));
+        expect(mask(monkey)).not.toBe(0);
+        expect(monkey.size).toBe(0.5);
+        step(monkey);
+        expect(monkey.size).toBeCloseTo(0.535);
+        step(monkey, 13);
+        expect(monkey.size).toBeCloseTo(0.99);
+        step(monkey, 2);
+        expect(monkey.size).toBe(1);
+    });
+
+    it('comes back with nothing under him, though he had long stood still before', () => {
+        const monkey = standing();
+        step(monkey, 60);
+        monkey.recede({ x: monkey.position.x, y: 400 }, 1);
+
+        monkey.comeForward();
+
+        expect(monkey.grounded).toBe(false);
+        step(monkey);
+        expect(monkey.grounded).toBe(false);
+    });
+
+    it('is over once he is put somewhere in the page', () => {
+        const monkey = away();
+
+        monkey.placeAt({ x: 100, y: 665 });
+
+        expect(monkey.away).toBe(false);
+        expect(monkey.position).toEqual({ x: 100, y: 665 });
+    });
+});

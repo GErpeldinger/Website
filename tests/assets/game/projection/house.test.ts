@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOUSE } from '../../../../assets/game/projection/house';
+import { land } from '../../../../assets/game/projection/land';
 import { project } from '../../../../assets/game/projection/project';
 import type { Shape } from '../../../../assets/game/projection/scene';
 import { viewOf } from '../../../../assets/game/projection/view';
-import { hullOf, landing, linesOf, printOf } from './picture';
+import { hullOf, linesOf, printOf } from './picture';
 
 describe('the house', () => {
     it.each([
@@ -25,9 +26,9 @@ describe('the house', () => {
             const places = [
                 ...linesOf(picture).flatMap(({ from, to }) => [from, to]),
                 ...hullOf(picture).map(({ at }) => at),
-            ].map((point) => landing(point, HOUSE.camera, view));
-            const xs = places.map(([x]) => x);
-            const ys = places.map(([, y]) => y);
+            ].map((point) => land(point, HOUSE.camera, view));
+            const xs = places.map(({ x }) => x);
+            const ys = places.map(({ y }) => y);
             expect(Math.min(...xs)).toBeGreaterThan(0);
             expect(Math.max(...xs)).toBeLessThan(width);
             expect(Math.max(...ys)).toBeLessThanOrEqual(view.ground);
@@ -66,7 +67,7 @@ describe('the house', () => {
             expect(objects[0]?.narrow).toBeUndefined();
             const xs = linesOf(project({ ...HOUSE, objects }, view))
                 .flatMap(({ from, to }) => [from, to])
-                .map((point) => landing(point, HOUSE.camera, view)[0]);
+                .map((point) => land(point, HOUSE.camera, view).x);
             return [Math.min(...xs), Math.max(...xs)];
         };
         const [left, right] = across('armchair');

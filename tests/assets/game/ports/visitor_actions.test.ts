@@ -65,10 +65,13 @@ describe('the visitor’s actions', () => {
         expect(counted).toEqual(['throws']);
     });
 
-    it('counts no throw of the monkey himself', () => {
-        events.emit('monkey.thrown', { speed: 20 });
-
+    it('counts a throw of the monkey himself as one, not a grab or a drop', () => {
+        events.emit('monkey.grabbed', { at: { x: 0, y: 0 } });
+        events.emit('monkey.dropped', undefined);
         expect(counted).toEqual([]);
+
+        events.emit('monkey.thrown', { speed: 20 });
+        expect(counted).toEqual(['throws']);
     });
 
     it('counts nothing of what the director panel fires', () => {

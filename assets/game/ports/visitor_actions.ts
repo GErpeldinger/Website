@@ -36,6 +36,7 @@ export const visitorActions = (
         events.on('tornado.started', one('tornadoes')),
         // Only his hand throws: what the monkey sends home is a delivery, with no event.
         events.on('item.thrown', one('throws')),
+        events.on('monkey.thrown', one('throws')),
         events.on(
             'item.freed',
             real(({ id }) => {

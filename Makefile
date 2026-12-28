@@ -40,7 +40,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 ROLES := Controller|Enum|Exception|Form|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -103,7 +103,8 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test audit-test ## Run every check CI runs, tests and mutation testing included
+# Mutation testing comes last: it takes minutes, and a quick check that fails must not wait for it.
+check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test changed-lines-test audit-test mutate ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -179,6 +180,8 @@ CHANGED_TS = $(shell git rev-parse --verify --quiet $(BASE) >/dev/null \
 	&& { git diff --name-only --diff-filter=ACMR --merge-base $(BASE) -- 'assets/*.ts' ':!assets/app.ts'; \
 		git ls-files --others --exclude-standard -- 'assets/*.ts' ':!assets/app.ts'; } \
 	| paste -sd, -)
+# ONLY_LINES=1 mutates only the lines changed in them: a commit's check, as the push does the files.
+MUTATED_TS = $(if $(ONLY_LINES),$(shell sh $(TOOLS)/changed-lines.sh $(BASE)),$(CHANGED_TS))
 # Incremental mode only for mutate-all (--incremental): Stryker 10.1.1 keeps a static mutant's
 # survival after the test that kills it is written, and counts stale results of files it doesn't
 # mutate. CI saves its cache only after a green job, so no survivor gets in there.
@@ -194,15 +197,13 @@ ports-test: $(IMAGES)
 	env -u HTTP_PORT -u HTTPS_PORT -u HTTP3_PORT SERVER_NAME=ports-test APP_SECRET=ports-test \
 		docker compose -f compose.yaml -f compose.prod.yaml config --format json | $(PHP) sh deploy/ports-test.sh
 
-# One container, one warmup and one test run for the PHP checks: the run also mutation-tests
-# the changed classes. The targets below run each step alone.
+# One container and one warmup for the PHP checks. The targets below run each step alone.
 php: vendor
 	$(PHP) sh -c '$(BUMPED) && $(WARM) && $(PHPSTAN) && $(RECTOR) --dry-run && $(ECS) \
-		&& $(TWIG) && $(PEST) $(if $(CHANGED_CLASSES),$(MUTATE) --class="$(CHANGED_CLASSES)")'
+		&& $(TWIG) && $(PEST)'
 
-# The tests, then the mutation testing of the changed TypeScript sources.
 js: node_modules
-	$(NODE) sh -c '$(VITEST)$(if $(CHANGED_TS), && $(STRYKER) --mutate "$(CHANGED_TS)")'
+	$(NODE) $(VITEST)
 
 phpstan: vendor
 	$(PHP) sh -c '$(WARM) && $(PHPSTAN)'
@@ -223,7 +224,7 @@ test: vendor node_modules ## Run the PHP and JavaScript tests
 
 mutate: vendor node_modules ## Mutation-test the PHP classes and TypeScript sources changed since BASE (origin/main)
 	@$(if $(CHANGED_CLASSES),$(PHP) $(PEST) $(MUTATE) --class="$(CHANGED_CLASSES)",echo "Mutation testing: no PHP class changed since $(BASE).")
-	@$(if $(CHANGED_TS),$(NODE) $(STRYKER) --mutate "$(CHANGED_TS)",echo "Mutation testing: no TypeScript source changed since $(BASE).")
+	@$(if $(MUTATED_TS),$(NODE) $(STRYKER) --mutate "$(MUTATED_TS)",echo "Mutation testing: no TypeScript source changed since $(BASE).")
 
 # On CI, every class and every TypeScript source, including any that no test declares with covers().
 # FORCE=1 redoes every mutant: Stryker's incremental results miss a change to a helper, an imported
@@ -240,6 +241,10 @@ mutate-ts: node_modules
 # The shard script, against a temporary tree of sources.
 shard-test: $(IMAGES)
 	$(NODE) sh $(TOOLS)/shard-test.sh
+
+# On the host, like `layout-test`: it needs git.
+changed-lines-test:
+	sh $(TOOLS)/changed-lines-test.sh
 
 # The advisories of the production dependencies: it needs the network and answers differently from
 # one day to the next, so it is not in `check`. CI runs it in its own job, which doesn't gate the
@@ -307,7 +312,7 @@ clean-tree:
 
 # Git runs no pre-commit hook during a rebase, so each rewritten commit is checked here.
 fold: clean-tree ## Fold the fixup! commits since BASE (origin/main), checking every rewritten commit
-	GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'make check BASE=HEAD~1' $(BASE)
+	GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash --exec 'make check BASE=HEAD~1 ONLY_LINES=1' $(BASE)
 
 # Its own project, one per checkout (dev's root-owned caddy volumes break the non-root image,
 # and two worktrees must not share a stack), on its own ports so it runs next to the dev stack.

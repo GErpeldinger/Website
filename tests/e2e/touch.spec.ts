@@ -1,5 +1,5 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
-import { open } from './pages.ts';
+import { onStrongDevice, open } from './pages.ts';
 
 // Real fingers, through the browser's own input: it decides what scrolls, what zooms and which
 // press becomes a click, which events made in the page would not show.
@@ -225,6 +225,71 @@ test.describe('a finger', () => {
 
         await expect(page.locator('.bomb')).toHaveCount(0);
         await expect(page.locator('[data-state="held"]')).toHaveCount(0);
+    });
+
+    // An iPhone makes no click of a tap on what it doesn't find clickable, as seen on the owner's.
+    for (const [tool, placed] of [
+        ['bomb', '.bomb'],
+        ['tornado', '[data-tornado]'],
+    ] as const) {
+        test(`that taps the page with a ${tool} in hand places it, without a click`, async ({
+            page,
+        }) => {
+            await page.addInitScript(() => {
+                window.addEventListener(
+                    'click',
+                    (event) => {
+                        if (!(event.target as Element).closest('a, button')) {
+                            event.stopImmediatePropagation();
+                        }
+                    },
+                    { capture: true },
+                );
+            });
+            await onStrongDevice(page);
+            await open(page, '/fr/');
+            const fingers = await Fingers.on(page);
+            await fingers.tap(
+                await middle(page, `[data-dock-tool-param="${tool}"]`),
+            );
+
+            await fingers.tap(MARGIN);
+
+            await expect(page.locator(placed)).toHaveCount(1);
+        });
+    }
+
+    test('that rests with a bomb in hand selects no text, and places it once lifted', async ({
+        page,
+    }) => {
+        const selectable = (selector: string): Promise<string> =>
+            page
+                .locator(selector)
+                .first()
+                .evaluate((element) => getComputedStyle(element).userSelect);
+        await onStrongDevice(page);
+        await open(page, '/fr/');
+        // Projected, the board is no piece, whose text can never be selected.
+        await page.locator('.board[data-projected]').waitFor();
+        const fingers = await Fingers.on(page);
+        const text = await middle(page, '.board h2');
+        expect(await selectable('.board h2')).toBe('auto');
+        await fingers.tap(await middle(page, BOMB));
+        expect(await selectable('.board h2')).toBe('none');
+        await expect(page.locator('.scene')).toHaveCSS(
+            'touch-action',
+            'manipulation',
+        );
+
+        await fingers.down(text);
+        await page.waitForTimeout(1200);
+        await expect(page.locator('.bomb')).toHaveCount(0);
+        expect(
+            await page.evaluate(() => window.getSelection()?.toString()),
+        ).toBe('');
+        await fingers.up();
+
+        await expect(page.locator('.bomb')).toHaveCount(1);
     });
 
     test('scrolls from the legal link, which it follows even with a bomb in hand', async ({

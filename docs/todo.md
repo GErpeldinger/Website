@@ -10,7 +10,7 @@ It ends with the site open to everyone. Everything below this section comes afte
 
 ### Missing
 
-- A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, the page loads in place and doesn't move when it fits the screen, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
+- A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, a tap or a long press with the bomb or the tornado in hand places it and selects no text, also just beside a link or a dock button, two quick taps place two and don't zoom, the page loads in place and doesn't move when it fits the screen, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
 
 ### Opening
 

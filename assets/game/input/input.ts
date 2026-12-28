@@ -1,6 +1,7 @@
 import type { Point } from '../events/game_events';
 import { scrollOffset } from '../page/page';
 import { PointerTracker } from './pointer_tracker';
+import { strayed, TOUCH_SLOP } from './slop';
 
 // What the visitor's hand can do to the game.
 export interface InputHooks {
@@ -28,8 +29,6 @@ export interface InputOptions {
 // A mouse grabs as soon as it moves past this, in CSS pixels. Not before, or a click on a link
 // would free it and let it fall.
 const MOUSE_SLOP = 4;
-// A finger is less steady: a tap on a link may move it this far.
-const TOUCH_SLOP = 10;
 // The click of a release comes within this many ms of it.
 const CLICK_WINDOW = 50;
 
@@ -172,14 +171,10 @@ export class Input {
             this.#hooks.drag(page);
             return;
         }
-        const moved = Math.hypot(
-            client.x - gesture.startClient.x,
-            client.y - gesture.startClient.y,
-        );
-        if (moved <= (gesture.touch ? TOUCH_SLOP : MOUSE_SLOP)) {
-            return;
+        const slop = gesture.touch ? TOUCH_SLOP : MOUSE_SLOP;
+        if (strayed(gesture.startClient, client, slop)) {
+            this.#grab(gesture);
         }
-        this.#grab(gesture);
     };
 
     #grab(gesture: Gesture): void {

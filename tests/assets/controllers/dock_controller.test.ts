@@ -1,7 +1,7 @@
 import { Application } from '@hotwired/stimulus';
 import { afterEach, beforeEach, expect, it, vi, type Mock } from 'vitest';
 import DockController from '../../../assets/controllers/dock_controller';
-import { click as clickOn, press, select } from '../game/dom';
+import { click as clickOn, lift, pointer, press, select } from '../game/dom';
 
 // The handlers of `gravity.changed`, as the game would call them.
 const gravityListeners: ((payload: { zero: boolean }) => void)[] = [];
@@ -33,7 +33,7 @@ const markup = `
     <p id="scene">The scene</p>
     <a id="link" href="#read" data-out-of-play><span>Read</span></a>
     <nav id="dock" data-controller="dock"
-        data-action="game:started@window->dock#start game:stopped@window->dock#stop pointerdown@window->dock#place:capture click@window->dock#swallow:capture keydown@window->dock#escape">
+        data-action="game:started@window->dock#start game:stopped@window->dock#stop pointerdown@window->dock#place:capture pointerup@window->dock#lift pointercancel@window->dock#forget contextmenu@window->dock#refuseMenu click@window->dock#swallow:capture keydown@window->dock#escape">
         <button id="grab" type="button" aria-pressed="true" data-pressed="true" data-dock-target="tool" data-dock-tool-param="grab" data-action="dock#select">Grab</button>
         <button id="bomb" type="button" aria-pressed="false" data-dock-target="tool" data-dock-tool-param="bomb" data-action="dock#select">Bomb</button>
         <button id="tornado" type="button" aria-pressed="false" data-dock-target="tool" data-dock-tool-param="tornado" data-action="dock#select">Tornado</button>
@@ -382,38 +382,130 @@ it('lets go of the old game when it stops: the tool, the gravity, the listener',
     expect(game.tornado).not.toHaveBeenCalled();
 });
 
-it('only counts a touch as a placement when a click follows, not for a scroll or a pinch', async () => {
+const FINGER = { pointerType: 'touch', pointerId: 7 } as const;
+const touch = (x = 120, y = 80): PointerEvent =>
+    press(scene(), { ...FINGER, x, y });
+const letGo = (x = 120, y = 80): PointerEvent => lift({ ...FINGER, x, y });
+
+// An iPhone makes no click of a tap on the bare page.
+it.each(['bomb', 'tornado'] as const)(
+    'places a %s where a finger went down, once it lifts, with no click',
+    async (tool) => {
+        await play();
+        scrollTo(30, 400);
+        pick(tool);
+        const stray = heardBy(scene(), 'pointerdown');
+
+        const down = touch();
+        expect(game[tool]).not.toHaveBeenCalled();
+        expect(down.defaultPrevented).toBe(true);
+        expect(stray).not.toHaveBeenCalled();
+
+        letGo(126, 88);
+        expect(game[tool]).toHaveBeenCalledExactlyOnceWith({ x: 150, y: 480 });
+        letGo();
+        expect(game[tool]).toHaveBeenCalledTimes(1);
+    },
+);
+
+it('places once when a click follows the tap, and keeps it from the page', async () => {
     await play();
-    scrollTo(30, 400);
     pick('bomb');
-    const stray = heardBy(scene(), 'pointerdown');
+    const stray = heardBy(scene(), 'click');
 
-    const down = press(scene(), { pointerType: 'touch' });
-    scene().dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
-    press(scene(), { pointerType: 'touch' });
+    touch();
+    letGo();
+    const clicked = click(scene());
 
-    expect(game.bomb).not.toHaveBeenCalled();
-    expect(down.defaultPrevented).toBe(true);
+    expect(game.bomb).toHaveBeenCalledTimes(1);
+    expect(clicked.defaultPrevented).toBe(true);
     expect(stray).not.toHaveBeenCalled();
+});
 
-    clickOn(scene(), { detail: 1, x: 120, y: 80 });
-    expect(game.bomb).toHaveBeenCalledExactlyOnceWith({ x: 150, y: 480 });
+it('places after a long press, whose menu it refuses', async () => {
+    await play();
+    pick('bomb');
 
-    // The same click again is not a tap.
-    click(scene());
+    touch();
+    const menu = pointer(scene(), 'contextmenu');
+    lift({ ...FINGER, x: 120, y: 80, time: 3000 });
+
+    expect(menu.defaultPrevented).toBe(true);
     expect(game.bomb).toHaveBeenCalledTimes(1);
 });
 
-it('never places on a click that no finger pressed, nor one left over from a game that stopped', async () => {
+it('leaves the menu alone when no finger is about to place', async () => {
+    await play();
+    expect(pointer(scene(), 'contextmenu').defaultPrevented).toBe(false);
+
+    pick('bomb');
+    press(scene());
+    expect(pointer(scene(), 'contextmenu').defaultPrevented).toBe(false);
+
+    touch();
+    letGo();
+    expect(pointer(scene(), 'contextmenu').defaultPrevented).toBe(false);
+});
+
+it('places nothing when the browser takes the touch, to scroll or to zoom', async () => {
+    await play();
+    pick('bomb');
+
+    touch();
+    pointer(scene(), 'pointercancel', FINGER);
+    letGo();
+
+    expect(game.bomb).not.toHaveBeenCalled();
+});
+
+it.each(['#scene', '#rebuild'])(
+    'places nothing for two fingers, the second one on %s',
+    async (second) => {
+        await play();
+        pick('bomb');
+
+        touch();
+        press(select(second), { ...FINGER, pointerId: 8, isPrimary: false });
+        letGo();
+        lift({ ...FINGER, pointerId: 8, isPrimary: false });
+
+        expect(game.bomb).not.toHaveBeenCalled();
+    },
+);
+
+it('places nothing for a finger that slid away', async () => {
+    await play();
+    pick('bomb');
+
+    touch();
+    letGo(131, 80);
+    letGo();
+
+    expect(game.bomb).not.toHaveBeenCalled();
+});
+
+it('waits for the finger that went down, not for another pointer', async () => {
+    await play();
+    pick('bomb');
+
+    touch();
+    lift({ x: 120, y: 80, pointerId: 1 });
+    expect(game.bomb).not.toHaveBeenCalled();
+
+    letGo();
+    expect(game.bomb).toHaveBeenCalledTimes(1);
+});
+
+it('never places on a click that no finger pressed, nor for a finger left over from a game that stopped', async () => {
     await play();
     pick('bomb');
 
     click(scene());
-    press(scene(), { pointerType: 'touch' });
+    touch();
     stop();
     start();
     pick('bomb');
-    click(scene());
+    letGo();
 
     expect(game.bomb).not.toHaveBeenCalled();
 });
@@ -422,8 +514,9 @@ it('does not place on the click of a mouse, which placed on the press', async ()
     await play();
     pick('bomb');
 
-    press(scene(), { pointerType: 'touch' });
-    press(scene(), { pointerType: 'mouse' });
+    touch(0, 0);
+    press(scene());
+    lift(FINGER);
     click(scene());
 
     expect(game.bomb).toHaveBeenCalledTimes(1);
@@ -513,7 +606,8 @@ it.each(['bomb', 'tornado'])(
         pick(tool);
         const heard = heardBy(select('#link'), 'pointerdown');
 
-        const pressed = press(select('#link span'));
+        const pressed = press(select('#link span'), FINGER);
+        lift(FINGER);
         const clicked = click(select('#link span'));
 
         expect(heard).toHaveBeenCalledOnce();

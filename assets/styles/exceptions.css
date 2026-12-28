@@ -12,6 +12,14 @@
     touch-action: manipulation;
 }
 
+/* With a tool in hand, nowhere on the scene: a finger that rests is about to place it. Nor does a
+   double tap zoom: it places two. */
+[data-tool]:not([data-tool='grab']) {
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: manipulation;
+}
+
 /* A finger that moves takes the piece instead of scrolling the page. A pinch still zooms. */
 [data-tool='grab'] [data-physics][data-state] {
     touch-action: pinch-zoom;

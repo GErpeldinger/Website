@@ -2,6 +2,14 @@ import { Controller } from '@hotwired/stimulus';
 import type { Point, Tool } from '../game/events/game_events';
 import type { Game } from '../game/game';
 import type { View } from '../game/input/aim';
+import { strayed, TOUCH_SLOP } from '../game/input/slop';
+
+// A finger that went down with a tool in hand: where, on the screen and on the page.
+interface Tap {
+    pointerId: number;
+    client: Point;
+    page: Point;
+}
 
 // A button's state, for the assistive technology and for the CSS, which reads data attributes only.
 const show = (button: Element, on: boolean): void => {
@@ -21,9 +29,8 @@ export default class extends Controller {
     #root: HTMLElement | undefined;
     #unsubscribe: (() => void) | undefined;
     #tool: Tool = 'grab';
-    // A finger that went down with a tool in hand: it places it only if a click follows, which a
-    // scroll or a pinch never produces.
-    #tap = false;
+    // It places once it lifts, unless it turns out to scroll, to pinch or to slide.
+    #tap: Tap | undefined;
 
     start({ detail }: CustomEvent<{ game: Game; root: HTMLElement }>): void {
         this.#game = detail.game;
@@ -46,7 +53,7 @@ export default class extends Controller {
         this.#unsubscribe?.();
         this.#unsubscribe = undefined;
         this.#game = undefined;
-        this.#tap = false;
+        this.#tap = undefined;
         this.#highlight('grab');
         this.#root?.removeAttribute('data-tool');
         this.#root = undefined;
@@ -77,30 +84,59 @@ export default class extends Controller {
     // Capturing, ahead of the hand: a press on the scene with a tool in hand places it, and the
     // hand never sees it. A press on the dock is the dock's own.
     place(event: PointerEvent): void {
+        this.#tap = undefined;
+        // A second finger is a pinch, wherever it lands.
+        if (!event.isPrimary) {
+            return;
+        }
         // A Mac ctrl-click opens the context menu, as for the hand.
         if (!this.#aimed(event) || event.button !== 0 || event.ctrlKey) {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
-        this.#tap = event.pointerType === 'touch';
-        if (!this.#tap) {
-            this.#place(this.#pagePoint(event));
+        const page = this.#pagePoint(event);
+        if (event.pointerType === 'touch') {
+            const client = { x: event.clientX, y: event.clientY };
+            this.#tap = { pointerId: event.pointerId, client, page };
+        } else {
+            this.#place(page);
         }
     }
 
-    // The click that follows a press must not follow a link; a finger's tap places here. The
-    // keyboard's clicks have no detail and pass: Enter on a link still works.
+    // Not on the click: an iPhone makes none here, whether because the page's bare elements aren't
+    // clickable to it or because `place` prevented the press. Where the finger went down, as a mouse.
+    lift({ pointerId, clientX, clientY }: PointerEvent): void {
+        const tap = this.#tap;
+        if (tap?.pointerId !== pointerId) {
+            return;
+        }
+        this.#tap = undefined;
+        if (!strayed(tap.client, { x: clientX, y: clientY }, TOUCH_SLOP)) {
+            this.#place(tap.page);
+        }
+    }
+
+    // The browser took the touch over: a scroll or a pinch.
+    forget(): void {
+        this.#tap = undefined;
+    }
+
+    // A finger that rests opens the menu: it is about to place.
+    refuseMenu(event: MouseEvent): void {
+        if (this.#tap) {
+            event.preventDefault();
+        }
+    }
+
+    // The click that follows a press, if one does, must not follow a link. The keyboard's clicks
+    // have no detail and pass: Enter on a link still works.
     swallow(event: MouseEvent): void {
         if (!this.#aimed(event) || event.detail === 0) {
             return;
         }
         event.preventDefault();
         event.stopPropagation();
-        if (this.#tap) {
-            this.#tap = false;
-            this.#place(this.#pagePoint(event));
-        }
     }
 
     escape(event: KeyboardEvent): void {

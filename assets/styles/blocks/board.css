@@ -14,15 +14,23 @@
         border-color var(--sky-fade);
 }
 
-.board h2 {
+/* The title, and at its end the visitors online: no total, so apart from the totals. */
+.board-head {
+    display: flex;
+    gap: var(--space-xs);
+    align-items: baseline;
+    justify-content: space-between;
     margin-block-end: var(--space-xs);
+}
+
+.board h2 {
     color: var(--hat);
     transition: color var(--sky-fade);
 }
 
 /* One counter a line: a number of any length fits, so none ever changes the board's height, but on
    a short phone (below). */
-.board dl {
+.board > dl {
     display: grid;
     gap: var(--space-3xs);
     line-height: 1.25;
@@ -58,6 +66,28 @@
     transition: color var(--sky-fade);
 }
 
+/* A light by the visitors online: lit while their number is known. */
+.board-head > dl > div {
+    gap: var(--space-2xs);
+}
+
+.board-head > dl > div::before {
+    align-self: center;
+    width: var(--space-xs);
+    height: var(--space-xs);
+    content: '';
+    border: 1px solid var(--flash);
+    border-radius: var(--radius-round);
+}
+
+.board[data-live] .board-head > dl > div::before {
+    background: var(--flash);
+}
+
+.board-head dd {
+    margin-inline-start: var(--space-2xs);
+}
+
 /* Only the corners of its frame are drawn, as a background: a positioned box would pass in front of
    the loose pieces. */
 .board[data-projected] {
@@ -91,18 +121,49 @@
         padding-inline: var(--space-s);
     }
 
-    .board dl {
+    .board > dl {
         grid-template-columns: 1fr 1fr;
         gap: var(--space-3xs) var(--space-m);
     }
 
-    .board dl > div {
+    .board > dl > div {
         display: block;
     }
 
-    .board dd {
+    .board > dl dd {
         line-height: 1.1;
         transform-origin: left;
+    }
+}
+
+/* Where the board is narrow, the title and as many visitors as the hub takes (2,000) stay on one
+   line. By the window: a container would pass in front of the loose pieces in the older browsers. */
+@media (width < 360px), (860px < width < 1080px) {
+    .board h2 {
+        font-size: var(--step-s);
+    }
+
+    .board-head dt {
+        font-size: var(--step-xs);
+    }
+
+    .board-head dd {
+        margin-inline-start: 0;
+    }
+}
+
+/* The page has just taken two columns: the board is narrower than on the smallest phone. */
+@media (860px < width < 1080px) {
+    .board {
+        padding-inline: var(--space-s);
+    }
+
+    .board-head {
+        gap: var(--space-2xs);
+    }
+
+    .board-head dd {
+        font-size: var(--step-s);
     }
 }
 
@@ -114,13 +175,13 @@
         padding-block: var(--space-xs);
     }
 
-    .board h2 {
+    .board-head {
         margin-block-end: var(--space-2xs);
         line-height: 1.25;
     }
 
     /* Five digits each at 320 px, six from 360 px: longer numbers overflow. */
-    .board dl {
+    .board > dl {
         grid-template-columns: repeat(4, auto);
         gap: var(--space-xs);
         justify-content: space-between;

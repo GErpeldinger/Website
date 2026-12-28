@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Board\Repository\CounterRepository;
+use App\Board\Service\Audience;
+use App\Board\Service\Hub;
+use App\Board\Service\HubMetrics;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
@@ -10,6 +13,9 @@ use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
 use Doctrine\Migrations\Configuration\Migration\ExistingConfiguration;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Migrations\Tools\Console\Command\MigrateCommand;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Log\NullLogger;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -91,6 +97,36 @@ function counters(mixed $container, ?Connection $database = null): CounterReposi
     $container->set(CounterRepository::class, $counters);
 
     return $counters;
+}
+
+/**
+ * The server's metrics, as this text.
+ */
+function hubMetrics(string $metrics): HubMetrics
+{
+    return new HubMetrics('data://text/plain;base64,' . base64_encode($metrics));
+}
+
+/**
+ * The visitors online, with so many streams open on a hub that tells nobody.
+ */
+function audience(CacheItemPoolInterface $memory, int $followers = 0): Audience
+{
+    return new Audience(hubMetrics("mercure_subscribers_connected {$followers}"), new Hub(new NullLogger()), $memory, new NullLogger());
+}
+
+/**
+ * Gives the site of a test a hub with so many streams open, not counted yet.
+ *
+ * @param mixed $container PHPStan can't see that Pest binds each test to the WebTestCase
+ */
+function followers(mixed $container, int $followers): Audience
+{
+    assert($container instanceof ContainerInterface);
+    $audience = audience(new ArrayAdapter(), $followers);
+    $container->set(Audience::class, $audience);
+
+    return $audience;
 }
 
 /**

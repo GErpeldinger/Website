@@ -402,6 +402,11 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	curl --fail --insecure --silent --no-buffer --max-time 60 --output /dev/null "$$hub" & stream=$$!; \
 	sleep 1; \
 	kill -0 $$stream 2>/dev/null || { echo "the event stream did not stay open" >&2; exit 1; }; \
+	: 'The clock counts the streams again every 2 s, and answers nobody else.'; \
+	sleep 3; \
+	curl --fail --insecure --silent --show-error "$$site/counts" | grep -q '"online":1}' || { echo "an open event stream is not counted online" >&2; exit 1; }; \
+	status=$$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' "$$site/online") || :; \
+	test "$$status" = 404 || { echo "anyone can have the visitors online counted again: HTTP $$status" >&2; exit 1; }; \
 	$$compose logs php | grep '"uri":"/fr/"' | grep -E '"(client|remote)_(ip|addr)"' >/dev/null \
 		|| { echo "no access log line to compare with: the next check proves nothing" >&2; exit 1; }; \
 	! $$compose logs php | grep -E '"(client|remote)_(ip|addr)"' | grep -E '"uri":"/counts|mercure' \
@@ -419,7 +424,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	sh deploy/error-pages-test.sh $$site denied "$$script"; \
 	$$compose exec -T php php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("SELECT total FROM counter WHERE action = \"bombs\"")->fetchColumn();' \
 		| grep -qx 3 || { echo "the counts did not outlive the container" >&2; exit 1; }; \
-	echo "small bodies only, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"; \
+	echo "small bodies only, the visitors online counted, no address in the log, clean stop with a stream open, counts kept, allowlist on the page, the counts and the hub"; \
 	MAILER_DSN=smtp://mailer:1025 CONTACT_SENDER=site@example.com CONTACT_RECIPIENT=owner@example.com \
 		$$compose up --no-build --force-recreate --wait; \
 	sh deploy/contact-test.sh $$site open "$$compose"; \

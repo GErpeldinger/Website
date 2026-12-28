@@ -207,15 +207,15 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
     'en' => ['en', ['Tools', 'Grab', 'Bomb', 'Tornado', 'Zero gravity', 'Rebuild']],
 ]);
 
-it('presents the live board as a titled section of four counters', function (string $locale): void {
+it('presents the live board as a titled section of four counters and the visitors online', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
     $board = $crawler->filter('main section');
 
     expect($board->count())->toBe(1)
         ->and($board->attr('aria-labelledby'))->toBe('board-title')
         ->and($board->filter('h2')->attr('id'))->toBe('board-title')
-        ->and($board->filter('dl > div > dt')->count())->toBe(4)
-        ->and($board->filter('dl > div > dd')->count())->toBe(4);
+        ->and($board->filter('dl > div > dt')->count())->toBe(5)
+        ->and($board->filter('dl > div > dd')->count())->toBe(5);
 })->with(['fr', 'en']);
 
 it('writes the totals in the page, grouped as the language does', function (string $locale, string $throws): void {
@@ -282,6 +282,16 @@ it('shows the page without its totals when the storage cannot answer', function 
 
         return [$file, $lock];
     }],
+]);
+
+it('leaves the visitors online to the script, which follows the hub', function (string $locale, string $label): void {
+    $online = homePage(static::createClient(), $locale)->filter('section dd[data-board-target="online"]');
+
+    expect($online->previousAll()->text())->toBe($label)
+        ->and($online->html())->toStartWith('<span aria-hidden="true">—</span>');
+})->with([
+    'fr' => ['fr', 'En ligne'],
+    'en' => ['en', 'Online'],
 ]);
 
 it('tells the board where its totals come from', function (): void {

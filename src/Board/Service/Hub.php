@@ -20,7 +20,7 @@ final readonly class Hub
     /**
      * Never fails: what is published is on its way to the visitors, not the record of it.
      *
-     * @param array<string, int> $data
+     * @param array<string, ?int> $data
      */
     public function publish(string $topic, array $data): void
     {

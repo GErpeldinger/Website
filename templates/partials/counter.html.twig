@@ -3,7 +3,7 @@
     <dt>{{ label }}</dt>
     <dd data-board-target="total" data-action-name="{{ action }}"{% if total is not null %} data-total="{{ total }}"{% endif %}>
         {%- if total is null -%}
-            <span aria-hidden="true">{{ 'board.empty'|trans }}</span><span class="u-visually-hidden">{{ 'board.unknown'|trans }}</span>
+            {{- include('partials/unknown.html.twig') -}}
         {%- else -%}
             {{ total|grouped(app.locale) }}
         {%- endif -%}

@@ -61,7 +61,7 @@ The content is a real page, but it is never inert:
 - **Light:** pieces cast shadows away from the drone. Drag the drone and the shadows swing with it.
 - **Care:** the monkey maintains it in idle time: he straightens a crooked letter, polishes the photo frame, pushes back a link that slipped.
 - **Traces:** a bomb leaves scorch marks until the next rebuild.
-- **Live data:** the board counts what every visitor does, live (his own number moves with the blast, not when the server answers), and will show how many are online (not built yet). The hologram projects it: the board is then no piece to grab or break, and where there is no hologram it is one of the page's. An action counts once, and only the visitor's: a bomb when it blows, a tornado when it starts, a throw when a piece, or the monkey, leaves his hand fast (a grab or a gentle drop does not), a repair when he presses Rebuild with something broken that no repair has been counted for. What the monkey throws or tidies up by himself does not count.
+- **Live data:** the board counts what every visitor does, live (his own number moves with the blast, not when the server answers), and shows how many are online now, those who only look included. The hologram projects it: the board is then no piece to grab or break, and where there is no hologram it is one of the page's. An action counts once, and only the visitor's: a bomb when it blows, a tornado when it starts, a throw when a piece, or the monkey, leaves his hand fast (a grab or a gentle drop does not), a repair when he presses Rebuild with something broken that no repair has been counted for. What the monkey throws or tidies up by himself does not count.
 
 ## What the visitor can do
 

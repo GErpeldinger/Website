@@ -10,17 +10,23 @@ import {
     type VisitorAction,
 } from '../game/ports/visitor_actions';
 
+const grouped = (number: number): string =>
+    new Intl.NumberFormat(document.documentElement.lang).format(number);
+
 // The live board. The server rendered its totals in the page: this sends what the visitor does in
-// the game, and shows the totals as every visitor moves them, his own at once.
+// the game, and shows the totals as every visitor moves them, his own at once, and who is online.
 export default class extends Controller<HTMLElement> {
-    static override targets = ['total'];
+    static override targets = ['total', 'online'];
     static override values = { url: String, stream: String };
     declare readonly totalTargets: HTMLElement[];
+    declare readonly onlineTarget: HTMLElement;
     declare readonly urlValue: string;
     declare readonly streamValue: string;
 
     #batch: Batch | undefined;
     #tally: Tally | undefined;
+    // The dash the server wrote for the visitors online: only an open stream has their number.
+    #unknown: readonly ChildNode[] = [];
     #leave: (() => void) | undefined;
     #stopCounting: (() => void) | undefined;
 
@@ -37,10 +43,16 @@ export default class extends Controller<HTMLElement> {
                 tally.settle(report, totals);
             });
         });
+        this.#unknown = [...this.onlineTarget.childNodes];
         this.#leave = whileSeen(() =>
-            link.follow((totals) => {
-                tally.hear(totals);
-            }),
+            link.follow(
+                (totals) => {
+                    tally.hear(totals);
+                },
+                (online) => {
+                    this.#showOnline(online);
+                },
+            ),
         );
     }
 
@@ -79,9 +91,18 @@ export default class extends Controller<HTMLElement> {
         return totals;
     }
 
+    // Without a flash: it moves by itself, as often as every 2 s when many come and go.
+    #showOnline(online: number | null): void {
+        this.element.toggleAttribute('data-live', online !== null);
+        if (online === null) {
+            this.onlineTarget.replaceChildren(...this.#unknown);
+        } else {
+            this.onlineTarget.textContent = grouped(online);
+        }
+    }
+
     // The text changes in silence: the board is no live region, or it would talk over the monkey.
     #show(totals: Counts): void {
-        const { lang } = document.documentElement;
         for (const element of this.totalTargets) {
             const total = totals[element.dataset.actionName as VisitorAction];
             const shown = Number(element.dataset.total ?? -1);
@@ -93,7 +114,7 @@ export default class extends Controller<HTMLElement> {
                 continue;
             }
             element.dataset.total = String(total);
-            element.textContent = new Intl.NumberFormat(lang).format(total);
+            element.textContent = grouped(total);
             // Not when it goes back, as his action was not counted.
             if (
                 way === 1 &&

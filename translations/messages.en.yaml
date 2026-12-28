@@ -15,6 +15,7 @@ board:
     tornadoes: Tornadoes
     throws: Throws
     repairs: Repairs
+    online: Online
     empty: '—'
     unknown: no value yet
     note: Anonymous counters, shared by every visitor.
@@ -41,7 +42,7 @@ legal:
         title: What the site keeps
         log: 'The server’s log. Each page or file you ask for leaves a line in it: your IP address, the date and time, the address you asked for, and what your browser says about itself (its name, its version, your system, its language, the page you came from). I use it to spot failures and abuse.'
         log_end: 'This log has no fixed duration: it is erased, at the latest, when I put a new version of the site online.'
-        counters: The counters of the home page. They say how many bombs, tornadoes, throws and repairs there have been in all, never by whom. To prevent abuse, your IP address also stays in memory while the home page is open and when you play. This copy is no longer used a few minutes after you leave, is never saved to the disk, and disappears at the latest when the server restarts.
+        counters: The counters of the home page. They say how many bombs, tornadoes, throws and repairs there have been in all, never by whom, and how many visitors are online, never which ones. To prevent abuse, your IP address also stays in memory while the home page is open and when you play. This copy is no longer used a few minutes after you leave, is never saved to the disk, and disappears at the latest when the server restarts.
         messages: What you write to me. The subject, your message, your email address and your name are sent to me by email and stay in my mailbox, not on the server. To prevent abuse, your IP address is still used for two hours at most, in memory only.
         nothing: Nothing else. No cookie, no audience measurement, no advertising, and your browser contacts no other site.
     rights:

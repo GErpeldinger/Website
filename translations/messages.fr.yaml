@@ -15,6 +15,7 @@ board:
     tornadoes: Tornades
     throws: Lancers
     repairs: Réparations
+    online: En ligne
     empty: '—'
     unknown: pas encore de valeur
     note: Compteurs anonymes, partagés entre tous les visiteurs.
@@ -41,7 +42,7 @@ legal:
         title: Ce que le site garde
         log: 'Le journal du serveur. Chaque page ou fichier demandé y laisse une ligne : votre adresse IP, la date et l’heure, l’adresse demandée, et ce que votre navigateur dit de lui (son nom, sa version, votre système, sa langue, la page d’où vous venez). Il me sert à repérer les pannes et les abus.'
         log_end: 'Ce journal n’a pas de durée fixe : il est effacé au plus tard quand je mets en ligne une nouvelle version du site.'
-        counters: Les compteurs de la page d’accueil. Ils disent combien de bombes, de tornades, de lancers et de réparations il y a eu en tout, jamais par qui. Pour éviter les abus, votre adresse IP reste aussi en mémoire pendant que la page d’accueil est ouverte et quand vous jouez. Cette copie ne sert plus quelques minutes après votre départ, n’est jamais enregistrée sur le disque, et disparaît au plus tard au redémarrage du serveur.
+        counters: Les compteurs de la page d’accueil. Ils disent combien de bombes, de tornades, de lancers et de réparations il y a eu en tout, jamais par qui, et combien de visiteurs sont en ligne, jamais lesquels. Pour éviter les abus, votre adresse IP reste aussi en mémoire pendant que la page d’accueil est ouverte et quand vous jouez. Cette copie ne sert plus quelques minutes après votre départ, n’est jamais enregistrée sur le disque, et disparaît au plus tard au redémarrage du serveur.
         messages: Ce que vous m’écrivez. Le sujet, votre message, votre adresse e-mail et votre nom me sont envoyés par e-mail et restent dans ma boîte de réception, pas sur le serveur. Pour éviter les abus, votre adresse IP sert encore pendant deux heures au plus, en mémoire seulement.
         nothing: Rien d’autre. Pas de cookie, pas de mesure d’audience, pas de publicité, et votre navigateur ne contacte aucun autre site.
     rights:

@@ -131,7 +131,7 @@ for (const time of ['night', 'dusk', 'day']) {
             // The colours cross-fade, and the hologram arrives.
             await page.waitForTimeout(2500);
             const found = await contrasts(page);
-            expect(found).toHaveLength(3 + 1 + 1 + 4 + 4 + 1);
+            expect(found).toHaveLength(3 + 1 + 1 + 5 + 5 + 1);
             for (const { text, contrast, needed } of found) {
                 expect(contrast, text).toBeGreaterThanOrEqual(needed);
             }

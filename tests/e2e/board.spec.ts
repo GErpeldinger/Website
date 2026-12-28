@@ -33,6 +33,40 @@ test('what one visitor does moves the number of another, and stays', async ({
     await other.close();
 });
 
+// NaN while it is a dash.
+const online = (page: Page): Promise<number> =>
+    page
+        .locator('[data-board-target="online"]')
+        .evaluate((element) => Number(element.textContent));
+
+test('visitors see how many they are, when some come and when they leave', async ({
+    page,
+    browser,
+}) => {
+    await open(page, '/fr/');
+    await expect.poll(() => online(page)).toBeGreaterThanOrEqual(1);
+    const other = await browser.newPage();
+    await open(other, '/en/');
+    await expect.poll(() => online(page)).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => online(other)).toBeGreaterThanOrEqual(2);
+
+    // A crowd, since the pages of the tests that run meanwhile are visitors too.
+    const before = await online(page);
+    const crowd = await browser.newPage();
+    await crowd.goto('/fr/legal');
+    await crowd.evaluate(() => {
+        const streams = Array.from(
+            { length: 20 },
+            () => new EventSource('/.well-known/mercure?match=board'),
+        );
+        Object.assign(window, { streams });
+    });
+    await expect.poll(() => online(page)).toBeGreaterThan(before + 10);
+    await crowd.close();
+    await expect.poll(() => online(page)).toBeLessThan(before + 10);
+    await other.close();
+});
+
 test('the visitor’s own number moves with the blast, however slow the server', async ({
     page,
 }) => {
@@ -110,7 +144,8 @@ test('the policy lets the page reach its server and its hub', async ({
     expect(refused).toEqual([]);
 });
 
-for (const width of [320, 1280]) {
+// At 861 px the page has just taken its two columns, and the board is at its narrowest.
+for (const width of [320, 861, 1280]) {
     for (const look of ['on the page', 'projected']) {
         test(`the board holds eight-digit totals at ${String(width)} px, ${look}`, async ({
             page,
@@ -129,12 +164,18 @@ for (const width of [320, 1280]) {
             );
             const spilled = await board.evaluate((element) => {
                 const lang = document.documentElement.lang;
-                const rows = [...element.querySelectorAll('dl > div')];
-                for (const value of element.querySelectorAll(
+                const rows = [
+                    ...element.querySelectorAll('.board-head, dl > div'),
+                ];
+                const grouped = new Intl.NumberFormat(lang);
+                for (const value of element.querySelectorAll<HTMLElement>(
                     '[data-board-target]',
                 )) {
-                    value.textContent = new Intl.NumberFormat(lang).format(
-                        88_888_888,
+                    value.textContent = grouped.format(
+                        // The hub takes 2,000 streams.
+                        value.dataset.boardTarget === 'online'
+                            ? 2000
+                            : 88_888_888,
                     );
                 }
                 return rows.filter(
@@ -165,18 +206,31 @@ const laidOut = (
 ): Promise<{ lines: number; spilled: string[]; height: number }> =>
     page.locator('.board').evaluate((board) => {
         const grouped = new Intl.NumberFormat(document.documentElement.lang);
-        const counters = [...board.querySelectorAll('dl > div')];
-        for (const value of board.querySelectorAll('[data-board-target]')) {
-            value.textContent = grouped.format(88_888);
+        const totals = [...board.querySelectorAll('dl')].at(-1);
+        const counters = [...(totals?.children ?? [])];
+        for (const value of board.querySelectorAll<HTMLElement>(
+            '[data-board-target]',
+        )) {
+            value.textContent = grouped.format(
+                // The hub takes 2,000 streams.
+                value.dataset.boardTarget === 'online' ? 2000 : 88_888,
+            );
         }
-        const inside = board.querySelector('dl')?.getBoundingClientRect();
-        const parts = counters.flatMap((counter) =>
-            [...counter.children].map((part) => {
-                const text = document.createRange();
-                text.selectNodeContents(part);
-                return { counter, text };
-            }),
-        );
+        const inside = totals?.getBoundingClientRect();
+        const written = (part: Element): Range => {
+            const text = document.createRange();
+            text.selectNodeContents(part);
+            return text;
+        };
+        const parts = [
+            ...counters.flatMap((counter) =>
+                [...counter.children].map((part) => ({ counter, part })),
+            ),
+            // The title and the visitors online, each next to the other.
+            ...[...board.querySelectorAll('h2, .board-head :is(dt, dd)')].map(
+                (part) => ({ counter: part, part }),
+            ),
+        ].map(({ counter, part }) => ({ counter, text: written(part) }));
         return {
             lines: new Set(
                 counters.map((counter) => counter.getBoundingClientRect().top),

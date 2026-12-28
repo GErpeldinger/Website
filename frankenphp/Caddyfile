@@ -57,7 +57,8 @@
 	}
 
 	# The live board writes no visitor's address: a page sends and follows its numbers on its own.
-	@board path /counts /.well-known/mercure
+	# /online is the clock's, below: a line every 2 s would bury the others.
+	@board path /counts /online /.well-known/mercure
 	log_skip @board
 
 	# On every path: PHP reads a whole body in memory. The board's report is under 100 bytes; the
@@ -102,9 +103,14 @@
 
 	# /build/ holds the front-end build: a missing file is a 404, never a Symfony page. In dev, the
 	# Vite proxy (CADDY_SERVER_EXTRA_DIRECTIVES) answers it, and the rewrite must not take it first.
+	# /online is for the clock below only: from outside the container it is a 404 too.
 	@phpRoute {
 		not file {path}
 		not path /build/* /.well-known/mercure /index.php/*
+		not {
+			path /online
+			not remote_ip 127.0.0.1/32 ::1/128
+		}
 	}
 	rewrite @phpRoute index.php
 
@@ -133,5 +139,25 @@
 
 	file_server {
 		hide *.php
+	}
+}
+
+# The clock of the visitors online: Caddy's health check is the timer the server has, so it asks the
+# site to count them again every 2 s (docs/architecture.md). Nothing is proxied: only the container
+# reaches this address, and nobody asks it.
+http://:2020 {
+	bind 127.0.0.1
+	reverse_proxy https://127.0.0.1 {
+		health_uri /online
+		health_interval 2s
+		health_timeout 2s
+		health_status 204
+		health_headers {
+			Host {$SERVER_NAME:localhost}
+		}
+		transport http {
+			tls_server_name {$SERVER_NAME:localhost}
+			tls_insecure_skip_verify
+		}
 	}
 }

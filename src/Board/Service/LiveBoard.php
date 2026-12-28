@@ -17,7 +17,7 @@ use Psr\Log\LoggerInterface;
 final readonly class LiveBoard
 {
     /**
-     * The one topic of the hub the page follows. Public: it only ever carries totals.
+     * The one topic of the hub the page follows. Public: it only ever carries numbers.
      */
     public const string TOPIC = 'board';
 

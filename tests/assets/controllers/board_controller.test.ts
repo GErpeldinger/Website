@@ -17,10 +17,13 @@ const markup = `
         data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send">
         <b data-board-target="total" data-action-name="bombs" data-total="1200">1,200</b>
         <b data-board-target="total" data-action-name="throws"><i>—</i></b>
+        <b data-board-target="online"><i>—</i></b>
     </section>`;
 
 const bombs = (): HTMLElement => select('[data-action-name="bombs"]');
 const throws = (): HTMLElement => select('[data-action-name="throws"]');
+const online = (): HTMLElement => select('[data-board-target="online"]');
+const live = (): boolean => select('section').hasAttribute('data-live');
 const hub = (): FakeEventSource | undefined => FakeEventSource.opened.at(-1);
 const start = (): void => {
     window.dispatchEvent(
@@ -122,6 +125,44 @@ it('only changes the number under reduced motion', () => {
 
     expect(bombs().textContent).toBe('1,201');
     expect(animate).not.toHaveBeenCalled();
+});
+
+it('shows how many are online, up and down, without a flash', () => {
+    expect(live()).toBe(false);
+    hub()?.say('{"online":1200}');
+    expect(online().textContent).toBe('1,200');
+    expect(live()).toBe(true);
+
+    hub()?.say('{"online":3}');
+    expect(online().textContent).toBe('3');
+    expect(bombs().textContent).toBe('1,200');
+    expect(animate).not.toHaveBeenCalled();
+});
+
+it('shows the dash again while the stream is lost', () => {
+    hub()?.say('{"online":3}');
+    hub()?.drop();
+    expect(online().innerHTML).toBe('<i>—</i>');
+    expect(live()).toBe(false);
+
+    hub()?.say('{"online":2}');
+    expect(online().innerHTML).toBe('2');
+});
+
+it('gives the dash back to a board that leaves the page, for its return', async () => {
+    const board = select('section');
+    hub()?.say('{"online":3}');
+    board.remove();
+    await Promise.resolve();
+    expect(board.querySelector('[data-board-target="online"]')?.innerHTML).toBe(
+        '<i>—</i>',
+    );
+
+    document.body.append(board);
+    await Promise.resolve();
+    hub()?.say('{"online":3}');
+    hub()?.drop();
+    expect(online().innerHTML).toBe('<i>—</i>');
 });
 
 it('sends what the visitor did in the game, and shows the totals of the answer', async () => {

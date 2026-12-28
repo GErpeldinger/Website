@@ -48,7 +48,16 @@
                 data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\Service\\LiveBoard::TOPIC') }}"
                 data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send"
             >
-                <h2 id="board-title">{{ 'board.title'|trans }}</h2>
+                <div class="board-head">
+                    <h2 id="board-title">{{ 'board.title'|trans }}</h2>
+                    {# Always a dash from the server: a visitor is online once his page follows the hub. #}
+                    <dl>
+                        <div>
+                            <dt>{{ 'board.online'|trans }}</dt>
+                            <dd data-board-target="online">{{ include('partials/unknown.html.twig') }}</dd>
+                        </div>
+                    </dl>
+                </div>
                 <dl>
                     {{ include('partials/counter.html.twig', {label: 'board.bombs'|trans, action: 'bombs', total: totals.bombs ?? null}) }}
                     {{ include('partials/counter.html.twig', {label: 'board.tornadoes'|trans, action: 'tornadoes', total: totals.tornadoes ?? null}) }}

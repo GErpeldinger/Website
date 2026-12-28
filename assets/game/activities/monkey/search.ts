@@ -15,7 +15,8 @@ import {
     type Taking,
 } from './search/lighting';
 import { goTheWrongWay, notice } from './search/notice';
-import { sight, type Sight } from './search/sight';
+import { searchedFor, sight, type Sight } from './search/sight';
+import { Way } from './search/way';
 
 // The prototype's timings and distances. Times are in ms of game time, distances in px.
 const REACHED = 10;
@@ -46,8 +47,7 @@ const canTake = (seen: Sight): boolean =>
 
 // Out of his reach for 12 s, or held there: it is gone. The time spent suspended does not count.
 const isHopeless = (seen: Sight, since: Sight): boolean =>
-    seen.hold !== 'withheld' &&
-    seen.now - since.now - (seen.away - since.away) >= GIVE_UP_AFTER;
+    seen.hold !== 'withheld' && seen.searched - since.searched >= GIVE_UP_AFTER;
 
 const takingOf = (seen: Sight, since: Sight): Taking | undefined => {
     if (canTake(seen)) {
@@ -78,6 +78,8 @@ const walkTo = (
               pace: 'chase',
           }),
     ...(through ? { through } : {}),
+    // To one that lies, he stops at what he meets.
+    ...(!through && hold === 'none' ? { wary: true } : {}),
 });
 
 // Where the cigarette is now: it rolls, and so does he. No longer on the page, he lights the one he
@@ -98,11 +100,14 @@ function* find(
 function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
     let since = first;
     let jumpedAt = -Infinity;
-    // Held up by fallen pieces once, he squeezes past them from then on.
+    // Held up by fallen pieces he can't throw out of his way, he squeezes past them from then on.
     let squeeze = false;
+    const way = new Way();
     for (let seen = yield* find(act); seen; seen = yield* find(act)) {
         if (seen.hold !== since.hold) {
             since = seen;
+            // Lying again, it is worth another throw.
+            squeeze &&= seen.hold !== 'none';
         }
         const taking = takingOf(seen, since);
         if (taking) {
@@ -119,6 +124,15 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
         ) {
             // Floating up to it, a walk would stop him in the air.
             yield wait(WAIT_UNDER);
+        } else if (
+            seen.hold === 'none' &&
+            !squeeze &&
+            way.isBlocked(act.context())
+        ) {
+            squeeze = !(yield* way.clear(act));
+            // The 12 s are paused while he throws.
+            const thrown = searchedFor(act.context()) - seen.searched;
+            since = { ...since, searched: since.searched + thrown };
         } else {
             squeeze = (yield walkTo(seen, squeeze)) === 'failed' || squeeze;
         }
@@ -137,7 +151,7 @@ export default defineBehaviour<MonkeyRequest>({
     canStart: ({ trigger, cigarette, hasCigarette }) =>
         trigger?.name === 'cig.lost' &&
         (cigarette !== undefined || hasCigarette === false),
-    lines: ['search', 'jump', 'found', 'giveUp'],
+    lines: ['search', 'jump', 'found', 'giveUp', 'inTheWay'],
     *run({ trigger }, act) {
         // Knocked over, he gets on his feet first.
         yield { type: 'stand' };

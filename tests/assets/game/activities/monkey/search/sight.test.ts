@@ -55,15 +55,15 @@ it('tells who has it, and whether super-monkey is to end that', () => {
     );
 });
 
-it('tells the time, and how long the search has been suspended', () => {
+it('tells the time, and how much of it the search was not suspended for', () => {
     const away = { 'monkey/search': 400, 'monkey/rebuild': 9000 };
 
     expect(sight(knowing({ ...world, now: 5000 }))).toMatchObject({
         now: 5000,
-        away: 0,
+        searched: 5000,
     });
     expect(sight(knowing({ ...world, now: 5000, away }))).toMatchObject({
         now: 5000,
-        away: 400,
+        searched: 4600,
     });
 });

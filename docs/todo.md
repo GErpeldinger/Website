@@ -13,10 +13,6 @@ What is left around it. Everything below this section is new.
 - The picture of a shared link in an app that crops it to a square: Teams keeps its middle and cuts the name on the left (seen on 2026-12-28; the title and the text are right). **S**
 - Another layout of the live board on a short phone, before a counter reaches 100,000: its one row holds five digits at 320 px (`blocks/board.css`). **S**
 
-## He puts back what is in his way
-
-- When fallen pieces are between him and his cigarette, he puts them back in place on the spot, then goes on. Today they block him, then he passes through them (`search.ts`). It also gives him back the holds he will climb by. A working default, to look at again once built: not while the visitor holds the cigarette, and the 12 s after which he gives up are paused meanwhile. **M**
-
 ## He hangs and climbs
 
 How he moves among the pieces is the most visible gap of version 1, and the cigarette, the hologram and the tornado all need it.

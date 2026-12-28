@@ -292,6 +292,18 @@ export class PhysicsWorld {
         return this.#pieces.loose();
     }
 
+    // The loose pieces the monkey touches on the side of his cigarette. None while the visitor has it.
+    inHisWay(): number[] {
+        const { monkey } = this;
+        const cigarette = this.cigarette();
+        return monkey && cigarette && !this.cigaretteHeld
+            ? this.#pieces.beside(
+                  monkey.position,
+                  Math.sign(cigarette.x - monkey.position.x),
+              )
+            : [];
+    }
+
     // The pieces on their way home by themselves.
     get flying(): number[] {
         return this.#pieces.flying;

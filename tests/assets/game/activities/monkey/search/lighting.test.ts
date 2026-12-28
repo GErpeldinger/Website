@@ -193,7 +193,11 @@ describe('the cigarette super-monkey took back', () => {
 
         expect(next({ cigarette: onTheFloor })).toEqual({ type: 'relight' });
 
-        expect(next({}, 'failed')).toEqual({ type: 'walk', x: 600 });
+        expect(next({}, 'failed')).toEqual({
+            type: 'walk',
+            x: 600,
+            wary: true,
+        });
     });
 
     it('is lit without a notice or a look when the search only starts then', () => {

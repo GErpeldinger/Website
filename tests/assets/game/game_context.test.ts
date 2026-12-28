@@ -141,6 +141,21 @@ describe('what the game tells his behaviours', () => {
         expect(look()).toMatchObject({ flyingPieces: [0], carrying: [] });
     });
 
+    it('is which pieces he touches on the side of his cigarette', () => {
+        const { run, ask, look } = watch();
+        // Laid beside him, 100 px wide: he walks into it.
+        take(byId('block'), { x: 500, y: 300 }, { x: 139, y: 770 });
+        run(60);
+        lift({ x: 139, y: 770, time: 3000 });
+        run();
+        ask({ type: 'walk', x: 800 });
+        run(40);
+        expect(look()?.inHisWay).toEqual([]);
+
+        ask({ type: 'lose', cause: 'hit' });
+        expect(look()?.inHisWay).toEqual([0]);
+    });
+
     it('is where his cigarette is, and whether he can get it', () => {
         const { run, ask, look } = watch();
         const inHisMouth = look();

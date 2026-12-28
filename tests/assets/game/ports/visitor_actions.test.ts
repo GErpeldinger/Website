@@ -154,6 +154,15 @@ describe('a repair', () => {
         expect(counted).toEqual([]);
     });
 
+    it('is not one when he throws home what is in his way to his cigarette', () => {
+        free(1);
+        events.emit('cig.lost', { cause: 'hit', at: { x: 0, y: 0 } });
+        restore(1);
+        askRebuild();
+
+        expect(counted).toEqual([]);
+    });
+
     it('does not count what the director panel broke', () => {
         free(1, 'director');
         askRebuild();

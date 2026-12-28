@@ -11,7 +11,7 @@ import type { Move, MoveContext, SteppedMove } from './move';
 import { scoop } from './scoop';
 import { send } from './send';
 import { topple } from './topple';
-import { stand, walkTo } from './walking';
+import { stand, walkTo, warily } from './walking';
 
 const doneIf = (carriedOut: boolean): Outcome =>
     carriedOut ? 'done' : 'failed';
@@ -63,14 +63,20 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
             });
         case 'stand':
             return { steps: stand(context) };
-        case 'walk':
+        case 'walk': {
             if (request.through === true) {
                 passThrough();
             }
+            const walk = walkTo(
+                context,
+                () => ({ x: request.x }),
+                request.pace,
+            );
             return {
-                steps: walkTo(context, () => ({ x: request.x }), request.pace),
+                steps: request.wary ? warily(context, walk) : walk,
                 cut: halt,
             };
+        }
         case 'jump':
             return { steps: jump(context, request), cut: halt };
         case 'fly':

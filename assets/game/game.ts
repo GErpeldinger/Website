@@ -155,6 +155,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             }),
             (): MonkeyPieces => ({
                 loosePieces: scene.world.loose(),
+                inHisWay: scene.world.inHisWay(),
                 flyingPieces: scene.world.flying,
                 pieceHeld: scene.world.pieceHeld,
                 carrying: monkey.motor.carrying,

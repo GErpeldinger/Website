@@ -22,10 +22,14 @@ export interface Sight {
     readonly dx: number;
     // How far it is over his head.
     readonly above: number;
-    // Game time, and how much of it the search has spent suspended (a flee), in ms.
+    // Game time, and how much of it the search was not suspended (a flee), in ms.
     readonly now: number;
-    readonly away: number;
+    readonly searched: number;
 }
+
+// The time the search has had: a flee does not count.
+export const searchedFor = ({ now, away }: Context): number =>
+    now - (away?.[SEARCH] ?? 0);
 
 const holdOf = (context: Context): Hold => {
     if (context.cigaretteHeld !== true) {
@@ -64,6 +68,6 @@ export const sight = (context: Context): Sight | undefined => {
         dx: x - monkeyX,
         above: monkeyTop - cigarette.y,
         now: context.now,
-        away: context.away?.[SEARCH] ?? 0,
+        searched: searchedFor(context),
     };
 };

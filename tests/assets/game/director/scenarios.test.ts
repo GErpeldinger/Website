@@ -600,6 +600,35 @@ describe('the cigarette scenarios', () => {
         }
     });
 
+    it('lays pieces between him and it on a whole page with gravity, then knocks it off', () => {
+        const { game, start } = setup();
+        const frames = framesEvery(100);
+        pageWidth(1000);
+        place({ physics: 'link' }, rect(100, 400, 100, 40));
+        monkeyAtCentre(300, 650);
+
+        expect(
+            run('Pieces between him and his cigarette', game),
+        ).toBeUndefined();
+
+        expect(game.setZeroGravity).toHaveBeenCalledExactlyOnceWith(false);
+        expect(game.restore).toHaveBeenCalledExactlyOnceWith(0);
+        expect(start).not.toHaveBeenCalled();
+        frames.step(40);
+        expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
+    });
+
+    it('touches nothing for them when he has none to lose', () => {
+        const { game } = setup();
+        monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
+
+        expect(run('Pieces between him and his cigarette', game)).toBe(
+            'He has no lit cigarette to lose.',
+        );
+        expect(game.setZeroGravity).not.toHaveBeenCalled();
+        expect(game.restore).not.toHaveBeenCalled();
+    });
+
     it('raises no tornado for the cigarette up high when he has none to lose', () => {
         const { game } = setup();
         monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
@@ -866,6 +895,7 @@ describe('the list', () => {
             ['He hopes nobody saw', true],
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
+            ['Pieces between him and his cigarette', true],
             ['Sneeze now', true],
             ['Cigarette up high', true],
             ['Steal his cigarette', true],
@@ -897,6 +927,7 @@ describe('the list', () => {
             'Starts the line of a piece he knocks loose himself, ignoring the dice and the conditions.',
             'Fires visitor.idle instead of waiting 15 s.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
+            'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',
             'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
             'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',

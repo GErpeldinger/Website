@@ -14,6 +14,7 @@ import type { Programme } from './programme';
 import { RunningOrder } from './running_order';
 import type { Steps } from './show_number';
 import { piecesOut } from './state';
+import { homeward } from './throw';
 import { SURE_AFTER, Tries } from './tries';
 
 // What he does after bringing piece number `placed` (from 1) home: say a line, and/or rest.
@@ -63,16 +64,13 @@ export function* tidy(
     // Each of these gives back how many pieces are home, or on their way.
     function* sendOff(
         pieces: readonly number[],
-        { reducedMotion, zeroGravity }: Context,
+        context: Context,
     ): Steps<number> {
         tries.add(pieces);
         const outcome = yield {
             type: 'send',
             pieces,
-            path:
-                reducedMotion === false && zeroGravity !== true
-                    ? 'arc'
-                    : 'straight',
+            path: homeward(context),
             gap: GAP_MS,
         };
         return outcome === 'done' ? pieces.length : 0;

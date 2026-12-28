@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
-import { MONKEY } from '../../../../assets/game/physics/world';
+import { CIGARETTE, MONKEY } from '../../../../assets/game/physics/world';
 import {
+    cigaretteAt,
     lay,
     loosen,
     place,
@@ -180,6 +181,65 @@ describe('the centres of the pieces', () => {
         expect(centres[0]).toEqual({ x: 500, y: 300 });
         expect(centres[1]).toEqual({ x: 200, y: 100 });
         expect(centres[2]?.x).toBeLessThan(800);
+    });
+});
+
+describe('the pieces in his way', () => {
+    // He stands at (300, 665), 40 by 70, his cigarette falls beside him, and piece 1 lies at (x, y),
+    // 100 by 40.
+    const ahead = (x: number, y = 680, side: -1 | 1 = 1): number[] => {
+        const { world } = withMonkey({ specs: [spec(1, 600, 300)] });
+        world.loseCigarette(side, 'hit');
+        loosen(world, 1);
+        lay(world, 1, { x, y });
+        return world.inHisWay();
+    };
+
+    it('are those within 4 px of him, on the side of his cigarette', () => {
+        expect(ahead(373)).toEqual([1]);
+        expect(ahead(375)).toEqual([]);
+        expect(ahead(227, 680, -1)).toEqual([1]);
+        expect(ahead(225, 680, -1)).toEqual([]);
+        expect(ahead(227)).toEqual([]);
+        expect(ahead(373, 680, -1)).toEqual([]);
+    });
+
+    it('are not the one he stands on, nor one that only brushes his head', () => {
+        // His soles are at 700 and the top of his head at 630.
+        expect(ahead(340, 713)).toEqual([1]);
+        expect(ahead(340, 715)).toEqual([]);
+        expect(ahead(340, 617)).toEqual([1]);
+        expect(ahead(340, 615)).toEqual([]);
+    });
+
+    it('are loose, and in nobody’s hands', () => {
+        const { world } = withMonkey({
+            specs: [spec(1, 370, 680), spec(2, 370, 680), spec(3, 370, 680)],
+        });
+        world.loseCigarette(1, 'hit');
+        expect(world.inHisWay()).toEqual([]);
+
+        loosen(world, 1);
+        loosen(world, 2);
+        loosen(world, 3);
+        expect(world.inHisWay()).toEqual([1, 2, 3]);
+        world.take(1);
+        world.grab(2, { x: 370, y: 680 });
+        expect(world.inHisWay()).toEqual([3]);
+    });
+
+    it('are none unless he is there and his cigarette lies', () => {
+        const empty = setup();
+        loosen(empty.world, 1);
+        expect(empty.world.inHisWay()).toEqual([]);
+
+        const { world } = withMonkey({ specs: [spec(1, 370, 680)] });
+        loosen(world, 1);
+        expect(world.inHisWay()).toEqual([]);
+        world.loseCigarette(1, 'hit');
+        expect(world.inHisWay()).toEqual([1]);
+        world.grab(CIGARETTE, cigaretteAt(world));
+        expect(world.inHisWay()).toEqual([]);
     });
 });
 

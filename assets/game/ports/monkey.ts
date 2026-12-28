@@ -59,8 +59,15 @@ export type Misplaced = 'swapped' | 'crooked';
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
     // the way he cannot climb).
-    // `through` lets him past the loose pieces.
-    | { type: 'walk'; x: number; pace?: Pace; through?: boolean }
+    // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as he touches one on
+    // the side of his cigarette, or the visitor takes that.
+    | {
+          type: 'walk';
+          x: number;
+          pace?: Pace;
+          through?: boolean;
+          wary?: true;
+      }
     | { type: 'face'; direction: Facing }
     // Stops walking and stays still, upright on his feet; ends once he is.
     | { type: 'stand' }

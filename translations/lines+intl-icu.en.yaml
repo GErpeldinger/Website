@@ -171,6 +171,10 @@ search:
     - 'Where did it go?'
     - 'Has anyone seen my smoke?'
     - 'It was right here, I swear.'
+inTheWay:
+    - 'Move!'
+    - 'Out of my way!'
+    - 'Not under my feet!'
 found:
     - 'Ah, there it is.'
     - 'Found it.'

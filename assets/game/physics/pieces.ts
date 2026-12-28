@@ -9,6 +9,8 @@ import type {
 import type { DeliveryPath } from '../ports/monkey';
 import type { LoosePiece } from '../ports/monkey_pieces';
 import {
+    MONKEY_HEIGHT,
+    MONKEY_WIDTH,
     looseFilter,
     pieceBody,
     pinnedFilter,
@@ -28,6 +30,11 @@ const MAX_THROW = 32;
 // How far from a piece a press still takes it: room for a letter's line box, taller than its body,
 // and for what a falling piece moves between a mouse's press and its grab.
 const GRAB = 40;
+
+// This near, the monkey touches it, before he pushes it: he goes 3 px a step. What only touches his head
+// or his soles is not in his way.
+const AHEAD = 4;
+const CLEAR = 6;
 
 // Where a loose piece is now, as an offset and a turn from its home.
 export interface Placement {
@@ -190,23 +197,31 @@ export class Pieces {
     // The loose pieces the monkey could bring home now, with where each lies and belongs: not held
     // by the visitor, in his hands or on its way.
     loose(): LoosePiece[] {
-        return this.#unpinned()
-            .filter(({ id, taken }) => !taken && !this.#isHeld(id))
-            .map(({ id, kind, body, home, traits }) => ({
-                id,
-                x: body.position.x,
-                homeX: home.x,
-                letter: kind === 'letter',
-                light: traits.weight === 'light',
-                heavy: traits.weight === 'heavy',
-                area: body.area,
-                round: traits.round,
-                onFloor: isOnFloor(
-                    body.bounds.max.y,
-                    this.#options.bounds.floor,
-                ),
-                calm: isCalm(body.speed, body.angularSpeed),
-            }));
+        return this.#lying().map(({ id, kind, body, home, traits }) => ({
+            id,
+            x: body.position.x,
+            homeX: home.x,
+            letter: kind === 'letter',
+            light: traits.weight === 'light',
+            heavy: traits.weight === 'heavy',
+            area: body.area,
+            round: traits.round,
+            onFloor: isOnFloor(body.bounds.max.y, this.#options.bounds.floor),
+            calm: isCalm(body.speed, body.angularSpeed),
+        }));
+    }
+
+    // The loose pieces the monkey standing there touches on one side: -1 to his left, 1 to his right.
+    beside({ x, y }: Point, side: number): number[] {
+        const ahead = Bodies.rectangle(
+            x + side * AHEAD,
+            y,
+            MONKEY_WIDTH,
+            MONKEY_HEIGHT - 2 * CLEAR,
+        );
+        return this.#lying()
+            .filter(({ body }) => Query.collides(ahead, [body]).length > 0)
+            .map(({ id }) => id);
     }
 
     // Those a blast or the air can move: all but the ones in the monkey's hands.
@@ -404,6 +419,13 @@ export class Pieces {
 
     #unpinned(): Piece[] {
         return [...this.#pieces.values()].filter(({ pinned }) => !pinned);
+    }
+
+    // Loose, and in nobody's hands.
+    #lying(): Piece[] {
+        return this.#unpinned().filter(
+            ({ id, taken }) => !taken && !this.#isHeld(id),
+        );
     }
 
     #isHeld(id: number): boolean {

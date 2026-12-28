@@ -97,6 +97,30 @@ describe('the cigarette', () => {
         expect(monkey().dataset.pose).toBe('stand');
     });
 
+    it('has the piece in his way thrown home first, with a word about it', () => {
+        const playing = playSmoker();
+        // Against him, who stands at 64.
+        take(byId('block'), { x: 500, y: 300 }, { x: 139, y: 770 });
+        playing.run(60);
+        lift({ x: 139, y: 770, time: 2000 });
+        playing.run(60);
+        knock(playing);
+        playing.run(20);
+        const at = lying();
+        take(select('main'), at, { x: 980, y: 780 });
+        playing.run(5);
+        lift({ x: 980, y: 780, time: 3000 });
+        playing.finish();
+
+        expect(playing.heard('item.restored')).toEqual([
+            { id: 0, kind: 'block' },
+        ]);
+        const said = playing.heard('line.said') as { key: string }[];
+        expect(said.map(({ key }) => key)).toContain('inTheWay');
+        expect(playing.heard('cig.discarded')).toEqual([]);
+        expect(playing.heard('cig.lit')).toEqual([undefined]);
+    });
+
     it('is jumped for from the floor when it is held over him while he stands on a piece', () => {
         const playing = playSmoker();
         // Onto the block, whose top is at 280, round the link under it.

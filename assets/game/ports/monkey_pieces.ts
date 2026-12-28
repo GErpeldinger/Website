@@ -21,6 +21,8 @@ export interface LoosePiece {
 
 export interface MonkeyPieces {
     readonly loosePieces: readonly LoosePiece[];
+    // Those he touches on the side of his cigarette, while it lies on the page.
+    readonly inHisWay: readonly number[];
     // The ones flying home by themselves: they are not among the loose ones.
     readonly flyingPieces: readonly number[];
     // The visitor has one in hand: it is not among the loose ones.

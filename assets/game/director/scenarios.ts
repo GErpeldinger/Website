@@ -2,6 +2,7 @@ import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
 import { slideIntoName } from './climbs';
+import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, fire, moveBy, nextFrame, now } from './hand';
 import { EDGE } from './poses';
@@ -86,16 +87,19 @@ const startKnock = makeHim(
     'He has no Brain, or the reflex is already running.',
 );
 
-// Knocks his cigarette off, then goes on. His picture says when it is not lit in his mouth
-// (`data-cigarette`): nothing to knock off then, and the reflex would report success all the same.
+// His picture says when his cigarette is not lit in his mouth (`data-cigarette`): nothing to knock off
+// then, and the reflex would report success all the same.
+const hasNone = (): string | undefined =>
+    picture()?.dataset.cigarette === undefined
+        ? undefined
+        : 'He has no lit cigarette to lose.';
+
+// Knocks it off, then goes on.
 const knockOff = (
     game: ScenarioGame,
     then?: () => void,
 ): string | undefined => {
-    if (picture()?.dataset.cigarette !== undefined) {
-        return 'He has no lit cigarette to lose.';
-    }
-    const refusal = startKnock(game);
+    const refusal = hasNone() ?? startKnock(game);
     if (refusal === undefined) {
         then?.();
     }
@@ -423,6 +427,21 @@ export const scenarios: readonly Scenario[] = [
         label: 'Knock his cigarette off',
         note: 'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
         run: knockOff,
+    },
+    {
+        label: 'Pieces between him and his cigarette',
+        note: 'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
+        run: (game): string | undefined => {
+            const refusal = hasNone();
+            if (refusal !== undefined) {
+                return refusal;
+            }
+            game.setZeroGravity(false);
+            putBack(game, () => false);
+            return blockHisWay((then) => {
+                knockOff(game, then);
+            });
+        },
     },
     {
         label: 'Sneeze now',

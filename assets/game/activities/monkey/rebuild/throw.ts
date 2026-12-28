@@ -18,6 +18,14 @@ export const flightHome = (
           ? 'disc'
           : undefined;
 
+// How a piece flies home from wherever it is: high and turning, or straight where nothing weighs and
+// under reduced motion.
+export const homeward = ({
+    reducedMotion,
+    zeroGravity,
+}: Context): DeliveryPath =>
+    reducedMotion === false && zeroGravity !== true ? 'arc' : 'straight';
+
 // He turns to its home and lets it go, then stays so for a moment: the throw has to be seen.
 export function* throwHome(
     { id, homeX }: LoosePiece,

@@ -1,9 +1,18 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
 import { retargets } from '../../../../assets/game/motor/walking';
-import { MONKEY, STEP } from '../../../../assets/game/physics/world';
+import { CIGARETTE, MONKEY, STEP } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { floating, pieces, put, setup, spec } from './motor_fixture';
+import {
+    floating,
+    holdCigarette,
+    pieces,
+    put,
+    setup,
+    spec,
+    type Harness,
+} from './motor_fixture';
+import { cigaretteAt } from '../physics/world_fixture';
 
 describe('walking', () => {
     it('goes to the spot, steps all the way, and ends within 10 px of it', () => {
@@ -185,6 +194,60 @@ describe('walking', () => {
         harness.frame(30);
 
         expect(goTo).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('walking to his cigarette, wary of what he meets', () => {
+    const wary = { type: 'walk', x: 900, wary: true } as const;
+    // His cigarette lies at the far side, past a loose block whose near edge is at 550.
+    const onHisWay = (): Harness => {
+        const harness = setup({
+            specs: [spec(1, 600, 680)],
+            loose: [1],
+            monkeyAt: 300,
+        });
+        holdCigarette(harness, () => ({ x: 900, y: 680 }));
+        harness.world.release({ x: 0, y: 0 });
+        harness.frame(5);
+        return harness;
+    };
+
+    it('ends as soon as he touches a piece, before he pushes it', () => {
+        const { world, monkey, motor, ask, until } = onHisWay();
+        const { outcomes } = ask(wary);
+        until(() => outcomes.length > 0);
+
+        expect(outcomes).toEqual(['done']);
+        expect(monkey.position.x).toBeGreaterThan(520);
+        expect(world.piece(1)?.position.x).toBeCloseTo(600, 0);
+        expect(monkey.destination).toBeUndefined();
+        expect(motor.busy).toBe(false);
+    });
+
+    it('ends as soon as the visitor takes the cigarette', () => {
+        const { world, monkey, ask, frame } = onHisWay();
+        const { outcomes } = ask(wary);
+        frame(10);
+        expect(outcomes).toEqual([]);
+
+        world.grab(CIGARETTE, cigaretteAt(world));
+        frame();
+
+        expect(outcomes).toEqual(['done']);
+        expect(monkey.position.x).toBeLessThan(400);
+        expect(monkey.destination).toBeUndefined();
+    });
+
+    it('is any walk otherwise: it gets there, or not', () => {
+        const free = setup();
+        expect(free.carryOut({ ...wary, x: 600 })).toEqual(['done']);
+
+        // A pinned block 60 px thick, from the floor up.
+        const { carryOut } = setup({
+            specs: [spec(1, 600, 600, { height: 200 })],
+            monkeyAt: 300,
+        });
+        expect(carryOut(wary)).toEqual(['failed']);
     });
 });
 

@@ -171,6 +171,10 @@ search:
     - 'Où elle est passée ?'
     - 'Quelqu’un a vu ma clope ?'
     - 'Elle était là, je te jure.'
+inTheWay:
+    - 'Dégage !'
+    - 'Hors de mon chemin !'
+    - 'Pas dans mes pattes !'
 found:
     - 'Ah, la voilà.'
     - 'Trouvée.'

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     flightHome,
+    homeward,
     throwHome,
 } from '../../../../../../assets/game/activities/monkey/rebuild/throw';
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
@@ -37,6 +38,14 @@ describe('how a piece in his hands flies home', () => {
             flightHome({ ...letter, homeX: 179 }, knowing()),
         ).toBeUndefined();
     });
+});
+
+it('flies home high, or straight where nothing weighs and under reduced motion', () => {
+    const still = { reducedMotion: false, zeroGravity: false };
+
+    expect(homeward(at(0, still))).toBe('arc');
+    expect(homeward(at(0, { ...still, reducedMotion: true }))).toBe('straight');
+    expect(homeward(at(0, { ...still, zeroGravity: true }))).toBe('straight');
 });
 
 describe('throwing a piece home', () => {

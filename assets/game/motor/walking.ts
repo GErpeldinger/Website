@@ -76,6 +76,22 @@ export function* walkTo(
     }
 }
 
+// The same walk, cut short once a loose piece is in his way to his cigarette, or the visitor has it.
+export function* warily(
+    { world, body }: MoveContext,
+    walk: Generator<void, Outcome>,
+): Generator<void, Outcome> {
+    while (!world().cigaretteHeld && world().inHisWay().length === 0) {
+        const step = walk.next();
+        if (step.done) {
+            return step.value;
+        }
+        yield;
+    }
+    body().halt();
+    return 'done';
+}
+
 // Waits until he is upright on his feet, and out of the visitor's hand.
 export function* stand({ world, body }: MoveContext): Generator<void, Outcome> {
     for (;;) {

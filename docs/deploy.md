@@ -47,7 +47,7 @@ docker compose -p website exec php rm /tmp/repair
 
 The file lasts as long as the container. It survives a restart of the container or of the server, and a deploy of the version already running, which keeps the container and reports a success, as the healthcheck passes. A deploy of another version makes a new container, and ends the repair.
 
-The hub stays open to a visitor who is let in: an `EventSource` that gets a 503 never tries again, and his counts would stay still until he reloads.
+The hub stays open to a visitor who is let in: an `EventSource` that gets a 503 never tries again by itself, and his counts would stay still for about a minute, until the page opens another.
 
 In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/en/_error/404` in English. `make prod-test` checks each case on the production image (`deploy/error-pages-test.sh`), and `make e2e` how the pages look ([testing.md](testing.md)).
 
@@ -57,7 +57,7 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 - **WAL mode:** `frankenphp/docker-entrypoint.sh` sets it before the server starts, and warns in `docker compose logs php` when it can't; the site then runs in the old mode, only slower. The latest additions may be in `app.sqlite-wal`, next to the file: a copy of the database needs it too, or is made with `VACUUM INTO` or SQLite's `.backup`. Any recent SQLite reads the mode, so an older image still works after a rollback.
 - **The hub** is FrankenPHP's own Mercure module, at `/.well-known/mercure`: anonymous readers, in-process publication only (a `POST` gets a 405), so no key in `deploy.env`. Its directive sits in a `route`: on its own, Caddy orders it before the allowlist, and the hub would be open to everyone.
 - **Open streams** hold a server that stops. `drain_timeout 2s` closes them; without it, one open tab makes the container wait for Docker's stop timeout and be killed. The browsers connect again by themselves.
-- **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has.
+- **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has and tries again about a minute later.
 - **Client addresses:** the rate limit reads the address Caddy sees, the one the allowlist matches. No proxy is trusted, so `X-Forwarded-For` changes nothing. An IPv6 client is limited by its /64.
 - **Bodies:** the site refuses more than 1 KB with a 413, on every path but the contact form's (72 KB), whether or not the length is announced. PHP reads the whole body in memory: one of 160 MB was a fatal error in a worker.
 - **One address per page:** Symfony would answer `/index.php/counts` as `/counts`, past every rule on the path. Caddy hands it nothing under `/index.php/`: those are 404s.

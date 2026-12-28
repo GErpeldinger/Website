@@ -97,28 +97,68 @@ describe('the cigarette', () => {
         expect(monkey().dataset.pose).toBe('stand');
     });
 
-    it('has the piece in his way thrown home first, with a word about it', () => {
-        const playing = playSmoker();
-        // Against him, who stands at 64.
+    // A block lies against him, who stands at 64, between him and his cigarette.
+    const blocked = (random: number, wished = false): Playing => {
+        const playing = playSmoker({ random: () => random });
         take(byId('block'), { x: 500, y: 300 }, { x: 139, y: 770 });
         playing.run(60);
         lift({ x: 139, y: 770, time: 2000 });
         playing.run(60);
         knock(playing);
+        if (wished) {
+            playing.game.events.emit('misses.wished', undefined);
+        }
         playing.run(20);
         const at = lying();
         take(select('main'), at, { x: 980, y: 780 });
         playing.run(5);
         lift({ x: 980, y: 780, time: 3000 });
         playing.finish();
+        expect(playing.heard('cig.discarded')).toEqual([]);
+        expect(playing.heard('cig.lit')).toEqual([undefined]);
+        return playing;
+    };
+    const said = (playing: Playing): string[] =>
+        (playing.heard('line.said') as { key: string }[]).map(({ key }) => key);
+
+    it('has the piece in his way thrown home first, with a word about it', () => {
+        const playing = blocked(0.4);
 
         expect(playing.heard('item.restored')).toEqual([
             { id: 0, kind: 'block' },
         ]);
-        const said = playing.heard('line.said') as { key: string }[];
-        expect(said.map(({ key }) => key)).toContain('inTheWay');
-        expect(playing.heard('cig.discarded')).toEqual([]);
-        expect(playing.heard('cig.lit')).toEqual([undefined]);
+        expect(said(playing)).toContain('inTheWay');
+    });
+
+    it.each([
+        ['now and then', 0, false],
+        ['when the director wishes it', 0.4, true],
+    ])(
+        'has it planted in the side of the page %s, where it stays',
+        (_when, random, wished) => {
+            const playing = blocked(random, wished);
+
+            expect(playing.heard('item.restored')).toEqual([]);
+            expect(playing.heard('item.planted')).toHaveLength(1);
+            expect(selectAll('[data-cracks]')).toHaveLength(1);
+            expect(said(playing)).toContain('missed');
+            expect(said(playing)).not.toContain('inTheWay');
+            const block = byId('block');
+            expect(block.dataset.state).toBe('loose');
+            expect(block.style.transform).toContain('rotate(');
+
+            playing.game.restore(0);
+            expect(selectAll('[data-cracks]')).toHaveLength(0);
+        },
+    );
+
+    it('takes the cracks of what he planted away when the page is measured again', () => {
+        const playing = blocked(0);
+        playing.resize({ width: 700 });
+        playing.finish();
+
+        expect(selectAll('[data-cracks]')).toHaveLength(0);
+        expect(byId('block').style.transform).toBe('');
     });
 
     it('is jumped for from the floor when it is held over him while he stands on a piece', () => {

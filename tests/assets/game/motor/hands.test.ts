@@ -56,6 +56,41 @@ describe('what he holds', () => {
     });
 });
 
+describe('planting what he holds in a side of the page', () => {
+    it('is done at once: it leaves his hands for that side', () => {
+        for (const [side, near] of [
+            ['right', 1000],
+            ['left', 0],
+        ] as const) {
+            const harness = carrying();
+            expect(harness.carryOut({ type: 'plant', piece: 1, side })).toEqual(
+                ['done'],
+            );
+            expect(harness.motor.carrying).toEqual([]);
+            harness.frame(120);
+            expect(Math.abs(harness.at(1).x - near)).toBeLessThan(100);
+            expect(harness.world.piece(1)?.taken).toBe(false);
+        }
+    });
+
+    it('fails for a piece he has not, and for one with no room, which he keeps', () => {
+        const harness = carrying({ loose: [1, 2] });
+        // In somebody's hands, but not his.
+        harness.world.take(2);
+        expect(
+            harness.carryOut({ type: 'plant', piece: 2, side: 'left' }),
+        ).toEqual(['failed']);
+
+        const wide = carrying({
+            specs: [spec(1, 600, 680, { width: 1500 })],
+        });
+        expect(
+            wide.carryOut({ type: 'plant', piece: 1, side: 'left' }),
+        ).toEqual(['failed']);
+        expect(wide.motor.carrying).toEqual([1]);
+    });
+});
+
 it('keeps what he holds overhead when the visitor picks him up', () => {
     const harness = carrying();
 

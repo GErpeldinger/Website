@@ -175,6 +175,9 @@ inTheWay:
     - 'Move!'
     - 'Out of my way!'
     - 'Not under my feet!'
+missed:
+    - 'Missed. Whatever.'
+    - 'It looks better there.'
 found:
     - 'Ah, there it is.'
     - 'Found it.'

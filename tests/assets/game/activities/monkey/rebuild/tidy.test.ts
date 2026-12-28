@@ -655,7 +655,12 @@ describe('the finale of a hurried tidy', () => {
 });
 
 describe('the board, in a hurried tidy', () => {
-    const board = piece(9, 0, { homeX: 100, heavy: true, area: 50_000 });
+    const board = piece(9, 0, {
+        homeX: 100,
+        heavy: true,
+        area: 50_000,
+        onFloor: true,
+    });
     const others = (count: number): LoosePiece[] =>
         Array.from({ length: count }, (_, id) => piece(id, 300 + id));
     // Everything else is home: he is left with the board.

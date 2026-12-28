@@ -184,6 +184,7 @@ export class PhysicsWorld {
             !this.#hand.holding &&
             this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
+            !this.#pieces.quivering &&
             !this.#tornado.running
         );
     }
@@ -333,6 +334,12 @@ export class PhysicsWorld {
     // so. False if it can't.
     send(id: number, path: DeliveryPath, stop?: Spot): boolean {
         return this.#pieces.send(id, path, stop);
+    }
+
+    // Throws the piece in the monkey's hands into a side of the page, -1 for the left. False if it has
+    // no room there.
+    plant(id: number, side: -1 | 1): boolean {
+        return this.#pieces.plant(id, side, this.#options.random);
     }
 
     // It stopped on its way home, and waits to be sent on, or for its time.

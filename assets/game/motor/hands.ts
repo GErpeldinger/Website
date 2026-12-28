@@ -123,6 +123,16 @@ export class Hands {
         return sent;
     }
 
+    // Throws one he has into a side of the page. False if he has not, or it has no room there.
+    plant(id: number, side: -1 | 1): boolean {
+        const planted =
+            this.holding(id) !== undefined && this.#world().plant(id, side);
+        if (planted) {
+            this.free(id);
+        }
+        return planted;
+    }
+
     // A piece is his unless the world was built again since.
     forget(): void {
         this.#stack = this.#stack.filter(

@@ -19,10 +19,12 @@ import {
     type PieceSpec,
 } from './bodies';
 import { Deliveries } from './deliveries';
-import type { Spot } from './delivery';
+import type { Delivery, Spot } from './delivery';
+import { boxOf, edgeSpot, type Stuck } from './edge';
 import type { Box } from './footing';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
+import { QUIVER_MS, quiverAt } from './quiver';
 import { freeze } from './motion';
 import { isCalm, isOnFloor, type Stillness } from './rules';
 
@@ -64,10 +66,15 @@ export interface Piece {
     readonly kind: PieceKind;
     readonly traits: Traits;
     // Upright.
+    readonly width: number;
     readonly height: number;
     readonly body: Body;
     readonly home: Point;
+    // Held still, colliding like the page: at home, or planted in a side of the page.
     pinned: boolean;
+    // How it is planted, from when it is thrown there, and for how long it shakes yet, in ms: it is as
+    // loose as any other for who would take it.
+    planted: (Stuck & { shaking: number }) | undefined;
     // Lifted by the monkey, or on its way home: out of the simulation, he or its flight places it.
     taken: boolean;
 }
@@ -79,6 +86,13 @@ export interface PiecesOptions {
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds' | 'release' | 'take'>;
 }
+
+// At home, and nowhere else.
+const isHome = ({ pinned, planted }: Piece): boolean => pinned && !planted;
+
+// At rest on something: a planted one hangs in the air.
+const liesStill = ({ planted, body }: Piece): boolean =>
+    !planted && isCalm(body.speed, body.angularSpeed);
 
 const centre = ({ position: { x, y } }: Body): Point => ({ x, y });
 
@@ -102,16 +116,18 @@ export class Pieces {
     }
 
     #add(spec: PieceSpec): void {
-        const { id, kind, traits, height, x, y } = spec;
+        const { id, kind, traits, width, height, x, y } = spec;
         const body = pieceBody(spec);
         const piece = {
             id,
             kind,
             traits,
+            width,
             height,
             body,
             home: { x, y },
             pinned: true,
+            planted: undefined,
             taken: false,
         };
         this.#pieces.set(id, piece);
@@ -136,12 +152,12 @@ export class Pieces {
 
     // Every one is back at home and pinned: none loose, held or carried.
     get allHome(): boolean {
-        return this.#unpinned().length === 0;
+        return this.#away().length === 0;
     }
 
     // The bodies of those off their home, whatever they are doing.
     get unpinnedBodies(): Body[] {
-        return this.#unpinned().map(({ body }) => body);
+        return this.#away().map(({ body }) => body);
     }
 
     // Where the pinned ones are.
@@ -163,7 +179,7 @@ export class Pieces {
 
     // Every loose piece's offset from home. A pinned one is not listed: its element is untouched.
     placements(): Placement[] {
-        return this.#unpinned().map(({ id, body, home }) => ({
+        return this.#away().map(({ id, body, home }) => ({
             id,
             dx: body.position.x - home.x,
             dy: body.position.y - home.y,
@@ -182,7 +198,7 @@ export class Pieces {
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
                 height: piece.body.bounds.max.y - piece.body.bounds.min.y,
                 uprightHeight: piece.height,
-                pinned: piece.pinned,
+                pinned: piece.pinned && !piece.planted,
                 taken: piece.taken,
                 held: this.#isHeld(id),
             }
@@ -197,18 +213,24 @@ export class Pieces {
     // The loose pieces the monkey could bring home now, with where each lies and belongs: not held
     // by the visitor, in his hands or on its way.
     loose(): LoosePiece[] {
-        return this.#lying().map(({ id, kind, body, home, traits }) => ({
-            id,
-            x: body.position.x,
-            homeX: home.x,
-            letter: kind === 'letter',
-            light: traits.weight === 'light',
-            heavy: traits.weight === 'heavy',
-            area: body.area,
-            round: traits.round,
-            onFloor: isOnFloor(body.bounds.max.y, this.#options.bounds.floor),
-            calm: isCalm(body.speed, body.angularSpeed),
-        }));
+        return this.#lying().map((piece) => {
+            const { id, kind, body, home, traits } = piece;
+            return {
+                id,
+                x: body.position.x,
+                homeX: home.x,
+                letter: kind === 'letter',
+                light: traits.weight === 'light',
+                heavy: traits.weight === 'heavy',
+                area: body.area,
+                round: traits.round,
+                onFloor: isOnFloor(
+                    body.bounds.max.y,
+                    this.#options.bounds.floor,
+                ),
+                calm: liesStill(piece),
+            };
+        });
     }
 
     // The loose pieces the monkey standing there touches on one side: -1 to his left, 1 to his right.
@@ -277,24 +299,23 @@ export class Pieces {
         return true;
     }
 
-    // Unpins a piece: it is loose from here on.
-    free(piece: Piece, by: FreedBy): void {
-        if (!piece.pinned) {
-            return;
-        }
-        piece.pinned = false;
+    // Unpins a piece: it is loose from here on. True if it leaves home, which is said: a planted one had
+    // left already.
+    free(piece: Piece, by: FreedBy): boolean {
+        const leaves = isHome(piece);
+        this.#unpin(piece);
         this.#simulate(piece);
-        this.#options.events.emit('item.freed', {
-            id: piece.id,
-            kind: piece.kind,
-            by,
-        });
+        if (leaves) {
+            const { id, kind } = piece;
+            this.#options.events.emit('item.freed', { id, kind, by });
+        }
+        return leaves;
     }
 
     // The same, for one that may be flying home: its flight ends there.
-    loosen(piece: Piece, by: FreedBy): void {
+    loosen(piece: Piece, by: FreedBy): boolean {
         this.letGo(piece.id);
-        this.free(piece, by);
+        return this.free(piece, by);
     }
 
     // Zero gravity: every piece floats off.
@@ -317,9 +338,10 @@ export class Pieces {
     // False if it is pinned, held by the visitor or already taken.
     take(id: number): boolean {
         const piece = this.#pieces.get(id);
-        if (!piece || piece.pinned || piece.taken || this.#isHeld(id)) {
+        if (!piece || isHome(piece) || piece.taken || this.#isHeld(id)) {
             return false;
         }
+        this.#unpin(piece);
         piece.taken = true;
         freeze(piece.body);
         piece.body.collisionFilter = takenFilter();
@@ -341,7 +363,7 @@ export class Pieces {
     send(id: number, path: DeliveryPath, stop?: Spot): boolean {
         const piece = this.#pieces.get(id);
         // Before it is taken, which stops it.
-        const calm = piece && isCalm(piece.body.speed, piece.body.angularSpeed);
+        const calm = piece && liesStill(piece);
         if (
             !piece ||
             (this.#deliveries.has(id) && !this.astray(id)) ||
@@ -349,29 +371,68 @@ export class Pieces {
         ) {
             return false;
         }
-        const { body, home } = piece;
         this.#deliveries.start(
             id,
             {
-                from: { ...centre(body), angle: body.angle },
-                home,
+                ...this.#from(piece),
+                home: piece.home,
                 // In the air, it has nothing to stand up on.
                 path: path === 'hop' && !calm ? 'arc' : path,
-                radius: piece.height / 2,
-                foot: body.bounds.max.y,
             },
             stop,
         );
         return true;
     }
 
-    // Moves those flying home on by `ms`, and pins the ones that got there.
+    // Throws the piece in the monkey's hands into a side of the page, -1 for the left: over his head and
+    // clear of every home, so that it covers nothing. False if he has not got it, or it has no room.
+    plant(id: number, side: -1 | 1, random: () => number): boolean {
+        const piece = this.#pieces.get(id);
+        if (!piece || !this.#inHands(piece)) {
+            return false;
+        }
+        const filled = [...this.#pieces.values()].flatMap((other) => [
+            boxOf(other, { ...other.home, angle: 0 }),
+            ...(other.planted ? [other.planted.box] : []),
+        ]);
+        const { bounds } = this.#options;
+        const stuck = edgeSpot(piece, side, bounds, filled, random);
+        if (!stuck) {
+            return false;
+        }
+        piece.planted = { ...stuck, shaking: 0 };
+        this.#deliveries.start(id, {
+            ...this.#from(piece),
+            home: stuck.spot,
+            lean: stuck.spot.angle,
+            path: 'dart',
+        });
+        return true;
+    }
+
+    // One has just planted itself, and still shakes.
+    get quivering(): boolean {
+        return [...this.#pieces.values()].some(({ planted }) =>
+            Boolean(planted?.shaking),
+        );
+    }
+
+    // Moves those flying on by `ms`, and pins the ones that got there: at home, or in the side, where they
+    // shake for a while.
     deliver(ms: number): void {
+        for (const { body, planted } of this.#pieces.values()) {
+            if (planted?.shaking) {
+                planted.shaking = Math.max(0, planted.shaking - ms);
+                const at = quiverAt(planted, planted.shaking);
+                Body.setPosition(body, at);
+                Body.setAngle(body, at.angle);
+            }
+        }
         const home = this.#deliveries.step(ms, (id, at) => {
             this.carry(id, at, at.angle);
         });
         for (const id of home) {
-            this.restore(id);
+            this.#land(id);
         }
     }
 
@@ -383,6 +444,7 @@ export class Pieces {
             return;
         }
         piece.taken = false;
+        piece.planted = undefined;
         this.#deliveries.stop(id);
         this.#simulate(piece);
         if (velocity) {
@@ -401,7 +463,7 @@ export class Pieces {
     // Back to its home, pinned again, for the Rebuild.
     restore(id: number): void {
         const piece = this.#pieces.get(id);
-        if (!piece || piece.pinned) {
+        if (!piece || isHome(piece)) {
             return;
         }
         this.#deliveries.stop(id);
@@ -410,20 +472,58 @@ export class Pieces {
         }
         Body.setPosition(piece.body, piece.home);
         Body.setAngle(piece.body, 0);
+        this.#unpin(piece);
+        this.#pin(piece);
+        this.#options.events.emit('item.restored', { id, kind: piece.kind });
+    }
+
+    // Where a flight starts, and what of the piece it depends on.
+    #from({ body, height }: Piece): Pick<Delivery, 'from' | 'radius' | 'foot'> {
+        return {
+            from: { ...centre(body), angle: body.angle },
+            radius: height / 2,
+            foot: body.bounds.max.y,
+        };
+    }
+
+    #away(): Piece[] {
+        return [...this.#pieces.values()].filter((piece) => !isHome(piece));
+    }
+
+    // It got where it was sent.
+    #land(id: number): void {
+        const piece = this.#pieces.get(id);
+        if (!piece?.planted) {
+            this.restore(id);
+            return;
+        }
+        this.#deliveries.stop(id);
+        this.#pin(piece);
+        const { kind, planted } = piece;
+        const { at, span } = planted;
+        planted.shaking = QUIVER_MS;
+        this.#options.events.emit('item.planted', { id, kind, at, span });
+    }
+
+    #unpin(piece: Piece): void {
+        const { id, kind, pinned, planted } = piece;
+        piece.pinned = false;
+        piece.planted = undefined;
+        if (pinned && planted) {
+            this.#options.events.emit('item.uprooted', { id, kind });
+        }
+    }
+
+    #pin(piece: Piece): void {
         freeze(piece.body);
         piece.body.collisionFilter = pinnedFilter();
         piece.pinned = true;
         piece.taken = false;
-        this.#options.events.emit('item.restored', { id, kind: piece.kind });
-    }
-
-    #unpinned(): Piece[] {
-        return [...this.#pieces.values()].filter(({ pinned }) => !pinned);
     }
 
     // Loose, and in nobody's hands.
     #lying(): Piece[] {
-        return this.#unpinned().filter(
+        return this.#away().filter(
             ({ id, taken }) => !taken && !this.#isHeld(id),
         );
     }

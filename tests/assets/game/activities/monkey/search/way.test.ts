@@ -137,3 +137,105 @@ it('swears at the first piece, then at one in three', () => {
     const line = [['inTheWay', undefined, { force: true }]];
     expect(said).toEqual([line, [], [], line, [], [], line]);
 });
+
+describe('a throw he is too angry to aim', () => {
+    const plant = (id: number, side: string): unknown => ({
+        type: 'plant',
+        piece: id,
+        side,
+    });
+    const angry = (over: Changing = {}): Changing =>
+        world({
+            roll: 0.24,
+            pageWidth: 1000,
+            cigarette: { x: 600, y: 690 },
+            ...over,
+        });
+    const missed = (over?: Changing): boolean => {
+        const { asked } = play(new Way().clear(acting(angry(over))));
+        return asked.some(({ type }) => type === 'plant');
+    };
+
+    it('plants the piece in the side away from his cigarette, with a word for it alone', () => {
+        const act = acting(angry());
+
+        expect(play(new Way().clear(act))).toEqual({
+            asked: [
+                mood('cross'),
+                carry(2),
+                face('left'),
+                plant(2, 'left'),
+                fist,
+                mood('calm'),
+            ],
+            end: true,
+        });
+        expect(act.say.mock.calls).toEqual([
+            ['missed', undefined, { force: true }],
+        ]);
+    });
+
+    it.each<[string, Changing, string]>([
+        ['on the left', { cigarette: { x: 499, y: 690 } }, 'right'],
+        ['in the middle', { cigarette: { x: 500, y: 690 } }, 'left'],
+        ['gone', { cigarette: undefined }, 'left'],
+        ['on a page of no known width', { pageWidth: undefined }, 'left'],
+    ])('picks the side when it is %s', (_where, over, side) => {
+        const { asked } = play(new Way().clear(acting(angry(over))));
+        expect(asked[3]).toEqual(plant(2, side));
+    });
+
+    it('goes home, with no word, where it has no room', () => {
+        const act = acting(angry());
+        const { asked } = play(
+            new Way().clear(act),
+            'done',
+            'done',
+            'done',
+            'failed',
+        );
+
+        expect(asked.slice(3)).toEqual([
+            plant(2, 'left'),
+            face('right'),
+            send([2]),
+            fist,
+            mood('calm'),
+        ]);
+        expect(act.say).not.toHaveBeenCalled();
+    });
+
+    it('is about one in four, and none where the game is calm or gravity gone', () => {
+        expect(missed()).toBe(true);
+        expect(missed({ deviceTier: 'full' })).toBe(true);
+        expect(missed({ roll: 0.25 })).toBe(false);
+        expect(missed({ roll: undefined })).toBe(false);
+        expect(missed({ reducedMotion: true })).toBe(false);
+        expect(missed({ reducedMotion: undefined })).toBe(false);
+        expect(missed({ deviceTier: 'lite' })).toBe(false);
+        expect(missed({ zeroGravity: true })).toBe(false);
+    });
+
+    it('is never two in a row, unless the director wants them all', () => {
+        const row = (over: Changing): boolean[] => {
+            const way = new Way();
+            return [1, 2, 3].map((id) => {
+                const { asked } = play(
+                    way.clear(
+                        acting(
+                            angry({
+                                loosePieces: [piece(id, 320)],
+                                inHisWay: [id],
+                                ...over,
+                            }),
+                        ),
+                    ),
+                );
+                return asked.some(({ type }) => type === 'plant');
+            });
+        };
+
+        expect(row({})).toEqual([true, false, true]);
+        expect(row({ missesAll: true, roll: 0.9 })).toEqual([true, true, true]);
+    });
+});

@@ -135,6 +135,22 @@ describe('an arc', () => {
     });
 });
 
+it('throws a dart straight, turning once, at 1500 px per second, for 200 to 800 ms', () => {
+    const dart = (x: number): Delivery => ({
+        ...delivery('straight', { home: { x: 100 + x, y: 600 }, lean: 0.5 }),
+        path: 'dart',
+    });
+
+    expect(deliveryTime(dart(600))).toBeCloseTo(400);
+    expect(deliveryTime(dart(150))).toBe(200);
+    expect(deliveryTime(dart(3000))).toBe(800);
+    const half = deliveredAt(dart(600), 200);
+    expect(half.x).toBeCloseTo(400);
+    expect(half.y).toBe(600);
+    expect(half.angle).toBeCloseTo(-Math.PI + 0.25);
+    expect(deliveredAt(dart(600), 400).angle).toBe(0.5);
+});
+
 describe('a disc', () => {
     const across = (x: number): Delivery =>
         delivery('disc', {

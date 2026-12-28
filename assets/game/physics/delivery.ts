@@ -15,7 +15,8 @@ export interface Delivery {
     home: Point;
     // How it leans once there: upright when not said.
     lean?: number;
-    path: DeliveryPath;
+    // A dart is thrown hard, into a side of the page.
+    path: DeliveryPath | 'dart';
     // Half its height: how much it turns as it rolls.
     radius: number;
     // The y of what it stands on: it gets up from there before it hops.
@@ -23,15 +24,17 @@ export interface Delivery {
 }
 
 // Speeds in px per ms, and the least and most a flight lasts, in ms.
+const DART = { speed: 1.5, least: 200, most: 800 };
 const DISC = { speed: 0.84, least: 350, most: 900 };
 const STRAIGHT = { speed: 0.6, least: 400, most: 1500 };
 // How far a disc curves up from the straight line, for each px it covers.
 const CURVE = 0.12;
 // Whole turns on the way, on top of the way back upright.
-const TURNS: Readonly<Record<Exclude<DeliveryPath, 'roll'>, number>> = {
+const TURNS: Readonly<Record<Exclude<Delivery['path'], 'roll'>, number>> = {
     arc: 1,
     disc: 2,
     straight: 0,
+    dart: 1,
     hop: 0,
 };
 
@@ -64,6 +67,8 @@ export const deliveryTime = (delivery: Delivery): number => {
             return hopTime(tripOf(delivery));
         case 'disc':
             return cruise(distance(delivery), DISC);
+        case 'dart':
+            return cruise(distance(delivery), DART);
         case 'straight':
             return cruise(distance(delivery), STRAIGHT);
     }
@@ -90,6 +95,7 @@ const progress = (
                 part,
                 y: line - Math.sin(part * Math.PI) * CURVE * distance(delivery),
             };
+        case 'dart':
         case 'straight':
             return { part, y: line };
     }

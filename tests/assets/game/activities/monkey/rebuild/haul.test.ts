@@ -16,7 +16,8 @@ const heavy = (
     area: number,
     x = 0,
     homeX = 0,
-): ReturnType<typeof piece> => piece(id, x, { homeX, heavy: true, area });
+): ReturnType<typeof piece> =>
+    piece(id, x, { homeX, heavy: true, area, onFloor: true });
 const asking = (gag: string): Partial<Context> => ({
     trigger: { name: 'rebuild.requested', payload: { gag: gag as Gag } },
 });
@@ -168,6 +169,17 @@ describe('struggling', () => {
             said: [['heavy', undefined, { force: true }]],
             end: 'done',
         });
+    });
+
+    it('only carries one that hangs off the floor, with no word, whatever is asked', () => {
+        const act = acting(asking('drag'));
+        const hung = { ...board, onFloor: false };
+
+        expect(play(haul(act, hung, 15))).toEqual({
+            asked: [lift],
+            end: 'done',
+        });
+        expect(act.say).not.toHaveBeenCalled();
     });
 
     it('gives up, without the pause, when he could not even strain at it', () => {

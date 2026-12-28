@@ -64,6 +64,13 @@ export const bodiesIn = (source: string): string[] => [
     ),
 ];
 
+// What a piece can be in turn: the fields of `Piece` that change.
+export const statesIn = (source: string): string[] =>
+    found(
+        /interface Piece \{(.*?)^\}/msu.exec(source)?.[1] ?? '',
+        /^ {4}(\w+):/gmu,
+    );
+
 // Everything in the game that can act on something or be acted on, by the name the code gives it.
 export const namesInCode = (): string[] => {
     const templates = textOf('templates', '.twig');
@@ -74,6 +81,7 @@ export const namesInCode = (): string[] => {
         tool: toolsIn(templates),
         actor: registered.map(({ actor }) => actor),
         kind: Object.keys(kinds.kinds),
+        state: statesIn(read('assets/game/physics/pieces.ts')),
         body: bodiesIn(textOf('assets/game/physics', '.ts')),
         art: filesIn('assets/game', '.svg'),
         scene: readdirSync(join(root, 'assets/game/projection'))

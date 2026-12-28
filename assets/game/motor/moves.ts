@@ -117,6 +117,10 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
         }
         case 'misplace':
             return { steps: misplace(context, request) };
+        case 'plant':
+            return doneIf(
+                hands.plant(request.piece, request.side === 'right' ? 1 : -1),
+            );
         case 'drop':
             // It is let go overlapping his head: solid at once, it would crush or throw him.
             passThrough();

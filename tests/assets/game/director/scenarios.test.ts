@@ -618,6 +618,30 @@ describe('the cigarette scenarios', () => {
         expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
     });
 
+    it('has him miss every throw only when that is the show', () => {
+        const wished = (label: string): unknown[] => {
+            const { game, events } = setup();
+            const frames = framesEvery(100);
+            pageWidth(1000);
+            place({ physics: 'link' }, rect(100, 400, 100, 40));
+            monkeyAtCentre(300, 650);
+            const heard: unknown[] = [];
+            events.on('misses.wished', (_payload, origin) => {
+                heard.push(origin);
+            });
+            run(label, game);
+            expect(heard).toEqual([]);
+            frames.step(40);
+            document.body.innerHTML = '';
+            return heard;
+        };
+
+        expect(wished('Pieces between him and his cigarette')).toEqual([]);
+        expect(wished('The same, and he misses every throw')).toEqual([
+            'director',
+        ]);
+    });
+
     it('touches nothing for them when he has none to lose', () => {
         const { game } = setup();
         monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
@@ -896,6 +920,7 @@ describe('the list', () => {
             ['Lazy rebuild now', true],
             ['Knock his cigarette off', true],
             ['Pieces between him and his cigarette', true],
+            ['The same, and he misses every throw', true],
             ['Sneeze now', true],
             ['Cigarette up high', true],
             ['Steal his cigarette', true],
@@ -928,6 +953,7 @@ describe('the list', () => {
             'Fires visitor.idle instead of waiting 15 s.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
             'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
+            'Where the page has room, he plants them in its side; elsewhere, and under reduced motion, they go home.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',
             'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
             'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',

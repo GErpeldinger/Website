@@ -62,6 +62,34 @@
         display: none;
     }
 
+    /* Where a piece stuck itself in a side of the page. It is drawn in the left one, below the content,
+       and mirrored for the other. */
+    [data-cracks] {
+        position: absolute;
+        z-index: -1;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    [data-cracks='right'] {
+        transform: scaleX(-1);
+    }
+
+    [data-cracks] polyline {
+        fill: none;
+        stroke: var(--muted);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-cracks] polygon {
+        transform-box: fill-box;
+        transform-origin: center;
+        fill: var(--muted);
+        animation: splinter 600ms ease-in forwards;
+    }
+
     [data-blast] {
         position: absolute;
         z-index: 3;
@@ -195,6 +223,18 @@
         to {
             opacity: 0;
             transform: scale(1);
+        }
+    }
+
+    @keyframes splinter {
+        60% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+            translate: var(--dx) var(--dy);
+            rotate: 140deg;
         }
     }
 

@@ -106,6 +106,23 @@ const knockOff = (
     return refusal;
 };
 
+// Heavy pieces in front of him, on a whole page, and his cigarette beyond them. `first` comes before
+// he loses it.
+const blockIt =
+    (first?: (game: ScenarioGame) => void): Scenario['run'] =>
+    (game) => {
+        const refusal = hasNone();
+        if (refusal !== undefined) {
+            return refusal;
+        }
+        game.setZeroGravity(false);
+        putBack(game, () => false);
+        return blockHisWay((then) => {
+            first?.(game);
+            knockOff(game, then);
+        });
+    };
+
 // The hand presses on the dropped cigarette, raises it to a height of the screen and holds it there,
 // moving slowly away from him, until it is no longer on the page (he took it back, or gave up on it)
 // or the hand tires.
@@ -431,17 +448,14 @@ export const scenarios: readonly Scenario[] = [
     {
         label: 'Pieces between him and his cigarette',
         note: 'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
-        run: (game): string | undefined => {
-            const refusal = hasNone();
-            if (refusal !== undefined) {
-                return refusal;
-            }
-            game.setZeroGravity(false);
-            putBack(game, () => false);
-            return blockHisWay((then) => {
-                knockOff(game, then);
-            });
-        },
+        run: blockIt(),
+    },
+    {
+        label: 'The same, and he misses every throw',
+        note: 'Where the page has room, he plants them in its side; elsewhere, and under reduced motion, they go home.',
+        run: blockIt((game) => {
+            game.events.emit('misses.wished', undefined, 'director');
+        }),
     },
     {
         label: 'Sneeze now',

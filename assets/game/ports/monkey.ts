@@ -114,6 +114,9 @@ export type MonkeyRequest =
           how: Misplaced;
           gap: number;
       }
+    // Throws the piece in his hands into that side of the page, where it stays planted, over his head.
+    // `failed` if he does not hold it or it has no room there.
+    | { type: 'plant'; piece: number; side: Facing }
     // Runs past loose pieces and kicks each home on the way. `done` once the last kick is over, not
     // when they land; `failed` if none left.
     | {

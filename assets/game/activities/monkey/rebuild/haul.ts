@@ -54,12 +54,17 @@ export const gagFor = (context: Context, { x, homeX }: LoosePiece): Gag => {
 };
 
 // He struggles with the board, then has it in his hands: overhead, or by the edge once he has pulled
-// it under its home. In full, with the words and the pause, when the whole page was broken.
+// it under its home. In full, with the words and the pause, when the whole page was broken. Off the
+// floor, planted in a side of the page, it is only carried.
 export function* haul(
     act: Act,
     piece: LoosePiece,
     size: number,
 ): Generator<Step<MonkeyRequest>, Outcome, Outcome> {
+    const lift = { type: 'carry', piece: piece.id, pace: 'run' } as const;
+    if (!piece.onFloor) {
+        return yield lift;
+    }
     const context = act.context();
     const whole = size >= full || wishOf(context)?.gag !== undefined;
     const gag = gagFor(context, piece);
@@ -82,5 +87,5 @@ export function* haul(
     if (whole) {
         yield wait(rest);
     }
-    return yield { type: 'carry', piece: piece.id, pace: 'run' };
+    return yield lift;
 }

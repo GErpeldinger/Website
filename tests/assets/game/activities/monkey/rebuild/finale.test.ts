@@ -82,7 +82,12 @@ describe('the forgotten letter', () => {
     });
 
     it('is the nearest to where the board goes, while the board is out', () => {
-        const board = piece(9, 0, { homeX: 650, heavy: true, area: 60_000 });
+        const board = piece(9, 0, {
+            homeX: 650,
+            heavy: true,
+            area: 60_000,
+            onFloor: true,
+        });
         const loosePieces = [
             light(0, 100),
             light(1, 700),

@@ -1,4 +1,5 @@
 import type { Act, Context } from '../../../brain/behaviour';
+import type { Facing } from '../../../ports/monkey';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { nearest } from '../rebuild/near';
 import type { Steps } from '../rebuild/show_number';
@@ -9,6 +10,8 @@ import { Tries } from '../rebuild/tries';
 const MOST_TRIES = 2;
 // He swears at the first piece, then at about one in so many.
 const SWEARS_EVERY = 3;
+// One throw in so many, he is too angry to aim, but never two in a row: most of the page mends.
+const MISSES = 0.25;
 // How long he shakes his fist after a throw, in ms.
 const FIST_MS = 180;
 
@@ -44,11 +47,28 @@ function* hurl(
     yield { type: 'pose', pose: 'swat', ms: FIST_MS };
 }
 
+// Into the side of the page away from his cigarette, where it is in nobody's way.
+const sideFor = ({ cigarette, pageWidth = 0 }: Context): Facing =>
+    cigarette && cigarette.x < pageWidth / 2 ? 'right' : 'left';
+
+// Too angry to aim. False if it has no room there: it goes home after all.
+function* plant(act: Act, piece: number): Steps<boolean> {
+    const side = sideFor(act.context());
+    yield { type: 'face', direction: side };
+    if ((yield { type: 'plant', piece, side }) === 'failed') {
+        return false;
+    }
+    act.say('missed', undefined, { force: true });
+    yield { type: 'pose', pose: 'swat', ms: FIST_MS };
+    return true;
+}
+
 // The fallen pieces he meets on the way to his cigarette, over one search.
 export class Way {
     readonly #tries = new Tries();
     // How many pieces are left before he swears again.
     #silent = 0;
+    #missed = false;
 
     // His hands are full, or he touches a piece on the side of his cigarette.
     isBlocked(context: Context): boolean {
@@ -71,13 +91,34 @@ export class Way {
         }
         const { id, homeX } = piece;
         this.#tries.add([id]);
-        this.#swear(act);
+        const misses = this.#misses(context);
+        if (!misses) {
+            this.#swear(act);
+        }
         yield { type: 'mood', mood: 'cross' };
         if ((yield { type: 'carry', piece: id, pace: 'run' }) === 'done') {
-            yield* hurl(act, [id], homeX);
+            this.#missed = misses && (yield* plant(act, id));
+            if (!this.#missed) {
+                yield* hurl(act, [id], homeX);
+            }
         }
         yield { type: 'mood', mood: 'calm' };
         return true;
+    }
+
+    #misses({
+        missesAll,
+        roll = 1,
+        reducedMotion,
+        deviceTier,
+        zeroGravity,
+    }: Context): boolean {
+        return (
+            reducedMotion === false &&
+            deviceTier !== 'lite' &&
+            zeroGravity !== true &&
+            (missesAll === true || (!this.#missed && roll < MISSES))
+        );
     }
 
     #swear(act: Act): void {

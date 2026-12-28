@@ -241,7 +241,11 @@ describe('the monkey rebuilding', () => {
     ])(
         'does not play a struggle again that a bomb cut short: what it broke goes first (%s)',
         (_name, modules, running) => {
-            const board = piece(9, 0, { heavy: true, area: 60_000 });
+            const board = piece(9, 0, {
+                heavy: true,
+                area: 60_000,
+                onFloor: true,
+            });
             const context: LiveContext = {
                 pageWidth: 1000,
                 monkeyX: 0,

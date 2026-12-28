@@ -78,6 +78,7 @@ describe('the monkey requests', () => {
             | 'drag'
             | 'send'
             | 'misplace'
+            | 'plant'
             | 'drop'
             | 'topple'
             | 'enter'
@@ -128,6 +129,9 @@ describe('the monkey requests', () => {
             how: Misplaced;
             gap: number;
         }>();
+        expectTypeOf<
+            Extract<MonkeyRequest, { type: 'plant' }>
+        >().toEqualTypeOf<{ type: 'plant'; piece: number; side: Facing }>();
         expectTypeOf<
             Extract<MonkeyRequest, { type: 'topple' }>
         >().toEqualTypeOf<{ type: 'topple'; ms: number }>();

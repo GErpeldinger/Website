@@ -7,6 +7,7 @@ import {
     plans,
     projectedIn,
     sectionsOf,
+    statesIn,
     toolsIn,
 } from './interactions';
 
@@ -200,6 +201,21 @@ describe('what it reads in the code', () => {
     });
 });
 
+it('reads the states of a piece from what changes in it', () => {
+    expect(
+        statesIn(`interface Piece {
+    readonly id: number;
+    // pinned: no field
+    pinned: boolean;
+    lit: Box | undefined;
+}
+interface Other {
+    open: boolean;
+}`),
+    ).toEqual(['pinned', 'lit']);
+    expect(statesIn('')).toEqual([]);
+});
+
 describe('namesInCode', () => {
     it('finds something in each place it looks', () => {
         expect(namesInCode()).toEqual(
@@ -209,6 +225,7 @@ describe('namesInCode', () => {
                 'kind:letter',
                 'body:BOMB',
                 'body:SIDE',
+                'state:planted',
                 'art:drone',
                 'scene:house',
                 'projected:board',

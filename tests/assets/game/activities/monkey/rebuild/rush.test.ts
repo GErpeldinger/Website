@@ -5,7 +5,12 @@ import { piece } from '../stage';
 
 const letter = (id: number, x: number): ReturnType<typeof piece> =>
     piece(id, x, { light: true });
-const board = piece(9, 300, { homeX: 100, heavy: true, area: 50_000 });
+const board = piece(9, 300, {
+    homeX: 100,
+    heavy: true,
+    area: 50_000,
+    onFloor: true,
+});
 
 // The rush, answered step by step, and the `first` of them.
 const script = (

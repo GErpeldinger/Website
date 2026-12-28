@@ -175,6 +175,9 @@ inTheWay:
     - 'Dégage !'
     - 'Hors de mon chemin !'
     - 'Pas dans mes pattes !'
+missed:
+    - 'Raté. Tant pis.'
+    - 'Ça ira très bien là.'
 found:
     - 'Ah, la voilà.'
     - 'Trouvée.'

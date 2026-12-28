@@ -203,10 +203,9 @@ export class Bombs {
             if (!push) {
                 continue;
             }
-            if (piece.pinned) {
+            if (pieces.loosen(piece, 'bomb')) {
                 freed.push(piece.id);
             }
-            pieces.loosen(piece, 'bomb');
             blast.throw(piece.body, push);
         }
         return freed;

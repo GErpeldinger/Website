@@ -169,6 +169,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 - **Blast Flash** (`blast-flash`), **Blast Ring** (`blast-ring`) and **Blast Ember** (`blast-ember`): the explosion's flash, its ring and its particles.
 - **Dust Grey** (`tornado`): the tornado's dashed funnel.
 - **Scorch** (`scorch`): a bomb's mark, a radial fade to transparent, painted under the content.
+- **Cracks** (`muted`): what a piece stuck in the side of the page does to it, thin broken lines and three falling splinters, painted under the content.
 
 ### Neutral
 
@@ -249,7 +250,7 @@ Flat by construction: there is no `box-shadow` or drop shadow in the system. Dep
 
 **The No-Shadow Rule.** Surfaces are flat at rest and in every state. A state shows as a fill, a border or a text colour change, never as lift.
 
-**The Under-the-Text Rule.** Effects that mark the page (scorch) paint below the content and never dim the text.
+**The Under-the-Text Rule.** Effects that mark the page (scorch, cracks) paint below the content and never dim the text.
 
 ## Shapes
 

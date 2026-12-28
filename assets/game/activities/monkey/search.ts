@@ -151,7 +151,7 @@ export default defineBehaviour<MonkeyRequest>({
     canStart: ({ trigger, cigarette, hasCigarette }) =>
         trigger?.name === 'cig.lost' &&
         (cigarette !== undefined || hasCigarette === false),
-    lines: ['search', 'jump', 'found', 'giveUp', 'inTheWay'],
+    lines: ['search', 'jump', 'found', 'giveUp', 'inTheWay', 'missed'],
     *run({ trigger }, act) {
         // Knocked over, he gets on his feet first.
         yield { type: 'stand' };

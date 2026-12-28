@@ -81,6 +81,11 @@ export interface GameEvents {
         speed: number;
         against: HitAgainst;
     };
+    // Thrown into a side of the page, it is stuck there: `at` is the middle of what the side cuts of it,
+    // `span` px high.
+    'item.planted': { id: number; kind: PieceKind; at: Point; span: number };
+    // ... and something took it out.
+    'item.uprooted': { id: number; kind: PieceKind };
     // Moved back to its home and pinned again.
     'item.restored': { id: number; kind: PieceKind };
     // The visitor took the monkey; `at` is where, on the page.
@@ -131,6 +136,8 @@ export interface GameEvents {
     // A hurried rebuild brought every piece home, and there were enough of them to end on a show: this
     // one.
     'rebuild.finished': { finale: Finale };
+    // The director wishes the monkey to miss each throw of the search that comes. Nothing else says it.
+    'misses.wished': undefined;
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

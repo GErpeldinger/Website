@@ -24,6 +24,7 @@ import {
 } from './page/page';
 import { Blasts } from './page/blasts';
 import { Bombs } from './page/bombs';
+import { Cracks } from './page/cracks';
 import { Landings } from './page/landings';
 import { LostCigarette } from './page/lost_cigarette';
 import { Scorches } from './page/scorches';
@@ -36,6 +37,7 @@ import { catches } from './ports/catches';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
 import { stopAll } from './ports/listening';
+import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
 import { sneezes, type MonkeyCigarette } from './ports/monkey_cigarette';
@@ -131,6 +133,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             away: () => scene.world.placements().length,
         }),
         mischief(events, now),
+        aim(events),
         catches(events),
         sneezes(events, now, random),
     ];
@@ -183,6 +186,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const stage =
         document.querySelector('[data-ground]')?.parentElement ?? document.body;
     const scorches = new Scorches(stage, MAX_SCORCHES);
+    const cracks = new Cracks(stage);
     const shake = new Shake(root, random);
     const landings = new Landings(reducedMotion);
     const bombs = new Bombs(stage, calm);
@@ -338,6 +342,12 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         events.on('item.bumped', ({ id, velocity }) => {
             landings.bump(scene.measured, id, velocity);
         }),
+        events.on('item.planted', ({ id, at, span }) => {
+            cracks.add(id, at, span);
+        }),
+        events.on('item.uprooted', ({ id }) => {
+            cracks.remove(id);
+        }),
         events.on('item.restored', show('pinned')),
         events.on('item.restored', ({ id }) => {
             const element = scene.measured.elements.get(id);
@@ -374,6 +384,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }
         landings.clear();
         scorches.clear();
+        cracks.clear();
         bombs.clear();
         lostCigarette.clear();
         blasts.clear();

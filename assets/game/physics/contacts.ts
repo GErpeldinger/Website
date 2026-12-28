@@ -104,6 +104,11 @@ export class Contacts {
         return enclosed;
     }
 
+    // After it too: something hurt the monkey, which `report` is about to say.
+    get hurt(): boolean {
+        return this.#monkeyHits.length > 0;
+    }
+
     // After it too: says how hard things were hit.
     report(): void {
         const { events } = this.#options;

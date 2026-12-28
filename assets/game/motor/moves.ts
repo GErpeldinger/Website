@@ -4,6 +4,7 @@ import { fly, jump } from './airborne';
 import { carry, place } from './carrying';
 import { lose } from './cigarette';
 import { enter } from './enter';
+import { hang } from './hanging';
 import { drag, strain } from './hauling';
 import { kick } from './kick';
 import { misplace } from './misplace';
@@ -67,9 +68,10 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move =>
 // How each request is carried out: a new move is a module of its own and an entry here.
 const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
     const { world, body, elapsed, hands, outing, stance } = context;
-    // A request cut short leaves him standing where he is, not walking on.
+    // A request cut short leaves him standing where he is, not walking on, nor hanging.
     const halt = (): void => {
         body().halt();
+        world().letGoOfEdge();
     };
     // What becomes of what he holds is up to how he took it.
     const settle = (): void => {
@@ -128,6 +130,11 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             };
         case 'jump':
             return { steps: jump(context, request), cut: halt };
+        case 'hang':
+            return {
+                steps: hang(context, request.ms),
+                cut: halt,
+            };
         case 'fly':
             return { steps: fly(context), cut: halt };
         case 'enter':

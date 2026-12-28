@@ -199,6 +199,7 @@ describe('leaping', () => {
         monkey.struck();
 
         expect(monkey.leaping).toBe(false);
+        expect(monkey.aloft).toBe(false);
         lift(monkey, -12);
         monkey.afterStep(false);
         expect(monkey.tumbling).toBe(true);

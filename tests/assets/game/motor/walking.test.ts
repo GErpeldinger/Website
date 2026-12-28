@@ -197,6 +197,98 @@ describe('walking', () => {
     });
 });
 
+describe('running from the top of a piece', () => {
+    // Standing on piece 1, 400 px over the floor.
+    const up = (specs = [spec(1, 500, 300)]): Harness => {
+        const harness = setup({ specs });
+        put(harness.monkey, { x: 500, y: 244 });
+        harness.frame(20);
+        return harness;
+    };
+    // The frames he hung for on the way, in as many goes as there are entries.
+    const hangs = (
+        { world, frame }: Harness,
+        outcomes: readonly string[],
+    ): number[] => {
+        const goes: number[] = [];
+        for (let i = 0, was = false; i < 900 && outcomes.length === 0; i++) {
+            const is = world.hang === 'hanging';
+            if (is) {
+                goes.push((was ? (goes.pop() ?? 0) : 0) + 1);
+            }
+            was = is;
+            frame();
+        }
+        return goes;
+    };
+
+    it('hangs from it for a moment, drops, and runs on', () => {
+        const harness = up();
+        const { monkey, ask, heard } = harness;
+        const { outcomes } = ask({ type: 'walk', x: 200, pace: 'run' });
+
+        const goes = hangs(harness, outcomes);
+
+        expect(outcomes).toEqual(['done']);
+        expect(goes).toHaveLength(1);
+        expect(goes[0]).toBeGreaterThanOrEqual(15);
+        expect(goes[0]).toBeLessThanOrEqual(18);
+        expect(Math.abs(monkey.position.x - 200)).toBeLessThanOrEqual(10);
+        expect(monkey.onFloor).toBe(true);
+        expect(heard('item.freed')).toEqual([]);
+    });
+
+    it('does it once, though he lands on another', () => {
+        const harness = up([spec(1, 500, 300), spec(2, 500, 480)]);
+        const { outcomes } = harness.ask({
+            type: 'walk',
+            x: 200,
+            pace: 'run',
+        });
+        expect(hangs(harness, outcomes)).toHaveLength(1);
+        expect(outcomes).toEqual(['done']);
+    });
+
+    it.each(['walk', 'chase'] as const)(
+        'does not when he goes at a %s: he steps off its end',
+        (pace) => {
+            const harness = up();
+            const { outcomes } = harness.ask({ type: 'walk', x: 200, pace });
+            expect(hangs(harness, outcomes)).toEqual([]);
+            expect(outcomes).toEqual(['done']);
+        },
+    );
+
+    it('steps off its end with his hands full, on one goal', () => {
+        const harness = setup({
+            specs: [spec(1, 500, 300), spec(2, 600, 680)],
+            loose: [2],
+            monkeyAt: 530,
+        });
+        expect(harness.carryOut({ type: 'carry', piece: 2 })).toEqual(['done']);
+        put(harness.monkey, { x: 500, y: 244 });
+        harness.frame(20);
+        const goTo = vi.spyOn(harness.monkey, 'goTo');
+        const { outcomes } = harness.ask({
+            type: 'walk',
+            x: 200,
+            pace: 'run',
+        });
+        expect(hangs(harness, outcomes)).toEqual([]);
+        expect(outcomes).toEqual(['done']);
+        expect(goTo).toHaveBeenCalledOnce();
+    });
+
+    it('waits to be on his feet', () => {
+        const harness = setup({ specs: [spec(1, 500, 300)] });
+        put(harness.monkey, { x: 500, y: 240 }, { x: 0, y: 1 });
+        harness.ask({ type: 'walk', x: 200, pace: 'run' });
+        expect(harness.world.edgeBelow).toBe(true);
+        harness.frame();
+        expect(harness.world.hang).toBe('failed');
+    });
+});
+
 describe('walking to his cigarette, wary of what he meets', () => {
     const wary = { type: 'walk', x: 900, wary: true } as const;
     // His cigarette lies at the far side, past a loose block whose near edge is at 550.

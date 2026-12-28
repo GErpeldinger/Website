@@ -63,6 +63,7 @@ const monkeySamples: {
     [Type in MonkeyRequestType]: Extract<MonkeyRequest, { type: Type }>;
 } = {
     walk: { type: 'walk', x: 600, pace: 'walk' },
+    hang: { type: 'hang', ms: 1500 },
     visit: { type: 'visit', place: 'armchair', pace: 'walk' },
     face: { type: 'face', direction: 'left' },
     stand: { type: 'stand' },

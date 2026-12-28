@@ -2,6 +2,7 @@ import { MONKEY_HEIGHT } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
 import type { Outcome } from '../ports/motor';
+import { hang } from './hanging';
 import type { MoveContext } from './move';
 
 // Pixels per 60 Hz step, from the prototype.
@@ -13,6 +14,8 @@ const SPEEDS: Record<Pace, number> = {
 };
 // A target that moves this far makes him turn to the new spot.
 const RETARGET = 8;
+// In a hurry on top of the page, he hangs from it for this long, in ms, then drops.
+const HANG_MS = 250;
 // Upright on his feet again: within this many radians of vertical.
 const UPRIGHT = 0.05;
 
@@ -26,8 +29,13 @@ export interface Target {
 export const retargets = (known: number, wanted: number): boolean =>
     Math.abs(known - wanted) > RETARGET;
 
+// On his feet on top of the page, with an edge under them to hang from, and nothing in his hands.
+const isOverEdge = ({ world, body, hands }: MoveContext): boolean =>
+    world().edgeBelow && body().grounded && hands.pieces.length === 0;
+
 // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
-// swims, to its `y` too (without one, at his height).
+// swims, to its `y` too (without one, at his height). Running, he takes the short way down from the
+// page: he hangs from what he stands on, and drops.
 export function* walkTo(
     context: MoveContext,
     target: () => Target | undefined,
@@ -38,6 +46,10 @@ export function* walkTo(
     const pace = asked ?? 'walk';
     context.stance.pace = pace;
     for (;;) {
+        if (pace === 'run' && isOverEdge(context)) {
+            yield* hang(context, HANG_MS);
+            goal = undefined;
+        }
         const wanted = target();
         const body = context.body();
         if (wanted === undefined) {

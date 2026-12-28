@@ -515,6 +515,39 @@
         transform: rotate(58deg);
     }
 
+    /* Hanging: his hands are where the body holds the edge, both arms straight up. The rest of him is dead
+       weight: legs loose, one lower than the other, the tail straight down. */
+    .monkey[data-pose='hang'] .arms-up {
+        display: block;
+    }
+
+    /* Longer than those that carry: his hands are clear of his head, 44 px over his middle. */
+    .monkey[data-pose='hang'] .arms-up rect {
+        transform: scaleY(1.48);
+        transform-origin: 0 26px;
+    }
+
+    .monkey[data-pose='hang'] .arms-up circle {
+        transform: translateY(-11px);
+    }
+
+    .monkey[data-pose='hang'] .arm-l,
+    .monkey[data-pose='hang'] .arm-r {
+        display: none;
+    }
+
+    .monkey[data-pose='hang'] .leg-a {
+        transform: translateY(5px) rotate(5deg);
+    }
+
+    .monkey[data-pose='hang'] .leg-b {
+        transform: translateY(2px) rotate(-9deg);
+    }
+
+    .monkey[data-pose='hang'] .tail {
+        transform: rotate(74deg);
+    }
+
     /* The ambient and the walking animations. Under reduced motion he only changes position
        and pose: nothing here moves. */
     @media (prefers-reduced-motion: no-preference) {
@@ -782,6 +815,23 @@
 
         .monkey[data-pose='carry'] .arms-up {
             animation: monkey-carry-arms 2.4s ease-in-out infinite;
+        }
+
+        /* Hanging: the body swings by itself and his hands don't move, so only what dangles does. */
+        .monkey[data-pose='hang'] :is(.pose, .breath) {
+            animation: none;
+        }
+
+        .monkey[data-pose='hang'] .leg-a {
+            animation: monkey-dangle-a 1.4s ease-in-out infinite alternate;
+        }
+
+        .monkey[data-pose='hang'] .leg-b {
+            animation: monkey-dangle-b 1.4s ease-in-out infinite alternate;
+        }
+
+        .monkey[data-pose='hang'] .tail {
+            animation: monkey-dangle-tail 1.4s ease-in-out infinite alternate;
         }
 
         /* Kicking a piece as he runs: he leans back and his front leg swings up. It lasts as long
@@ -1231,6 +1281,36 @@
 
         32%,
         72% {
+            transform: rotate(62deg);
+        }
+    }
+
+    @keyframes monkey-dangle-a {
+        from {
+            transform: translateY(5px) rotate(8deg);
+        }
+
+        to {
+            transform: translateY(5px) rotate(-4deg);
+        }
+    }
+
+    @keyframes monkey-dangle-b {
+        from {
+            transform: translateY(2px) rotate(2deg);
+        }
+
+        to {
+            transform: translateY(2px) rotate(-14deg);
+        }
+    }
+
+    @keyframes monkey-dangle-tail {
+        from {
+            transform: rotate(82deg);
+        }
+
+        to {
             transform: rotate(62deg);
         }
     }

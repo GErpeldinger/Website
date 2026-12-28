@@ -10,6 +10,7 @@ import {
 } from './bodies';
 import { tilt } from './motion';
 import { isGrounded } from './rules';
+import { Stay } from './stay';
 
 // Within this of the goal he has arrived.
 const ARRIVED = 10;
@@ -23,7 +24,6 @@ const HOP = -9;
 const MAX_HOPS = 3;
 // Under gravity, a body that stays this near one spot for this many steps is held up by something, if
 // only wedged between pieces.
-const WEDGED_WITHIN = 4;
 const WEDGED_STEPS = 22;
 // Up on the page where he can't stay, he leaves after this many steps: on his feet he may only be
 // landing, and with nothing under him, this slow, he may be at the top of a throw.
@@ -99,9 +99,7 @@ export class MonkeyBody {
     #trapped = false;
     // Up on the page where he can't stay, for so many steps.
     #misplaced = 0;
-    // Where he has been for so many steps, wherever that is.
-    #spot: Point | undefined;
-    #still = 0;
+    readonly #stay = new Stay();
     #flight: Flight | undefined;
     // In front of the page, from his take-off or from where it held him, until he is back on the floor and
     // clear of the pieces: up there he may find no way down. In zero gravity, until he is clear.
@@ -110,6 +108,8 @@ export class MonkeyBody {
     #through: 'off' | 'on' | 'ending' = 'off';
     // The ceiling and the side walls collide with him.
     #walled = false;
+    // By his hands, from an edge: it moves him, not his legs.
+    #hanging = false;
     // In the background, where nothing reaches him and his legs are not the body's.
     #away = false;
     #size = 1;
@@ -130,12 +130,13 @@ export class MonkeyBody {
     get grounded(): boolean {
         return (
             this.#away ||
-            isGrounded(
-                this.body.velocity.y,
-                this.#soles,
-                this.#floor,
-                this.#supported || this.#still >= WEDGED_STEPS,
-            )
+            (!this.#hanging &&
+                isGrounded(
+                    this.body.velocity.y,
+                    this.#soles,
+                    this.#floor,
+                    this.#supported || this.#stay.steps >= WEDGED_STEPS,
+                ))
         );
     }
 
@@ -192,6 +193,11 @@ export class MonkeyBody {
         return this.#aloft;
     }
 
+    // By his hands, from an edge.
+    get hanging(): boolean {
+        return this.#hanging;
+    }
+
     // What holds him up is no place to stay: he is about to leave it.
     get trapped(): boolean {
         return this.#trapped;
@@ -222,16 +228,17 @@ export class MonkeyBody {
 
     // Before the engine's step: gives the loose pieces their collisions back (the pinned ones too,
     // when he was passing through them, or flew), unless he overlaps one, which the solver would push out
-    // of him in a single step. `overlaps` is told whether the pinned pieces count.
+    // of him in a single step. `overlaps` is told whether the pinned pieces count: not while he hangs,
+    // in front of them.
     rejoin(overlaps: (pinned: boolean) => boolean): void {
         if (
             !this.#away &&
             this.#through === 'ending' &&
-            (!this.#aloft || this.#walled || this.grounded) &&
-            !overlaps(this.#walled || this.#aloft)
+            (!this.#aloft || this.#walled || this.#hanging || this.grounded) &&
+            !overlaps(!this.#hanging && (this.#walled || this.#aloft))
         ) {
             this.#through = 'off';
-            this.#aloft = false;
+            this.#aloft &&= this.#hanging;
             this.#filter();
         }
     }
@@ -249,7 +256,7 @@ export class MonkeyBody {
     #filter(): void {
         this.body.collisionFilter = this.#away
             ? monkeyAwayFilter()
-            : this.#aloft
+            : this.#aloft && this.#through !== 'off'
               ? monkeyFlyingFilter()
               : this.#through !== 'off'
                 ? monkeyPassingFilter(this.#walled)
@@ -276,6 +283,7 @@ export class MonkeyBody {
             return;
         }
         this.#goal = undefined;
+        this.#hanging = false;
         this.#tumbling = false;
         this.#flight = { to, speed: TAKE_OFF };
         this.#aloft = true;
@@ -292,14 +300,19 @@ export class MonkeyBody {
         this.#filter();
     }
 
+    // His hands have closed on an edge, or opened: he falls from there, in front of the page all along.
+    hang(on: boolean): void {
+        this.#hanging = on;
+        this.stepInFront();
+    }
+
     // Puts him in the background, still, his soles at a point of the page and this big.
     recede(soles: Point, size: number): void {
         if (!this.#away) {
             this.placeAt(this.position);
             this.#away = true;
             // Where he stood still says nothing of where he will come out.
-            this.#spot = undefined;
-            this.#still = 0;
+            this.#stay.forget();
             Body.setStatic(this.body, true);
             this.#filter();
         }
@@ -347,6 +360,9 @@ export class MonkeyBody {
     // Something other than his legs threw him (a blast, the visitor's hand): that is no leap of
     // his, so he tumbles if it is fast and his landing is a fall.
     struck(): void {
+        if (this.#hanging) {
+            this.hang(false);
+        }
         this.#leaping = false;
         this.#flight = undefined;
     }
@@ -360,14 +376,19 @@ export class MonkeyBody {
         Body.setVelocity(this.body, { x: 0, y });
     }
 
-    // Before the engine's step. Held by the visitor he is the spring's to move. `weightless`
-    // is zero gravity, which the world says each step.
-    beforeStep(held: boolean, weightless = false): void {
+    // Before the engine's step. Held by the visitor, or by an edge, he is the spring's to move.
+    // `weightless` is zero gravity, which the world says each step.
+    beforeStep(inHand: boolean, weightless = false): void {
         if (this.#away) {
             return;
         }
+        const held = inHand || this.#hanging;
         this.#size = Math.min(1, this.#size + GROWTH);
-        this.#stay(held || weightless);
+        if (held || weightless) {
+            this.#stay.forget();
+        } else {
+            this.#stay.at(this.body.position);
+        }
         this.#getOut(held || weightless);
         if (held) {
             return;
@@ -403,7 +424,8 @@ export class MonkeyBody {
     }
 
     // After it: the landing, if he just touched down from a fall.
-    afterStep(held: boolean): Landing | undefined {
+    afterStep(inHand: boolean): Landing | undefined {
+        const held = inHand || this.#hanging;
         if (!held && !this.grounded) {
             this.#standing = 0;
             this.#tumbling ||=
@@ -422,21 +444,6 @@ export class MonkeyBody {
         this.#standing++;
         this.#tumbling &&= !held && this.#standing < SETTLE_STEPS;
         return landed;
-    }
-
-    // Counts the steps he stays at one spot, except where that takes nothing to hold him up.
-    #stay(afloat: boolean): void {
-        const { x, y } = this.body.position;
-        if (
-            !afloat &&
-            this.#spot &&
-            Math.hypot(x - this.#spot.x, y - this.#spot.y) <= WEDGED_WITHIN
-        ) {
-            this.#still++;
-        } else {
-            this.#spot = afloat ? undefined : { x, y };
-            this.#still = 0;
-        }
     }
 
     // Held by the page where he can't stay, going somewhere or not, he leaves by the front.

@@ -7,7 +7,7 @@ import type {
     GameEvents,
     Point,
 } from '../events/game_events';
-import type { DeliveryPath } from '../ports/monkey';
+import type { DeliveryPath, HangState } from '../ports/monkey';
 import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
     MAX_SPEED,
@@ -22,6 +22,7 @@ import { Contacts } from './contacts';
 import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
 import { hasWayDown } from './footing';
+import { Grip } from './grip';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { Ledges } from './ledges';
 import { MonkeyBody } from './monkey_body';
@@ -84,6 +85,7 @@ export class PhysicsWorld {
     readonly #cigarette: DroppedCigarette;
     readonly #bombs: Bombs;
     readonly #tornado: Tornado;
+    readonly #grip: Grip;
     readonly #contacts: Contacts;
     // The monkey out of the page, and his cigarette out of his reach.
     readonly #watches: Watch[];
@@ -121,6 +123,7 @@ export class PhysicsWorld {
             pieces: this.#pieces,
             others: [this.#bombs, this.#cigarette],
         });
+        this.#grip = new Grip({ ...reachable, pieces: this.#pieces, monkey });
         Composite.add(space, wallBodies(bounds));
         this.#contacts = new Contacts(this.#engine, {
             events,
@@ -194,6 +197,7 @@ export class PhysicsWorld {
             !this.#hand.holding &&
             this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
+            this.#grip.state !== 'hanging' &&
             !this.#pieces.quivering &&
             !this.#tornado.running &&
             // He falls from the background, or grows back in the hand.
@@ -271,6 +275,31 @@ export class PhysicsWorld {
         this.#monkey = monkey;
         Composite.add(this.#engine.world, monkey.body);
         return monkey;
+    }
+
+    // How his hands are: on an edge, looking for one, or how the last time ended.
+    get hang(): HangState {
+        return this.#grip.state;
+    }
+
+    // What he stands on is an edge he can hang from, high enough to be worth it, and he would drop.
+    get edgeBelow(): boolean {
+        return !this.#zero && this.#grip.isOver;
+    }
+
+    // He goes down in front of the page, and hangs from the first edge his hands pass, for `ms`.
+    hangFor(ms: number): void {
+        this.#grip.reach(Math.round(ms / STEP));
+        if (this.#monkey?.onFloor === false) {
+            this.#monkey.stepInFront();
+        }
+    }
+
+    // His hands open, or stop looking for an edge, unless the visitor has him: he won't be told then.
+    letGoOfEdge(): void {
+        if (!this.monkeyHeld) {
+            this.#grip.open();
+        }
     }
 
     // His cigarette falls from his mouth, in front of him as he faces `facing`. False if he has
@@ -430,9 +459,18 @@ export class PhysicsWorld {
         this.#tornado.blow();
         const held = this.monkeyHeld;
         const monkey = this.#monkey;
-        monkey?.closeIn(this.#zero, this.#fits(monkey));
-        monkey?.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
-        monkey?.beforeStep(held, this.#zero);
+        this.#grip.step({
+            held,
+            weightless: this.#zero,
+            windy: this.#tornado.running,
+        });
+        if (monkey) {
+            monkey.closeIn(this.#zero, this.#fits(monkey));
+            monkey.rejoin((pinned) =>
+                this.#pieces.overlap(monkey.body, pinned),
+            );
+            monkey.beforeStep(held, this.#zero);
+        }
         // A held piece goes as fast as the pointer, and passes it on.
         for (const body of Composite.allBodies(this.#engine.world)) {
             limitSpeed(body, MAX_SPEED);
@@ -447,6 +485,10 @@ export class PhysicsWorld {
             monkey.stepInFront();
         }
         const landing = monkey?.afterStep(held);
+        // What hurts him knocks him off.
+        if (this.#contacts.hurt) {
+            this.#grip.open('failed');
+        }
         this.#still.observe(this.#calm());
         this.#contacts.report();
         if (landing) {

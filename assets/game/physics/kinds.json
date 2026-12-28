@@ -2,13 +2,13 @@
     "kinds": {
         "letter": {
             "grabbable": true,
-            "hangable": false,
+            "hangable": true,
             "breakable": false,
             "weight": "light"
         },
         "block": {
             "grabbable": true,
-            "hangable": false,
+            "hangable": true,
             "breakable": false,
             "weight": "heavy"
         },

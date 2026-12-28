@@ -2,7 +2,7 @@ import type { CigaretteLoss, ExitSide } from '../events/game_events';
 import type { RestPose } from './scenery';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
-// `strain`, `drag`, `tumble` and `fly` follow the body, and `sit` the place he rests at; a behaviour
+// `strain`, `drag`, `tumble`, `fly` and `hang` follow the body, and `sit` the place he rests at; a behaviour
 // chooses the others. Walking is not a pose: it is
 // the legs, whatever the upper body does.
 export type Pose =
@@ -25,10 +25,11 @@ export type Pose =
     | 'drag'
     | 'tumble'
     | 'fly'
+    | 'hang'
     | RestPose;
 export type ChosenPose = Exclude<
     Pose,
-    'carry' | 'strain' | 'drag' | 'tumble' | 'fly' | RestPose
+    'carry' | 'strain' | 'drag' | 'tumble' | 'fly' | 'hang' | RestPose
 >;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
@@ -45,6 +46,8 @@ export type Pace = 'walk' | 'run' | 'chase';
 // How the cigarette in his mouth looks: lit (nothing to say), none while it lies on the page, or
 // not lit yet.
 export type CigaretteLook = 'lit' | 'lost' | 'unlit';
+// How it is with his hands and the edges of the page: looking for one, on it, or how it last ended.
+export type HangState = 'reaching' | 'hanging' | 'done' | 'failed';
 
 // He cannot stand nearer a wall than this (half his width): a target nearer is clamped to it.
 export const WALL_MARGIN = 20;
@@ -74,6 +77,9 @@ export type MonkeyRequest =
           through?: boolean;
           wary?: true;
       }
+    // Goes down in front of the page and hangs from the first edge his hands pass, for `ms`, then drops.
+    // `failed` if there is none on the way, or if he doesn't let go of it by himself.
+    | { type: 'hang'; ms: number }
     // Walks off the road into the background, to a place its scenery names (`places`), and rests there
     // until another request moves him. `failed` if there is none (any more), or if he is taken on the way.
     | { type: 'visit'; place: string; pace?: Pace }

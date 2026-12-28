@@ -18,8 +18,8 @@ What is left around it. Everything below this section is new.
 
 How he moves among the pieces is the most visible gap of version 1, and the cigarette, the hologram and the tornado all need it.
 
-- He reads the pieces around him: what he can stand on or hold, and the way there. Where he fits and whether he can walk out is known (`physics/footing.ts`), and where he can't he drops to the floor in front of the page (`stepInFront`), having no way down by hand. Hanging and climbing are written on it. **L**
-- Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. The contact rule (`physics/shock.ts`) says which. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. A working default, to look at again once built: when the visitor takes the piece he hangs from, he goes with it, and a hard pull shakes him off; when gravity goes, he lets go and floats; the projected board is no hold and no place to stand. **M**
+- He reads the pieces around him: what he can stand on or hold, and the way there. Where he fits and whether he can walk out is known (`physics/footing.ts`), and where he can't he drops to the floor in front of the page (`stepInFront`), or by hand if he runs. Climbing is written on it. **L**
+- Hanging is built (`physics/grip.ts`): he hangs from an edge, and drops. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. The projected board is no hold, and no place to stand. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
 
 ## The drone can be caught and broken

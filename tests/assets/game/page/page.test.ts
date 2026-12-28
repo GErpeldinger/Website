@@ -80,7 +80,7 @@ describe('measurePieces', () => {
                 kind: 'block',
                 traits: {
                     grabbable: true,
-                    hangable: false,
+                    hangable: true,
                     breakable: false,
                     weight: 'light',
                     round: false,
@@ -110,7 +110,7 @@ describe('measurePieces', () => {
                 kind: 'letter',
                 traits: {
                     grabbable: true,
-                    hangable: false,
+                    hangable: true,
                     breakable: false,
                     weight: 'light',
                     round: false,

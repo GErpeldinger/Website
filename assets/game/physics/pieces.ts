@@ -174,14 +174,19 @@ export class Pieces {
 
     // Where the pinned ones are.
     pinnedBoxes(): Box[] {
-        return [...this.#pieces.values()]
-            .filter(({ pinned }) => pinned)
-            .map(({ body: { bounds } }) => ({
-                left: bounds.min.x,
-                right: bounds.max.x,
-                top: bounds.min.y,
-                bottom: bounds.max.y,
-            }));
+        return this.#pinned.map(({ body: { bounds } }) => ({
+            left: bounds.min.x,
+            right: bounds.max.x,
+            top: bounds.min.y,
+            bottom: bounds.max.y,
+        }));
+    }
+
+    // Those the monkey can hang from: held still, and not shaking any more.
+    edges(): Piece[] {
+        return this.#pinned.filter(
+            ({ planted, traits }) => traits.hangable && !planted?.shaking,
+        );
     }
 
     // The piece a body is, if it is one.
@@ -495,6 +500,10 @@ export class Pieces {
             radius: height / 2,
             foot: body.bounds.max.y,
         };
+    }
+
+    get #pinned(): Piece[] {
+        return [...this.#pieces.values()].filter(({ pinned }) => pinned);
     }
 
     #away(): Piece[] {

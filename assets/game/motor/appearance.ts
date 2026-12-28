@@ -48,6 +48,7 @@ export interface Situation {
     overlay: Overlay;
     body: {
         flying: boolean;
+        hanging: boolean;
         tumbling: boolean;
         heading: -1 | 0 | 1;
         away: boolean;
@@ -67,6 +68,9 @@ const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
     if (body.flying) {
         return 'fly';
     }
+    if (body.hanging) {
+        return 'hang';
+    }
     if (OVER_LINES.has(stance.pose)) {
         return stance.pose;
     }
@@ -82,7 +86,11 @@ export const appearanceIn = (situation: Situation): Appearance => {
     const { stance, overlay, body, outing, held, cigarette } = situation;
     const steps =
         outing.walking ||
-        (!held && !body.tumbling && !body.flying && body.heading !== 0);
+        (!held &&
+            !body.tumbling &&
+            !body.flying &&
+            !body.hanging &&
+            body.heading !== 0);
     return {
         pose: poseIn(situation),
         mood: overlay.mood ?? stance.mood,

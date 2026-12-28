@@ -604,6 +604,7 @@ describe('the motor console', () => {
             'enter',
             'face',
             'fly',
+            'hang',
             'jump',
             'kick',
             'lose',

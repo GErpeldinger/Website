@@ -5,7 +5,7 @@ On a push to `main`, CI (`.github/workflows/ci.yaml`) builds the production imag
 ## Flow
 
 1. The `image` job builds `frankenphp_prod`, starts it with `make prod-test` and pushes it. It does not wait for the tests: an image of a commit that fails them is never deployed.
-2. The `deploy` job needs the tests, the image and the `e2e` job, and skips itself when its commit is no longer the head of `main`: `concurrency: production` serialises runs but does not order them, so an older run could otherwise deploy after a newer one and roll back.
+2. The `deploy` job needs the tests, the image and every shard of the `e2e` job, and skips itself when its commit is no longer the head of `main`: `concurrency: production` serialises runs but does not order them, so an older run could otherwise deploy after a newer one and roll back.
 3. It sends the commit SHA as the SSH command and a tar of `compose.yaml` and `compose.prod.yaml` on stdin.
 4. The key is restricted on the VPS to `deploy.sh`, which checks the SHA (40 hex digits) and the tar (exactly those two regular files), installs them, then runs `docker compose pull`, checks that the site's network publishes a port without `host_ip` on loopback only (creating the network first on a first deploy), runs `up -d --wait --no-build` with `IMAGE` set to that SHA's tag, and prunes unused images.
 

@@ -73,7 +73,7 @@ ESLint allows a function of `assets/` a cyclomatic complexity of 15. In `motor/m
 
 A filter that matches nothing fails. Given after `make e2e`, a value goes through make first, which expands its `$`: a regex that ends with one goes before the command, as in `TITLE='and stays$' make e2e`. Every repeat shares the stack's server, so `REPEAT` can't run everything: the tests of `board.spec.ts` that count bombs need `WORKERS=1`, and a test that sends a message can only run while the site's limit of 5 an hour allows it.
 
-In CI the `e2e` job runs on every push and pull request, in parallel with `tests` and `image`, and `deploy` waits for it.
+In CI the `e2e` job runs on every push and pull request, in parallel with `tests` and `image`, in three shards, and `deploy` waits for all of them. The steps are in `.github/actions/e2e`. To run what one shard ran: `PWTEST_SHARD_WEIGHTS=1:2:3 make e2e SHARD=2/3`, with the weights of `ci.yaml`.
 
 ## What is left
 
@@ -85,6 +85,8 @@ The keyboard-only test of every game action and the performance budget are in [t
 - **Only the touched specs locally.** The whole run takes minutes, and CI runs it anyway before it can deploy.
 - **Not in `make check`.** It needs the production image and the Playwright image (about 2 GB), like `make prod-test`, which `check` doesn't run either. The pre-commit hook stays fast; CI is the gate.
 - **A separate CI job, required by `deploy`.** An accessibility regression is a reason not to ship, like a failing test. A separate job runs in parallel with the others, so it adds nothing to the deploy unless it is the slowest, and the pull of the Playwright image never delays the push of the production image. On failure the job uploads `.cache/playwright` (traces) as an artifact.
+- **Three shards of whole spec files, not `fullyParallel`.** The tests of a shard share one server and its counters: run at once, the two tests of `board.spec.ts` that count bombs would see each other's. Each shard has its own stack, so shards don't share anything. Playwright cuts the files, in alphabetical order, by number of tests, which says little about their time (the 43 of `errors.spec.ts` are quick, the 12 of `contrast.spec.ts` slow): equal cuts put 270 s of the 447 s of tests in the first shard, `1:2:3` gives 124, 151 and 172 s. Check the balance when a shard's time drifts.
+- **Two workers a shard,** Playwright's default on the runner's four cores. The browser draws without a graphics card next to the site, and several tests depend on timing: more workers would trade time for failures at random.
 - **A network namespace shared with the site, not published ports.** No port to choose or to expose, and the certificate Caddy issues for `localhost` matches.
 - **Chromium only.** The tests check markup and layout, which don't differ by engine; a second browser would double the time for no new signal. Revisit when a test depends on rendering or input.
 - **No rule exclusion for axe.** A violation is fixed or listed in [todo.md](todo.md) as blocked, and the test stays red until then.

@@ -1,0 +1,49 @@
+name: End-to-end tests
+description: Builds the production image and runs the Playwright tests against it. SPEC, TITLE, REPEAT, WORKERS, SHARD and PWTEST_SHARD_WEIGHTS in the job's environment narrow the run (docs/testing.md).
+
+inputs:
+  artifact:
+    description: The name of the artifact that keeps the failures, unique in the run.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    # Only to install the dependencies: the tests run in Playwright's image, the site in its own.
+    - name: Build the Node tool image
+      uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+      with:
+        pull: true
+        load: true
+        source: .
+        files: |
+          compose.yaml
+          compose.override.yaml
+        targets: node
+        set: |
+          *.cache-from=type=gha,scope=${{github.ref}}
+          *.cache-from=type=gha,scope=refs/heads/main
+    - name: Build the production image
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        target: frankenphp_prod
+        pull: true
+        load: true
+        tags: e2e/site:${{ github.sha }}
+        cache-from: |
+          type=gha,scope=prod-${{ github.ref }}
+          type=gha,scope=prod-refs/heads/main
+    # TOOL_SERVICES: without it, make would build the PHP tool image too.
+    - name: Run the Playwright tests
+      shell: bash
+      run: make e2e IMAGE="e2e/site:$GITHUB_SHA" PROD_BUILD=--no-build TOOL_SERVICES=node
+    - name: Keep the failures
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: .cache/playwright
+        if-no-files-found: ignore

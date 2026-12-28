@@ -330,6 +330,106 @@ describe('walking to his cigarette, wary of what he meets', () => {
         expect(monkey.destination).toBeUndefined();
     });
 
+    it('goes on after the visitor’s hand past a piece, until it lets go of the cigarette', () => {
+        const harness = setup({
+            specs: [spec(1, 400, 680, { width: 20 })],
+            loose: [1],
+            monkeyAt: 300,
+        });
+        const { world, monkey, ask, frame } = harness;
+        holdCigarette(harness, () => ({ x: 900, y: 500 }));
+        const { outcomes } = ask(wary);
+        frame(60);
+        expect(world.inHisWay()).toEqual([]);
+        expect(outcomes).toEqual([]);
+        expect(monkey.position.x).toBeGreaterThan(400);
+
+        world.release({ x: 0, y: 0 });
+        frame();
+        expect(outcomes).toEqual(['done']);
+    });
+
+    it('ends as soon as he hangs from a piece, where it may lie', () => {
+        const { monkey, ask, frame } = setup();
+        const { outcomes } = ask(wary);
+        frame(10);
+        expect(outcomes).toEqual([]);
+
+        monkey.hang(true);
+        frame();
+
+        expect(outcomes).toEqual(['done']);
+        expect(monkey.destination).toBeUndefined();
+    });
+
+    it.each([120, -120])(
+        'ends up on the piece where it lies, %i px along it, once it is at arm’s length',
+        (away) => {
+            for (const through of [undefined, true]) {
+                const harness = setup({
+                    specs: [spec(1, 500, 300, { width: 400 })],
+                });
+                const { world, monkey, ask, frame, carryOut } = harness;
+                holdCigarette(harness, () => ({ x: 500, y: 262 }));
+                world.release({ x: 0, y: 0 });
+                put(monkey, { x: 500 - away, y: 280 - 35 });
+                frame(60);
+                const { x } = cigaretteAt(world);
+                const { outcomes } = ask({ ...wary, x, through });
+                expect(outcomes).toEqual([]);
+                for (let i = 0; i < 120 && outcomes.length === 0; i++) {
+                    frame();
+                    expect(monkey.soles.y).toBeCloseTo(280, 0);
+                }
+
+                expect(outcomes).toEqual(['done']);
+                expect(Math.abs(monkey.position.x - x)).toBeGreaterThan(50);
+                expect(carryOut({ type: 'pickup' })).toEqual(['done']);
+            }
+        },
+    );
+
+    it('is at arm’s length up to 60 px, to the pixel', () => {
+        const from = (away: number): readonly unknown[] => {
+            const harness = setup({
+                specs: [spec(1, 500, 300, { width: 400 })],
+            });
+            const { world, monkey, ask, frame } = harness;
+            holdCigarette(harness, () => ({ x: 500, y: 262 }));
+            world.release({ x: 0, y: 0 });
+            put(monkey, { x: 400, y: 280 - 35 });
+            frame(60);
+            const { x } = cigaretteAt(world);
+            put(monkey, { x: x - away, y: monkey.position.y });
+            const { outcomes } = ask({ ...wary, x });
+            return outcomes;
+        };
+        expect(from(60)).toEqual(['done']);
+        expect(from(60.5)).toEqual([]);
+    });
+
+    it('ends up there once it has him go away from it, taken from the floor on his way', () => {
+        const at = (away: number, x: number): number => {
+            const harness = setup({
+                specs: [spec(1, 500, 300, { width: 600 })],
+            });
+            const { world, monkey, ask, frame } = harness;
+            holdCigarette(harness, () => ({ x: 500, y: 262 }));
+            world.release({ x: 0, y: 0 });
+            put(monkey, { x: 500 + away, y: 280 - 35 });
+            frame(60);
+            const from = monkey.position.x;
+            const { outcomes } = ask({ ...wary, x });
+            frame(3);
+            expect(outcomes).toEqual(['done']);
+            frame(60);
+            expect(monkey.soles.y).toBeCloseTo(280, 0);
+            return Math.abs(monkey.position.x - from);
+        };
+        expect(at(100, 750)).toBeLessThan(10);
+        expect(at(-100, 250)).toBeLessThan(10);
+    });
+
     it('is any walk otherwise: it gets there, or not', () => {
         const free = setup();
         expect(free.carryOut({ ...wary, x: 600 })).toEqual(['done']);

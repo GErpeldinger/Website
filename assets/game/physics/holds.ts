@@ -19,7 +19,7 @@ export interface Hold<Piece extends Edge> {
 }
 
 // The top of a body at `x`, leaning as it does. Nothing beside it.
-const topOf = ({ body, traits }: Edge, x: number): number => {
+export const topAt = ({ body, traits }: Edge, x: number): number => {
     const { bounds, position, vertices } = body;
     if (traits.round) {
         const radius = (bounds.max.x - bounds.min.x) / 2;
@@ -61,7 +61,7 @@ export const nearestHold = <Piece extends Edge>(
     pieces
         .map((piece) => {
             const x = nearestX(piece, hands.x, page);
-            const at = { x, y: topOf(piece, x) };
+            const at = { x, y: topAt(piece, x) };
             return { piece, at, away: Math.hypot(x - hands.x, at.y - hands.y) };
         })
         .filter(({ away }) => away <= reach)

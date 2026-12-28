@@ -123,3 +123,55 @@ describe('holding on to the page in the hand', () => {
         );
     });
 });
+
+describe('sitting on a piece', () => {
+    const sit = (): unknown => {
+        const refused = run('He sits on what he stands on');
+        frames.step(60);
+        return refused ?? seen.at(-1);
+    };
+    const NOWHERE = 'There is no room for him on any piece.';
+
+    it('lays him on the widest piece', () => {
+        place({ physics: 'link' }, rect(100, 400, 90, 40));
+        place({ physics: 'block' }, rect(300, 500, 200, 40));
+        place({ physics: 'block', projected: '' }, rect(600, 400, 400, 40));
+        place({ pose: 'stand' }, rect(300, 700, 40, 70));
+
+        expect(sit()).toEqual(['pointerup', 400, 445]);
+    });
+
+    it.each([
+        ['at his left', rect(100, 440, 279.9, 40)],
+        ['at his right', rect(420.1, 440, 100, 40)],
+        ['over his head', rect(300, 400, 200, 29.9)],
+        ['under it', rect(300, 500.1, 199, 40)],
+    ])('lays him where another piece is only %s', (_, other) => {
+        place({ physics: 'block' }, rect(0, 500, 800, 40));
+        place({ physics: 'block' }, other);
+        place({ pose: 'stand' }, rect(300, 700, 40, 70));
+
+        expect(sit()).toEqual(['pointerup', 400, 445]);
+    });
+
+    it.each([
+        ['at his left', rect(100, 440, 280, 40)],
+        ['at his right', rect(420, 440, 100, 40)],
+        ['over his head', rect(300, 400, 200, 30)],
+        ['behind him', rect(300, 500, 199, 40)],
+    ])('looks for another where one is in his way, %s', (_, other) => {
+        place({ physics: 'block' }, rect(0, 500, 800, 40));
+        place({ physics: 'block' }, other);
+        place({ pose: 'stand' }, rect(300, 700, 40, 70));
+
+        expect(sit()).not.toEqual(['pointerup', 400, 445]);
+    });
+
+    it('says so when there is none, or no monkey', () => {
+        place({ physics: 'link' }, rect(100, 400, 90, 40));
+        expect(sit()).toBe(NOWHERE);
+        document.body.replaceChildren();
+        place({ pose: 'stand' }, rect(300, 700, 40, 70));
+        expect(sit()).toBe(NOWHERE);
+    });
+});

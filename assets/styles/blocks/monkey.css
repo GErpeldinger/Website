@@ -398,26 +398,36 @@
 
     /* Seated, seen from the front: his knees come at us over the edge of the seat, his feet hang from
        them, and his head is low between his shoulders. An arm lies on the armrest. */
-    .monkey[data-pose='sit'] .leg-a,
-    .monkey[data-pose='sit'] .leg-b {
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .leg-a,
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .leg-b {
         display: none;
     }
 
-    .monkey[data-pose='sit'] .lap {
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .lap {
         display: block;
     }
 
-    .monkey[data-pose='sit'] .head {
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .head {
         translate: 0 5px;
         scale: 0.9;
     }
 
-    .monkey[data-pose='sit'] .arm-l .upper {
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .arm-l .upper {
         transform: rotate(52deg);
     }
 
-    .monkey[data-pose='sit'] .arm-l .fore {
+    .monkey:is([data-pose='sit'], [data-pose='perch']) .arm-l .fore {
         transform: rotate(-22deg);
+    }
+
+    /* On the edge of a piece: his soles are where his body stands, so he comes down until his thighs are
+       there, and his shins hang over the front. What they cover takes the click. */
+    .monkey[data-pose='perch'] .flip {
+        translate: 0 11px;
+    }
+
+    .monkey[data-pose='perch'] :is(.shin-a, .shin-b) {
+        pointer-events: none;
     }
 
     /* The board is too much for him, or a letter is not where it should be: teeth clenched, whatever the
@@ -572,6 +582,11 @@
             animation: monkey-tail 2.2s ease-in-out infinite;
         }
 
+        /* He sits down on an edge, and gets up. */
+        .monkey .flip {
+            transition: translate 0.18s ease-out;
+        }
+
         /* A slow weight shift, and blinks of the eye glow. */
         .monkey .pose {
             animation: monkey-shift 7s ease-in-out infinite;
@@ -603,42 +618,55 @@
 
         /* Smoking: hand to mouth, a drag, the cigarette held up, an exhale, and back (6 s).
            Seated, he does the same. */
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-hand,
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .exhale {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .cig-hand,
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .exhale {
             display: block;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .arm-r .upper {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .arm-r
+            .upper {
             animation: monkey-smoke-upper 6s ease-in-out infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .arm-r .fore {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .arm-r
+            .fore {
             animation: monkey-smoke-fore 6s ease-in-out infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .head {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .head {
             animation: monkey-smoke-head 6s ease-in-out infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig,
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-smoke {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .cig,
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .cig-smoke {
             animation: monkey-smoke-mouth 6s step-end infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig-hand {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .cig-hand {
             animation: monkey-smoke-hand 6s step-end infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .cig .ember {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .cig
+            .ember {
             animation: monkey-smoke-drag 6s ease-in-out infinite;
         }
 
-        .monkey:is([data-pose='smoke'], [data-pose='sit']) .exhale {
+        .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+            .exhale {
             animation: monkey-smoke-exhale 6s linear infinite;
         }
 
         /* ... and swings the foot that hangs. */
-        .monkey[data-pose='sit'] .shin-b {
+        .monkey:is([data-pose='sit'], [data-pose='perch']) .shin-b {
             animation: monkey-swing 2.8s ease-in-out infinite;
         }
 
@@ -846,6 +874,12 @@
         .monkey[data-pose='kick'] .pose {
             transform-origin: 28px 70px;
             animation: monkey-boot-lean 0.18s ease-out;
+        }
+
+        /* The piece he sits on is knocked: once, as long as he is scared of it. */
+        .monkey[data-pose='perch'][data-mood='scared'] .pose {
+            transform-origin: 28px 60px;
+            animation: monkey-wobble 0.7s ease-in-out;
         }
 
         /* A slap, once, as long as the behaviours hold it. */
@@ -2416,6 +2450,20 @@
 
         to {
             transform: rotate(-26deg);
+        }
+    }
+
+    @keyframes monkey-wobble {
+        20% {
+            transform: rotate(-9deg);
+        }
+
+        50% {
+            transform: rotate(7deg);
+        }
+
+        75% {
+            transform: rotate(-3deg);
         }
     }
 

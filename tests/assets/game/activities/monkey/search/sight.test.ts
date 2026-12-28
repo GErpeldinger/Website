@@ -85,3 +85,23 @@ it('tells the time, and how much of it the search was not suspended for', () => 
         searched: 4600,
     });
 });
+
+it('tells one that lies lower than his feet, 95 px under the top of his head', () => {
+    const at = (y: number): unknown =>
+        sight(knowing({ ...world, cigarette: { x: 600, y } }));
+
+    expect(at(725)).toMatchObject({ below: false });
+    expect(at(725.1)).toMatchObject({ below: true });
+});
+
+it.each([
+    [{ grounded: true }, true],
+    [{ hanging: true }, true],
+    [{ grounded: false, hanging: false }, false],
+    [{}, false],
+    [{ grounded: true, onFloor: true }, false],
+])('tells whether he is up on a piece: %o', (known, onPiece) => {
+    expect(
+        sight(knowing({ ...world, onFloor: false, ...known })),
+    ).toMatchObject({ onPiece });
+});

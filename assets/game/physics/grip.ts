@@ -136,7 +136,7 @@ export class Grip {
     get isOver(): boolean {
         const { bounds, monkey } = this.#options;
         const him = monkey();
-        const soles = him && { x: him.position.x, y: him.top + MONKEY_HEIGHT };
+        const soles = him?.soles;
         return (
             soles !== undefined &&
             soles.y < bounds.floor - 2 * MONKEY_HEIGHT &&

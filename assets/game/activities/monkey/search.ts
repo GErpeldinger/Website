@@ -6,7 +6,7 @@ import {
     type Step,
 } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
-import { withinReach } from '../../ports/monkey_cigarette';
+import { ARM, withinReach } from '../../ports/monkey_cigarette';
 import type { Outcome } from '../../ports/motor';
 import { Leaps, SNATCH } from './search/leaps';
 import {
@@ -22,18 +22,25 @@ import { Way } from './search/way';
 // Under a cigarette he cannot reach yet, he looks again this often.
 const WAIT_UNDER = 100;
 const GIVE_UP_AFTER = 12_000;
-// Beside the piece it lies on, he takes it from there at arm's length.
-const ARM = 60;
 // He walks after the visitor's hand this far at a time, to read where it went again.
 const CHASE_STEP = 40;
 
-// Lying at his feet, or on a piece no higher than his arm.
-const isAtHand = (seen: Sight): boolean =>
+// He is up on the page, and it lies there too.
+const isUpWithHim = (seen: Sight): boolean =>
+    seen.onPiece && !seen.held && !seen.below;
+
+// ... or he is about to land there, just let go of: a step the wrong way would take him down.
+const staysUp = (act: Act, seen: Sight): boolean =>
+    !seen.onFloor &&
     !seen.held &&
-    seen.onFloor &&
-    (seen.raised
+    !seen.below &&
+    act.context().zeroGravity !== true;
+
+// Lying at his feet, or no higher than his arm on a piece, beside him or under him.
+const isAtHand = (seen: Sight): boolean =>
+    isUpWithHim(seen) || (seen.onFloor && !seen.held && seen.raised)
         ? seen.above <= SNATCH && Math.abs(seen.dx) <= ARM
-        : isUnder(seen));
+        : seen.onFloor && !seen.held && isUnder(seen);
 
 const canTake = (seen: Sight): boolean =>
     isAtHand(seen) ||
@@ -62,8 +69,7 @@ const walkTo = (
           }
         : { x }),
     ...(through ? { through } : {}),
-    // To one that lies, he stops at what he meets.
-    ...(!through && !held ? { wary: true } : {}),
+    wary: true,
 });
 
 // Where the cigarette is now: it rolls, and so does he. No longer on the page, he lights the one he
@@ -97,6 +103,9 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
         if (taking) {
             // Lit, it is gone from the page; lost again meanwhile, he goes after it again.
             yield* takeAndLight(act, taking);
+            yield wait(WAIT_UNDER);
+        } else if (act.context().hanging === true) {
+            // It is not up there with him: he will drop.
             yield wait(WAIT_UNDER);
         } else if (leaps.isDue(seen)) {
             yield* leaps.leap(act, seen);
@@ -147,7 +156,9 @@ export default defineBehaviour<MonkeyRequest>({
         );
         const first = yield* find(act);
         if (first) {
-            yield* goTheWrongWay(act, first);
+            if (!staysUp(act, first)) {
+                yield* goTheWrongWay(act, first);
+            }
             yield* goAfterIt(act, first);
         }
     },

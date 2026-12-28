@@ -4,7 +4,7 @@ import type {
     ExitSide,
     Point,
 } from '../../../../assets/game/events/game_events';
-import { put, setup } from './motor_fixture';
+import { put, setup, spec } from './motor_fixture';
 
 describe('coming back into the page', () => {
     // Where he is once he entered by `from`, having gone as far as `out`.
@@ -42,6 +42,23 @@ describe('coming back into the page', () => {
 
         expect(entered('left', under)).toEqual({ x: 30, y: 665 });
         expect(entered('right', under)).toEqual({ x: 970, y: 665 });
+    });
+
+    it('takes his hands off the edge he hangs from', () => {
+        const { world, monkey, ask, frame } = setup({
+            specs: [spec(1, 500, 300)],
+        });
+        put(monkey, { x: 500, y: 280 + 44 });
+        world.hangFor(5000);
+        frame(2);
+        expect(world.hang).toBe('hanging');
+
+        ask({ type: 'enter', from: 'left' });
+        frame(30);
+
+        expect(world.hang).toBe('done');
+        expect(monkey.position.x).toBeCloseTo(30, 0);
+        expect(monkey.onFloor).toBe(true);
     });
 
     it('falls in from the top and lands on his feet', () => {

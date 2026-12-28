@@ -74,15 +74,15 @@ describe('going the wrong way first', () => {
     ])('walks 110 px away from a cigarette $side', ({ cigarette, x }) => {
         const { asked } = looked({ cigarette: { x: cigarette, y: 690 } });
 
-        expect(asked()).toEqual({ type: 'walk', x });
+        expect(asked()).toEqual({ type: 'walk', x, wary: true });
     });
 
     it('stops 40 px inside the page', () => {
         const atLeft = looked({ monkeyX: 60 });
-        expect(atLeft.asked()).toEqual({ type: 'walk', x: 40 });
+        expect(atLeft.asked()).toEqual({ type: 'walk', x: 40, wary: true });
 
         const atRight = looked({ monkeyX: 960, cigarette: { x: 100, y: 690 } });
-        expect(atRight.asked()).toEqual({ type: 'walk', x: 960 });
+        expect(atRight.asked()).toEqual({ type: 'walk', x: 960, wary: true });
     });
 
     it('says where is it again once he has gone, if he has not just spoken', () => {
@@ -99,7 +99,7 @@ describe('going the wrong way first', () => {
 });
 
 describe('the visitor taking it meanwhile', () => {
-    const chase = { type: 'walk', x: 340, pace: 'chase' };
+    const chase = { type: 'walk', x: 340, pace: 'chase', wary: true };
 
     it('leaves nothing to notice, to look for or to go the wrong way for', () => {
         const { motor, log } = held();

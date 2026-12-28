@@ -27,6 +27,7 @@ describe('the pose buttons', () => {
                 'Whistle',
                 'Look up',
                 'Slip',
+                'Perch, up on a piece',
             ],
             ['Calm', 'Scared', 'Cross', 'Proud', 'Burnt'],
             [

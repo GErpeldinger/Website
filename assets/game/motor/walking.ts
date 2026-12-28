@@ -1,6 +1,7 @@
 import { MONKEY_HEIGHT } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
+import { ARM, isLevel } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
 import { hang } from './hanging';
 import type { MoveContext } from './move';
@@ -88,12 +89,38 @@ export function* walkTo(
     }
 }
 
-// The same walk, cut short once a loose piece is in his way to his cigarette, or the visitor has it.
+// His cigarette lies up there with him, at arm's length or behind him.
+const isAtHand = ({ world, body }: MoveContext): boolean => {
+    const cigarette = world().cigarette();
+    const { grounded, heading, onFloor, position, top } = body();
+    if (
+        !cigarette ||
+        !grounded ||
+        onFloor ||
+        !isLevel(cigarette, { x: position.x, y: top })
+    ) {
+        return false;
+    }
+    const dx = cigarette.x - position.x;
+    return Math.abs(dx) <= ARM || Math.sign(dx) === -heading;
+};
+
+// The same walk, cut short once his cigarette changes hands. To one that lies, also once a loose piece is in
+// his way (unless he goes `past` them), or he is where he can take it: hanging, or up there with it.
 export function* warily(
-    { world, body }: MoveContext,
+    context: MoveContext,
     walk: Generator<void, Outcome>,
+    past = false,
 ): Generator<void, Outcome> {
-    while (!world().cigaretteHeld && world().inHisWay().length === 0) {
+    const { world, body } = context;
+    const held = world().cigaretteHeld;
+    while (
+        world().cigaretteHeld === held &&
+        (held ||
+            (!body().hanging &&
+                (past || world().inHisWay().length === 0) &&
+                !isAtHand(context)))
+    ) {
         const step = walk.next();
         if (step.done) {
             return step.value;

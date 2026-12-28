@@ -156,10 +156,13 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 monkeyTop: scene.monkey.top,
                 onFloor: scene.monkey.onFloor,
                 grounded: scene.monkey.grounded,
+                hanging: scene.monkey.hanging,
                 free: scene.world.monkeyFree,
                 facing: monkey.motor.facing,
                 zeroGravity: scene.world.zeroGravity,
                 inBackground: monkey.motor.away,
+                seats: scene.world.seats,
+                perched: monkey.motor.perched,
                 places: scenery?.names ?? [],
             }),
             (): MonkeyPieces => ({

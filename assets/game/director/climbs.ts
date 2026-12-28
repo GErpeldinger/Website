@@ -10,6 +10,11 @@ const ABOVE = 20;
 // Under an edge, his hands reach it. Pulled from there, they slip.
 const UNDER = 48;
 const PULLED = 160;
+// Over an edge, he drops onto it.
+const ON_TOP = 55;
+// Half of him, and all of him, standing there.
+const HALF_WIDTH = 20;
+const HEIGHT = 70;
 // Another edge on the way may have tired his hands: they take this one within a second.
 const TIRED_MS = 1100;
 // Then he is seen holding on for this long.
@@ -24,11 +29,28 @@ interface Climb {
     run: (game: { bomb: (at: Point) => void }) => string | undefined;
 }
 
-const widest = (kind: string): Element | undefined =>
-    [...document.querySelectorAll(`[data-physics="${kind}"]`)].sort(
+// The pieces that match, the widest first.
+const widest = (selector: string): Element[] =>
+    [...document.querySelectorAll(`[data-physics]${selector}`)].sort(
         (a, b) =>
             b.getBoundingClientRect().width - a.getBoundingClientRect().width,
-    )[0];
+    );
+
+// He fits over the middle of it: no other piece is there.
+const hasRoomOnTop = (piece: Element): boolean => {
+    const { x } = centre(piece);
+    const { top } = piece.getBoundingClientRect();
+    return widest('').every((other) => {
+        const box = other.getBoundingClientRect();
+        return (
+            other === piece ||
+            box.right < x - HALF_WIDTH ||
+            box.left > x + HALF_WIDTH ||
+            box.bottom < top - HEIGHT ||
+            box.top > top
+        );
+    });
+};
 
 // What the hand does with him and the widest piece of a kind.
 const withHim =
@@ -46,7 +68,7 @@ const withHim =
         if (!him) {
             return 'The monkey is not on the page.';
         }
-        const piece = widest(kind);
+        const [piece] = widest(`[data-physics="${kind}"]`);
         if (!piece) {
             return missing;
         }
@@ -119,5 +141,19 @@ export const climbs: readonly Climb[] = [
                 });
             },
         ),
+    },
+    {
+        label: 'He sits on what he stands on',
+        note: 'Puts the page back and lays him with the hand on the widest piece he fits on: left alone for 5 s, he sits down on its edge.',
+        run: (): string | undefined => {
+            const him = document.querySelector('[data-pose]');
+            const seat = widest(':not([data-projected])').find(hasRoomOnTop);
+            if (!him || !seat) {
+                return 'There is no room for him on any piece.';
+            }
+            const { top } = seat.getBoundingClientRect();
+            slide(him, { x: centre(seat).x, y: top - ON_TOP });
+            return undefined;
+        },
     },
 ];

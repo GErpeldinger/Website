@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import {
+    isLevel,
     SNEEZE_LEAST,
     SNEEZE_SPREAD,
     sneezes,
@@ -25,6 +26,19 @@ const setup = (
     );
     return { events, time, stop, sneezeDue: () => source().sneezeDue };
 };
+
+describe('a cigarette on what he stands on', () => {
+    it.each([
+        [0, true],
+        [95, true],
+        [-0.1, false],
+        [95.1, false],
+    ])('is %f px under the top of his head: %s', (dy, level) => {
+        expect(isLevel({ x: 900, y: 200 + dy }, { x: 300, y: 200 })).toBe(
+            level,
+        );
+    });
+});
 
 describe('the sneeze', () => {
     it('is not due in the first interval, 45 s plus the draw of 30 s from the start', () => {

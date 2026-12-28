@@ -88,6 +88,11 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         return this.#context.stance.facing;
     }
 
+    // He sits on the edge of a piece.
+    get perched(): boolean {
+        return this.#context.stance.pose === 'perch';
+    }
+
     // He is in the background.
     get away(): boolean {
         return this.#context.outing.away;

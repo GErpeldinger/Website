@@ -32,6 +32,16 @@ export const withinReach = (
     reach: number,
 ): boolean => Math.hypot(cigarette.x - head.x, cigarette.y - head.y) < reach;
 
+// Beside him, he takes it from there at arm's length.
+export const ARM = 60;
+// Farther down than this from the top of his head, it lies on something under him: at his feet, the edge may
+// round off under it.
+export const UNDERFOOT = 95;
+
+// It lies on what he stands on, the top of his head being at `head`.
+export const isLevel = (cigarette: Point, head: Point): boolean =>
+    cigarette.y >= head.y && cigarette.y <= head.y + UNDERFOOT;
+
 // When he sneezes: once its interval has run out. Every loss, a sneeze's included, starts a new one.
 export const sneezes = (
     events: EventBus<GameEvents>,

@@ -10,6 +10,8 @@ export interface MonkeyWorld {
     // His soles are at the floor, not on a piece above it.
     readonly onFloor: boolean;
     readonly grounded: boolean;
+    // By his hands, from the edge of a piece.
+    readonly hanging: boolean;
     // In the page and not in the visitor's hand.
     readonly free: boolean;
     readonly facing: Facing;
@@ -17,6 +19,9 @@ export interface MonkeyWorld {
     readonly zeroGravity: boolean;
     // He is in the background, on his way or at rest: nothing of the page reaches him but a hand.
     readonly inBackground: boolean;
+    // The pieces he can sit on where he stands, up in the page.
+    readonly seats: readonly number[];
+    readonly perched: boolean;
     // The places he can go to there. None without a background.
     readonly places: readonly string[];
 }

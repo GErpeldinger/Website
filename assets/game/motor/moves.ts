@@ -119,7 +119,9 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
                 request.pace,
             );
             return {
-                steps: request.wary ? warily(context, walk) : walk,
+                steps: request.wary
+                    ? warily(context, walk, request.through)
+                    : walk,
                 cut: halt,
             };
         }

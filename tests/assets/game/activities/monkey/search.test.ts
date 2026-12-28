@@ -14,7 +14,12 @@ const discard = { type: 'discard' };
 const pickup = { type: 'pickup' };
 // To one that lies: he stops at what he meets.
 const walk = (x: number): unknown => ({ type: 'walk', x, wary: true });
-const chase = (x: number): unknown => ({ type: 'walk', x, pace: 'chase' });
+const chase = (x: number): unknown => ({
+    type: 'walk',
+    x,
+    pace: 'chase',
+    wary: true,
+});
 
 // A cigarette lying where he walks to for as long as he is asked to: he looks again when he is there.
 const far = { cigarette: { x: 1000, y: 5 } };
@@ -94,7 +99,12 @@ describe('walking to the cigarette', () => {
         const { asked, next } = searching();
         expect(asked()).toEqual(walk(600));
 
-        const past = { type: 'walk', x: 600, through: true };
+        const past = {
+            type: 'walk',
+            x: 600,
+            through: true,
+            wary: true,
+        };
         expect(next({}, 'failed')).toEqual(past);
         // Past them, he may meet others: he does not start over.
         expect(next()).toEqual(past);
@@ -103,6 +113,7 @@ describe('walking to the cigarette', () => {
             x: 340,
             pace: 'chase',
             through: true,
+            wary: true,
         });
     });
 
@@ -542,7 +553,12 @@ describe('a fallen piece in his way', () => {
         s.next(met);
         expect(throwIt(s, 0, met)).toEqual(cross);
 
-        const past = { type: 'walk', x: 600, through: true };
+        const past = {
+            type: 'walk',
+            x: 600,
+            through: true,
+            wary: true,
+        };
         expect(throwIt(s, 0, met)).toEqual(past);
         expect(
             s.next({ loosePieces: pieces(330, 340), inHisWay: [1] }),
@@ -551,7 +567,13 @@ describe('a fallen piece in his way', () => {
 
     it('is left alone while the visitor holds the cigarette, and thrown once it lies again', () => {
         const { next } = held(met);
-        const past = { type: 'walk', x: 340, pace: 'chase', through: true };
+        const past = {
+            type: 'walk',
+            x: 340,
+            pace: 'chase',
+            through: true,
+            wary: true,
+        };
         expect(next({}, 'failed')).toEqual(past);
 
         expect(next({ cigaretteHeld: false })).toEqual(cross);
@@ -647,6 +669,81 @@ describe('what cuts it short', () => {
             '+monkey/search',
         ]);
         // On his way where he was.
-        expect(asked()).toEqual({ type: 'walk', x: 190 });
+        expect(asked()).toEqual({ type: 'walk', x: 190, wary: true });
+    });
+});
+
+describe('up on a piece', () => {
+    // It lies on the piece he stands on, 70 px under the top of his head.
+    const up = {
+        onFloor: false,
+        grounded: true,
+        cigarette: { x: 360, y: 700 },
+    };
+    // From a piece, he does not go the wrong way first: he is done looking about.
+    const lookedUpThere = (over: LiveContext): ReturnType<typeof looked> =>
+        looked({ ...up, ...over });
+
+    it('takes it from there at arm’s length, and goes no wrong way first', () => {
+        expect(lookedUpThere({}).asked()).toEqual(pickup);
+        expect(
+            lookedUpThere({ cigarette: { x: 240, y: 700 } }).asked(),
+        ).toEqual(pickup);
+        expect(
+            lookedUpThere({ cigarette: { x: 360.1, y: 700 } }).asked(),
+        ).toEqual(walk(360.1));
+    });
+
+    it('takes it from the edge he hangs from', () => {
+        const hanging = { grounded: false, hanging: true };
+        expect(
+            lookedUpThere({
+                ...hanging,
+                cigarette: { x: 350, y: 618 },
+            }).asked(),
+        ).toEqual(pickup);
+        expect(
+            lookedUpThere({
+                ...hanging,
+                cigarette: { x: 350, y: 601 },
+            }).asked(),
+        ).toEqual(pickup);
+    });
+
+    it('waits to have dropped from it when it lies elsewhere', () => {
+        const { asked, next, advance, context } = searching({
+            cigarette: { x: 600, y: 599 },
+        });
+        expect(asked()).toEqual(walk(600));
+
+        expect(
+            next({ onFloor: false, hanging: true, grounded: false }),
+        ).toBeUndefined();
+        advance(100);
+        expect(asked()).toBeUndefined();
+        Object.assign(context, { onFloor: true, hanging: false });
+        advance(100);
+        expect(asked()).toEqual(walk(600));
+    });
+
+    it('goes the wrong way first for one that lies under it, and gets down to it', () => {
+        const { asked, next } = lookedUpThere({
+            cigarette: { x: 310, y: 726 },
+        });
+        expect(asked()).toEqual({ type: 'walk', x: 190, wary: true });
+        expect(next()).toEqual(walk(310));
+    });
+
+    it('goes no wrong way first in the air over it, where the hand has just let go of him, but where he floats', () => {
+        const falling = { grounded: false, cigarette: { x: 400, y: 700 } };
+        expect(lookedUpThere(falling).asked()).toEqual(walk(400));
+        expect(
+            lookedUpThere({ ...falling, zeroGravity: true }).asked(),
+        ).toEqual({ type: 'walk', x: 190, wary: true });
+    });
+
+    it('goes after the hand that takes it', () => {
+        const { asked } = held({ ...up, cigarette: { x: 360, y: 700 } });
+        expect(asked()).toEqual(chase(340));
     });
 });

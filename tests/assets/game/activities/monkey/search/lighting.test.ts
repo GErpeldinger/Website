@@ -216,6 +216,7 @@ describe('the cigarette super-monkey took back', () => {
         expect(next({ cigarette: onTheFloor }, 'failed')).toEqual({
             type: 'walk',
             x: 190,
+            wary: true,
         });
     });
 });

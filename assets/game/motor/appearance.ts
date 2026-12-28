@@ -50,6 +50,8 @@ export interface Situation {
     body: {
         flying: boolean;
         hanging: boolean;
+        grounded: boolean;
+        onFloor: boolean;
         tumbling: boolean;
         heading: -1 | 0 | 1;
         away: boolean;
@@ -66,6 +68,10 @@ export interface Situation {
     hold: Point | undefined;
 }
 
+// Whether he is on his feet on a piece: he sits only in the picture, and what is under him may be gone.
+const isUp = ({ grounded, onFloor }: Situation['body']): boolean =>
+    grounded && !onFloor;
+
 const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
     if (outing.pose) {
         return outing.pose;
@@ -76,14 +82,16 @@ const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
     if (body.hanging) {
         return 'hang';
     }
-    if (OVER_LINES.has(stance.pose)) {
+    const perched = stance.pose === 'perch';
+    if (perched ? isUp(body) : OVER_LINES.has(stance.pose)) {
         return stance.pose;
     }
     // A line's gesture would leave what he carries in the air, unheld.
     if (grip && !body.tumbling) {
         return grip;
     }
-    return overlay.pose ?? (body.tumbling ? 'tumble' : stance.pose);
+    const own = perched ? 'stand' : stance.pose;
+    return overlay.pose ?? (body.tumbling ? 'tumble' : own);
 };
 
 // A point of the page as he sees it: from his middle, turned as he is.

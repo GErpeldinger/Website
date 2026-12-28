@@ -39,7 +39,8 @@ export function* notice(act: Act, sneezed: boolean): Run<MonkeyRequest> {
     }
 }
 
-// He looks the wrong way first, unless he sees the visitor holding it.
+// He looks the wrong way first, unless he sees the visitor holding it. Wary: put down beside it meanwhile,
+// he doesn't go on with that.
 export function* goTheWrongWay(
     act: Act,
     { cigarette, held, monkeyX, pageWidth }: Sight,
@@ -51,6 +52,7 @@ export function* goTheWrongWay(
     yield {
         type: 'walk',
         x: Math.max(MARGIN, Math.min(pageWidth - MARGIN, x)),
+        wary: true,
     };
     act.say('search');
 }

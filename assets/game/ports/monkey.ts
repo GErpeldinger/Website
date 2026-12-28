@@ -22,6 +22,8 @@ export type Pose =
     | 'gaze'
     // His fingers open.
     | 'slip'
+    // Seated on the edge of what he stands on.
+    | 'perch'
     | 'carry'
     | 'strain'
     | 'drag'
@@ -70,8 +72,9 @@ export type Misplaced = 'swapped' | 'crooked';
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
     // the way he cannot climb).
-    // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as he touches one on
-    // the side of his cigarette, or the visitor takes that.
+    // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as his cigarette
+    // changes hands or, while that lies, he touches a loose piece on its side, or is up there with it: at
+    // arm's length, or going away from it.
     | {
           type: 'walk';
           x: number;

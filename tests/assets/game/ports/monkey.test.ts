@@ -33,6 +33,7 @@ describe('the monkey requests', () => {
             | 'whistle'
             | 'gaze'
             | 'slip'
+            | 'perch'
             | 'carry'
             | 'strain'
             | 'drag'
@@ -65,6 +66,7 @@ describe('the monkey requests', () => {
             | 'whistle'
             | 'gaze'
             | 'slip'
+            | 'perch'
         >();
     });
 

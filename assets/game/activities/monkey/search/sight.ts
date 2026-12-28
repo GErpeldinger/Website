@@ -1,6 +1,7 @@
 import type { Context } from '../../../brain/behaviour';
 import type { Point } from '../../../events/game_events';
 import { WALL_MARGIN } from '../../../ports/monkey';
+import { UNDERFOOT } from '../../../ports/monkey_cigarette';
 import { superAllowed } from '../super/allowed';
 
 // The search's id (a behaviour's id is its path), for the time it spent suspended.
@@ -21,6 +22,8 @@ export interface Sight {
     readonly monkeyX: number;
     readonly monkeyTop: number;
     readonly onFloor: boolean;
+    // Up on the page, he stands on a piece or hangs from it.
+    readonly onPiece: boolean;
     readonly pageWidth: number;
     // The nearest to it he can stand, and how far that is, to his right.
     readonly x: number;
@@ -29,6 +32,8 @@ export interface Sight {
     readonly above: number;
     // It lies on a piece, or is in the air.
     readonly raised: boolean;
+    // It lies lower than his feet.
+    readonly below: boolean;
     // Game time, and how much of it the search was not suspended (a flee), in ms.
     readonly now: number;
     readonly searched: number;
@@ -72,11 +77,14 @@ export const sight = (context: Context): Sight | undefined => {
         monkeyX,
         monkeyTop,
         onFloor,
+        onPiece:
+            !onFloor && (context.grounded === true || context.hanging === true),
         pageWidth,
         x,
         dx: x - monkeyX,
         above,
         raised: above > -RAISED,
+        below: above < -UNDERFOOT,
         now: context.now,
         searched: searchedFor(context),
     };

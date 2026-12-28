@@ -6,7 +6,7 @@ import type { MoveContext } from './move';
 // How far inside the page he is put back: under the top, or from the edge, for a side.
 const ENTRY_GAP = 10;
 
-// Back in the page: under the top at his x for the top, on the floor inside the edge otherwise.
+// Back in the page, his hands empty: under the top at his x for the top, on the floor inside the edge otherwise.
 export const enter = ({ world, body }: MoveContext, from: ExitSide): void => {
     const { width, floor } = world().bounds;
     const inset = WALL_MARGIN + ENTRY_GAP;
@@ -15,6 +15,7 @@ export const enter = ({ world, body }: MoveContext, from: ExitSide): void => {
         left: inset,
         right: width - inset,
     }[from];
+    world().letGoOfEdge();
     body().placeAt({
         x,
         y:

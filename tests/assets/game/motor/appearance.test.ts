@@ -162,3 +162,49 @@ describe('where his hand holds the page', () => {
         }
     });
 });
+
+describe('seated on the edge of a piece', () => {
+    const PERCH = { type: 'pose', pose: 'perch' } as const;
+
+    it('shows it on his feet up there, over a line’s gesture', () => {
+        const { motor, monkey, last, frame, ask } = setup({
+            specs: [spec(1, 500, 300)],
+        });
+        put(monkey, { x: 500, y: 244 });
+        frame(20);
+        expect(motor.perched).toBe(false);
+        ask(PERCH);
+        expect(motor.perched).toBe(true);
+        expect(last().pose).toBe('perch');
+        ask({ type: 'pose', pose: 'talk', ms: 500 }, 'overlay');
+        expect(last().pose).toBe('perch');
+    });
+
+    it('is standing in the hand, in the air and on the floor, whatever he was asked', () => {
+        const { world, monkey, last, frame, until, ask } = setup({
+            specs: [spec(1, 500, 300)],
+        });
+        put(monkey, { x: 500, y: 244 });
+        frame(20);
+        ask(PERCH);
+
+        world.grab(MONKEY, monkey.position);
+        frame();
+        expect(last().pose).toBe('stand');
+        world.drag({ x: 500, y: 225 });
+        frame(30);
+        expect(last().pose).toBe('stand');
+        world.release({ x: 0, y: 0 });
+        until(() => last().pose === 'perch', 120);
+        expect(last().pose).toBe('perch');
+
+        put(monkey, { x: 700, y: 300 });
+        frame(4);
+        expect(last().pose).toBe('stand');
+        until(() => last().pose === 'tumble', 60);
+        expect(last().pose).toBe('tumble');
+        until(() => monkey.onFloor && last().pose !== 'tumble');
+        frame(5);
+        expect(last().pose).toBe('stand');
+    });
+});

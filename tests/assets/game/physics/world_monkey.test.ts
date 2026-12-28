@@ -2,7 +2,7 @@ import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
-import { MONKEY } from '../../../../assets/game/physics/world';
+import { MONKEY, type PieceSpec } from '../../../../assets/game/physics/world';
 import {
     loosen,
     positionOf,
@@ -681,5 +681,51 @@ describe('in the background', () => {
         monkey.recede({ x: wall.x, y: 700 }, 1);
 
         expect(world.inHisWay()).toEqual([]);
+    });
+});
+
+describe('what he can sit on', () => {
+    const upOn = (over: Partial<PieceSpec> = {}): MonkeyHarness => {
+        const harness = withMonkey({ specs: [spec(1, 500, 300, over)] });
+        put(harness.monkey, { x: 500, y: 244 });
+        harness.advance(20);
+        return harness;
+    };
+
+    it('is the piece he stands on, home and not in anyone’s hand', () => {
+        const { world, monkey, advance } = upOn();
+        expect(world.seats).toEqual([1, 1]);
+
+        world.grab(MONKEY, monkey.position);
+        expect(world.seats).toEqual([]);
+        world.release({ x: 0, y: 0 });
+        expect(world.seats).toEqual([1, 1]);
+
+        put(monkey, { x: 500, y: 200 });
+        advance(1);
+        expect(world.seats).toEqual([]);
+    });
+
+    it('is nothing on the floor, where nothing weighs, nor for a loose piece', () => {
+        const low = withMonkey({ specs: [spec(1, 500, 720)] });
+        put(low.monkey, { x: 500, y: 665 });
+        low.advance(20);
+        expect(low.monkey.grounded).toBe(true);
+        expect(low.world.seats).toEqual([]);
+
+        const floating = upOn();
+        floating.world.setZeroGravity(true);
+        expect(floating.world.seats).toEqual([]);
+
+        const loose = withMonkey({ specs: [spec(1, 500, 300)] });
+        loosen(loose.world, 1);
+        loose.advance(120);
+        put(loose.monkey, {
+            x: 500,
+            y: positionOf(loose.world, 1).y - 20 - 35,
+        });
+        loose.advance(20);
+        expect(loose.world.seats).toEqual([]);
+        expect(withMonkey().world.seats).toEqual([]);
     });
 });

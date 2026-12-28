@@ -193,6 +193,11 @@ export class MonkeyBody {
         return this.#aloft;
     }
 
+    // The middle of the ground he takes.
+    get soles(): Point {
+        return { x: this.position.x, y: this.top + MONKEY_HEIGHT };
+    }
+
     // By his hands, from an edge.
     get hanging(): boolean {
         return this.#hanging;

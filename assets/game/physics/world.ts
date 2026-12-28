@@ -35,6 +35,7 @@ import {
     exitSide,
     isCalm,
 } from './rules';
+import { seatsUnder } from './seat';
 import { Tornado, type TornadoView } from './tornado';
 import { Watch } from './watch';
 
@@ -285,6 +286,14 @@ export class PhysicsWorld {
     // The point of the page his hands hold.
     get holdAt(): Point | undefined {
         return this.#grip.at;
+    }
+
+    // The pieces he can sit on where he stands. None on the floor.
+    get seats(): number[] {
+        const him = this.#monkey;
+        return him?.grounded && !him.onFloor && !this.#zero && this.monkeyFree
+            ? seatsUnder(this.#pieces.edges(), him.soles)
+            : [];
     }
 
     // What he stands on is an edge he can hang from, high enough to be worth it, and he would drop.

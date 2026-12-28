@@ -21,6 +21,7 @@ import type { CigaretteState, CigaretteView } from './cigarette';
 import { Contacts } from './contacts';
 import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
+import { hasWayDown } from './footing';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
 import { limitSpeed } from './motion';
@@ -398,7 +399,8 @@ export class PhysicsWorld {
             limitSpeed(body, MAX_SPEED);
         }
         Engine.update(this.#engine, STEP);
-        monkey?.support(this.#contacts.takeSupport());
+        const supported = this.#contacts.takeSupport();
+        monkey?.support(supported, supported && this.#traps(monkey));
         // On his feet in front of a piece, he stands among others, which would close in on him.
         if (this.#contacts.takeEnclosed() && !held && monkey?.grounded) {
             monkey.stepInFront();
@@ -424,6 +426,15 @@ export class PhysicsWorld {
         );
     }
 
+    // Up on the page, where he stands is no place to stay.
+    #traps({ onFloor, body: { bounds, position } }: MonkeyBody): boolean {
+        return (
+            !onFloor &&
+            !this.#zero &&
+            !hasWayDown(position.x, bounds.max.y, this.#pieces.pinnedBoxes())
+        );
+    }
+
     #outside(): ExitSide | undefined {
         const monkey = this.#monkey;
         return monkey && exitSide(monkey.position, this.#bounds.width);
@@ -431,11 +442,14 @@ export class PhysicsWorld {
 
     #calm(): boolean {
         const { monkey } = this;
-        return [
-            ...(monkey ? [monkey.body] : []),
-            ...this.#cigarette.bodies,
-            ...this.#pieces.unpinnedBodies,
-        ].every((body) => isCalm(body.speed, body.angularSpeed));
+        return (
+            !monkey?.trapped &&
+            [
+                ...(monkey ? [monkey.body] : []),
+                ...this.#cigarette.bodies,
+                ...this.#pieces.unpinnedBodies,
+            ].every((body) => isCalm(body.speed, body.angularSpeed))
+        );
     }
 
     // The Motor hears whether he was thrown or only put down.

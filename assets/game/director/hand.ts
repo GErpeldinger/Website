@@ -89,3 +89,33 @@ export const take = (element: Element): Point => {
 export const letGo = (at: Point): void => {
     fire(window, 'pointerup', at);
 };
+
+// How fast the hand slides what it has, in px per ms: 5 per frame at 60 Hz, too slow to break anything.
+const GLIDE = 0.3;
+// How long it stays there before it opens: it puts down, it doesn't throw.
+const REST_MS = 300;
+
+// The hand takes an element, slides it to a point of the screen and lets go of it there, at rest.
+export const slide = (element: Element, to: Point, then?: () => void): void => {
+    const at = take(element);
+    let last = now();
+    const step = (): void => {
+        const time = now();
+        const left = { x: to.x - at.x, y: to.y - at.y };
+        const part = (GLIDE * (time - last)) / Math.hypot(left.x, left.y);
+        last = time;
+        if (part < 1) {
+            at.x += left.x * part;
+            at.y += left.y * part;
+            nextFrame(step);
+        } else {
+            Object.assign(at, to);
+            after(REST_MS, () => {
+                letGo(at);
+                then?.();
+            });
+        }
+        fire(window, 'pointermove', at);
+    };
+    nextFrame(step);
+};

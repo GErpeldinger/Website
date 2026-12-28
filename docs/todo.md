@@ -17,7 +17,7 @@ What is left around it. Everything below this section is new.
 
 First, as the most visible gap of version 1 is how he moves among the pieces, and the cigarette, the hologram and the tornado all need it.
 
-- He reads the pieces around him: where he fits, what he can stand on or hold, the way out. Among the letters, or cornered on top of the name by the greeting, he has no way down today: he drops to the floor in front of the page (`stepInFront`), wherever he gets no further. Hanging and climbing are written on it. **L**
+- He reads the pieces around him: what he can stand on or hold, and the way there. Where he fits and whether he can walk out is known (`physics/footing.ts`), and where he can't he drops to the floor in front of the page (`stepInFront`), having no way down by hand. Hanging and climbing are written on it. **L**
 - Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. The contact rule (`physics/shock.ts`) says which. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
 

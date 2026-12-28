@@ -307,8 +307,8 @@ describe('whether he is free', () => {
     });
 });
 
-// The name on the home page at 1280 px, as it is measured there: [x, width] of each letter, 106 px
-// high, the second line right under the first.
+// A name like the home page's at 1280 px, its two lines touching: [x, width] of each letter, 106 px
+// high. The page itself is in world_home.test.ts.
 const GUILLAUME = [
     [85, 71],
     [152, 62],
@@ -371,9 +371,10 @@ describe('getting out of the letters', () => {
         world.take(A);
         // In the gap it left, on the line below.
         put(monkey, { x: 298, y: 262 });
-        advance(30);
+        advance(4);
         expect(monkey.position.y).toBeCloseTo(298 - 35, 0);
         expect(monkey.grounded).toBe(true);
+        expect(monkey.aloft).toBe(false);
 
         world.restore(A);
 
@@ -383,6 +384,44 @@ describe('getting out of the letters', () => {
         expect(events('item.freed').map(({ id }) => id)).toEqual([A]);
         advance(1);
         expect(monkey.aloft).toBe(false);
+    });
+
+    // Three low pieces side by side on the floor, the middle one put back around him.
+    const putBackAroundHim = (): MonkeyHarness => {
+        const low = (id: number, x: number): ReturnType<typeof spec> =>
+            spec(id, x, ON_THE_FLOOR, { width: 60, height: 40 });
+        const harness = withMonkey({
+            specs: [low(0, 240), low(1, 300), low(2, 360)],
+        });
+        const { world, monkey, advance } = harness;
+        loosen(world, 1);
+        world.take(1);
+        put(monkey, { x: 300, y: ON_THE_FLOOR });
+        advance(4);
+        expect(monkey.aloft).toBe(false);
+
+        world.restore(1);
+        return harness;
+    };
+
+    it('goes in front of the one put back around him on the floor, and out past its neighbours', () => {
+        const { world, monkey, advance } = putBackAroundHim();
+        advance(3);
+        expect(monkey.aloft).toBe(true);
+
+        monkey.goTo(500, 3);
+        advance(80);
+        expect(monkey.position.x).toBeGreaterThan(480);
+        expect(world.allHome()).toBe(true);
+    });
+
+    it('stays in front of it with nowhere to go, and the page comes to rest', () => {
+        const { world, monkey, advance } = putBackAroundHim();
+
+        advance(600);
+
+        expect(monkey.position.x).toBeCloseTo(300, 0);
+        expect(world.resting).toBe(true);
     });
 
     it.each([200, 262, 300, 355])(
@@ -440,6 +479,79 @@ describe('getting out of the letters', () => {
 
         expect(stepsDown(harness)).toBeLessThan(120);
     });
+
+    // The letters he fits in the place of, and those he only jams in.
+    it.each([...GUILLAUME.keys()].slice(1, -1))(
+        'does not stay in the hole of letter %i, where the hand slid him, with nowhere to go',
+        (id) => {
+            const harness = onTheName();
+            const { world, monkey, events, advance } = harness;
+            const { x } = positionOf(world, id);
+            loosen(world, id);
+            world.take(id);
+            put(monkey, { x, y: 100 });
+            world.grab(MONKEY, { x, y: 100 });
+            for (let y = 100; y < 250; y += 2) {
+                world.drag({ x, y });
+                advance(1);
+            }
+            advance(30);
+            world.release({ x: 0, y: 0 });
+
+            expect(stepsDown(harness)).toBeLessThan(120);
+            expect(events('item.freed').map((freed) => freed.id)).toEqual([id]);
+        },
+    );
+
+    it.each([-1.2, -0.6, 0.6, 1.2])(
+        'does not stay jammed at an angle of %f between two of them',
+        (angle) => {
+            const harness = onTheName();
+            const { world, monkey } = harness;
+            loosen(world, A);
+            world.take(A);
+            put(monkey, { x: 298, y: 215 });
+            Body.setAngle(monkey.body, angle);
+
+            expect(stepsDown(harness)).toBeLessThan(150);
+        },
+    );
+
+    it('leaves once a piece put back closes the place he rests in, though the page was still', () => {
+        const harness = onTheName();
+        const { world, monkey, advance } = harness;
+        // The end of the first line is missing: he stands on the second, its right side open.
+        const last = GUILLAUME.length - 1;
+        for (const id of [last - 1, last]) {
+            loosen(world, id);
+            world.take(id);
+        }
+        put(monkey, { x: 434, y: 262 });
+        advance(90);
+        expect(monkey.position.y).toBeCloseTo(298 - 35, 0);
+        expect(world.resting).toBe(true);
+
+        world.restore(last);
+        advance(1);
+
+        expect(world.resting).toBe(false);
+        expect(stepsDown(harness)).toBeLessThan(120);
+    });
+
+    it.each([-3, -1.5, 0.8, 2.4, 40])(
+        'stands up on top of them when he falls there turned by %f, and rests',
+        (angle) => {
+            const { world, monkey, advance } = onTheName();
+            put(monkey, { x: 400, y: 20 }, { x: 0, y: 6 });
+            Body.setAngle(monkey.body, angle);
+
+            advance(240);
+
+            expect(monkey.position.y).toBeCloseTo(192 - 35, 0);
+            expect(monkey.angle).toBeCloseTo(0, 1);
+            expect(world.resting).toBe(true);
+        },
+    );
 });
 
 describe('his own jump', () => {

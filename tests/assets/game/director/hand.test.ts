@@ -7,6 +7,7 @@ import {
     moveBy,
     nextFrame,
     now,
+    slide,
     take,
 } from '../../../../assets/game/director/hand';
 import { rect } from '../dom';
@@ -79,6 +80,51 @@ describe('the director’s hand', () => {
             ['pointermove', 150, 58],
             ['pointerup', 150, 58],
         ]);
+    });
+
+    it('slides an element to a point at 0.3 px per ms, and lets go once it has rested there', () => {
+        const frames = framesEvery(100);
+        const seen = pointerLog(...MOVES);
+        const then = vi.fn();
+
+        // From (150, 58), where it has it: 50 px away.
+        slide(target(), { x: 190, y: 88 }, then);
+
+        frames.step(1);
+        expect(seen.slice(2)).toEqual([['pointermove', 174, 76]]);
+        frames.step(1);
+        expect(seen.slice(3)).toEqual([['pointermove', 190, 88]]);
+        frames.step(2);
+        expect(seen).toHaveLength(4);
+        expect(then).not.toHaveBeenCalled();
+        frames.step(1);
+        expect(seen.slice(4)).toEqual([['pointerup', 190, 88]]);
+        expect(then).toHaveBeenCalledOnce();
+        expect(frames.pending()).toBe(0);
+    });
+
+    it('is there on the frame that takes it exactly to the point', () => {
+        const frames = framesEvery(100);
+        const seen = pointerLog(...MOVES);
+
+        slide(target(), { x: 150, y: 88 });
+
+        frames.step(4);
+        expect(seen.slice(2)).toEqual([
+            ['pointermove', 150, 88],
+            ['pointerup', 150, 88],
+        ]);
+    });
+
+    it('slides it with nothing to do next, and from where it already is', () => {
+        const frames = framesEvery(100);
+        const seen = pointerLog('pointerup');
+
+        slide(target(), { x: 150, y: 58 });
+
+        frames.step(4);
+        expect(seen).toEqual([['pointerup', 150, 58]]);
+        expect(frames.pending()).toBe(0);
     });
 
     it('waits by the browser’s clock, however many frames it takes', () => {

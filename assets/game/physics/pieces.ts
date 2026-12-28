@@ -18,6 +18,7 @@ import {
 } from './bodies';
 import { Deliveries } from './deliveries';
 import type { Spot } from './delivery';
+import type { Box } from './footing';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
 import { freeze } from './motion';
@@ -134,6 +135,18 @@ export class Pieces {
     // The bodies of those off their home, whatever they are doing.
     get unpinnedBodies(): Body[] {
         return this.#unpinned().map(({ body }) => body);
+    }
+
+    // Where the pinned ones are.
+    pinnedBoxes(): Box[] {
+        return [...this.#pieces.values()]
+            .filter(({ pinned }) => pinned)
+            .map(({ body: { bounds } }) => ({
+                left: bounds.min.x,
+                right: bounds.max.x,
+                top: bounds.min.y,
+                bottom: bounds.max.y,
+            }));
     }
 
     // The piece a body is, if it is one.

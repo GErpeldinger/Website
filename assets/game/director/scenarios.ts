@@ -1,6 +1,7 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
+import { slideIntoName } from './climbs';
 import { keepLast } from './last_piece';
 import { after, centre, fire, moveBy, nextFrame, now } from './hand';
 import { EDGE } from './poses';
@@ -321,6 +322,14 @@ export const scenarios: readonly Scenario[] = [
         run: (game): undefined => {
             game.setZeroGravity(true);
             rebuildAfter(game, FLOAT_MS);
+        },
+    },
+    {
+        label: 'Slide him into a hole in the name',
+        note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he gets out by himself.',
+        run: (game): string | undefined => {
+            putBack(game, () => false);
+            return slideIntoName();
         },
     },
     ...shows.map(({ label, wish }) =>

@@ -4,24 +4,13 @@ Committed work only, in the order to do it: the first section comes first, and t
 
 Sizes: **S**, a few files on known ground; **M**, a new behaviour or module on what exists; **L**, new ground for the engine, in several commits.
 
-## Version 1: open the site
+## Version 1: open since 2026-12-28
 
-It ends with the site open to everyone. Everything below this section comes after.
-
-### Missing
+What is left around it. Everything below this section is new.
 
 - A check on an Android phone: the browser tests only run Chromium on a computer. An iPhone (Brave), and Safari and Firefox on a Mac, were found good on 2026-12-28. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, a tap or a long press with the bomb or the tornado in hand places it and selects no text, also just beside a link or a dock button, two quick taps place two and don't zoom, the page loads in place and doesn't move when it fits the screen, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
-
-### Opening
-
-1. Copy the database out of the `counts` volume, then set the counters to zero (`DELETE FROM counter`). A page left open keeps its old numbers until it is reloaded.
-2. Take `SITE_ALLOWLIST` out of `deploy.env` and run the last deploy job again.
-3. From another network: `/`, `/fr/`, `/en/`, an address that doesn't exist, a bomb that counts, a message from the contact form.
-4. The first day, watch the container's health, the errors in its log, the memory, the number of open streams and the counters. Nothing warns when the site is down.
-5. If it goes wrong: put `SITE_ALLOWLIST` back and run the job again, or go back to the older version ([deploy.md](deploy.md), Going back to an older version).
-
-### Once open
-
+- Watch the container's health, the errors in its log, the memory, the number of open streams and the counters, by hand for now: nothing warns when the site is down (Server, below). If it goes wrong, put `SITE_ALLOWLIST` back in `deploy.env` and run the last deploy job again, or go back to the older version ([deploy.md](deploy.md), Going back to an older version).
+- The picture of a shared link in an app that crops it to a square: Teams keeps its middle and cuts the name on the left (seen on 2026-12-28; the title and the text are right). **S**
 - Another layout of the live board on a short phone, before a counter reaches 100,000: its one row holds five digits at 320 px (`blocks/board.css`). **S**
 
 ## He hangs and climbs

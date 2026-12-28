@@ -31,7 +31,7 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 - French and English on locale routes ([docs/i18n.md](docs/i18n.md)).
 - The page is readable without JavaScript; that HTML is the site for search engines, assistive technology and old devices.
 - The scene follows the sun over France: day, dusk or night.
-- Until launch, a client-IP allowlist keeps the site to its owner.
+- The site is open to everyone since 2026-12-28.
 
 ## Capabilities and Constraints
 

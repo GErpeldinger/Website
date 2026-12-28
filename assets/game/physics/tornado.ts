@@ -17,8 +17,8 @@ export interface TornadoView {
 export interface TornadoOptions {
     events: EventBus<GameEvents>;
     clock: ClockView;
-    // Off: no tornado.
-    reducedMotion: boolean;
+    // Reduced motion, or the lite tier: no tornado.
+    calm: boolean;
     bounds: Bounds;
     pieces: Pick<Pieces, 'exposed' | 'loosen'>;
     // What else its air takes.
@@ -44,10 +44,10 @@ export class Tornado {
         return vortex && { x: vortex.x, phase: vortex.phase };
     }
 
-    // False under reduced motion, or while one already runs.
+    // False on a calm game, or while one already runs.
     start(x: number): boolean {
-        const { bounds, clock, events, reducedMotion } = this.#options;
-        if (reducedMotion || this.#running) {
+        const { bounds, clock, events, calm } = this.#options;
+        if (calm || this.#running) {
             return false;
         }
         this.#running = {

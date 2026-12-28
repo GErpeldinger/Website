@@ -191,7 +191,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         parent: stage,
         clock,
         random,
-        reducedMotion: calm,
+        calm,
     });
     let resizing = false;
     let reshaping: (() => void) | undefined;
@@ -206,7 +206,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             events,
             clock,
             random,
-            reducedMotion: calm,
+            calm,
         });
         const monkey = world.addMonkey(monkeyX);
         return { world, measured, bounds, monkey };

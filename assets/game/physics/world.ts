@@ -64,8 +64,8 @@ export interface WorldOptions {
     // The fuses and the tornado run on game time.
     clock: ClockView;
     random: () => number;
-    // Off: no tornado.
-    reducedMotion: boolean;
+    // Reduced motion, or the lite tier: no tornado.
+    calm: boolean;
 }
 
 // The physics of the page, in one engine: each part has its class, and this one orders the step and
@@ -360,7 +360,7 @@ export class PhysicsWorld {
         return this.#bombs.place(at);
     }
 
-    // False under reduced motion, or while one already runs.
+    // False on a calm game, or while one already runs.
     startTornado(x: number): boolean {
         return this.#tornado.start(x);
     }

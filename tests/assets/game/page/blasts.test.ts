@@ -22,7 +22,7 @@ const sequence = (...values: number[]): (() => number) => {
 };
 
 interface Over {
-    reducedMotion?: boolean;
+    calm?: boolean;
     random?: () => number;
 }
 
@@ -31,7 +31,7 @@ const blastsOn = (clock: ClockView, over: Over = {}): Blasts =>
         parent: document.body,
         clock,
         random: (): number => 0.5,
-        reducedMotion: false,
+        calm: false,
         ...over,
     });
 
@@ -217,9 +217,9 @@ describe('the timers of the blasts', () => {
     });
 });
 
-describe('a blast under reduced motion', () => {
+describe('a blast on a calm game', () => {
     it('is one glow of the size of the blast that fades, with no flash, ring or particle', () => {
-        const { blasts: effects } = setup({ reducedMotion: true });
+        const { blasts: effects } = setup({ calm: true });
 
         effects.add({ x: 300, y: 500 }, 250);
 
@@ -233,7 +233,7 @@ describe('a blast under reduced motion', () => {
     });
 
     it('shows the glow without animating it, and removes it after 500 ms', () => {
-        const { blasts: effects, clock } = setup({ reducedMotion: true });
+        const { blasts: effects, clock } = setup({ calm: true });
         effects.add({ x: 300, y: 500 }, 250);
 
         const [fade] = parts(blasts()[0], 'fade');
@@ -273,8 +273,8 @@ describe('a puff of smoke', () => {
         expect(blasts()).toHaveLength(0);
     });
 
-    it('is skipped under reduced motion', () => {
-        const { blasts: effects } = setup({ reducedMotion: true });
+    it('is skipped on a calm game', () => {
+        const { blasts: effects } = setup({ calm: true });
 
         effects.puff({ x: 410, y: 690 });
 

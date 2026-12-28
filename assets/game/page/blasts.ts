@@ -8,7 +8,7 @@ const SMOKE = 6;
 const PUFF = 8;
 // The longest particle lives this long, in ms of game time: the group goes with it.
 const LASTS = 900;
-// The glow of reduced motion does not animate: it simply stays this long.
+// The glow of a calm game does not animate: it simply stays this long.
 const GLOW = 500;
 // Flashes closer than this, in ms of game time, are skipped: WCAG 2.3.1 allows three a second.
 const FLASH_GAP = 340;
@@ -23,12 +23,13 @@ export interface BlastOptions {
     parent: HTMLElement;
     clock: ClockView;
     random: () => number;
-    reducedMotion: boolean;
+    calm: boolean;
 }
 
 // What a bomb's blast shows: a flash, a ring and a handful of particles, which are short-lived
 // elements animated by the CSS (`effects.css`) and removed once the last one is done. Only
-// transforms and opacity move. Under reduced motion the blast is one glow that fades.
+// transforms and opacity move. On a calm game (reduced motion, or the lite tier) the blast is one
+// glow that fades.
 export class Blasts {
     readonly #options: BlastOptions;
     // What ends each blast that shows, the oldest first.
@@ -40,8 +41,8 @@ export class Blasts {
     }
 
     add(at: Point, radius: number): void {
-        const { clock, reducedMotion } = this.#options;
-        if (reducedMotion) {
+        const { clock, calm } = this.#options;
+        if (calm) {
             this.#show(at, [this.#round('fade', radius)], GLOW);
             return;
         }
@@ -57,9 +58,9 @@ export class Blasts {
         this.#show(at, parts, LASTS);
     }
 
-    // A small puff of grey smoke where something went out. None under reduced motion.
+    // A small puff of grey smoke where something went out. None on a calm game.
     puff(at: Point): void {
-        if (!this.#options.reducedMotion) {
+        if (!this.#options.calm) {
             this.#show(at, this.#particles('smoke', PUFF), LASTS);
         }
     }

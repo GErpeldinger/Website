@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { place, setup, spec, withCigarette } from './world_fixture';
 
 describe('the tornado', () => {
-    it('does not start under reduced motion', () => {
-        const { world, events } = setup({ reducedMotion: true });
+    it('does not start on a calm game', () => {
+        const { world, events } = setup({ calm: true });
 
         expect(world.startTornado(500)).toBe(false);
 

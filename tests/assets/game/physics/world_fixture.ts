@@ -64,7 +64,7 @@ export const openPage = (): Page => {
 
 interface WorldOptions {
     bounds?: Bounds;
-    reducedMotion?: boolean;
+    calm?: boolean;
     random?: () => number;
 }
 
@@ -74,7 +74,7 @@ export const worldOn = (
     specs: PieceSpec[],
     {
         bounds = { width: 1000, floor: 700 },
-        reducedMotion = false,
+        calm = false,
         random = (): number => 0.5,
     }: WorldOptions = {},
 ): PhysicsWorld =>
@@ -82,7 +82,7 @@ export const worldOn = (
         events: bus,
         clock,
         random,
-        reducedMotion,
+        calm,
     });
 
 interface Options extends WorldOptions {

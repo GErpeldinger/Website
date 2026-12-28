@@ -46,7 +46,7 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
         events,
         clock,
         random: (): number => 0.5,
-        reducedMotion: false,
+        calm: false,
     });
     const body = world.addMonkey(300);
     const viewport: Box = { x: 0, y: 0, width: 1000, height: 800 };

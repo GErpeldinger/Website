@@ -43,7 +43,7 @@ describe('the jump in the world', () => {
             events: new EventBus(),
             clock,
             random: (): number => 0.5,
-            reducedMotion: false,
+            calm: false,
         });
         const monkey = world.addMonkey(300);
         const step = (): void => {

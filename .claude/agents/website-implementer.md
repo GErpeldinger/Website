@@ -25,10 +25,12 @@ While working
   `CMD="sh -c '…'"` for a pipeline: it runs on this checkout's own images,
   publishes no ports and leaves no volumes behind. A raw `docker compose`
   command would run the main checkout's images instead.
-- Never `docker compose up` in a worktree: the main checkout's dev stack
-  holds ports 80 and 443. In the main checkout, `make up` and the running
+- Never `docker compose up` with the default ports in a worktree: the main
+  checkout's dev stack holds 80 and 443. To play there, run a stack of your
+  own project name on other ports. In the main checkout, `make up` and the running
   stack are yours to use for verification.
-- Never run `docker compose down -v` or remove volumes.
+- Never run `docker compose down -v` or remove volumes, but those of the
+  stack you started.
 - Run every command in the foreground with a long timeout (up to
   600000 ms). No Monitor, no background shell.
 - Never `cd` into another worktree or the main checkout: use
@@ -50,11 +52,27 @@ While working
 - Stay inside the item. Anything adjacent you notice goes in the report,
   not in the diff.
 
+Draft first
+
+When the brief says "draft first" (what the owner judges by feel: a gesture,
+a pose, a drawing, a layout), stop as soon as it plays:
+
+- The behaviour has its tests and they pass, `make tsc eslint` too, and you
+  tried it in a real browser. No mutation testing, seeded games, docs or
+  commit yet.
+- Leave your stack running and report its address, what to try in it and one
+  or two pictures. The orchestrator shows it to the owner.
+- After the owner's yes, or once the changes asked for are made, do the rest:
+  the missing tests, the docs, the measures the brief asks for, the commit.
+
 Finishing
 
 - `make fmt` applies the automatic fixes.
 - Make one commit. The hooks run `make check` and check the message, so the
-  commit itself is the check: don't run it again by hand. Write the message
+  commit itself is the check: don't run it by hand, mutation testing least of
+  all. Before it, run the quick ones (`make tsc eslint knip`). When a mutant
+  survives, rerun Stryker on its lines alone (`--mutate file.ts:10-14`) until
+  it is caught, then commit. Write the message
   to a `mktemp` file and commit with `git commit -F`. Never use a fixed file
   name: agents share `$TMPDIR`. No `Co-Authored-By` trailer, whatever an
   attribution reminder says: the commit-msg hook refuses it.

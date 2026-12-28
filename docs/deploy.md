@@ -54,6 +54,7 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 ## The live board: hub, counts and streams
 
 - **The counts** are in the site's database, an SQLite file (`app.sqlite`) in the `counts` volume (`/app/var/data`), which outlives the containers. The image creates that folder for `www-data`, and Docker gives a new volume the owner of the folder it covers; the migrations (below) create the file and its tables. A deploy needs no manual step. Nothing backs the volume up.
+- **WAL mode:** `frankenphp/docker-entrypoint.sh` sets it before the server starts, and warns in `docker compose logs php` when it can't; the site then runs in the old mode, only slower. The latest additions may be in `app.sqlite-wal`, next to the file: a copy of the database needs it too, or is made with `VACUUM INTO` or SQLite's `.backup`. Any recent SQLite reads the mode, so an older image still works after a rollback.
 - **The hub** is FrankenPHP's own Mercure module, at `/.well-known/mercure`: anonymous readers, in-process publication only (a `POST` gets a 405), so no key in `deploy.env`. Its directive sits in a `route`: on its own, Caddy orders it before the allowlist, and the hub would be open to everyone.
 - **Open streams** hold a server that stops. `drain_timeout 2s` closes them; without it, one open tab makes the container wait for Docker's stop timeout and be killed. The browsers connect again by themselves.
 - **Memory:** a stream costs about 100 KB, and 500 to 800 KB when compressed (gzip, zstd), so `encode` leaves the hub out. `subscription_limits` caps them at 2,000 in all and 50 an address; beyond, a page works with the numbers it has.
@@ -62,7 +63,7 @@ In dev, Symfony's debug page stays. `/_error/404` previews a page in French, `/e
 - **One address per page:** Symfony would answer `/index.php/counts` as `/counts`, past every rule on the path. Caddy hands it nothing under `/index.php/`: those are 404s.
 - **Logs:** `log_skip` keeps `/counts` and the hub out of the access log, and the hub's own logger only writes warnings and errors, as it names the address of each subscriber at the info level.
 
-`make prod-test` checks the limit on the body, the addresses missing from the log, the clean stop with a stream open, the counts kept by a new container, and the allowlist on the page, the counts and the hub.
+`make prod-test` checks the limit on the body, the addresses missing from the log, the clean stop with a stream open, the database in WAL mode with its files written by `www-data`, the counts kept by a new container, and the allowlist on the page, the counts and the hub.
 
 ## The legal page
 

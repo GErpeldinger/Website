@@ -92,6 +92,7 @@ Each touches few files the sections above need.
   - A few simple dashboards: visits and pages, errors by status, response times, the game's counters, the server's memory and disk.
   - Each container with a memory limit, so that it never takes the site's share of the 2 GB: measure what is free first. Grafana isn't public: reached through an SSH tunnel, with no port opened.
   - The legal page then says how long the log is kept.
+- Before the database holds more than the counters: an SQLite without the WAL-reset bug, 3.51.3 or a Debian backport ([architecture.md](architecture.md), "The database is in WAL mode"). **S**
 - Remove the `claude` user and its sudo rule from the VPS: the deploy user it waited for exists. **S**
 - Read the compose files from the pulled image instead of the SSH caller, so the deploy key stops being root-equivalent. **M**
 - Preserve IPv6 client addresses (`enable_ipv6` on the Compose network), then publish the ports on `::` too (`compose.yaml`, `make ports-test`) and an AAAA record. `deploy.sh`'s network check then has to cover the IPv6 default binding too, and run after Compose recreates the changed network. **M**

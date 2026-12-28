@@ -384,6 +384,11 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	sh deploy/error-pages-test.sh $$site open; \
 	sh deploy/contact-test.sh $$site closed "$$compose"; \
 	curl --fail --insecure --silent --show-error --output /dev/null --header "Origin: $$site" --json '{"bombs":3}' "$$site/counts"; \
+	mode=$$($$compose exec -T php php -r 'echo new PDO("sqlite:var/data/app.sqlite")->query("PRAGMA journal_mode")->fetchColumn();'); \
+	test "$$mode" = wal || { echo "the database is not in WAL mode: $$mode" >&2; exit 1; }; \
+	owners=$$($$compose exec -T php stat -c %U var/data/app.sqlite var/data/app.sqlite-wal var/data/app.sqlite-shm | tr '\n' ' '); \
+	test "$$owners" = 'www-data www-data www-data ' || { echo "the database files are not all www-data's: $$owners" >&2; exit 1; }; \
+	echo "the database is in WAL mode, its three files written by www-data"; \
 	: 'A length that is not announced, then one that is.'; \
 	for body in '--upload-file - /counts' '--data-binary @- /index.php/counts'; do \
 		status=$$(head -c 2000 /dev/zero | curl --insecure --silent --max-time 5 --output /dev/null --write-out '%{http_code}' \

@@ -268,6 +268,8 @@ test('scripts that never come leave the board seen all the same', async ({
 test('a loose letter passes in front of the projected board, and is grabbed there', async ({
     page,
 }) => {
+    // Before the timer that stands for the frames, so that the game's time can be stopped.
+    await page.clock.install();
     await onStrongDevice(page);
     await open(page, '/en/');
     const board = page.locator('.board');
@@ -289,8 +291,7 @@ test('a loose letter passes in front of the projected board, and is grabbed ther
                 over.some((below) => below.matches('.board'))
             );
         });
-    // Let go of, it then floats there.
-    await page.getByRole('button', { name: 'Zero gravity' }).click();
+    // Taken at home, where nothing moves.
     await letter.hover({ force: true });
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + 20, { steps: 20 });
@@ -308,6 +309,9 @@ test('a loose letter passes in front of the projected board, and is grabbed ther
         .toBeLessThan(4);
     expect(await isInFront()).toBe(true);
 
+    // The game's time stops: let go of, the letter stays there, and nothing drifts over it before
+    // the next press.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await page.mouse.up();
     await expect(letter).toHaveAttribute('data-state', 'loose');
     expect(await isInFront()).toBe(true);

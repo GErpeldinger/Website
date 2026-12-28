@@ -1,4 +1,5 @@
-import { after, centre, slide } from './hand';
+import type { Point } from '../events/game_events';
+import { after, centre, glide, letGo, slide, take } from './hand';
 
 // How far under its place the letter is let go, clear of the text on every width, and how long it is
 // given to fall.
@@ -6,28 +7,117 @@ const DOWN = 330;
 const FALL_MS = 1200;
 // He is let go with his feet over the line below: he lands in the hole, instead of going through.
 const ABOVE = 20;
+// Under an edge, his hands reach it. Pulled from there, they slip.
+const UNDER = 48;
+const PULLED = 160;
+// Another edge on the way may have tired his hands: they take this one within a second.
+const TIRED_MS = 1100;
+// Then he is seen holding on for this long.
+const HELD_MS = 1000;
+// He hangs by himself when it blows: a fuse is 1.5 s, and he drops after 0.6 s.
+const FUSE_LEFT_MS = 1250;
 
-// The hand pulls a letter out of the name, then slides him slowly in its place and lets go. The widest
-// one: he fits there on a phone too.
-export const slideIntoName = (): string | undefined => {
-    const him = document.querySelector('[data-pose]');
-    if (!him) {
-        return 'The monkey is not on the page.';
-    }
-    const [widest] = [
-        ...document.querySelectorAll('[data-physics="letter"]'),
-    ].sort(
+interface Climb {
+    label: string;
+    note: string;
+    // On a page put back.
+    run: (game: { bomb: (at: Point) => void }) => string | undefined;
+}
+
+const widest = (kind: string): Element | undefined =>
+    [...document.querySelectorAll(`[data-physics="${kind}"]`)].sort(
         (a, b) =>
             b.getBoundingClientRect().width - a.getBoundingClientRect().width,
-    );
-    if (!widest) {
-        return 'There is no name on the page.';
-    }
-    const { x, y } = centre(widest);
-    slide(widest, { x, y: y + DOWN }, () => {
-        after(FALL_MS, () => {
-            slide(him, { x, y: y - ABOVE });
+    )[0];
+
+// What the hand does with him and the widest piece of a kind.
+const withHim =
+    (
+        kind: string,
+        missing: string,
+        act: (
+            him: Element,
+            piece: Element,
+            game: Parameters<Climb['run']>[0],
+        ) => void,
+    ): Climb['run'] =>
+    (game) => {
+        const him = document.querySelector('[data-pose]');
+        if (!him) {
+            return 'The monkey is not on the page.';
+        }
+        const piece = widest(kind);
+        if (!piece) {
+            return missing;
+        }
+        act(him, piece, game);
+        return undefined;
+    };
+
+// Takes him under an edge, where his hands close on it.
+const hangHim = (
+    him: Element,
+    piece: Element,
+    then: (at: Point) => void,
+): void => {
+    const at = take(him);
+    const { x } = centre(piece);
+    const { top } = piece.getBoundingClientRect();
+    glide(at, { x, y: top + UNDER }, () => {
+        after(TIRED_MS, () => {
+            then(at);
         });
     });
-    return undefined;
 };
+
+// The ways he holds on to the page, for the Scenarios.
+export const climbs: readonly Climb[] = [
+    {
+        label: 'Slide him into a hole in the name',
+        note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he gets out by himself.',
+        run: withHim(
+            'letter',
+            'There is no name on the page.',
+            (him, letter) => {
+                const { x, y } = centre(letter);
+                slide(letter, { x, y: y + DOWN }, () => {
+                    after(FALL_MS, () => {
+                        slide(him, { x, y: y - ABOVE });
+                    });
+                });
+            },
+        ),
+    },
+    {
+        label: 'Drag him slowly past a link',
+        note: 'Puts the page back, then the hand drags him under a link: he holds on to it, is pulled away, slips, and is let go.',
+        run: withHim('link', 'There is no link on the page.', (him, link) => {
+            hangHim(him, link, (at) => {
+                after(HELD_MS, () => {
+                    glide(at, { x: at.x, y: at.y + PULLED }, () => {
+                        letGo(at);
+                    });
+                });
+            });
+        }),
+    },
+    {
+        label: 'Bomb while he hangs from the name',
+        note: 'Puts the page back, hangs him from a letter with the hand and drops a bomb by his feet: he is let go just before it blows.',
+        run: withHim(
+            'letter',
+            'There is no name on the page.',
+            (him, letter, game) => {
+                hangHim(him, letter, (at) => {
+                    game.bomb({
+                        x: window.scrollX + at.x,
+                        y: window.scrollY + at.y,
+                    });
+                    after(FUSE_LEFT_MS, () => {
+                        letGo(at);
+                    });
+                });
+            },
+        ),
+    },
+];

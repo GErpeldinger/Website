@@ -1,3 +1,4 @@
+import type { Body } from 'matter-js';
 import { MONKEY_HEIGHT, MONKEY_WIDTH } from './bodies';
 
 // Where a pinned piece is, in page pixels.
@@ -7,6 +8,13 @@ export interface Box {
     top: number;
     bottom: number;
 }
+
+export const boxAround = ({ bounds: { min, max } }: Body): Box => ({
+    left: min.x,
+    right: max.x,
+    top: min.y,
+    bottom: max.y,
+});
 
 // Nothing at all: bodies at rest sink a little in one another, and his corners are rounded.
 const LEVEL = 6;

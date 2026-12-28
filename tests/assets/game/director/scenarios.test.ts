@@ -4,6 +4,7 @@ import {
     scenarios,
     type ScenarioGame,
 } from '../../../../assets/game/director/scenarios';
+import { climbs } from '../../../../assets/game/director/climbs';
 import { shows } from '../../../../assets/game/director/shows';
 import type { Engine } from '../../../../assets/game/brain/engine';
 import { EventBus } from '../../../../assets/game/events/event_bus';
@@ -944,7 +945,7 @@ describe('the list', () => {
             ['Wreck the page', true],
             ['Rebuild', false],
             ['Rebuild in zero gravity', false],
-            ['Slide him into a hole in the name', true],
+            ...climbs.map(({ label }) => [label, true]),
             ...shows.map(({ label }) => [label, true]),
             ['Rebuild while he looks for his cigarette', true],
             ['Catch pieces in the air', true],
@@ -977,7 +978,7 @@ describe('the list', () => {
             'Real throw with the hand: eight moves up, then a release.',
             'Real throw with the hand towards the nearer edge: ten moves, then a release.',
             'Zero gravity off, on, then off: every piece is freed and falls.',
-            'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he gets out by himself.',
+            ...climbs.map(({ note }) => note),
             'Wrecks the page, then wishes for {"opener":"stomp"} once it has settled.',
             ...shows.slice(1).map(() => expect.any(String) as string),
             'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',

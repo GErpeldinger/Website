@@ -142,12 +142,7 @@ describe('taking hold of an edge', () => {
         expect(world.hang).toBe('failed');
     });
 
-    it('fails in the visitor’s hand, and where nothing weighs', () => {
-        const held = near();
-        held.world.grab(MONKEY, held.monkey.position);
-        held.advance(1);
-        expect(held.world.hang).toBe('failed');
-
+    it('fails where nothing weighs', () => {
         const floating = near(0);
         floating.world.setZeroGravity(true);
         floating.advance(1);

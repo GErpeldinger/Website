@@ -1,3 +1,4 @@
+import type { Point } from '../events/game_events';
 import type { Appearance } from '../look/look';
 import type { CigaretteState } from '../physics/world';
 import type {
@@ -52,6 +53,8 @@ export interface Situation {
         tumbling: boolean;
         heading: -1 | 0 | 1;
         away: boolean;
+        position: Point;
+        angle: number;
     };
     outing: Pick<Outing, 'pose' | 'walking'>;
     // The visitor has him in hand.
@@ -59,6 +62,8 @@ export interface Situation {
     // How he holds the piece in his hands, if there is one.
     grip: Grip | undefined;
     cigarette: CigaretteState;
+    // Where his hands hold the page.
+    hold: Point | undefined;
 }
 
 const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
@@ -81,9 +86,17 @@ const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
     return overlay.pose ?? (body.tumbling ? 'tumble' : stance.pose);
 };
 
+// A point of the page as he sees it: from his middle, turned as he is.
+const fromHim = ({ position, angle }: Situation['body'], at: Point): Point => {
+    const x = at.x - position.x;
+    const y = at.y - position.y;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    return { x: x * cos + y * sin, y: y * cos - x * sin };
+};
+
 // What the Look is told to show of him.
 export const appearanceIn = (situation: Situation): Appearance => {
-    const { stance, overlay, body, outing, held, cigarette } = situation;
+    const { stance, overlay, body, outing, held, cigarette, hold } = situation;
     const steps =
         outing.walking ||
         (!held &&
@@ -99,5 +112,6 @@ export const appearanceIn = (situation: Situation): Appearance => {
         held,
         behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
+        reach: hold && fromHim(body, hold),
     };
 };

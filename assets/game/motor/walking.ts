@@ -29,9 +29,9 @@ export interface Target {
 export const retargets = (known: number, wanted: number): boolean =>
     Math.abs(known - wanted) > RETARGET;
 
-// On his feet on top of the page, with an edge under them to hang from, and nothing in his hands.
-const isOverEdge = ({ world, body, hands }: MoveContext): boolean =>
-    world().edgeBelow && body().grounded && hands.pieces.length === 0;
+// On his feet on top of the page, with an edge under them to hang from.
+const isOverEdge = ({ world, body }: MoveContext): boolean =>
+    world().edgeBelow && body().grounded;
 
 // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
 // swims, to its `y` too (without one, at his height). Running, he takes the short way down from the

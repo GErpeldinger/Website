@@ -22,7 +22,7 @@ import { Deliveries } from './deliveries';
 import type { Delivery, Spot } from './delivery';
 import { leanAtHome } from './askew';
 import { boxOf, edgeSpot, type Stuck } from './edge';
-import type { Box } from './footing';
+import { boxAround, type Box } from './footing';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
 import { asLoose, liesStill } from './loose_piece';
@@ -174,18 +174,17 @@ export class Pieces {
 
     // Where the pinned ones are.
     pinnedBoxes(): Box[] {
-        return this.#pinned.map(({ body: { bounds } }) => ({
-            left: bounds.min.x,
-            right: bounds.max.x,
-            top: bounds.min.y,
-            bottom: bounds.max.y,
-        }));
+        return this.#pinned.map(({ body }) => boxAround(body));
     }
 
-    // Those the monkey can hang from: held still, and not shaking any more.
+    // Those the monkey can hang from: held still, and not shaking any more. None with a piece in his hands.
     edges(): Piece[] {
+        const full = [...this.#pieces.values()].some((piece) =>
+            this.#inHands(piece),
+        );
         return this.#pinned.filter(
-            ({ planted, traits }) => traits.hangable && !planted?.shaking,
+            ({ planted, traits }) =>
+                !full && traits.hangable && !planted?.shaking,
         );
     }
 

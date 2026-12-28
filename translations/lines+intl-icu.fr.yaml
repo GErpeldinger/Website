@@ -25,6 +25,13 @@ me:
     - 'Je vais me plaindre !'
     - 'Pose-moi. Tout de suite.'
     - 'J’ai le vertige.'
+gripped:
+    - 'Je lâche pas !'
+    - 'C’est mon site, je m’accroche !'
+    - 'Tire pas, tu vas tout arracher !'
+slipped:
+    - 'Mes doigts !'
+    - 'Ça glisse…'
 hurt:
     - 'Aïe !'
     - 'Attention aux lunettes !'

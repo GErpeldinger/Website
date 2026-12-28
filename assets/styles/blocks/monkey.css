@@ -120,6 +120,7 @@
     /* Hidden unless a pose or a mood shows them. */
     .monkey .mouth,
     .monkey .arms-up,
+    .monkey .reach,
     .monkey .eyes-red,
     .monkey .cig-hand,
     .monkey .exhale,
@@ -517,22 +518,28 @@
 
     /* Hanging: his hands are where the body holds the edge, both arms straight up. The rest of him is dead
        weight: legs loose, one lower than the other, the tail straight down. */
-    .monkey[data-pose='hang'] .arms-up {
+    .monkey:is([data-pose='hang'], [data-pose='slip']) .arms-up {
         display: block;
     }
 
     /* Longer than those that carry: his hands are clear of his head, 44 px over his middle. */
-    .monkey[data-pose='hang'] .arms-up rect {
+    .monkey:is([data-pose='hang'], [data-pose='slip']) .arms-up rect {
         transform: scaleY(1.48);
         transform-origin: 0 26px;
     }
 
-    .monkey[data-pose='hang'] .arms-up circle {
+    .monkey:is([data-pose='hang'], [data-pose='slip'])
+        .arms-up
+        :is(circle, .spread) {
         transform: translateY(-11px);
     }
 
-    .monkey[data-pose='hang'] .arm-l,
-    .monkey[data-pose='hang'] .arm-r {
+    .monkey:is([data-pose='hang'], [data-pose='slip']) :is(.arm-l, .arm-r) {
+        display: none;
+    }
+
+    /* His hands open: his fingers spread, right where the edge was. */
+    .monkey:not([data-pose='slip']) .spread {
         display: none;
     }
 
@@ -1059,6 +1066,20 @@
 
     .monkey[data-pose='fly'] .arm-l .upper {
         transform: rotate(8deg);
+    }
+
+    /* In the visitor's hand, by one hand: the Look stretches that arm to the edge, and the other flails. */
+    .monkey[data-pose='hang'][data-state='held'] .arms-up {
+        display: none;
+    }
+
+    .monkey[data-pose='hang'][data-state='held'] .reach,
+    .monkey[data-pose='hang'][data-state='held'] .arm-l {
+        display: block;
+    }
+
+    .monkey[data-pose='hang'][data-state='held'] .arm-l .upper {
+        transform: rotate(118deg);
     }
 
     @media (prefers-reduced-motion: no-preference) {

@@ -282,6 +282,11 @@ export class PhysicsWorld {
         return this.#grip.state;
     }
 
+    // The point of the page his hands hold.
+    get holdAt(): Point | undefined {
+        return this.#grip.at;
+    }
+
     // What he stands on is an edge he can hang from, high enough to be worth it, and he would drop.
     get edgeBelow(): boolean {
         return !this.#zero && this.#grip.isOver;
@@ -460,7 +465,7 @@ export class PhysicsWorld {
         const held = this.monkeyHeld;
         const monkey = this.#monkey;
         this.#grip.step({
-            held,
+            held: this.#hand.pulling(MONKEY),
             weightless: this.#zero,
             windy: this.#tornado.running,
         });
@@ -487,7 +492,7 @@ export class PhysicsWorld {
         const landing = monkey?.afterStep(held);
         // What hurts him knocks him off.
         if (this.#contacts.hurt) {
-            this.#grip.open('failed');
+            this.#grip.slip('hit');
         }
         this.#still.observe(this.#calm());
         this.#contacts.report();
@@ -551,6 +556,7 @@ export class PhysicsWorld {
                 maxThrow: MAX_MONKEY_THROW,
                 released: (speed, thrown) => {
                     if (thrown) {
+                        this.#grip.open();
                         events.emit('monkey.thrown', { speed });
                     } else {
                         events.emit('monkey.dropped', undefined);

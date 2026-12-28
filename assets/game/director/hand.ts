@@ -95,9 +95,8 @@ const GLIDE = 0.3;
 // How long it stays there before it opens: it puts down, it doesn't throw.
 const REST_MS = 300;
 
-// The hand takes an element, slides it to a point of the screen and lets go of it there, at rest.
-export const slide = (element: Element, to: Point, then?: () => void): void => {
-    const at = take(element);
+// The hand, holding something at `at`, slides it to another point of the screen.
+export const glide = (at: Point, to: Point, then: () => void): void => {
     let last = now();
     const step = (): void => {
         const time = now();
@@ -110,12 +109,20 @@ export const slide = (element: Element, to: Point, then?: () => void): void => {
             nextFrame(step);
         } else {
             Object.assign(at, to);
-            after(REST_MS, () => {
-                letGo(at);
-                then?.();
-            });
+            then();
         }
         fire(window, 'pointermove', at);
     };
     nextFrame(step);
+};
+
+// The hand takes an element, slides it to a point of the screen and lets go of it there, at rest.
+export const slide = (element: Element, to: Point, then?: () => void): void => {
+    const at = take(element);
+    glide(at, to, () => {
+        after(REST_MS, () => {
+            letGo(at);
+            then?.();
+        });
+    });
 };

@@ -27,6 +27,9 @@ export type HitAgainst = 'piece' | 'bomb' | 'floor' | 'wall' | 'monkey';
 
 // Where the monkey left the page: over its top, or past one of its sides.
 export type ExitSide = 'top' | 'left' | 'right';
+// What opened his hands: the visitor pulled him off, or the piece with him, something struck him, a bomb
+// blew, or the edge is no hold any more.
+export type SlipCause = 'pulled' | 'broke' | 'hit' | 'blast' | 'gone';
 
 // Why his cigarette left his mouth: something hit him, or he sneezed.
 export type CigaretteLoss = 'hit' | 'sneeze';
@@ -99,6 +102,10 @@ export interface GameEvents {
     'monkey.thrown': { speed: number };
     // Back on his feet after a fall; `speed` is how fast he came down, in pixels per step.
     'monkey.landed': { speed: number };
+    // His hands closed on the edge of a piece: the visitor drags him past it, or he goes down by it.
+    'monkey.gripped': { id: number; by: 'drag' | 'fall' };
+    // They opened, and not by themselves.
+    'monkey.slipped': { cause: SlipCause };
     // A hard collision: a loose piece or a bomb at 7 px per step or more, a fall on the floor at 10.
     // The walls are no obstacle to him, so `against` is never 'wall'.
     'monkey.hit': { speed: number; against: HitAgainst };

@@ -1,7 +1,7 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { carrying, pieces, setup } from './motor_fixture';
+import { carrying, pieces, put, setup, spec } from './motor_fixture';
 
 describe('what he looks like', () => {
     it('stands calm, facing right, on his feet', () => {
@@ -135,4 +135,30 @@ describe('a pose that keeps both his hands busy', () => {
             expect(harness.last().pose).toBe('stand');
         },
     );
+});
+
+describe('where his hand holds the page', () => {
+    it('is told from his middle, turned as he is, and only while he holds it', () => {
+        const { world, monkey, last, frame, until } = setup({
+            specs: [spec(1, 500, 300)],
+        });
+        frame();
+        expect(last().reach).toBeUndefined();
+        put(monkey, { x: 500, y: 324 });
+        world.hangFor(60_000);
+        until(() => world.hang === 'hanging');
+        frame(4);
+        const { x, y } = monkey.position;
+        for (const [angle, reach] of [
+            [0, { x: 500 - x, y: 280 - y }],
+            [Math.PI / 2, { x: 280 - y, y: x - 500 }],
+            [-Math.PI / 2, { x: y - 280, y: 500 - x }],
+        ] as const) {
+            Body.setAngle(monkey.body, angle);
+            // No time for the physics: he stays as he was put.
+            frame(1, 0);
+            expect(last().reach?.x).toBeCloseTo(reach.x, 0);
+            expect(last().reach?.y).toBeCloseTo(reach.y, 0);
+        }
+    });
 });

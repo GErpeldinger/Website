@@ -15,6 +15,8 @@ export interface Appearance {
     // He is in the background, behind the content.
     behind: boolean;
     cigarette: CigaretteLook;
+    // Where his hand holds the page as the visitor pulls him away, from his middle and turned as he is.
+    reach?: Point | undefined;
 }
 
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
@@ -62,6 +64,7 @@ export class Look {
         held,
         behind,
         cigarette,
+        reach,
     }: Appearance): void {
         const { dataset } = this.element;
         dataset.pose = pose;
@@ -80,6 +83,9 @@ export class Look {
             delete dataset.walking;
         }
         this.#facing = facing;
+        if (reach) {
+            this.#stretch(reach);
+        }
         this.#glance();
     }
 
@@ -102,6 +108,23 @@ export class Look {
 
     remove(): void {
         this.element.remove();
+    }
+
+    // His arm goes as far as its hand holds on. The art is flipped when he faces left.
+    #stretch({ x, y }: Point): void {
+        const at = {
+            x: (FRAME.width / 2 + (this.#facing === 'left' ? -x : x)).toFixed(
+                1,
+            ),
+            y: (FRAME.height / 2 + y).toFixed(1),
+        };
+        const { element } = this;
+        const sleeve = element.querySelector('.reach line');
+        sleeve?.setAttribute('x2', at.x);
+        sleeve?.setAttribute('y2', at.y);
+        const hand = element.querySelector('.reach circle');
+        hand?.setAttribute('cx', at.x);
+        hand?.setAttribute('cy', at.y);
     }
 
     // The eye glow moves towards the target, mirrored when he faces left (the art is flipped).

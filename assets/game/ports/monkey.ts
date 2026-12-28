@@ -20,6 +20,8 @@ export type Pose =
     | 'swat'
     | 'whistle'
     | 'gaze'
+    // His fingers open.
+    | 'slip'
     | 'carry'
     | 'strain'
     | 'drag'

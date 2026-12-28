@@ -1,6 +1,7 @@
 import { Bodies, Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import {
+    isBeyond,
     nearestHold,
     type Edge,
     type Hold,
@@ -117,4 +118,11 @@ describe('the hold nearest to his hands', () => {
                 ?.piece,
         ).toBe(near);
     });
+});
+
+it('is beyond a distance once further than it', () => {
+    const here = { x: 10, y: 20 };
+    expect(isBeyond(here, { x: 13, y: 24 }, 5)).toBe(false);
+    expect(isBeyond(here, { x: 13, y: 24 }, 4.9)).toBe(true);
+    expect(isBeyond(here, { x: 7, y: 16 }, 5)).toBe(false);
 });

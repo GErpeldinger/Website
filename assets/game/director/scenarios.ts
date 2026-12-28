@@ -1,7 +1,7 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
-import { slideIntoName } from './climbs';
+import { climbs } from './climbs';
 import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
@@ -323,14 +323,14 @@ export const scenarios: readonly Scenario[] = [
             rebuildAfter(game, FLOAT_MS);
         },
     },
-    {
-        label: 'Slide him into a hole in the name',
-        note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he gets out by himself.',
-        run: (game): string | undefined => {
+    ...climbs.map(({ label, note, run }) => ({
+        label,
+        note,
+        run: (game: ScenarioGame): string | undefined => {
             putBack(game, () => false);
-            return slideIntoName();
+            return run(game);
         },
-    },
+    })),
     ...shows.map(({ label, wish }) =>
         wish.opener === 'roll'
             ? {

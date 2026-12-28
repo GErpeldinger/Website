@@ -25,6 +25,13 @@ me:
     - 'I’m filing a complaint!'
     - 'Put me down. Right now.'
     - 'I’m scared of heights.'
+gripped:
+    - 'I’m not letting go!'
+    - 'It’s my site. I’m staying.'
+    - 'Stop pulling, you’ll rip it off!'
+slipped:
+    - 'My fingers!'
+    - 'I’m slipping…'
 hurt:
     - 'Ouch!'
     - 'Watch the shades!'

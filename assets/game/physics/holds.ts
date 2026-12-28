@@ -35,7 +35,10 @@ const topOf = ({ body, traits }: Edge, x: number): number => {
     );
 };
 
-const clamp = (x: number, from: number, to: number): number =>
+export const isBeyond = (one: Point, other: Point, far: number): boolean =>
+    Math.hypot(one.x - other.x, one.y - other.y) > far;
+
+export const clamp = (x: number, from: number, to: number): number =>
     Math.max(from, Math.min(to, x));
 
 // Both his hands are on it, at its middle if it is too narrow for that, and he is in the page. A disc

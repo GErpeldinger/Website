@@ -168,6 +168,29 @@ describe('what it shows', () => {
         expect(look.element.dataset.facing).toBe('left');
     });
 
+    it('stretches his arm to where its hand holds the page, whichever way he faces', () => {
+        const { look } = mount();
+        const arm = (): (string | null | undefined)[] => {
+            const sleeve = look.element.querySelector('.reach line');
+            const hand = look.element.querySelector('.reach circle');
+            return [
+                sleeve?.getAttribute('x2'),
+                sleeve?.getAttribute('y2'),
+                hand?.getAttribute('cx'),
+                hand?.getAttribute('cy'),
+            ];
+        };
+
+        look.show({ ...calm, reach: { x: 10.04, y: -60 } });
+        expect(arm()).toEqual(['38.0', '-24.0', '38.0', '-24.0']);
+
+        look.show({ ...calm, facing: 'left', reach: { x: 10, y: -61 } });
+        expect(arm()).toEqual(['18.0', '-25.0', '18.0', '-25.0']);
+
+        look.show(calm);
+        expect(arm()).toEqual(['18.0', '-25.0', '18.0', '-25.0']);
+    });
+
     it('says how his legs step, and when they stop', () => {
         const { look } = mount();
 

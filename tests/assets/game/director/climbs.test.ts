@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { slideIntoName } from '../../../../assets/game/director/climbs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { climbs } from '../../../../assets/game/director/climbs';
 import { rect } from '../dom';
 import {
     cleanUpAfterEach,
@@ -18,6 +18,12 @@ beforeEach(() => {
 });
 
 cleanUpAfterEach();
+
+const bomb = vi.fn();
+const run = (label: string): string | undefined =>
+    climbs.find((climb) => climb.label === label)?.run({ bomb });
+const slideIntoName = (): string | undefined =>
+    run('Slide him into a hole in the name');
 
 describe('sliding him into a hole in the name', () => {
     it('pulls the widest letter down out of it, then lets him go a little above its middle', () => {
@@ -63,5 +69,57 @@ describe('sliding him into a hole in the name', () => {
         place({ physics: 'letter' });
         expect(slideIntoName()).toBe('The monkey is not on the page.');
         expect(seen).toEqual([]);
+    });
+});
+
+describe('holding on to the page in the hand', () => {
+    it('drags him under the widest link, pulls him off it and lets him go', () => {
+        place({ physics: 'link' }, rect(0, 400, 40, 40));
+        place({ physics: 'link' }, rect(100, 400, 90, 40));
+        place({ pose: 'stand' }, rect(300, 600, 40, 70));
+        const moves = pointerLog('pointermove');
+
+        expect(run('Drag him slowly past a link')).toBeUndefined();
+
+        expect(seen).toEqual([['pointerdown', 320, 635]]);
+        frames.step(12);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 448]);
+        // He is seen there for two seconds.
+        frames.step(8);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 448]);
+        frames.step(36);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 608]);
+        expect(seen.slice(1)).toEqual([['pointerup', 145, 608]]);
+    });
+
+    it('hangs him from the widest letter, and lets go just before the bomb by him blows', () => {
+        vi.stubGlobal('scrollX', 10);
+        vi.stubGlobal('scrollY', 200);
+        place({ physics: 'letter' }, rect(100, 100, 90, 80));
+        place({ pose: 'stand' }, rect(300, 300, 40, 70));
+
+        expect(run('Bomb while he hangs from the name')).toBeUndefined();
+
+        while (bomb.mock.calls.length === 0) {
+            frames.step(1);
+        }
+        expect(bomb).toHaveBeenCalledExactlyOnceWith({ x: 155, y: 348 });
+        frames.step(12);
+        expect(seen).toHaveLength(1);
+        frames.step(2);
+        expect(seen.slice(1)).toEqual([['pointerup', 145, 148]]);
+    });
+
+    it('says so when he, or what he would hold, is not on the page', () => {
+        expect(run('Drag him slowly past a link')).toBe(
+            'The monkey is not on the page.',
+        );
+        place({ pose: 'stand' });
+        expect(run('Drag him slowly past a link')).toBe(
+            'There is no link on the page.',
+        );
+        expect(run('Bomb while he hangs from the name')).toBe(
+            'There is no name on the page.',
+        );
     });
 });

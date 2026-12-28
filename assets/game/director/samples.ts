@@ -20,6 +20,8 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'monkey.dropped': undefined,
     'monkey.thrown': { speed: 12 },
     'monkey.landed': { speed: 8 },
+    'monkey.gripped': { id: 0, by: 'drag' },
+    'monkey.slipped': { cause: 'pulled' },
     'monkey.hit': { speed: 9, against: 'piece' },
     'monkey.left': { side: 'top' },
     'monkey.blasted': { bomb: 1 },

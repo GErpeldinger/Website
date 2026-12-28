@@ -300,10 +300,12 @@ export class MonkeyBody {
         this.#filter();
     }
 
-    // His hands have closed on an edge, or opened: he falls from there, in front of the page all along.
-    hang(on: boolean): void {
+    // His hands have closed on an edge, or opened: he falls from there in front of the page, as he hung,
+    // unless the visitor has him or threw him.
+    hang(on: boolean, inFront = true): void {
         this.#hanging = on;
         this.stepInFront();
+        this.#aloft = inFront;
     }
 
     // Puts him in the background, still, his soles at a point of the page and this big.

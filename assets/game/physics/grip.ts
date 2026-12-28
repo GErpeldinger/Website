@@ -1,14 +1,17 @@
 import { Body, Composite, Constraint } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
-import type { GameEvents, Point } from '../events/game_events';
+import type { GameEvents, Point, SlipCause } from '../events/game_events';
 import type { HangState } from '../ports/monkey';
 import { MONKEY_HEIGHT, type Bounds } from './bodies';
 import type { Hand } from './hand';
-import { nearestHold, type Hold } from './holds';
+import { clamp, isBeyond, nearestHold, type Hold } from './holds';
+import { Jerk } from './jerk';
+import { capSpeed, limitSpeed, tilt } from './motion';
 import type { MonkeyBody } from './monkey_body';
 import type { Piece, Pieces } from './pieces';
 import { isOnFloor, type Stillness } from './rules';
 import { shockOf } from './shock';
+import { Stay } from './stay';
 
 // How far his hands are over his middle, both arms straight up: where the art draws them.
 const ARMS = 44;
@@ -17,6 +20,26 @@ const REACH = 16;
 // It holds them by a spring, or he would stop dead: this stiff, a hand is never off the edge by more
 // than a pixel.
 const STIFFNESS = 0.5;
+// In the visitor's hand the spring is an arm that stretches, from his middle: it pulls only past its length,
+// as hard as that hand does. By his hands, pulled up past the edge, he would turn over around them.
+const STRETCH = 0.14;
+// Hung there by one point, he would go on turning: of his lean and of his spin, what is left after each step.
+const LEANS = 0.9;
+const SPINS = 0.7;
+// Let go of there, he comes back under his hands by this much a step. All at once, it would fling him.
+const REEL = 5;
+// Once the visitor's hand has gone this far, in px, his own open, for this many steps. At the speed of a
+// violent shock, the piece goes instead.
+const PULL = 60;
+const TIRED = 60;
+// So do they when it stays that far from where he hangs, for this many steps.
+const STEADY = 6;
+// Pulled off, he springs back into the visitor's hand. While they are that tired he comes to each step no
+// faster than this, or he would break what is on his way; the spring then moves him by up to twice that.
+const SPRUNG = 48;
+const SPRING = 15;
+// Put down, he goes on for this many steps.
+const MOMENT = 36;
 // Of his speed, what is left once caught, then after each step: he swings for about 2 s.
 const CAUGHT = 0.4;
 const SWUNG = 0.96;
@@ -33,7 +56,7 @@ export interface GripOptions {
     events: EventBus<GameEvents>;
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds'>;
-    pieces: Pick<Pieces, 'edges'>;
+    pieces: Pick<Pieces, 'edges' | 'free'>;
     monkey: () => MonkeyBody | undefined;
     // He doesn't swing.
     calm: boolean;
@@ -41,11 +64,18 @@ export interface GripOptions {
 
 // What is around him at this step.
 export interface Surroundings {
-    // The visitor has him in hand.
-    held: boolean;
+    // The visitor has him in hand, and pulls there.
+    held: Point | undefined;
     weightless: boolean;
     // A tornado runs.
     windy: boolean;
+}
+
+// Where the visitor's hand was when he first held on, how fast it goes away, and how long it has stayed.
+interface Drag {
+    from: Point;
+    jerk: Jerk;
+    stay: Stay;
 }
 
 interface Held {
@@ -57,7 +87,23 @@ interface Held {
     left: number;
     // Those since it came loose, with him.
     fallen: number;
+    // The visitor has him in hand.
+    drag: Drag | undefined;
 }
+
+const holdOf = ({ piece, spring }: Held): Point => {
+    const { position } = piece.body;
+    return {
+        x: position.x + spring.pointA.x,
+        y: position.y + spring.pointA.y,
+    };
+};
+
+// From his middle to his hands, over his head.
+const armsOf = ({ angle }: MonkeyBody): Point => ({
+    x: ARMS * Math.sin(angle),
+    y: -ARMS * Math.cos(angle),
+});
 
 // The monkey's hands on the edge of a piece: a spring from it to them, so that he swings, and goes down
 // with a piece that comes loose. His weight never counts, nor does a catch break anything.
@@ -67,6 +113,7 @@ export class Grip {
     // The steps he will hang for, while his hands look for an edge.
     #wanted: number | undefined;
     #ended: 'done' | 'failed' = 'failed';
+    #tired = 0;
 
     constructor(options: GripOptions) {
         this.#options = options;
@@ -78,6 +125,11 @@ export class Grip {
             : this.#wanted === undefined
               ? this.#ended
               : 'reaching';
+    }
+
+    // The point of the page his hands are on.
+    get at(): Point | undefined {
+        return this.#held && holdOf(this.#held);
     }
 
     // Under his soles is an edge to hang from, with room for him under it, and to drop.
@@ -110,17 +162,40 @@ export class Grip {
             const him = this.#options.monkey();
             // A blast, or his own flight, may have taken him from there already.
             if (him?.hanging) {
-                him.hang(false);
+                him.hang(false, !held.drag);
             }
+        }
+    }
+
+    // Something else than himself opens them.
+    slip(cause: SlipCause): void {
+        const slipped = this.#held !== undefined;
+        this.open('failed');
+        if (slipped) {
+            this.#tired = TIRED;
+            this.#options.events.emit('monkey.slipped', { cause });
         }
     }
 
     // Before the engine's step.
     step(around: Surroundings): void {
         const him = this.#options.monkey();
-        if (him && this.#held) {
+        this.#tired--;
+        if (!him) {
+            return;
+        }
+        if (this.#held) {
             this.#hang(him, this.#held, around);
-        } else if (him && this.#wanted !== undefined) {
+        } else if (around.held) {
+            this.#wanted = undefined;
+            if (this.#tired > SPRUNG) {
+                limitSpeed(him.body, SPRING);
+            }
+            // Still growing back from the background, he has other things to do.
+            if (this.#tired < 0 && him.size === 1) {
+                this.#look(him, MOMENT, around);
+            }
+        } else if (this.#wanted !== undefined) {
             this.#look(him, this.#wanted, around);
         }
     }
@@ -132,20 +207,16 @@ export class Grip {
 
     #look(him: MonkeyBody, steps: number, around: Surroundings): void {
         const { x, y } = him.position;
-        const hands = {
-            x: x + ARMS * Math.sin(him.angle),
-            y: y - ARMS * Math.cos(him.angle),
-        };
+        const arms = armsOf(him);
+        const hands = { x: x + arms.x, y: y + arms.y };
         // At that speed they can't close: what he strikes breaks, and he goes on.
         const hold =
-            around.held ||
-            around.weightless ||
-            shockOf(him.body.velocity) === 'break'
+            around.weightless || shockOf(him.body.velocity) === 'break'
                 ? undefined
                 : this.#near(hands);
         if (hold) {
-            this.#catch(him, hold, hands, steps);
-        } else if (around.held || around.weightless || him.onFloor) {
+            this.#catch(him, hold, hands, steps, around.held !== undefined);
+        } else if (around.weightless || him.onFloor) {
             this.open('failed');
         }
     }
@@ -156,6 +227,7 @@ export class Grip {
         { piece, at }: Hold<Piece>,
         hands: Point,
         left: number,
+        dragged: boolean,
     ): void {
         const { events, space } = this.#options;
         const { id, kind, body } = piece;
@@ -178,6 +250,7 @@ export class Grip {
             hung: { planted: piece.planted, turned: piece.turned },
             left,
             fallen: 0,
+            drag: undefined,
         };
         Composite.add(space, spring);
         const side = him.heading || 1;
@@ -190,29 +263,85 @@ export class Grip {
         if (shockOf(velocity) === 'bump') {
             events.emit('item.bumped', { id, kind, velocity });
         }
+        events.emit('monkey.gripped', { id, by: dragged ? 'drag' : 'fall' });
     }
 
-    #hang(
-        him: MonkeyBody,
-        held: Held,
-        { weightless, windy }: Surroundings,
-    ): void {
+    #hang(him: MonkeyBody, held: Held, around: Surroundings): void {
         const { piece } = held;
-        if (
-            !him.hanging ||
+        if ((held.drag === undefined) !== (around.held === undefined)) {
+            this.#tie(him, held, around.held);
+        }
+        if (!him.hanging) {
+            // His own flight is no slip.
+            if (him.flying) {
+                this.open('failed');
+            } else {
+                this.slip('blast');
+            }
+        } else if (
             piece.taken ||
-            weightless ||
-            (piece.pinned
-                ? this.#hasMoved(held)
-                : windy || this.#isShaken(held))
+            around.weightless ||
+            this.#isGone(held, around)
         ) {
-            this.open('failed');
+            this.slip('gone');
         } else if (!piece.pinned) {
             this.#fall(him, held);
+        } else if (around.held && held.drag) {
+            this.#pull(him, held, held.drag, around.held);
         } else if (--held.left < 0) {
             this.open();
         } else {
+            this.#reel(him, held.spring);
             this.#swing(him.body);
+        }
+    }
+
+    // No longer a hold: under his hands no more, or loose with him in the visitor's hand or in the wind.
+    #isGone(held: Held, { held: inHand, windy }: Surroundings): boolean {
+        return held.piece.pinned
+            ? this.#hasMoved(held)
+            : inHand !== undefined || windy || this.#isShaken(held);
+    }
+
+    // The visitor has taken him, or let go of him, while he holds on.
+    #tie(him: MonkeyBody, held: Held, by: Point | undefined): void {
+        const { spring } = held;
+        const { x, y } = holdOf(held);
+        held.drag = by && {
+            from: { ...by },
+            jerk: new Jerk(),
+            stay: new Stay(),
+        };
+        spring.length = by ? ARMS : 0;
+        spring.stiffness = STIFFNESS;
+        spring.pointB = by
+            ? { x: 0, y: 0 }
+            : { x: x - him.position.x, y: y - him.position.y };
+        // The engine turns that point with him, from here on (its types leave the field out).
+        Object.assign(spring, { angleB: him.body.angle });
+    }
+
+    // The visitor pulls him away: his hand slips, or the piece comes off with a jerk.
+    #pull(him: MonkeyBody, held: Held, drag: Drag, aim: Point): void {
+        const { x, y } = holdOf(held);
+        const away = Math.hypot(him.position.x - x, him.position.y - y);
+        held.spring.stiffness = STRETCH * clamp(away - ARMS, 0, 1);
+        Body.setAngle(him.body, tilt(him.body.angle) * LEANS);
+        Body.setAngularVelocity(him.body, him.body.angularVelocity * SPINS);
+        const pull = Math.hypot(aim.x - drag.from.x, aim.y - drag.from.y);
+        const jerk = drag.jerk.at(pull);
+        drag.stay.at(aim);
+        const stays =
+            drag.stay.steps >= STEADY &&
+            isBeyond(aim, { x, y: y + ARMS }, PULL + REACH);
+        if (pull <= PULL && !stays) {
+            return;
+        }
+        if (shockOf({ x: jerk, y: 0 }) === 'break') {
+            this.#options.pieces.free(held.piece, 'impact');
+            this.slip('broke');
+        } else {
+            this.slip('pulled');
         }
     }
 
@@ -240,8 +369,16 @@ export class Grip {
             isOnFloor(body.bounds.max.y, bounds.floor) ||
             (!hand.holds(id) && held.fallen > FALL_STEPS && body.speed < LANDED)
         ) {
-            this.open('failed');
+            this.slip('gone');
         }
+    }
+
+    // His hands go to where they are over his head, if they held him by another point.
+    #reel(him: MonkeyBody, spring: Constraint): void {
+        const hands = armsOf(him);
+        const { x, y } = spring.pointB;
+        const step = capSpeed({ x: hands.x - x, y: hands.y - y }, REEL);
+        spring.pointB = { x: x + step.x, y: y + step.y };
     }
 
     #swing(body: Body): void {

@@ -1,0 +1,50 @@
+# Repeats some browser tests on the CI's own runner, to reproduce a failure at random or to prove
+# its fix. By hand only, on the branch chosen, and nothing is deployed: see docs/testing.md.
+name: Repeat end-to-end tests
+run-name: ${{ inputs.spec }} ${{ inputs.title }} x${{ inputs.repeat }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: Spec files to run, as a regex of their path (hologram)
+        type: string
+        required: true
+      title:
+        description: Test titles to run, as a regex (all of those files when empty)
+        type: string
+      repeat:
+        description: How many times each test runs
+        type: number
+        default: 30
+      workers:
+        description: Tests at once. 1 when they share the server's counters (docs/testing.md)
+        type: choice
+        options:
+          - '2'
+          - '1'
+        default: '2'
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    name: Repeat
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # In the environment and never in a shell line: make's recipe quotes them.
+    env:
+      SPEC: ${{ inputs.spec }}
+      TITLE: ${{ inputs.title }}
+      REPEAT: ${{ inputs.repeat }}
+      WORKERS: ${{ inputs.workers }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the tests
+        uses: ./.github/actions/e2e
+        with:
+          artifact: playwright-results

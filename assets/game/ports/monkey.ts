@@ -98,12 +98,14 @@ export type MonkeyRequest =
     | { type: 'drag'; piece: number; pace?: Pace }
     // Sends pieces home, `gap` ms apart, each flying there by itself: those in his hands, or loose
     // ones from where they lie. `done` once the last has left, not landed; `failed` if none could.
-    // `held`: only those still in his hands, and it is over once none is.
+    // `held`: only those still in his hands, and it is over once none is. `lean`: how they end at home,
+    // in radians, badly put.
     | {
           type: 'send';
           pieces: readonly number[];
           path: DeliveryPath;
           gap: number;
+          lean?: number;
           held?: true;
       }
     // Sends pieces in his hands home the wrong way, `gap` ms apart. `done` once they are all there,

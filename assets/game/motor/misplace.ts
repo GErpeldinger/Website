@@ -45,7 +45,8 @@ export function* misplace(
         elapsed,
         room: () => world().flying.length < mostFlying,
         over: () => !pieces.some(has),
-        release: (id) => has(id) && hands.send(id, 'disc', stops.get(id)),
+        release: (id) =>
+            has(id) && hands.send(id, 'disc', { stop: stops.get(id) }),
     });
     const there = (id: number): boolean => world().astray(id);
     while (pieces.some((id) => world().flying.includes(id) && !there(id))) {

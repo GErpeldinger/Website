@@ -8,11 +8,12 @@ const carry = (id: number): unknown => ({
     piece: id,
     pace: 'run',
 });
-const send = (pieces: number[], path = 'arc'): unknown => ({
+const send = (pieces: number[], path = 'arc', lean = 0): unknown => ({
     type: 'send',
     pieces,
     path,
     gap: 0,
+    lean,
 });
 const face = (direction: string): unknown => ({ type: 'face', direction });
 const mood = (name: string): unknown => ({ type: 'mood', mood: name });
@@ -198,7 +199,7 @@ describe('a throw he is too angry to aim', () => {
         expect(asked.slice(3)).toEqual([
             plant(2, 'left'),
             face('right'),
-            send([2]),
+            expect.objectContaining({ type: 'send', pieces: [2] }),
             fist,
             mood('calm'),
         ]);
@@ -214,6 +215,17 @@ describe('a throw he is too angry to aim', () => {
         expect(missed({ reducedMotion: undefined })).toBe(false);
         expect(missed({ deviceTier: 'lite' })).toBe(false);
         expect(missed({ zeroGravity: true })).toBe(false);
+    });
+
+    it('goes home after all once gravity is gone while he takes the piece', () => {
+        const over = angry();
+        const run = new Way().clear(acting(over));
+        run.next();
+        expect(run.next('done').value).toEqual(carry(2));
+
+        over.zeroGravity = true;
+        expect(run.next('done').value).toEqual(face('right'));
+        expect(run.next('done').value).toEqual(send([2], 'straight'));
     });
 
     it('is never two in a row, unless the director wants them all', () => {
@@ -236,6 +248,81 @@ describe('a throw he is too angry to aim', () => {
         };
 
         expect(row({})).toEqual([true, false, true]);
-        expect(row({ missesAll: true, roll: 0.9 })).toEqual([true, true, true]);
+        expect(row({ wishedMiss: 'planted', roll: 0.9 })).toEqual([
+            true,
+            true,
+            true,
+        ]);
+    });
+});
+
+describe('a throw home that lands badly', () => {
+    const DEGREE = Math.PI / 180;
+    // Its miss is drawn first, then how it is put.
+    const leaning = (roll: number, over: Changing = {}): number => {
+        const run = new Way().clear(acting(world({ ...over, roll })));
+        const asked = [run.next()];
+        while (!asked.at(-1)?.done) {
+            asked.push(run.next('done'));
+        }
+        const sent = asked.find(
+            ({ value }) => typeof value === 'object' && value.type === 'send',
+        )?.value;
+        return typeof sent === 'object' && sent.type === 'send'
+            ? (sent.lean ?? NaN) / DEGREE
+            : NaN;
+    };
+    // In his hands already, he does not miss.
+    const held = { carrying: [2] };
+
+    it('is upside down one time in ten, crooked by 10 to 25 degrees one in four', () => {
+        expect(leaning(0, held)).toBeCloseTo(180);
+        expect(leaning(0.099, held)).toBeCloseTo(180);
+        expect(leaning(0.1, held)).toBeCloseTo(-10);
+        expect(leaning(0.1625, held)).toBeCloseTo(-17.5);
+        expect(leaning(0.2249, held)).toBeCloseTo(-25, 1);
+        expect(leaning(0.225, held)).toBeCloseTo(10);
+        expect(leaning(0.3499, held)).toBeCloseTo(25, 1);
+        expect(leaning(0.351, held)).toBe(0);
+        expect(leaning(0.3)).toBeCloseTo(19);
+    });
+
+    it('is straight where the game is calm, or gravity gone', () => {
+        const none: Changing[] = [
+            { reducedMotion: true },
+            { reducedMotion: undefined },
+            { deviceTier: 'lite' },
+            { zeroGravity: true },
+            { wishedMiss: 'turned', reducedMotion: true },
+        ];
+        for (const over of none) {
+            expect(leaning(0, { ...held, ...over })).toBe(0);
+        }
+        expect(leaning(0.9, held)).toBe(0);
+    });
+
+    it('is by turns upside down and crooked, and never a miss, when the director wants them so', () => {
+        const way = new Way();
+        const sent = [1, 2, 3].map((id) => {
+            const { asked } = play(
+                way.clear(
+                    acting(
+                        world({
+                            loosePieces: [piece(id, 320, { homeX: 500 })],
+                            inHisWay: [id],
+                            wishedMiss: 'turned',
+                            roll: 0,
+                        }),
+                    ),
+                ),
+            );
+            return asked[3];
+        });
+
+        expect(sent).toEqual([
+            send([1], 'arc', Math.PI),
+            send([2], 'arc', 25 * DEGREE),
+            send([3], 'arc', Math.PI),
+        ]);
     });
 });

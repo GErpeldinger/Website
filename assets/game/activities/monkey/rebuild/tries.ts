@@ -1,5 +1,4 @@
 import type { Context } from '../../../brain/behaviour';
-import type { LoosePiece } from '../../../ports/monkey_pieces';
 
 // Tried this often, a piece is sent home from where it lies, with no walk to be cut short...
 export const SURE_AFTER = 3;
@@ -33,6 +32,7 @@ export class Tries {
     // one in hand, it could be any of them.
     forgetHome({
         loosePieces = [],
+        turnedPieces = [],
         flyingPieces = [],
         carrying = [],
         pieceHeld,
@@ -42,7 +42,7 @@ export class Tries {
             return;
         }
         const out = new Set([
-            ...loosePieces.map(({ id }) => id),
+            ...[...loosePieces, ...turnedPieces].map(({ id }) => id),
             ...flyingPieces,
             ...carrying,
         ]);
@@ -65,7 +65,9 @@ export class Tries {
     }
 
     // The pieces he tried least often, without the ones he gave up on.
-    least(pieces: readonly LoosePiece[]): readonly LoosePiece[] {
+    least<Piece extends { readonly id: number }>(
+        pieces: readonly Piece[],
+    ): readonly Piece[] {
         const fewest = Math.min(...pieces.map(({ id }) => this.of(id)));
         return fewest < GIVE_UP_AFTER
             ? pieces.filter(({ id }) => this.of(id) === fewest)

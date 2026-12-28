@@ -12,6 +12,11 @@ const MOST_TRIES = 2;
 const SWEARS_EVERY = 3;
 // One throw in so many, he is too angry to aim, but never two in a row: most of the page mends.
 const MISSES = 0.25;
+// Home all the same, one in so many lands upside down, and one in so many crooked, by so much.
+const UPSIDE_DOWN = 0.1;
+const CROOKED = 0.25;
+const LEAST = Math.PI / 18;
+const MOST = (25 * Math.PI) / 180;
 // How long he shakes his fist after a throw, in ms.
 const FIST_MS = 180;
 
@@ -24,10 +29,29 @@ const inTheWay = (context: Context): LoosePiece | undefined => {
     );
 };
 
+// Where a throw of his may go wrong.
+const isHasty = ({
+    reducedMotion,
+    deviceTier,
+    zeroGravity,
+}: Context): boolean =>
+    reducedMotion === false && deviceTier !== 'lite' && zeroGravity !== true;
+
+// How a piece he throws home lands there, in radians: 0 for straight.
+const leanOf = (roll: number): number => {
+    if (roll < UPSIDE_DOWN) {
+        return Math.PI;
+    }
+    const share = (2 * (roll - UPSIDE_DOWN)) / CROOKED;
+    const way = [-1, 1][Math.floor(share)] ?? 0;
+    return way * (LEAST + (MOST - LEAST) * (share % 1));
+};
+
 // He throws them home from where he stands, all of them if he had several overhead.
 function* hurl(
     act: Act,
     pieces: readonly number[],
+    lean: number,
     homeX?: number,
 ): Steps<void> {
     const context = act.context();
@@ -40,6 +64,7 @@ function* hurl(
         pieces,
         path: homeward(context),
         gap: 0,
+        lean,
     };
     if (sent === 'failed') {
         yield { type: 'drop' };
@@ -69,6 +94,8 @@ export class Way {
     // How many pieces are left before he swears again.
     #silent = 0;
     #missed = false;
+    // The last one the director had him put back badly was upside down.
+    #upsideDown = false;
 
     // His hands are full, or he touches a piece on the side of his cigarette.
     isBlocked(context: Context): boolean {
@@ -82,7 +109,7 @@ export class Way {
         const context = act.context();
         const { carrying = [] } = context;
         if (carrying.length > 0) {
-            yield* hurl(act, carrying);
+            yield* hurl(act, carrying, this.#lean(context));
             return true;
         }
         const piece = inTheWay(context);
@@ -97,28 +124,36 @@ export class Way {
         }
         yield { type: 'mood', mood: 'cross' };
         if ((yield { type: 'carry', piece: id, pace: 'run' }) === 'done') {
-            this.#missed = misses && (yield* plant(act, id));
+            // Gravity may have gone while he took it.
+            this.#missed =
+                misses && isHasty(act.context()) && (yield* plant(act, id));
             if (!this.#missed) {
-                yield* hurl(act, [id], homeX);
+                yield* hurl(act, [id], this.#lean(act.context()), homeX);
             }
         }
         yield { type: 'mood', mood: 'calm' };
         return true;
     }
 
-    #misses({
-        missesAll,
-        roll = 1,
-        reducedMotion,
-        deviceTier,
-        zeroGravity,
-    }: Context): boolean {
-        return (
-            reducedMotion === false &&
-            deviceTier !== 'lite' &&
-            zeroGravity !== true &&
-            (missesAll === true || (!this.#missed && roll < MISSES))
-        );
+    #misses(context: Context): boolean {
+        const { wishedMiss, roll = 1 } = context;
+        const misses =
+            wishedMiss === undefined
+                ? !this.#missed && roll < MISSES
+                : wishedMiss === 'planted';
+        return misses && isHasty(context);
+    }
+
+    #lean(context: Context): number {
+        const { wishedMiss, roll = 1 } = context;
+        if (!isHasty(context)) {
+            return 0;
+        }
+        if (wishedMiss === 'turned') {
+            this.#upsideDown = !this.#upsideDown;
+            return this.#upsideDown ? Math.PI : MOST;
+        }
+        return leanOf(roll);
     }
 
     #swear(act: Act): void {

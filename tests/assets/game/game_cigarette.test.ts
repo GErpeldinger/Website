@@ -8,6 +8,7 @@ import search from '../../../assets/game/activities/monkey/search';
 import superMonkey from '../../../assets/game/activities/monkey/super';
 import type {
     GameEvents,
+    Miss,
     Point,
 } from '../../../assets/game/events/game_events';
 import type { GameOptions } from '../../../assets/game/game';
@@ -29,6 +30,7 @@ const playSmoker = (options: Partial<GameOptions> = {}): Playing =>
             cig_face: cigFace,
             cig_theft: cigTheft,
             search,
+            rebuild,
             super: superMonkey,
             flinch,
         }),
@@ -98,7 +100,7 @@ describe('the cigarette', () => {
     });
 
     // A block lies against him, who stands at 64, between him and his cigarette.
-    const blocked = (random: number, wished = false): Playing => {
+    const blocked = (random: number, wished?: Miss): Playing => {
         const playing = playSmoker({ random: () => random });
         take(byId('block'), { x: 500, y: 300 }, { x: 139, y: 770 });
         playing.run(60);
@@ -106,7 +108,7 @@ describe('the cigarette', () => {
         playing.run(60);
         knock(playing);
         if (wished) {
-            playing.game.events.emit('misses.wished', undefined);
+            playing.game.events.emit('misses.wished', { how: wished });
         }
         playing.run(20);
         const at = lying();
@@ -130,9 +132,9 @@ describe('the cigarette', () => {
         expect(said(playing)).toContain('inTheWay');
     });
 
-    it.each([
-        ['now and then', 0, false],
-        ['when the director wishes it', 0.4, true],
+    it.each<[string, number, Miss | undefined]>([
+        ['now and then', 0, undefined],
+        ['when the director wishes it', 0.4, 'planted'],
     ])(
         'has it planted in the side of the page %s, where it stays',
         (_when, random, wished) => {
@@ -159,6 +161,18 @@ describe('the cigarette', () => {
 
         expect(selectAll('[data-cracks]')).toHaveLength(0);
         expect(byId('block').style.transform).toBe('');
+    });
+
+    it('has the piece put back upside down now and then, until he puts it straight', () => {
+        const playing = blocked(0.4, 'turned');
+        const { style } = byId('block');
+        expect(style.transform).toContain('rotate(3.14');
+        expect(playing.heard('item.restored')).toEqual([]);
+
+        playing.game.events.emit('rebuild.requested', {});
+        playing.finish();
+        expect(playing.heard('item.restored')).toHaveLength(1);
+        expect(style.transform).toBe('');
     });
 
     it('is jumped for from the floor when it is held over him while he stands on a piece', () => {

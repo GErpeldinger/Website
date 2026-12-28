@@ -25,7 +25,7 @@ const MOST = (50 * FULL_TURN) / 360;
 // How much of it is gone in the side.
 const SUNK = 0.2;
 // Under it he walks, 70 px tall.
-const HEADROOM = 100;
+export const HEADROOM = 100;
 // How far it stays from the top, and from what is over or under it, and by how much it goes up to do
 // so.
 const TOP = 8;

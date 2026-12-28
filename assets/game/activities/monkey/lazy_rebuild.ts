@@ -22,7 +22,14 @@ export default defineBehaviour<MonkeyRequest>({
         context.visitorIdle === true &&
         hasWork(context) &&
         context.reducedMotion !== true,
-    lines: ['lazyBack', 'lazy', 'lazyDone', 'oneMissing', ...ASK_LINES],
+    lines: [
+        'lazyBack',
+        'lazy',
+        'lazyDone',
+        'crooked',
+        'oneMissing',
+        ...ASK_LINES,
+    ],
     *run(_context, act) {
         act.say('lazyBack', undefined, { force: true });
         yield* tidy(act, {

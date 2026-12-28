@@ -7,7 +7,7 @@ import type {
     Point,
 } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
-import type { LoosePiece } from '../ports/monkey_pieces';
+import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
     MONKEY_HEIGHT,
     MONKEY_WIDTH,
@@ -20,13 +20,15 @@ import {
 } from './bodies';
 import { Deliveries } from './deliveries';
 import type { Delivery, Spot } from './delivery';
+import { leanAtHome } from './askew';
 import { boxOf, edgeSpot, type Stuck } from './edge';
 import type { Box } from './footing';
 import type { Hand } from './hand';
 import type { Traits } from './kinds';
+import { asLoose, liesStill } from './loose_piece';
 import { QUIVER_MS, quiverAt } from './quiver';
 import { freeze } from './motion';
-import { isCalm, isOnFloor, type Stillness } from './rules';
+import type { Stillness } from './rules';
 
 const MAX_THROW = 32;
 // How far from a piece a press still takes it: room for a letter's line box, taller than its body,
@@ -75,8 +77,17 @@ export interface Piece {
     // How it is planted, from when it is thrown there, and for how long it shakes yet, in ms: it is as
     // loose as any other for who would take it.
     planted: (Stuck & { shaking: number }) | undefined;
+    // How it leans at home when it was badly put there, in radians, from when it is thrown: 0 for straight.
+    // It is as firm as one that is straight, and away from home for the rest.
+    turned: number;
     // Lifted by the monkey, or on its way home: out of the simulation, he or its flight places it.
     taken: boolean;
+}
+
+// What a flight home may do besides: go to `stop` first, or end leaning by `lean`, in radians.
+export interface Sending {
+    readonly stop?: Spot | undefined;
+    readonly lean?: number;
 }
 
 export interface PiecesOptions {
@@ -87,12 +98,12 @@ export interface PiecesOptions {
     hand: Pick<Hand, 'holds' | 'release' | 'take'>;
 }
 
-// At home, and nowhere else.
-const isHome = ({ pinned, planted }: Piece): boolean => pinned && !planted;
+// At home, straight.
+const isHome = ({ pinned, planted, turned }: Piece): boolean =>
+    pinned && !planted && turned === 0;
 
-// At rest on something: a planted one hangs in the air.
-const liesStill = ({ planted, body }: Piece): boolean =>
-    !planted && isCalm(body.speed, body.angularSpeed);
+// At home, but badly put.
+const isTurned = ({ pinned, turned }: Piece): boolean => pinned && turned !== 0;
 
 const centre = ({ position: { x, y } }: Body): Point => ({ x, y });
 
@@ -128,6 +139,7 @@ export class Pieces {
             home: { x, y },
             pinned: true,
             planted: undefined,
+            turned: 0,
             taken: false,
         };
         this.#pieces.set(id, piece);
@@ -213,24 +225,15 @@ export class Pieces {
     // The loose pieces the monkey could bring home now, with where each lies and belongs: not held
     // by the visitor, in his hands or on its way.
     loose(): LoosePiece[] {
-        return this.#lying().map((piece) => {
-            const { id, kind, body, home, traits } = piece;
-            return {
-                id,
-                x: body.position.x,
-                homeX: home.x,
-                letter: kind === 'letter',
-                light: traits.weight === 'light',
-                heavy: traits.weight === 'heavy',
-                area: body.area,
-                round: traits.round,
-                onFloor: isOnFloor(
-                    body.bounds.max.y,
-                    this.#options.bounds.floor,
-                ),
-                calm: liesStill(piece),
-            };
-        });
+        const { floor } = this.#options.bounds;
+        return this.#lying().map((piece) => asLoose(piece, floor));
+    }
+
+    // Those at home that he put back badly.
+    turned(): TurnedPiece[] {
+        return this.#away()
+            .filter(isTurned)
+            .map(({ id, home }) => ({ id, homeX: home.x }));
     }
 
     // The loose pieces the monkey standing there touches on one side: -1 to his left, 1 to his right.
@@ -358,9 +361,13 @@ export class Pieces {
     }
 
     // Sends a loose piece home, from where it lies or from the monkey's hands: it flies there by
-    // itself, colliding with nothing, or goes to `stop` first and stays there a while. False if it is
-    // pinned, held by the visitor or on its way, unless it is astray.
-    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
+    // itself, colliding with nothing, or goes to `stop` first and stays there a while. It ends straight,
+    // or leaning by `lean` if it has room to. False if it is home, held by the visitor or on its way, unless it is astray.
+    send(
+        id: number,
+        path: DeliveryPath,
+        { stop, lean = 0 }: Sending = {},
+    ): boolean {
         const piece = this.#pieces.get(id);
         // Before it is taken, which stops it.
         const calm = piece && liesStill(piece);
@@ -371,11 +378,14 @@ export class Pieces {
         ) {
             return false;
         }
+        const { floor } = this.#options.bounds;
+        piece.turned = leanAtHome(piece, lean, floor);
         this.#deliveries.start(
             id,
             {
                 ...this.#from(piece),
                 home: piece.home,
+                lean: piece.turned,
                 // In the air, it has nothing to stand up on.
                 path: path === 'hop' && !calm ? 'arc' : path,
             },
@@ -445,6 +455,7 @@ export class Pieces {
         }
         piece.taken = false;
         piece.planted = undefined;
+        piece.turned = 0;
         this.#deliveries.stop(id);
         this.#simulate(piece);
         if (velocity) {
@@ -493,22 +504,25 @@ export class Pieces {
     // It got where it was sent.
     #land(id: number): void {
         const piece = this.#pieces.get(id);
-        if (!piece?.planted) {
+        if (!piece?.planted && !piece?.turned) {
             this.restore(id);
             return;
         }
         this.#deliveries.stop(id);
         this.#pin(piece);
         const { kind, planted } = piece;
-        const { at, span } = planted;
-        planted.shaking = QUIVER_MS;
-        this.#options.events.emit('item.planted', { id, kind, at, span });
+        if (planted) {
+            const { at, span } = planted;
+            planted.shaking = QUIVER_MS;
+            this.#options.events.emit('item.planted', { id, kind, at, span });
+        }
     }
 
     #unpin(piece: Piece): void {
         const { id, kind, pinned, planted } = piece;
         piece.pinned = false;
         piece.planted = undefined;
+        piece.turned = 0;
         if (pinned && planted) {
             this.#options.events.emit('item.uprooted', { id, kind });
         }
@@ -524,7 +538,8 @@ export class Pieces {
     // Loose, and in nobody's hands.
     #lying(): Piece[] {
         return this.#away().filter(
-            ({ id, taken }) => !taken && !this.#isHeld(id),
+            (piece) =>
+                !piece.taken && !isTurned(piece) && !this.#isHeld(piece.id),
         );
     }
 

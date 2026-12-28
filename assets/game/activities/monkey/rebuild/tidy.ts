@@ -1,7 +1,7 @@
 import { wait, type Act, type Context } from '../../../brain/behaviour';
 import { untilOver } from '../../../brain/cut_short';
 import type { Pace } from '../../../ports/monkey';
-import type { LoosePiece } from '../../../ports/monkey_pieces';
+import type { LoosePiece, TurnedPiece } from '../../../ports/monkey_pieces';
 import { deal } from './armful';
 import { hiding } from './aside';
 import { bring, deliver } from './bring';
@@ -14,6 +14,7 @@ import type { Programme } from './programme';
 import { RunningOrder } from './running_order';
 import type { Steps } from './show_number';
 import { piecesOut } from './state';
+import { straighten } from './straighten';
 import { homeward } from './throw';
 import { SURE_AFTER, Tries } from './tries';
 
@@ -98,6 +99,15 @@ export function* tidy(
         return yield* bring(act, piece, pace, false);
     }
 
+    // One he put back badly on the way to his cigarette.
+    function* setRight(piece: TurnedPiece, context: Context): Steps<number> {
+        if (tries.of(piece.id) >= SURE_AFTER || context.zeroGravity === true) {
+            return yield* sendOff([piece.id], context);
+        }
+        tries.add([piece.id]);
+        return yield* straighten(act, piece);
+    }
+
     // The board, then the forgotten letter.
     function* bringLast(piece: LoosePiece, context: Context): Steps<number> {
         if (tries.of(piece.id) >= SURE_AFTER) {
@@ -138,6 +148,10 @@ export function* tidy(
         const [first, ...others] = tries.least(loosePieces);
         if (first) {
             return fetch([first, ...others], context);
+        }
+        const [turned] = tries.least(all.turnedPieces ?? []);
+        if (turned) {
+            return setRight(turned, all);
         }
         const [last] = [
             ...tries.least(haulOf(all)),

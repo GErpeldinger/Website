@@ -32,6 +32,7 @@ After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in a
 - **The board:** an edge lifted twice while he counts, then heaved (always the first of a page); one heave, a failure, then carried; or, when it lies 40 to 400 px from under its home, pulled there by the edge and heaved. In full it has a pause; in short, none. A phone's board fills the width: he strains at it from the wall, and never drags it, as it is always under its home. Over 40,000 square px (the board has 62,000 at 320 px wide and 72,000 at 1280, the next block 27,000).
 - **Finales,** from 6 pieces on: he frames the page with his hands (1.8 s, and always the first of a page); the forgotten letter, flicked in over his shoulder without looking; dusts his hands and lights up (2 s); a bow (1.6 s). Each has its line. In zero gravity, always the frame.
 - **Mishaps,** one at most, once half the page is home, in 3 full shows out of 10: the typo (the two closest letters of an armful swapped, noticed, fixed: 1 in 20), a crooked letter slapped straight, the stack topples. Each is an armful that ends otherwise, and costs 1 to 2 s.
+- **What he put back badly** on the way to his cigarette, crooked or upside down, he slaps straight once nothing is loose, before the board: the gesture of the crooked letter, about 1.5 s each, in a pressed rebuild and in his own tidying.
 
 The show scales to the job: one piece gets a look and one neat move; 2 to 5 get no opener and no struggle; 6 to 14 an opener if 4 light pieces are close, and a short board; 15 or more the full show.
 

@@ -8,7 +8,7 @@ import type {
     Point,
 } from '../events/game_events';
 import type { DeliveryPath } from '../ports/monkey';
-import type { LoosePiece } from '../ports/monkey_pieces';
+import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
     MAX_SPEED,
     MONKEY_WIDTH,
@@ -25,7 +25,7 @@ import { hasWayDown } from './footing';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { MonkeyBody } from './monkey_body';
 import { limitSpeed } from './motion';
-import { Pieces, type PieceInfo, type Placement } from './pieces';
+import { Pieces, type PieceInfo, type Placement, type Sending } from './pieces';
 import {
     LEFT_AFTER,
     WITHHELD_AFTER,
@@ -56,6 +56,7 @@ export type {
     PieceInfo,
     PieceSpec,
     Placement,
+    Sending,
     Spot,
     TornadoView,
 };
@@ -293,6 +294,11 @@ export class PhysicsWorld {
         return this.#pieces.loose();
     }
 
+    // Those at home that he put back badly.
+    turned(): TurnedPiece[] {
+        return this.#pieces.turned();
+    }
+
     // The loose pieces the monkey touches on the side of his cigarette. None while the visitor has it.
     inHisWay(): number[] {
         const { monkey } = this;
@@ -330,10 +336,9 @@ export class PhysicsWorld {
         this.#pieces.carry(id, at, angle);
     }
 
-    // Sends a loose piece, or the one in the monkey's hands, flying home, by way of `stop` if told
-    // so. False if it can't.
-    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
-        return this.#pieces.send(id, path, stop);
+    // Sends a loose piece, or the one in the monkey's hands, flying home, as told. False if it can't.
+    send(id: number, path: DeliveryPath, how?: Sending): boolean {
+        return this.#pieces.send(id, path, how);
     }
 
     // Throws the piece in the monkey's hands into a side of the page, -1 for the left. False if it has

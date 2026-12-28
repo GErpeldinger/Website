@@ -214,7 +214,7 @@ describe('a piece that stops astray', () => {
     // It is there, and stays for 2 s.
     const astray = (): DeliveryHarness => {
         const harness = withLoose();
-        harness.world.send(1, 'disc', stop);
+        harness.world.send(1, 'disc', { stop });
         expect(harness.world.astray(1)).toBe(false);
         harness.advance(60);
         expect(harness.world.astray(1)).toBe(true);

@@ -19,8 +19,13 @@ export interface LoosePiece {
     readonly calm: boolean;
 }
 
+// A piece at home, but badly put: crooked, or upside down.
+export type TurnedPiece = Pick<LoosePiece, 'id' | 'homeX'>;
+
 export interface MonkeyPieces {
     readonly loosePieces: readonly LoosePiece[];
+    // They are not among the loose ones.
+    readonly turnedPieces: readonly TurnedPiece[];
     // Those he touches on the side of his cigarette, while it lies on the page.
     readonly inHisWay: readonly number[];
     // The ones flying home by themselves: they are not among the loose ones.

@@ -118,6 +118,21 @@ describe('sending pieces home', () => {
         expect(harness.world.piece(3)?.pinned).toBe(true);
     });
 
+    it('puts it back badly when asked to', () => {
+        const harness = scene();
+        harness.carryOut({ type: 'carry', piece: 1 });
+        harness.ask({
+            type: 'send',
+            pieces: [1],
+            path: 'disc',
+            gap: 0,
+            lean: 0.3,
+        });
+
+        harness.until(() => harness.world.piece(1)?.pinned === true);
+        expect(harness.world.piece(1)?.angle).toBeCloseTo(0.3);
+    });
+
     it('sends the one in his hands from there, along the path asked, and frees them', () => {
         const harness = scene();
         harness.carryOut({ type: 'carry', piece: 1 });
@@ -127,7 +142,7 @@ describe('sending pieces home', () => {
 
         harness.ask({ type: 'send', pieces: [1], path: 'disc', gap: 0 });
 
-        expect(send.mock.calls).toEqual([[1, 'disc', undefined]]);
+        expect(send.mock.calls).toEqual([[1, 'disc', { lean: 0 }]]);
         expect(harness.motor.carrying).toEqual([]);
         expect(harness.last().pose).toBe('stand');
         expect(harness.at(1)).toEqual(from);

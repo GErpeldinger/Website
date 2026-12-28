@@ -454,7 +454,14 @@ export const scenarios: readonly Scenario[] = [
         label: 'The same, and he misses every throw',
         note: 'Where the page has room, he plants them in its side; elsewhere, and under reduced motion, they go home.',
         run: blockIt((game) => {
-            game.events.emit('misses.wished', undefined, 'director');
+            game.events.emit('misses.wished', { how: 'planted' }, 'director');
+        }),
+    },
+    {
+        label: 'The same, and he puts them back badly',
+        note: 'Upside down, then crooked, by turns, but where one would hang over his head. They stay so until Rebuild, or until he tidies up by himself.',
+        run: blockIt((game) => {
+            game.events.emit('misses.wished', { how: 'turned' }, 'director');
         }),
     },
     {

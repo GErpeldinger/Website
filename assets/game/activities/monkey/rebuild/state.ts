@@ -12,11 +12,14 @@ export const FINALE = 'monkey/finale';
 export const isLazy = ({ running }: Context): boolean =>
     running?.includes(LAZY) === true;
 
-// There is a piece away from home that he can bring back: one lying about, or one in his hands.
+// There is a piece away from home that he can bring back: one lying about, one in his hands, or one he
+// put back badly.
 export const hasWork = ({
     loosePieces = [],
+    turnedPieces = [],
     carrying = [],
-}: Context): boolean => loosePieces.length > 0 || carrying.length > 0;
+}: Context): boolean =>
+    [...loosePieces, ...turnedPieces, ...carrying].length > 0;
 
 // He is at a rebuild the visitor asked for: another must not queue behind it.
 export const isAskedFor = ({ running }: Context): boolean =>
@@ -42,14 +45,16 @@ export const isRebuilding = ({ running }: Context): boolean =>
     running?.some((id) => [REBUILD, LAZY, HURRY, RUSH, FINALE].includes(id)) ===
     true;
 
-// How many pieces are away from home, wherever they are.
+// How many pieces are away from home, wherever they are, or badly put there.
 export const piecesOut = ({
     loosePieces = [],
+    turnedPieces = [],
     flyingPieces = [],
     carrying = [],
     pieceHeld,
 }: Context): number =>
     loosePieces.length +
+    turnedPieces.length +
     flyingPieces.length +
     carrying.length +
     (pieceHeld === true ? 1 : 0);

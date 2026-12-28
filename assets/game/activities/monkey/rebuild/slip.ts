@@ -1,12 +1,9 @@
 import type { Act } from '../../../brain/behaviour';
 import type { MonkeyRequest } from '../../../ports/monkey';
 import { deal } from './armful';
-import { pathHome } from './path_home';
-import repertoire from './repertoire.json';
 import type { Steps } from './show_number';
 import { gone } from './state';
-
-const { swat } = repertoire.slip;
+import { slap } from './straighten';
 
 type Misplace = Extract<MonkeyRequest, { type: 'misplace' }>;
 
@@ -25,13 +22,7 @@ export function* slip(
     const placed = yield { type: 'misplace', ...misplaced };
     if (placed === 'done') {
         yield* notice();
-        yield {
-            type: 'send',
-            pieces,
-            path: pathHome('arc', act.context()),
-            gap: 0,
-        };
-        yield { type: 'pose', pose: 'swat', ms: swat };
+        yield* slap(act, pieces);
     }
     return others + gone(pieces, act.context());
 }

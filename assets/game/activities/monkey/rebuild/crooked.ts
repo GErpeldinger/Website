@@ -1,11 +1,9 @@
-import { wait, type Act } from '../../../brain/behaviour';
+import type { Act } from '../../../brain/behaviour';
 import type { LoosePiece } from '../../../ports/monkey_pieces';
 import { armfulThat, deal } from './armful';
-import repertoire from './repertoire.json';
 import type { Steps } from './show_number';
 import { slip } from './slip';
-
-const { reach, notice, upright, speed } = repertoire.crooked;
+import { runUp } from './straighten';
 
 // A letter of the name, the one that belongs nearest to him, or another piece when he has none.
 const pick = (
@@ -26,22 +24,9 @@ function* tilt(act: Act, pieces: readonly LoosePiece[]): Steps<number> {
         return yield* deal(act);
     }
     const astray = { pieces: [letter.id], how: 'crooked', gap: 0 } as const;
-    return yield* slip(act, astray, function* () {
-        const away = letter.homeX - monkeyX;
-        yield { type: 'face', direction: away < 0 ? 'left' : 'right' };
-        act.say('crooked', undefined, { force: true });
-        yield wait(notice);
-        yield {
-            type: 'walk',
-            // A far one is slapped from a distance rather than run to.
-            x: monkeyX + Math.sign(away) * Math.min(reach, Math.abs(away)),
-            pace: 'run',
-            through: true,
-        };
-        // He leans as he runs, and would leave the ground so.
-        yield wait(upright);
-        yield { type: 'jump', vx: 0, vy: -speed, top: true };
-    });
+    return yield* slip(act, astray, () =>
+        runUp(act, letter.homeX, { force: true }),
+    );
 }
 
 export const crooked = armfulThat(tilt);

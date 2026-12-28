@@ -20,6 +20,9 @@ export type PieceKind = 'letter' | 'block' | 'link';
 
 export type FreedBy = 'impact' | 'grab' | 'bomb' | 'tornado' | 'gravity';
 
+// What becomes of a throw of his that goes wrong: stuck in a side of the page, or home but badly put.
+export type Miss = 'planted' | 'turned';
+
 export type HitAgainst = 'piece' | 'bomb' | 'floor' | 'wall' | 'monkey';
 
 // Where the monkey left the page: over its top, or past one of its sides.
@@ -137,7 +140,7 @@ export interface GameEvents {
     // one.
     'rebuild.finished': { finale: Finale };
     // The director wishes the monkey to miss each throw of the search that comes. Nothing else says it.
-    'misses.wished': undefined;
+    'misses.wished': { how: Miss };
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

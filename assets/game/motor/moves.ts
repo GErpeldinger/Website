@@ -102,7 +102,7 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
         case 'drag':
             return passingThrough(drag(context, request.piece, request.pace));
         case 'send': {
-            const { pieces, path, gap, held } = request;
+            const { pieces, path, gap, held, lean = 0 } = request;
             const may = (id: number): boolean =>
                 held !== true || hands.holding(id) !== undefined;
             return {
@@ -111,7 +111,7 @@ export const moveFor = (request: MonkeyRequest, context: MoveContext): Move => {
                     elapsed,
                     room: () => world().flying.length < context.mostFlying,
                     over: () => !pieces.some(may),
-                    release: (id) => may(id) && hands.send(id, path),
+                    release: (id) => may(id) && hands.send(id, path, { lean }),
                 }),
             };
         }

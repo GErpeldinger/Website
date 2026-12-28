@@ -1,25 +1,25 @@
 import type { EventBus } from '../events/event_bus';
-import type { GameEvents } from '../events/game_events';
+import type { GameEvents, Miss } from '../events/game_events';
 import { stopAll, type Listening } from './listening';
 
 declare module '../brain/behaviour' {
     interface ContextFields {
-        // The director wished for it: he misses every throw he can.
-        readonly missesAll: boolean;
+        // The director wished for it: every throw that may go wrong does, this way.
+        readonly wishedMiss: Miss;
     }
 }
 
-// Whether the director wants him to miss, until his cigarette is lit again.
+// How the director wants his throws to go wrong, until his cigarette is lit again.
 export const aim = (events: EventBus<GameEvents>): Listening => {
-    let missesAll = false;
+    let wishedMiss: Miss | undefined;
     return {
-        source: () => ({ missesAll }),
+        source: () => (wishedMiss === undefined ? {} : { wishedMiss }),
         stop: stopAll([
-            events.on('misses.wished', () => {
-                missesAll = true;
+            events.on('misses.wished', ({ how }) => {
+                wishedMiss = how;
             }),
             events.on('cig.lit', () => {
-                missesAll = false;
+                wishedMiss = undefined;
             }),
         ]),
     };

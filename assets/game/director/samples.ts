@@ -29,7 +29,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'cig.withheld': undefined,
     'cig.snatched': undefined,
     'cig.lit': undefined,
-    'misses.wished': undefined,
+    'misses.wished': { how: 'planted' },
     'tool.selected': { tool: 'bomb' },
     'bomb.placed': { id: 1, at: { x: 500, y: 300 } },
     'bomb.cancelled': { id: 1 },

@@ -1,7 +1,7 @@
 import type { Point } from '../events/game_events';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { tilt } from '../physics/motion';
-import type { PhysicsWorld, Spot } from '../physics/world';
+import type { PhysicsWorld, Sending } from '../physics/world';
 import type { DeliveryPath } from '../ports/monkey';
 import { OVERHEAD, slots, sway } from './stack';
 
@@ -114,9 +114,9 @@ export class Hands {
         this.#stack = [];
     }
 
-    // Lets a piece fly home, by way of `stop` if told so, out of his hands if he had it.
-    send(id: number, path: DeliveryPath, stop?: Spot): boolean {
-        const sent = this.#world().send(id, path, stop);
+    // Lets a piece fly home as told, out of his hands if he had it.
+    send(id: number, path: DeliveryPath, how?: Sending): boolean {
+        const sent = this.#world().send(id, path, how);
         if (sent) {
             this.free(id);
         }

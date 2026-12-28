@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Programme } from '../../../../../../assets/game/activities/monkey/rebuild/programme';
 import {
     tidy,
@@ -24,6 +24,11 @@ const tidying = (world: Changing, options: Partial<Tidying> = {}): Script =>
         world,
     );
 const said = ({ say }: Script): string[] => say.mock.calls.map(([key]) => key);
+
+const typeOf = (request: unknown): unknown =>
+    typeof request === 'object' && request !== null && 'type' in request
+        ? request.type
+        : undefined;
 
 // Waiting for the last piece, in the visitor's hand.
 const ASKING = { type: 'pose', pose: 'impatient', ms: 100 };
@@ -118,6 +123,72 @@ describe('tidying the broken pieces', () => {
         const run = tidying({ loosePieces: [piece(0, 10)], pieceHeld: true });
 
         expect(run.next()).toMatchObject({ type: 'carry', piece: 0 });
+    });
+});
+
+describe('the pieces he put back badly', () => {
+    const turned = [{ id: 5, homeX: 40 }];
+    const slaps = (run: Script, steps = 7): unknown[] => {
+        const asked: unknown[] = [];
+        for (let step = 0; step < steps; step++) {
+            asked.push(run.next());
+        }
+        return asked;
+    };
+
+    it('are slapped straight once none is loose, and count as brought home', () => {
+        const pause = vi.fn<Tidying['pause']>();
+        const run = tidying(
+            {
+                monkeyX: 0,
+                loosePieces: [piece(0, 10)],
+                turnedPieces: turned,
+                reducedMotion: false,
+            },
+            { pause },
+        );
+        expect(run.next()).toMatchObject({ type: 'carry', piece: 0 });
+        run.next();
+        expect(run.next({ loosePieces: [] })).toMatchObject({ type: 'face' });
+        expect(pause).toHaveBeenLastCalledWith(1);
+        expect(slaps(run, 6)).toContainEqual({
+            type: 'send',
+            pieces: [5],
+            path: 'arc',
+            gap: 0,
+        });
+        expect(run.next({ turnedPieces: [] })).toBe('end');
+        expect(pause).toHaveBeenLastCalledWith(2);
+        expect(said(run)).toEqual(['crooked', 'done']);
+    });
+
+    it('are sent straight from afar where nothing weighs, or after three tries', () => {
+        const send = {
+            type: 'send',
+            pieces: [5],
+            path: 'straight',
+            gap: 60,
+        };
+        const floating = tidying({
+            turnedPieces: turned,
+            zeroGravity: true,
+            reducedMotion: false,
+        });
+        expect(floating.next()).toEqual(send);
+
+        const run = tidying({
+            monkeyX: 0,
+            turnedPieces: turned,
+            reducedMotion: false,
+        });
+        const asked = [...slaps(run), ...slaps(run), ...slaps(run)];
+        expect(asked.filter((each) => typeOf(each) === 'jump')).toHaveLength(3);
+        expect(run.next()).toEqual({ ...send, path: 'arc' });
+        // He gives up in the end.
+        run.next();
+        run.next();
+        expect(run.next()).toBe('end');
+        expect(said(run).at(-1)).toBe('oneMissing');
     });
 });
 

@@ -27,8 +27,8 @@ describe('misplacing the pieces in his hands', () => {
         harness.frame(6);
         expect(harness.world.flying).toEqual([1, 2]);
         expect(send.mock.calls).toEqual([
-            [1, 'disc', { x: 700, y: 200, angle: 0 }],
-            [2, 'disc', { x: 500, y: 300, angle: 0 }],
+            [1, 'disc', { stop: { x: 700, y: 200, angle: 0 } }],
+            [2, 'disc', { stop: { x: 500, y: 300, angle: 0 } }],
         ]);
         harness.until(() => harness.world.astray(1));
         expect(outcomes).toEqual([]);

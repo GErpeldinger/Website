@@ -112,6 +112,7 @@ describe('the monkey requests', () => {
             pieces: readonly number[];
             path: DeliveryPath;
             gap: number;
+            lean?: number;
             held?: true;
         }>();
         expectTypeOf<Extract<MonkeyRequest, { type: 'jump' }>>().toEqualTypeOf<{

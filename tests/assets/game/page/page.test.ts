@@ -12,6 +12,7 @@ import {
     setState,
     writePlacements,
 } from '../../../../assets/game/page/page';
+import * as inks from '../../../../assets/game/page/ink';
 import { byId, rect, select } from '../dom';
 
 afterEach(() => {
@@ -45,6 +46,18 @@ const rootIs = (
 };
 
 describe('measurePieces', () => {
+    it('says where a bare text is drawn, and nothing where the browser can’t tell', () => {
+        const ink = { top: -5, bottom: 7 };
+        const measure = vi.spyOn(inks, 'inkOf').mockReturnValue(ink);
+        document.body.innerHTML = '<i data-physics="letter">a</i>';
+        const only = (): object | undefined =>
+            measurePieces(document.body, { x: 0, y: 0 }).specs[0];
+
+        expect(only()).toMatchObject({ ink });
+        measure.mockReturnValue(undefined);
+        expect(only()).not.toHaveProperty('ink');
+    });
+
     it('turns each data-physics element into a spec at its page position', () => {
         measured(
             `<main>

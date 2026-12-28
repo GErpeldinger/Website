@@ -1,6 +1,7 @@
 import type { Box, PieceKind, Point } from '../events/game_events';
 import { heightScaleOf, kindOf, traitsOf } from '../physics/kinds';
 import type { Bounds, PieceSpec, Placement } from '../physics/world';
+import { inkOf } from './ink';
 
 // The game's reading and writing of the page. Everything that measures or styles an element is
 // here, so the physics never sees the DOM.
@@ -53,6 +54,7 @@ export const measurePieces = (root: ParentNode, scroll: Point): Measured => {
     for (const { element, kind } of marked) {
         const box = element.getBoundingClientRect();
         const id = specs.length;
+        const ink = inkOf(element);
         specs.push({
             id,
             kind,
@@ -67,6 +69,7 @@ export const measurePieces = (root: ParentNode, scroll: Point): Measured => {
             y: box.top + box.height / 2 + scroll.y,
             width: Math.max(box.width, MIN_SIZE),
             height: Math.max(box.height * heightScaleOf(kind), MIN_SIZE),
+            ...(ink && { ink }),
         });
         elements.set(id, element);
         ids.set(element, id);

@@ -171,7 +171,7 @@ describe('keeping the cigarette out of his reach', () => {
         h.advance(60);
     };
 
-    it('is out of his reach only in the hand and up there', () => {
+    it('is out of his reach only up there, and no longer once it falls', () => {
         expect(withMonkey().world.cigaretteOutOfReach).toBe(false);
         const h = withCigaretteInHand();
         expect(h.world.cigaretteOutOfReach).toBe(false);

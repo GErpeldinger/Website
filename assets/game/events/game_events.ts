@@ -114,7 +114,7 @@ export interface GameEvents {
     'cig.discarded': { at: Point };
     // The visitor took the dropped cigarette in hand, at `at`.
     'cig.grabbed': { at: Point };
-    // The visitor has kept it higher than he can jump for 8 s without a break. Said again every 8 s
+    // It has been where no jump of his gets it for 8 s without a break, in the visitor's hand or on a piece. Said again every 8 s
     // while it lasts: who heard it may have been busy.
     'cig.withheld': undefined;
     // He took it back from the visitor's hand, and it is in his mouth again, unlit.

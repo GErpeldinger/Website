@@ -9,7 +9,7 @@ export interface MonkeyCigarette {
     readonly cigarette?: Point;
     // The visitor has the dropped cigarette in hand.
     readonly cigaretteHeld: boolean;
-    // ... and holds it higher than he can jump.
+    // No jump of his gets it: held too high, or lying over his head on a piece of the page.
     readonly cigaretteOutOfReach: boolean;
 }
 

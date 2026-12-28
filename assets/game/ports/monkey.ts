@@ -19,6 +19,7 @@ export type Pose =
     | 'impatient'
     | 'swat'
     | 'whistle'
+    | 'gaze'
     | 'carry'
     | 'strain'
     | 'drag'
@@ -148,7 +149,7 @@ export type MonkeyRequest =
     | { type: 'lose'; cause: CigaretteLoss }
     // Jumps, at this speed in pixels per step, and ends once he is back on his feet; `failed` if
     // he is not on them to begin with, or if gravity goes on the way. With a `reach`, it ends in the
-    // air as soon as the cigarette the visitor holds is within that many px of the top of his head;
+    // air as soon as the cigarette he dropped is within that many px of the top of his head;
     // with `top`, as soon as he goes no higher.
     | { type: 'jump'; vx: number; vy: number; reach?: number; top?: true }
     // Flies at the cigarette he dropped, in the visitor's hand or not, until he is upon it; `failed`

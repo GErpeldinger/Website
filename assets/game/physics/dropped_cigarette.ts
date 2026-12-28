@@ -8,7 +8,8 @@ import {
     type CigaretteView,
 } from './cigarette';
 import { CIGARETTE, type Hand } from './hand';
-import { outOfJump, type Stillness } from './rules';
+import type { Ledges } from './ledges';
+import { isOnFloor, outOfArm, outOfJump, type Stillness } from './rules';
 
 const MAX_THROW = 30;
 // A press this close takes it, whatever lies under the pointer.
@@ -21,6 +22,7 @@ export interface DroppedCigaretteOptions {
     space: Composite;
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds' | 'open' | 'take'>;
+    ledges: Pick<Ledges, 'holder'>;
 }
 
 // The monkey's cigarette in the page: it falls from his mouth, the visitor takes it, he finds it
@@ -43,18 +45,30 @@ export class DroppedCigarette {
         return body ? [body] : [];
     }
 
+    // The same, unless the visitor has it: in his hand, it passes in front of the page.
+    get loose(): Body | undefined {
+        return this.held ? undefined : this.#cigarette.body;
+    }
+
     // The visitor has it in hand.
     get held(): boolean {
         return this.#options.hand.holds(CIGARETTE);
     }
 
-    // ... and higher than he can jump.
+    // The visitor holds it higher than he can jump, or it lies over his head on a piece of the page, which
+    // is in the way of any jump. One on a piece that lies on the floor falls once he has thrown that home.
     get outOfReach(): boolean {
         const view = this.view();
+        const { floor } = this.#options.bounds;
+        if (view && this.held) {
+            return outOfJump(view.y, floor);
+        }
+        const { holder } = this.#options.ledges;
         return (
-            this.held &&
             view !== undefined &&
-            outOfJump(view.y, this.#options.bounds.floor)
+            holder !== undefined &&
+            outOfArm(view.y, floor) &&
+            !isOnFloor(holder.body.bounds.max.y, floor)
         );
     }
 

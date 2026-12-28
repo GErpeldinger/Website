@@ -4,8 +4,10 @@ import { catchFlying } from './catch';
 import { slideIntoName } from './climbs';
 import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
-import { after, centre, fire, moveBy, nextFrame, now } from './hand';
+import { after, centre, moveBy } from './hand';
+import { holdCigarette } from './hold_up';
 import { EDGE } from './poses';
+import { putBesideHim, putOnName } from './put_down';
 import { shows } from './shows';
 
 // What the scenarios call: the game's own actions, so the whole chain runs (physics, events,
@@ -63,17 +65,13 @@ const fling = (
         }
     });
 
-// The time the dropped cigarette is given to fall and settle, and the most the hand holds it.
+// The time the dropped cigarette is given to fall and settle.
 const SETTLE_MS = 700;
-const HOLD_MS = 15_000;
-// How high above his head (30 px over his centre) the hand holds it, and how fast it rises and
-// moves away, in px per ms: 20 and 1 px per frame at 60 Hz, whatever the screen's rate.
+// How high above his head (30 px over his centre) the hand holds it...
 const HOLD_ABOVE = 120;
 // ... or from the top of the screen, where no jump of his goes.
 const HOLD_TOP = 40;
 const HEAD = 30;
-const RISE = 1.2;
-const DRIFT = 0.06;
 
 // Starts one of his behaviours by the usual rules of priority, as the Behaviours tab does, and
 // says why when it does not start.
@@ -123,38 +121,18 @@ const blockIt =
         });
     };
 
-// The hand presses on the dropped cigarette, raises it to a height of the screen and holds it there,
-// moving slowly away from him, until it is no longer on the page (he took it back, or gave up on it)
-// or the hand tires.
-const holdCigarette = (height: (him: Point) => number): void => {
-    const cigarette = document.querySelector('svg.lost-cigarette');
-    const monkey = picture();
-    if (!cigarette || !monkey) {
-        return;
-    }
-    const at = centre(cigarette);
-    const him = centre(monkey);
-    const top = height(him);
-    const away = at.x < him.x ? -DRIFT : DRIFT;
-    fire(cigarette, 'pointerdown', at);
-    const start = now();
-    let last = start;
-    const step = (): void => {
-        const time = now();
-        if (!cigarette.isConnected || time - start >= HOLD_MS) {
-            fire(window, 'pointerup', at);
-            return;
+// On a whole page, the hand puts his cigarette down on a piece of it.
+const putItDown =
+    (on: typeof putOnName): Scenario['run'] =>
+    (game) => {
+        const refusal = hasNone();
+        if (refusal !== undefined) {
+            return refusal;
         }
-        const rise = top - at.y;
-        const lift = Math.min(RISE * (time - last), Math.abs(rise));
-        at.y += Math.sign(rise) * lift;
-        at.x += at.y === top ? away * (time - last) : 0;
-        last = time;
-        fire(window, 'pointermove', at);
-        nextFrame(step);
+        game.setZeroGravity(false);
+        putBack(game, () => false);
+        return on((then) => knockOff(game, then));
     };
-    nextFrame(step);
-};
 
 // The visitor steals it: knocked off, left to land, then taken. `height` says where to hold it,
 // from where he is.
@@ -495,6 +473,16 @@ export const scenarios: readonly Scenario[] = [
         label: 'Keep his cigarette out of reach',
         note: 'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
         run: stealCigarette(() => HOLD_TOP),
+    },
+    {
+        label: 'His cigarette on the name',
+        note: 'Puts the page back, knocks it off, and the hand sets it down on the first letter: he looks up at it, jumps, grumbles, and after 8 s turns super-monkey.',
+        run: putItDown(putOnName),
+    },
+    {
+        label: 'His cigarette on a piece beside him',
+        note: 'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',
+        run: putItDown(putBesideHim),
     },
     {
         label: 'Piece hits him',

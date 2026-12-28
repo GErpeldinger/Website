@@ -3,6 +3,7 @@ import {
     blastRadius,
     exitSide,
     LEFT_AFTER,
+    outOfArm,
     outOfJump,
     WITHHELD_AFTER,
     isCalm,
@@ -140,6 +141,11 @@ describe('the cigarette out of his reach', () => {
     it('is more than 285 px over his head, standing 70 px tall on the floor', () => {
         expect(outOfJump(345, 700)).toBe(false);
         expect(outOfJump(344.9, 700)).toBe(true);
+    });
+
+    it('is more than 30 px over it where a piece stops his jump', () => {
+        expect(outOfArm(600, 700)).toBe(false);
+        expect(outOfArm(599.9, 700)).toBe(true);
     });
 
     it('is withheld after 8 s of game time', () => {

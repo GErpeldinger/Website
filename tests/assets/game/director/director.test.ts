@@ -1034,7 +1034,7 @@ describe('the poses tab', () => {
                 section.querySelectorAll('button').length,
             ]),
         ).toEqual([
-            ['Poses', 13],
+            ['Poses', 14],
             ['Moods', 5],
             ['Walks', 6],
         ]);

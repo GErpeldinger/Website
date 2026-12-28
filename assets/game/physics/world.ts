@@ -23,6 +23,7 @@ import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
 import { hasWayDown } from './footing';
 import { CIGARETTE, Hand, MONKEY } from './hand';
+import { Ledges } from './ledges';
 import { MonkeyBody } from './monkey_body';
 import { limitSpeed } from './motion';
 import { Pieces, type PieceInfo, type Placement, type Sending } from './pieces';
@@ -79,11 +80,12 @@ export class PhysicsWorld {
     readonly #still = new Stillness(CALM_STEPS);
     readonly #hand: Hand;
     readonly #pieces: Pieces;
+    readonly #ledges: Ledges;
     readonly #cigarette: DroppedCigarette;
     readonly #bombs: Bombs;
     readonly #tornado: Tornado;
     readonly #contacts: Contacts;
-    // The monkey out of the page, and the visitor keeping the cigarette out of his reach.
+    // The monkey out of the page, and his cigarette out of his reach.
     readonly #watches: Watch[];
     #monkey: MonkeyBody | undefined;
     #zero = false;
@@ -100,7 +102,14 @@ export class PhysicsWorld {
         this.#hand = new Hand(shared);
         const reachable = { ...shared, hand: this.#hand };
         this.#pieces = new Pieces(specs, reachable);
-        this.#cigarette = new DroppedCigarette(reachable);
+        this.#ledges = new Ledges(this.#engine, {
+            specs,
+            pieces: this.#pieces,
+        });
+        this.#cigarette = new DroppedCigarette({
+            ...reachable,
+            ledges: this.#ledges,
+        });
         this.#bombs = new Bombs({
             ...shared,
             pieces: this.#pieces,
@@ -158,7 +167,7 @@ export class PhysicsWorld {
         return this.#cigarette.held;
     }
 
-    // ... and higher than he can jump.
+    // No jump of his gets it, in the visitor's hand or up on the page.
     get cigaretteOutOfReach(): boolean {
         return this.#cigarette.outOfReach;
     }
@@ -428,6 +437,8 @@ export class PhysicsWorld {
         for (const body of Composite.allBodies(this.#engine.world)) {
             limitSpeed(body, MAX_SPEED);
         }
+        // In zero gravity it floats in front of the page, as nothing there keeps its place.
+        this.#ledges.follow(this.#zero ? undefined : this.#cigarette.loose);
         Engine.update(this.#engine, STEP);
         const supported = this.#contacts.takeSupport();
         monkey?.support(supported, supported && this.#traps(monkey));

@@ -190,6 +190,10 @@ jump:
     - 'Hop !'
     - 'Donne !'
     - 'Presque…'
+upThere:
+    - 'Qui l’a mise là-haut ?'
+    - 'Très drôle.'
+    - 'Trop haut…'
 giveUp: 'Laisse tomber, elle est éteinte. J’en ai d’autres.'
 stolen:
     - 'Hé ! Rends-moi ça !'

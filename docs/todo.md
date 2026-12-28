@@ -36,7 +36,7 @@ It joins the two sections above.
 
 - He jumps and climbs on what the hologram shows (the roof, the car, the letterbox, the bins). A scene says, as data, where he can stand and hold on, as it says where he can sit (`rest`, [hologram.md](hologram.md)). He is the only one it holds: pieces and bombs go through it. When the picture goes out, he falls. **M**
 - He climbs, hangs and jumps from piece to piece to get his cigarette back, by the hologram too. **L**
-- When he turns super-monkey: "out of reach" is one height over the floor today; it becomes "no way there from the pieces still in place", for 8 s. Three failed climbs, the visitor moving the cigarette away each time, also do it: a first value, one named constant, to adjust by playing. **M**
+- When he turns super-monkey: "out of reach" is one height over the floor today, or his arm's for one that lies on a piece; it becomes "no way there from the pieces still in place", for 8 s. Three failed climbs, the visitor moving the cigarette away each time, also do it: a first value, one named constant, to adjust by playing. **M**
 - Taunting him brings it sooner: the cigarette waved about fast near him, for a while and not in one quick move, counts as a failed climb. Measure the hand's ordinary speeds first, so that a visitor who only carries it away doesn't set it off. **S**
 
 ## The tornado takes him

@@ -42,9 +42,9 @@ export function* notice(act: Act, sneezed: boolean): Run<MonkeyRequest> {
 // He looks the wrong way first, unless he sees the visitor holding it.
 export function* goTheWrongWay(
     act: Act,
-    { cigarette, hold, monkeyX, pageWidth }: Sight,
+    { cigarette, held, monkeyX, pageWidth }: Sight,
 ): Run<MonkeyRequest> {
-    if (hold !== 'none') {
+    if (held) {
         return;
     }
     const x = monkeyX + (cigarette.x > monkeyX ? -WRONG_WAY : WRONG_WAY);

@@ -15,8 +15,8 @@ interface Leap {
     top?: true;
 }
 
-// The cigarette in the visitor's hand is within `reach` of the top of his head.
-const holdsWithin = (
+// The cigarette he dropped is within `reach` of the top of his head.
+const isWithin = (
     world: PhysicsWorld,
     body: MonkeyBody,
     reach: number | undefined,
@@ -25,7 +25,6 @@ const holdsWithin = (
     return (
         reach !== undefined &&
         view !== undefined &&
-        world.cigaretteHeld &&
         withinReach(view, { x: body.position.x, y: body.top }, reach)
     );
 };
@@ -48,7 +47,7 @@ export function* jump(
         ({ y } = body().position);
         if (
             body().grounded ||
-            holdsWithin(world(), body(), reach) ||
+            isWithin(world(), body(), reach) ||
             // Not when he has not moved: a fast display polls between two steps.
             (top === true && y > before)
         ) {

@@ -8,6 +8,8 @@ import {
     bombBody,
     cigaretteBody,
     cigaretteFilter,
+    LEDGE,
+    ledgeFilter,
     looseFilter,
     monkeyAwayFilter,
     monkeyBody,
@@ -227,14 +229,19 @@ describe('cigaretteBody', () => {
         expect(body.restitution).toBe(0.25);
     });
 
-    it('collides with the ground and the walls, the ceiling included, and nothing else', () => {
+    it('collides with the ground and the walls, the ceiling included, and the ledges of the pieces, and nothing else', () => {
         expect(cigaretteBody(at).collisionFilter).toEqual({
             category: 128,
-            mask: GROUND | SIDE,
+            mask: GROUND | SIDE | LEDGE,
             group: 0,
         });
         expect(cigaretteFilter()).toEqual(cigaretteBody(at).collisionFilter);
         expect(cigaretteFilter()).not.toBe(cigaretteFilter());
+    });
+
+    it('is all that the ledges of the pieces meet', () => {
+        expect(ledgeFilter()).toEqual({ category: LEDGE, mask: 128, group: 0 });
+        expect(LEDGE).toBe(256);
     });
 });
 

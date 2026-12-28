@@ -671,6 +671,30 @@ describe('the cigarette scenarios', () => {
         expect(game.restore).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['His cigarette on the name', 'letter'],
+        ['His cigarette on a piece beside him', 'link'],
+    ])(
+        '%s: on a whole page with gravity, unless he has none',
+        (label, physics) => {
+            const { game, start } = setup();
+            const frames = framesEvery(100);
+            place({ physics }, rect(100, 400, 100, 40));
+            const him = monkeyAtCentre(300, 650);
+
+            expect(run(label, game)).toBeUndefined();
+            frames.step(40);
+
+            expect(game.setZeroGravity).toHaveBeenCalledExactlyOnceWith(false);
+            expect(game.restore).toHaveBeenCalledExactlyOnceWith(0);
+            expect(start).toHaveBeenCalledExactlyOnceWith('monkey/lose_cig');
+
+            him.dataset.cigarette = 'lost';
+            expect(run(label, game)).toBe('He has no lit cigarette to lose.');
+            expect(game.restore).toHaveBeenCalledOnce();
+        },
+    );
+
     it('raises no tornado for the cigarette up high when he has none to lose', () => {
         const { game } = setup();
         monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
@@ -945,6 +969,8 @@ describe('the list', () => {
             ['Cigarette up high', true],
             ['Steal his cigarette', true],
             ['Keep his cigarette out of reach', true],
+            ['His cigarette on the name', true],
+            ['His cigarette on a piece beside him', true],
             ['Piece hits him', true],
         ]);
         expect(scenarios.flatMap(({ note }) => (note ? [note] : []))).toEqual([
@@ -980,6 +1006,8 @@ describe('the list', () => {
             'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
             'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
             'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
+            'Puts the page back, knocks it off, and the hand sets it down on the first letter: he looks up at it, jumps, grumbles, and after 8 s turns super-monkey.',
+            'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',
             'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',
         ]);
     });

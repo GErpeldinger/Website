@@ -155,6 +155,7 @@ describe('a cigarette over his head, at 630', () => {
                 type: 'jump',
                 vx,
                 vy: -Math.sqrt(0.72 * 130),
+                reach: 30,
             });
         },
     );
@@ -178,12 +179,12 @@ describe('a cigarette over his head, at 630', () => {
         expect(from(599)).toEqual(walk(689));
     });
 
-    it('is reached, not jumped for, at 6 px over his head, and jumped for at more', () => {
-        const at = (y: number): unknown =>
-            searching({ monkeyX: 600, cigarette: { x: 600, y } }).asked();
+    it('is taken without a jump up to 30 px over his head', () => {
+        const at = (x: number, y: number): unknown =>
+            searching({ monkeyX: 600, cigarette: { x, y } }).asked();
 
-        expect(at(624)).toEqual(pickup);
-        expect(at(623.9)).toMatchObject({ type: 'jump' });
+        expect(at(600, 600)).toEqual(pickup);
+        expect(at(600, 599.9)).toMatchObject({ type: 'jump' });
     });
 
     it('is not jumped for from a piece above the floor: he gets down under it', () => {
@@ -242,6 +243,100 @@ describe('a cigarette over his head, at 630', () => {
         expect(asked()).toMatchObject({ type: 'jump' });
 
         expect(next({ monkeyX: 700 })).toEqual(walk(640));
+    });
+});
+
+describe('a cigarette on a piece of the page', () => {
+    const pose = { type: 'pose', pose: 'gaze', ms: 900 };
+    // Lying on the text, 330 px over his head.
+    const upThere = (over: LiveContext = {}): ReturnType<typeof searching> =>
+        searching({
+            monkeyX: 600,
+            cigarette: { x: 600, y: 300 },
+            cigaretteOutOfReach: true,
+            reducedMotion: false,
+            deviceTier: 'full',
+            ...over,
+        });
+
+    it('is taken from the piece beside him at arm’s length, before that piece', () => {
+        const at = (x: number, y: number): unknown =>
+            searching({
+                monkeyX: 600,
+                cigarette: { x, y },
+                loosePieces: pieces(630),
+                inHisWay: [0],
+            }).asked();
+
+        expect(at(660, 660)).toEqual(pickup);
+        expect(at(540, 600)).toEqual(pickup);
+        expect(at(660.1, 660)).toEqual({ type: 'mood', mood: 'cross' });
+        expect(at(660, 599.9)).not.toEqual(pickup);
+        // On the floor beyond it, the piece comes first.
+        expect(at(660, 690)).toEqual({ type: 'mood', mood: 'cross' });
+    });
+
+    it('is not taken so from off the floor', () => {
+        const { asked } = searching({
+            monkeyX: 600,
+            cigarette: { x: 650, y: 660 },
+            onFloor: false,
+        });
+
+        expect(asked()).toEqual(walk(650));
+    });
+
+    it('out of his reach, he walks right under it, looks up, grumbles, then jumps straight up', () => {
+        const s = upThere({ monkeyX: 589 });
+        expect(s.asked()).toEqual(walk(600));
+
+        expect(s.next({ monkeyX: 592 })).toEqual(pose);
+        expect(s.log.at(-1)).toBe('upThere');
+        expect(s.next()).toEqual({
+            type: 'jump',
+            vx: 0,
+            vy: expect.any(Number) as number,
+            reach: 30,
+        });
+    });
+
+    it('he looks up again before every third jump', () => {
+        const s = upThere();
+        const asked: unknown[] = [];
+        for (let i = 0; i < 8; i++) {
+            asked.push((s.asked() as { type: string }).type);
+            s.next();
+            s.advance(700);
+        }
+
+        expect(asked).toEqual([
+            'pose',
+            'jump',
+            'jump',
+            'jump',
+            'pose',
+            'jump',
+            'jump',
+            'jump',
+        ]);
+        expect(s.log.filter((line) => line === 'upThere')).toHaveLength(3);
+        expect(s.log).not.toContain('jump');
+    });
+
+    it('is never given up on where he can turn super-monkey', () => {
+        const s = upThere();
+        for (let i = 0; i < 60; i++) {
+            s.advance(1000);
+            expect(s.next()).not.toEqual(discard);
+        }
+    });
+
+    it('is given up on after 12 s where he cannot', () => {
+        const s = upThere({ reducedMotion: true });
+        s.next();
+        s.advance(12_000);
+
+        expect(s.next()).toEqual(discard);
     });
 });
 
@@ -405,10 +500,13 @@ describe('the cigarette held out of his reach', () => {
         expect(asked()).toEqual(discard);
     });
 
-    it('is searched for 12 s once it lies again, whatever is said of its reach', () => {
+    it('is searched for 12 s once it lies again within it', () => {
         const s = withheld();
         s.advance(20_000);
-        Object.assign(s.context, far, { cigaretteHeld: false });
+        Object.assign(s.context, far, {
+            cigaretteHeld: false,
+            cigaretteOutOfReach: false,
+        });
         s.advance(100);
 
         expectToGiveUpWalkingIn12s(s);

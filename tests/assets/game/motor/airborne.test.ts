@@ -39,7 +39,7 @@ describe('jumping', () => {
             return harness;
         };
 
-        it('ends in the air once the held cigarette is within it of his head', () => {
+        it('ends in the air once the cigarette is within it of his head', () => {
             const harness = holdingOverhead();
 
             const jump = harness.carryOut({
@@ -53,15 +53,21 @@ describe('jumping', () => {
             expect(harness.monkey.grounded).toBe(false);
         });
 
-        it('ends on landing when none is given, or when the cigarette is not held', () => {
-            const plain = holdingOverhead();
-            plain.carryOut({ type: 'jump', vx: 2, vy: -9 });
-            expect(plain.monkey.grounded).toBe(true);
+        it('ends so too when the visitor has just let go of it', () => {
+            const harness = holdingOverhead();
+            harness.world.release({ x: 0, y: 0 });
 
-            const loose = holdingOverhead();
-            loose.world.release({ x: 0, y: 0 });
-            loose.carryOut({ type: 'jump', vx: 0, vy: -9, reach: 30 });
-            expect(loose.monkey.grounded).toBe(true);
+            harness.carryOut({ type: 'jump', vx: 2, vy: -9, reach: 30 });
+
+            expect(harness.monkey.grounded).toBe(false);
+        });
+
+        it('ends on landing when none is given', () => {
+            const harness = holdingOverhead();
+
+            harness.carryOut({ type: 'jump', vx: 2, vy: -9 });
+
+            expect(harness.monkey.grounded).toBe(true);
         });
 
         it('keeps jumping while it is further than the reach', () => {

@@ -4,6 +4,7 @@ import flee from '../../../../../assets/game/activities/monkey/flee';
 import rebuild from '../../../../../assets/game/activities/monkey/rebuild';
 import search from '../../../../../assets/game/activities/monkey/search';
 import superMonkey from '../../../../../assets/game/activities/monkey/super';
+import { knowing } from './acting';
 import { pieces, stage, type LiveContext, type Stage } from './stage';
 
 // The visitor holds his cigarette near the top of a 700 px high page.
@@ -78,6 +79,29 @@ describe('when he turns super-monkey', () => {
         context.loosePieces = [];
         s.motor.finish();
         expect(s.brain.snapshot().body).toBe('monkey/search');
+    });
+
+    it('waits for the end of a rebuild for one that only lies up there', () => {
+        const lying = denied({
+            cigaretteHeld: false,
+            loosePieces: pieces(100),
+        });
+        const cutBy = (running: string[]): boolean =>
+            superMonkey.canStart(knowing({ ...lying, running }));
+
+        expect(cutBy(['monkey/rebuild'])).toBe(false);
+        expect(cutBy(['monkey/hurry'])).toBe(false);
+        expect(cutBy(['monkey/finale'])).toBe(false);
+        expect(cutBy(['monkey/search'])).toBe(true);
+        expect(
+            superMonkey.canStart(
+                knowing({
+                    ...lying,
+                    cigaretteHeld: true,
+                    running: ['monkey/rebuild'],
+                }),
+            ),
+        ).toBe(true);
     });
 
     it('is stronger than the search, weaker than the flee, and does not resume', () => {

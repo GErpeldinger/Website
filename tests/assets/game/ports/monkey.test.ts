@@ -31,6 +31,7 @@ describe('the monkey requests', () => {
             | 'impatient'
             | 'swat'
             | 'whistle'
+            | 'gaze'
             | 'carry'
             | 'strain'
             | 'drag'
@@ -60,6 +61,7 @@ describe('the monkey requests', () => {
             | 'impatient'
             | 'swat'
             | 'whistle'
+            | 'gaze'
         >();
     });
 

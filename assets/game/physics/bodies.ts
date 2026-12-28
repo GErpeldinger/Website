@@ -18,6 +18,8 @@ export interface PieceSpec {
     y: number;
     width: number;
     height: number;
+    // Where its text is drawn, from its centre, when nothing else of it shows.
+    ink?: { top: number; bottom: number };
 }
 
 // What collides with what. A pinned piece only reacts to what hits it (`shock.ts` says how hard).
@@ -30,6 +32,7 @@ const MONKEY = 16;
 const BOMB = 32;
 const TAKEN = 64;
 const CIGARETTE = 128;
+export const LEDGE = 256;
 
 export const pinnedFilter = (): ICollisionFilter => ({
     category: PINNED,
@@ -73,10 +76,16 @@ export const monkeyAwayFilter = (): ICollisionFilter => ({
     mask: 0,
     group: 0,
 });
-// The cigarette he drops lands on the floor and stays in the page, which he can leave.
+// The cigarette he drops lands on the floor or on a ledge (`ledges.ts`), and stays in the page, which he
+// can leave. The pieces never meet it.
 export const cigaretteFilter = (): ICollisionFilter => ({
     category: CIGARETTE,
-    mask: GROUND | SIDE,
+    mask: GROUND | SIDE | LEDGE,
+    group: 0,
+});
+export const ledgeFilter = (): ICollisionFilter => ({
+    category: LEDGE,
+    mask: CIGARETTE,
     group: 0,
 });
 const bombFilter = (): ICollisionFilter => ({

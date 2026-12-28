@@ -6,13 +6,18 @@ import { superAllowed } from '../super/allowed';
 // The search's id (a behaviour's id is its path), for the time it spent suspended.
 const SEARCH = 'monkey/search';
 
-// Who has the cigarette. Withheld is super-monkey's to end: no giving up on it.
-type Hold = 'none' | 'visitor' | 'withheld';
+// From the top of his head down to this far, in px, it lies on something, not on the floor he is on.
+const RAISED = 55;
 
 // The cigarette he looks for, as the world is at one moment. Distances are in px.
 export interface Sight {
     readonly cigarette: Point;
-    readonly hold: Hold;
+    // The visitor has it in hand.
+    readonly held: boolean;
+    // It lies on the page, out of his reach.
+    readonly upThere: boolean;
+    // Out of his reach, in that hand or up there: super-monkey's to end, no giving up on it.
+    readonly withheld: boolean;
     readonly monkeyX: number;
     readonly monkeyTop: number;
     readonly onFloor: boolean;
@@ -22,23 +27,22 @@ export interface Sight {
     readonly dx: number;
     // How far it is over his head.
     readonly above: number;
+    // It lies on a piece, or is in the air.
+    readonly raised: boolean;
     // Game time, and how much of it the search was not suspended (a flee), in ms.
     readonly now: number;
     readonly searched: number;
 }
 
+// Near enough across to pick it up, or to jump straight up at it.
+const REACHED = 10;
+
+export const isUnder = ({ dx }: Pick<Sight, 'dx'>): boolean =>
+    Math.abs(dx) <= REACHED;
+
 // The time the search has had: a flee does not count.
 export const searchedFor = ({ now, away }: Context): number =>
     now - (away?.[SEARCH] ?? 0);
-
-const holdOf = (context: Context): Hold => {
-    if (context.cigaretteHeld !== true) {
-        return 'none';
-    }
-    return context.cigaretteOutOfReach === true && superAllowed(context)
-        ? 'withheld'
-        : 'visitor';
-};
 
 // Undefined when the cigarette is no longer on the page (it was measured again and gave it back,
 // or super-monkey took it) or the world does not say.
@@ -57,16 +61,22 @@ export const sight = (context: Context): Sight | undefined => {
         WALL_MARGIN,
         Math.min(pageWidth - WALL_MARGIN, cigarette.x),
     );
+    const held = context.cigaretteHeld === true;
+    const outOfReach = context.cigaretteOutOfReach === true;
+    const above = monkeyTop - cigarette.y;
     return {
         cigarette,
-        hold: holdOf(context),
+        held,
+        upThere: outOfReach && !held,
+        withheld: outOfReach && superAllowed(context),
         monkeyX,
         monkeyTop,
         onFloor,
         pageWidth,
         x,
         dx: x - monkeyX,
-        above: monkeyTop - cigarette.y,
+        above,
+        raised: above > -RAISED,
         now: context.now,
         searched: searchedFor(context),
     };

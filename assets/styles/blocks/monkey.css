@@ -382,6 +382,19 @@
         transform: rotate(-88deg);
     }
 
+    /* Looking up at what he can't reach: his head thrown back, cross about it. */
+    .monkey[data-pose='gaze'] .head {
+        transform: rotate(-24deg) translateY(1px);
+    }
+
+    .monkey[data-pose='gaze'] .mouth {
+        display: none;
+    }
+
+    .monkey[data-pose='gaze'] .mouth-cross {
+        display: block;
+    }
+
     /* Seated, seen from the front: his knees come at us over the edge of the seat, his feet hang from
        them, and his head is low between his shoulders. An arm lies on the armrest. */
     .monkey[data-pose='sit'] .leg-a,
@@ -962,20 +975,24 @@
         display: block;
     }
 
-    /* Transformed: fists on his hips. */
-    .monkey[data-pose='transform'] .arm-r .upper {
+    /* Transformed, or looking up: fists on his hips. */
+    .monkey[data-pose='transform'] .arm-r .upper,
+    .monkey[data-pose='gaze'] .arm-r .upper {
         transform: rotate(-38deg);
     }
 
-    .monkey[data-pose='transform'] .arm-r .fore {
+    .monkey[data-pose='transform'] .arm-r .fore,
+    .monkey[data-pose='gaze'] .arm-r .fore {
         transform: rotate(105deg);
     }
 
-    .monkey[data-pose='transform'] .arm-l .upper {
+    .monkey[data-pose='transform'] .arm-l .upper,
+    .monkey[data-pose='gaze'] .arm-l .upper {
         transform: rotate(38deg);
     }
 
-    .monkey[data-pose='transform'] .arm-l .fore {
+    .monkey[data-pose='transform'] .arm-l .fore,
+    .monkey[data-pose='gaze'] .arm-l .fore {
         transform: rotate(-105deg);
     }
 

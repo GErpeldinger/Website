@@ -190,6 +190,10 @@ jump:
     - 'Hup!'
     - 'Gimme!'
     - 'Almost…'
+upThere:
+    - 'Who put it up there?'
+    - 'Very funny.'
+    - 'Too high…'
 giveUp: 'Forget it, it’s gone out. I’ve got more.'
 stolen:
     - 'Hey! Give that back!'

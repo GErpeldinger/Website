@@ -35,24 +35,42 @@ it.each(Object.keys(world))('is nothing without `%s`', (field) => {
     expect(sight(knowing({ ...world, [field]: undefined }))).toBeUndefined();
 });
 
-it('tells who has it, and whether super-monkey is to end that', () => {
+it('tells who has it, where, and whether super-monkey is to end that', () => {
     const inHand = { ...world, cigaretteHeld: true };
-    const tooHigh = {
-        ...inHand,
-        cigaretteOutOfReach: true,
-        reducedMotion: false,
-        deviceTier: 'full',
-    } as const;
+    const able = { reducedMotion: false, deviceTier: 'full' } as const;
+    const tooHigh = { ...inHand, cigaretteOutOfReach: true, ...able };
+    const told = (
+        held: boolean,
+        upThere: boolean,
+        withheld: boolean,
+    ): object => ({ held, upThere, withheld });
 
-    expect(sight(knowing(world))?.hold).toBe('none');
-    expect(sight(knowing(inHand))?.hold).toBe('visitor');
-    expect(sight(knowing(tooHigh))?.hold).toBe('withheld');
-    expect(sight(knowing({ ...tooHigh, deviceTier: 'lite' }))?.hold).toBe(
-        'visitor',
+    expect(sight(knowing({ ...world, ...able }))).toMatchObject(
+        told(false, false, false),
     );
-    expect(sight(knowing({ ...tooHigh, cigaretteHeld: false }))?.hold).toBe(
-        'none',
+    expect(sight(knowing({ ...inHand, ...able }))).toMatchObject(
+        told(true, false, false),
     );
+    expect(sight(knowing(tooHigh))).toMatchObject(told(true, false, true));
+    expect(sight(knowing({ ...tooHigh, deviceTier: 'lite' }))).toMatchObject(
+        told(true, false, false),
+    );
+    expect(sight(knowing({ ...tooHigh, cigaretteHeld: false }))).toMatchObject(
+        told(false, true, true),
+    );
+    expect(
+        sight(
+            knowing({ ...tooHigh, cigaretteHeld: false, reducedMotion: true }),
+        ),
+    ).toMatchObject(told(false, true, false));
+});
+
+it('tells one that lies on something from one at his feet, 55 px under the top of his head', () => {
+    const at = (y: number): unknown =>
+        sight(knowing({ ...world, cigarette: { x: 600, y } }));
+
+    expect(at(684.9)).toMatchObject({ raised: true });
+    expect(at(685)).toMatchObject({ raised: false });
 });
 
 it('tells the time, and how much of it the search was not suspended for', () => {

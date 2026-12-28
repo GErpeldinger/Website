@@ -10,16 +10,15 @@ It ends with the site open to everyone. Everything below this section comes afte
 
 ### Missing
 
-- A check on real devices, an iPhone and an Android phone, and in Safari and Firefox: the browser tests only run Chromium. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, a tap or a long press with the bomb or the tornado in hand places it and selects no text, also just beside a link or a dock button, two quick taps place two and don't zoom, the page loads in place and doesn't move when it fits the screen, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
+- A check on an Android phone: the browser tests only run Chromium on a computer. An iPhone (Brave), and Safari and Firefox on a Mac, were found good on 2026-12-28. A finger that rests on a piece or on the monkey neither selects text nor opens the callout ([architecture.md](architecture.md), Decisions, "Hooks the page provides"), a finger throws a piece, the monkey or the cigarette he dropped, and the page stays, a swipe beside the pieces still scrolls, a tap or a long press with the bomb or the tornado in hand places it and selects no text, also just beside a link or a dock button, two quick taps place two and don't zoom, the page loads in place and doesn't move when it fits the screen, two fingers zoom, then move the zoomed page even from a piece, the hologram shows and stays smooth, and what the first screen holds. By the owner. **S**, plus what it finds.
 
 ### Opening
 
-1. Go back to an older version once, for practice, while the site is closed: CI only deploys the head of `main`, and [deploy.md](deploy.md) doesn't say how to do it by hand.
-2. Copy the database out of the `counts` volume, then set the counters to zero (`DELETE FROM counter`). A page left open keeps its old numbers until it is reloaded.
-3. Take `SITE_ALLOWLIST` out of `deploy.env` and run the last deploy job again.
-4. From another network: `/`, `/fr/`, `/en/`, an address that doesn't exist, a bomb that counts, a message from the contact form.
-5. The first day, watch the container's health, the errors in its log, the memory, the number of open streams and the counters. Nothing warns when the site is down.
-6. If it goes wrong: put `SITE_ALLOWLIST` back and run the job again, or go back to the older version (step 1).
+1. Copy the database out of the `counts` volume, then set the counters to zero (`DELETE FROM counter`). A page left open keeps its old numbers until it is reloaded.
+2. Take `SITE_ALLOWLIST` out of `deploy.env` and run the last deploy job again.
+3. From another network: `/`, `/fr/`, `/en/`, an address that doesn't exist, a bomb that counts, a message from the contact form.
+4. The first day, watch the container's health, the errors in its log, the memory, the number of open streams and the counters. Nothing warns when the site is down.
+5. If it goes wrong: put `SITE_ALLOWLIST` back and run the job again, or go back to the older version ([deploy.md](deploy.md), Going back to an older version).
 
 ### Once open
 

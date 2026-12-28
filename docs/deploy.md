@@ -150,6 +150,23 @@ The tables come from the migrations in `migrations/` (Doctrine Migrations, witho
 
 `make prod-test` runs every migration on a new volume before the image is pushed, then gives the image a wrong one (`tests/Fixtures/Migrations/`) and checks all of this.
 
+## Going back to an older version
+
+CI only deploys the head of `main`, so this is done by hand, from a checkout, by whoever has root on the VPS (`<vps>` below). It goes through the same `deploy.sh`, with the image of that version, which GHCR keeps:
+
+```sh
+SHA=$(git rev-parse <version>)
+git archive "$SHA" compose.yaml compose.prod.yaml |
+  ssh <vps> "sudo -u deploy env SSH_ORIGINAL_COMMAND=$SHA /usr/local/sbin/website-deploy /srv/website"
+```
+
+- **Only a commit whose image was pushed can come back**: its "Production image" job was green.
+- **The database stays as it is**: a migration only adds (above), so the older code runs on it.
+- **It lasts until the next push to `main`.** Revert the faulty commit there first, or the next deploy brings it back.
+- Coming forward again is the same command with the newer version.
+
+Tried on 2026-12-28, one version back then forward: 20 s and 10 s in all, the site away for about 11 s and 1 s, the counters unchanged.
+
 ## HTTP hardening and healthcheck
 
 The Caddyfile sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and a Content-Security-Policy, and drops `Server`, on the site block (the apex redirect gets none). `compose.prod.yaml` adds HSTS (90 days, no `includeSubDomains`, no preload) and `immutable` caching of `/build/assets/*`, so dev on https://localhost is never pinned.

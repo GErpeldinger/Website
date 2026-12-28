@@ -9,10 +9,11 @@ framework:
                 adapter: cache.adapter.apcu
 
 rate_limiter:
-    # A page sends at most one request every 3 s: this is three visitors behind one address.
+    # A page sends at most one request every 3 s, 20 a minute: this is ten visitors behind one
+    # address, all playing without a stop.
     counts:
         policy: sliding_window
-        limit: 60
+        limit: 200
         interval: 1 minute
         cache_pool: counts.limits
         # Two requests at the same instant may count as one: good enough for a joke's counters.

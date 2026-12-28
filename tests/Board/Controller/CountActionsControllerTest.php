@@ -76,10 +76,10 @@ it('refuses another site, and a request that does not say where it is from', fun
     'no origin' => [null],
 ]);
 
-it('takes 60 requests a minute from an address, and goes on for the others', function (): void {
+it('takes 200 requests a minute from an address, and goes on for the others', function (): void {
     $client = static::createClient();
     counters(static::getContainer());
-    $statuses = array_map(static fn (): int => report($client, '{"throws":1}')->getStatusCode(), range(1, 61));
+    $statuses = array_map(static fn (): int => report($client, '{"throws":1}')->getStatusCode(), range(1, 201));
     $forged = report($client, '{"throws":1}', [
         'HTTP_ORIGIN' => 'http://localhost',
         'HTTP_X_FORWARDED_FOR' => '203.0.113.9',
@@ -89,9 +89,9 @@ it('takes 60 requests a minute from an address, and goes on for the others', fun
         'REMOTE_ADDR' => '203.0.113.9',
     ]);
 
-    expect(array_unique(array_slice($statuses, 0, 60)))->toBe([200])
-        ->and($statuses[60])->toBe(429)
+    expect(array_unique(array_slice($statuses, 0, 200)))->toBe([200])
+        ->and($statuses[200])->toBe(429)
         ->and($forged->getStatusCode())->toBe(429)
         ->and($other->getStatusCode())->toBe(200)
-        ->and($other->getContent())->toContain('"throws":61');
+        ->and($other->getContent())->toContain('"throws":201');
 });

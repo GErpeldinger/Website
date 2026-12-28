@@ -7,7 +7,7 @@ import type { Behaviour } from '../../../../assets/game/brain/behaviour';
 
 // Mutation testing runs from a copy of the sources whose strings are instrumented: the scan
 // below must read the real files, so the copy's path is cut back to the repository.
-const root = join(import.meta.dirname, '../../../..').replace(
+export const root = join(import.meta.dirname, '../../../..').replace(
     /[/\\]\.cache[/\\]stryker[/\\].*$/u,
     '',
 );

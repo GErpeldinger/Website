@@ -43,7 +43,7 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 
 ## The live board in its light
 
-The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, over the wing of the house on a wide page. It is the page's own board again as soon as the picture goes.
+The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, over the wing of the house on a wide page. It looks like the page's own board again as soon as the picture goes, and is a piece again once the page is whole and still.
 
 On a page with scripts it first waits, unseen: its place is kept and a screen reader reads it, and it fades in with the picture, straight in the light's colors, in 1.1 s: the house is whole well before the 1.7 s of its arrival. So its gold box doesn't show for a second before turning into the hologram's panel.
 

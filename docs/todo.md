@@ -13,19 +13,23 @@ What is left around it. Everything below this section is new.
 - The picture of a shared link in an app that crops it to a square: Teams keeps its middle and cuts the name on the left (seen on 2026-12-28; the title and the text are right). **S**
 - Another layout of the live board on a short phone, before a counter reaches 100,000: its one row holds five digits at 320 px (`blocks/board.css`). **S**
 
+## He puts back what is in his way
+
+- When fallen pieces are between him and his cigarette, he puts them back in place on the spot, then goes on. Today they block him, then he passes through them (`search.ts`). It also gives him back the holds he will climb by. A working default, to look at again once built: not while the visitor holds the cigarette, and the 12 s after which he gives up are paused meanwhile. **M**
+
 ## He hangs and climbs
 
-First, as the most visible gap of version 1 is how he moves among the pieces, and the cigarette, the hologram and the tornado all need it.
+How he moves among the pieces is the most visible gap of version 1, and the cigarette, the hologram and the tornado all need it.
 
 - He reads the pieces around him: what he can stand on or hold, and the way there. Where he fits and whether he can walk out is known (`physics/footing.ts`), and where he can't he drops to the floor in front of the page (`stepInFront`), having no way down by hand. Hanging and climbing are written on it. **L**
-- Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. The contact rule (`physics/shock.ts`) says which. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. **M**
+- Hanging: he grips the edge of a piece and swings; a piece that comes loose takes him down with it. The contact rule (`physics/shock.ts`) says which. Dragged past a piece by the visitor, he grabs it; let go, he climbs on it and perches. A working default, to look at again once built: when the visitor takes the piece he hangs from, he goes with it, and a hard pull shakes him off; when gravity goes, he lets go and floats; the projected board is no hold and no place to stand. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
 
 ## The drone can be caught and broken
 
 Beside the section above if need be: they only share `physics/world.ts`, `game.ts` and the events. It comes before anything that needs the picture to go out.
 
-- The visitor grabs it, throws it, bombs it. The picture follows it, shears, goes out when it falls, and comes back with a sweep. The content's shadows swing with it. **L**
+- The visitor grabs it, throws it, bombs it. The picture follows it, shears, goes out when it falls, and comes back with a sweep. The content's shadows swing with it. A working default, to look at again once built: off its place, it is an ordinary loose body, which strikes pinned pieces by the contact rule, collides with the loose ones, is stopped by the pinned ones, stays within the page and floats in zero gravity; a violent throw knocks it out of its place, and the monkey flinches when it falls on him. **L**
 - The monkey puts it back near the end of the rebuild. While it is up, it projects a ghost outline of each piece's home. **M**
 - It panics at a bomb and is pulled in by a tornado. **S**
 

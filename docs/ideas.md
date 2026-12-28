@@ -11,8 +11,7 @@ Not planned work. An idea moves to [todo.md](todo.md), which holds the order, on
 
 ## The monkey
 
-- When fallen pieces are in his way to the cigarette, he puts them back in place on the spot, then goes on. Today he walks through them. It also gives him back the holds he climbs by. After "The cigarette becomes a climb".
-- A rubber form, as an alternative to super-monkey: arms that stretch to snatch the cigarette, or to fling him across the page. A trope, with no franchise names or marks ([monkey-art.md](monkey-art.md)). After the same.
+- A rubber form, as an alternative to super-monkey: arms that stretch to snatch the cigarette, or to fling him across the page. A trope, with no franchise names or marks ([monkey-art.md](monkey-art.md)). After "The cigarette becomes a climb".
 - More idle life: smoke rings, sitting on a word with his legs dangling, checking the time.
 - A hammock strung between two elements as his bed, on a page without the hologram, where he has no house.
 - Remarks when the page size changes: the visitor resizes the window, or opens the developer tools.

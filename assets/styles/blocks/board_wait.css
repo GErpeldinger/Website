@@ -1,0 +1,33 @@
+/* Where the scripts will run, the board first waits, unseen but read out, for the hologram to
+   bring it: nothing shows that would change its look a moment later. `data-settled` ends the wait,
+   and so does this delay where no script comes to say so (docs/hologram.md). */
+@media (scripting: enabled) {
+    .board:not([data-settled]) {
+        animation: board-late var(--sky-fade) 4s backwards;
+    }
+
+    /* The house is whole well before the picture ends its 1.7 s (hologram.ts): the board is there
+       with it. It comes after the wait above, which it must beat. */
+    .board[data-projected='arriving'] {
+        animation: board-arrive 1.1s ease;
+    }
+
+    /* Straight in the light's colors: no gold box fading into them. */
+    .board[data-projected='arriving'],
+    .board[data-projected='arriving'] :is(h2, dt, p) {
+        transition: none;
+    }
+}
+
+@keyframes board-late {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Another name, so that it starts from nothing when it takes over. */
+@keyframes board-arrive {
+    from {
+        opacity: 0;
+    }
+}

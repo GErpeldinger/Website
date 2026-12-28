@@ -168,6 +168,110 @@ describe('the hologram controller', () => {
         expect(board.dataset.physics).toBe('block');
     });
 
+    it('brings in a board that was not seen yet, as part of the picture', async () => {
+        play();
+        await settle();
+        const board = select('section');
+        // What the stylesheet gives a board that still waits for the hologram.
+        board.style.opacity = '0';
+        shown(true);
+        reshape.mock.lastCall?.[0]();
+        expect(board.dataset.projected).toBe('arriving');
+    });
+
+    it('lets a board half faded in finish, rather than jump', async () => {
+        play();
+        await settle();
+        const board = select('section');
+        board.style.opacity = '0.5';
+        shown(true);
+        reshape.mock.lastCall?.[0]();
+        expect(board.dataset.projected).toBe('true');
+        // Settling would drop the fade where it is.
+        expect(board.dataset.settled).toBeUndefined();
+    });
+
+    it('leaves the board waiting until it is projected', async () => {
+        play();
+        await settle();
+        shown(true);
+        expect(select('section').dataset.settled).toBeUndefined();
+    });
+
+    it.each(['item.freed', 'item.grabbed'] as const)(
+        'ends the wait for good when the game takes the board out of its place (%s)',
+        async (name) => {
+            play();
+            const board = select('section');
+            // The game shows the state on the element before anyone else hears of it.
+            const move = (state: string): void => {
+                board.dataset.state = state;
+                events.emit(name, {
+                    id: 1,
+                    kind: 'block',
+                    by: 'bomb',
+                    at: { x: 0, y: 0 },
+                });
+            };
+            // Another piece moved: the board still waits.
+            move('pinned');
+            expect(board.dataset.settled).toBeUndefined();
+            move('loose');
+            expect(board.dataset.settled).toBe('true');
+            await settle();
+        },
+    );
+
+    it('no longer watches the pieces once the game stops', async () => {
+        play();
+        await settle();
+        say('game:stopped');
+        const board = select('section');
+        board.dataset.state = 'loose';
+        events.emit('item.freed', { id: 1, kind: 'block', by: 'bomb' });
+        expect(board.dataset.settled).toBeUndefined();
+    });
+
+    it('stops the wait as soon as the hologram goes', async () => {
+        play();
+        await settle();
+        shown(false);
+        expect(select('section').dataset.settled).toBe('true');
+    });
+
+    it.each([
+        ['on a slow device', 'lite', (): void => undefined],
+        [
+            'without WebGL2',
+            'full',
+            (): void => {
+                mocks.startHologram.mockReturnValue(undefined);
+            },
+        ],
+        [
+            'when the hologram fails',
+            'full',
+            (): void => {
+                vi.spyOn(console, 'warn').mockReturnValue();
+                mocks.startHologram.mockImplementation(() => {
+                    throw new Error('Shader: no');
+                });
+            },
+        ],
+        [
+            'without the ground',
+            'full',
+            (): void => {
+                select('[data-ground]').remove();
+            },
+        ],
+    ])('stops the wait %s', async (_, tier, spoil) => {
+        spoil();
+        play(tier);
+        await settle();
+        expect(select('section').dataset.settled).toBe('true');
+    });
+
     it('stops with the page', async () => {
         play();
         await settle();

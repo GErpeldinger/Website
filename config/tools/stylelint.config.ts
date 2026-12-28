@@ -55,7 +55,11 @@ const config: Config = {
                 //
                 // touch-action: older Safari lacks only some values and keeps its default.
                 // Grab cursors: iOS has no cursor to show.
+                //
+                // scripting media feature: a browser without it skips the block, which only
+                // makes the board wait for the hologram: it shows at once, as it should then.
                 ignore: [
+                    'css-media-scripting',
                     'css-clip-path',
                     'css-masks',
                     'css-nesting',

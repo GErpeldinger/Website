@@ -6,16 +6,41 @@ import type { TimeOfDay } from '../sky/schedule';
 
 type Playing = Pick<Game, 'tier' | 'reshape' | 'events'>;
 
-// What the page shows in the hologram's light while it is there: no longer a piece of the game,
-// which the visitor could take or break. Without the light, it is back at once.
+// What the page shows in the hologram's light while it is there. It waits, unseen, until it is
+// projected or settled: nothing more to wait for, it shows as the page's own (board_wait.css).
+const projectable = (): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>('[data-projectable]'),
+];
+
+const settle = (): void => {
+    for (const element of projectable()) {
+        element.dataset.settled = 'true';
+    }
+};
+
+// Knocked or taken out of its place, the board is seen for good: put back, it must not vanish again.
+// The game shows a piece's state on its element before anyone else hears of it.
+const settleMoved = (): void => {
+    for (const element of projectable()) {
+        if (element.matches('[data-state]:not([data-state="pinned"])')) {
+            element.dataset.settled = 'true';
+        }
+    }
+};
+
+// Projected, it is no longer a piece of the game, which the visitor could take or break. Without
+// the light, it is back at once.
 const project = (game: Playing, shown: boolean): void => {
-    const projected = [
-        ...document.querySelectorAll<HTMLElement>('[data-projectable]'),
-    ];
+    const projected = projectable();
     if (shown) {
         game.reshape(() => {
             for (const element of projected) {
-                element.dataset.projected = 'true';
+                // Still unseen, it comes with the picture. Otherwise nothing settles it: a fade
+                // half way through finishes, where settling would jump to its end.
+                element.dataset.projected =
+                    getComputedStyle(element).opacity === '0'
+                        ? 'arriving'
+                        : 'true';
                 element.removeAttribute('data-physics');
             }
         });
@@ -25,6 +50,7 @@ const project = (game: Playing, shown: boolean): void => {
         delete element.dataset.projected;
         element.dataset.physics = element.dataset.projectable;
     }
+    settle();
     game.reshape(() => undefined);
 };
 
@@ -41,7 +67,17 @@ export default class extends Controller<HTMLElement> {
     start({ detail: { game } }: CustomEvent<{ game: Playing }>): void {
         if (game.tier === 'full') {
             this.#left = new AbortController();
-            void this.#start(game, this.#left.signal);
+            const { signal } = this.#left;
+            // Watched from here: the board can be moved before the hologram's code comes.
+            for (const name of ['item.freed', 'item.grabbed'] as const) {
+                signal.addEventListener(
+                    'abort',
+                    game.events.on(name, settleMoved),
+                );
+            }
+            void this.#start(game, signal);
+        } else {
+            settle();
         }
     }
 
@@ -65,7 +101,11 @@ export default class extends Controller<HTMLElement> {
         try {
             const { startHologram } = await import('../game/hologram/hologram');
             const ground = document.querySelector<HTMLElement>('[data-ground]');
-            if (left.aborted || !ground) {
+            if (left.aborted) {
+                return;
+            }
+            if (!ground) {
+                settle();
                 return;
             }
             this.#hologram = startHologram({
@@ -80,6 +120,9 @@ export default class extends Controller<HTMLElement> {
                     project(game, shown);
                 },
             });
+            if (!this.#hologram) {
+                settle();
+            }
             // The hologram knows no bomb: only that something blew up there.
             left.addEventListener(
                 'abort',
@@ -88,6 +131,7 @@ export default class extends Controller<HTMLElement> {
                 }),
             );
         } catch (error) {
+            settle();
             console.warn(error);
         }
     }

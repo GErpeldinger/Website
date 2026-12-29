@@ -5,23 +5,28 @@
             <stop offset=".2" stop-color="currentcolor" stop-opacity=".4" />
             <stop offset="1" stop-color="currentcolor" stop-opacity="0" />
         </linearGradient>
-        <linearGradient id="jet-flame" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="-26" y2="0">
+        <linearGradient id="jet-flame" gradientUnits="userSpaceOnUse" x1="17" y1="0" x2="-26" y2="0">
             <stop offset="0" stop-color="#fff3d0" />
             <stop offset=".3" stop-color="#ffb347" stop-opacity=".9" />
             <stop offset="1" stop-color="#ff6b2a" stop-opacity="0" />
         </linearGradient>
     </defs>
     <g class="wake" fill="url(#jet-wake)">
-        <path d="M34 3.4L-300 1V7L34 4.6z" />
-        <path d="M34 59.4L-300 57V63L34 60.6z" />
-        <path d="M10 28L-300 24V40L10 36z" opacity=".6" />
+        <path d="M28 -2.6L-300 -5V1L28 -1.4zM28 66.6L-300 69V63L28 65.4z" />
+        <path d="M18 28L-300 24V40L18 36z" opacity=".6" />
     </g>
     <g class="airframe">
-        <path class="flame" d="M9 27.4L-34 29.6L9 31.8zM9 32.2L-34 34.4L9 36.6z" fill="url(#jet-flame)" />
-        <path class="wings" d="M84 26.5L42 3H31L27 26.5zM84 37.5L42 61H31L27 37.5zM28 27L12 13H5L9 28zM28 37L12 51H5L9 36z" />
-        <path class="stores" d="M36 13.4H56L60 14.6L56 15.8H36zM36 48.2H56L60 49.4L56 50.6H36z" />
-        <path class="fuselage" d="M116 32L104 28.6C98 26.6 90 25.4 78 25H20L9 27.2V36.8L20 39H78C90 38.6 98 37.4 104 35.4z" />
-        <path class="intakes" d="M84 26.6L70 26.2V29.6H80zM84 37.4L70 37.8V34.4H80zM9 27.6H16V31.4H9zM9 32.6H16V36.4H9z" />
-        <path class="spine" d="M102 32H18" />
+        <path class="flame" d="M17 26.2L-28 28.4L17 30.8zM17 37.8L-28 35.6L17 33.2z" fill="url(#jet-flame)" />
+        <path class="wings" d="M71 27V21.6C68.4 21.4 67 21 66 20.2L40 -1.6H28.7L26.1 23.2V27zM71 37V42.4C68.4 42.6 67 43 66 43.8L40 65.6H28.7L26.1 40.8V37z" />
+        <path class="stores" d="M25 -4.2L28 -3.2H48L53 -2.4L48 -1.6H28L25 -0.6zM25 68.2L28 67.2H48L53 66.4L48 65.6H28L25 64.6z" />
+        <path class="fuselage" d="M118 32L108.2 29.8L95.8 27.8L88.8 26.4L83.6 25L82 24H44L20.5 24.2V25L16.7 25.7V30.9L9 31.5V32.5L16.7 33.1V38.3L20.5 39V39.8L44 40H82L83.6 39L88.8 37.6L95.8 36.2L108.2 34.2z" />
+        <path class="wings" d="M84.4 25.4L81.6 23.8L72.9 16.6L72 16.3H68.9L70.4 25.4zM84.4 38.6L81.6 40.2L72.9 47.4L72 47.7H68.9L70.4 38.6z" />
+        <path class="intakes" d="M86 26.4L82 24.4H77L79 26.8zM16.7 25.9H22V31H16.7zM86 37.6L82 39.6H77L79 37.2zM16.7 38.1H22V33H16.7zM104 32C100 29.7 94 29.4 88 30.6V33.4C94 34.6 100 34.3 104 32z" />
+        <path class="spine" d="M88 32H12" />
+        <g class="roundels">
+            <path fill="#c8464b" d="M37 6.6a4.4 4.4 0 1 0 .01 0zM37 48.6a4.4 4.4 0 1 0 .01 0z" />
+            <path fill="#e9edf2" d="M37 8.1a2.9 2.9 0 1 0 .01 0zM37 50.1a2.9 2.9 0 1 0 .01 0z" />
+            <path fill="#2f4f9e" d="M37 9.6a1.4 1.4 0 1 0 .01 0zM37 51.6a1.4 1.4 0 1 0 .01 0z" />
+        </g>
     </g>
 </svg>

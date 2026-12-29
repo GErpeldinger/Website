@@ -1,4 +1,5 @@
 import type { ClockView } from '../clock/clock';
+import type { Point } from '../events/game_events';
 import { MOOD_RANK, type ChosenPose, type Mood } from '../ports/monkey';
 import type { MotorTask } from '../ports/motor';
 
@@ -6,6 +7,8 @@ import type { MotorTask } from '../ports/motor';
 export interface Overlay {
     pose?: ChosenPose;
     mood?: Mood;
+    // Where he looks, or his head on its way back.
+    watch?: { at?: Point };
 }
 
 // The poses and moods a reflex or a line puts over the body's own, each for its time.
@@ -32,6 +35,7 @@ export class Overlays {
                         : shown,
                 undefined,
             ),
+            watch: this.#up.findLast(({ watch }) => watch !== undefined)?.watch,
         };
     }
 

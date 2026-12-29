@@ -1,4 +1,4 @@
-import type { CigaretteLoss, ExitSide } from '../events/game_events';
+import type { CigaretteLoss, ExitSide, Point } from '../events/game_events';
 import type { RestPose } from './scenery';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
@@ -95,6 +95,9 @@ export type MonkeyRequest =
     | { type: 'stop' }
     | { type: 'pose'; pose: ChosenPose; ms?: number }
     | { type: 'mood'; mood: Mood; ms?: number }
+    // His head turns up to a point of the page, or comes back without one, over what he does with the
+    // rest of him. An overlay only, and it shows while he stands or sits.
+    | { type: 'watch'; at?: Point; ms: number }
     // Walks to a loose piece and lifts it overhead; `failed` if it is pinned, held or carried.
     | { type: 'carry'; piece: number; pace?: Pace }
     // Runs past loose pieces and takes each on the way, into a stack over his head; ends once all

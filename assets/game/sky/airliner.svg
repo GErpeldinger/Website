@@ -1,0 +1,19 @@
+<svg viewBox="0 0 64 64">
+    <defs>
+        <linearGradient id="contrail" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="-640" y2="0">
+            <stop offset="0" stop-color="currentcolor" stop-opacity="0" />
+            <stop offset=".04" stop-color="currentcolor" stop-opacity=".95" />
+            <stop offset=".35" stop-color="currentcolor" stop-opacity=".55" />
+            <stop offset="1" stop-color="currentcolor" stop-opacity="0" />
+        </linearGradient>
+    </defs>
+    <g class="contrail" fill="url(#contrail)">
+        <path d="M22 18.2L-640 15V30L22 19.8z" />
+        <path d="M22 44.2L-640 34V49L22 45.8z" />
+    </g>
+    <g class="airframe">
+        <path class="wings" d="M41 29.5L23.5 2.5H18.5L26.5 29.5zM41 34.5L23.5 61.5H18.5L26.5 34.5zM12 29.8L5 20.5H1.5L4.5 29.8zM12 34.2L5 43.5H1.5L4.5 34.2z" />
+        <path class="engines" d="M29 17h7.5a1.8 1.8 0 0 1 0 4H29zM29 43h7.5a1.8 1.8 0 0 1 0 4H29z" />
+        <path class="fuselage" d="M63 32C61.5 28.8 57 28 51 28H12L2 30.5V33.5L12 36H51C57 36 61.5 35.2 63 32z" />
+    </g>
+</svg>

@@ -50,6 +50,7 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'topple',
         'visit',
         'walk',
+        'watch',
     ]);
     for (const [type, request] of Object.entries(requests)) {
         expect(request.type).toBe(type);

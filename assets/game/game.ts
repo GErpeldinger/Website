@@ -13,6 +13,7 @@ import {
     clearPlacement,
     measureBounds,
     measurePieces,
+    measureSky,
     measureViewport,
     isControl,
     pieceAt,
@@ -49,6 +50,7 @@ import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
 import { visitorPresence } from './ports/visitor';
 import { registered } from './registry/behaviours';
+import { airliners } from './sky/airliners';
 import type { GameTier } from './tier/tier';
 
 // What the dock, the monkey and the Rebuild call. Positions are page coordinates.
@@ -140,6 +142,14 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         aim(events),
         catches(events),
         sneezes(events, now, random),
+        airliners({
+            air: document.querySelector<HTMLElement>('[data-air="high"]'),
+            sky: () => measureSky(root),
+            events,
+            clock,
+            random,
+            still: reducedMotion,
+        }),
     ];
     const engine = new Engine({
         events,
@@ -163,6 +173,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 inBackground: monkey.motor.away,
                 seats: scene.world.seats,
                 perched: monkey.motor.perched,
+                seated: monkey.motor.seated,
                 places: scenery?.names ?? [],
             }),
             (): MonkeyPieces => ({

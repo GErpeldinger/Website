@@ -78,6 +78,7 @@ describe('going to a place of the background', () => {
         expect(monkey.position.y).toBeCloseTo(665, 0);
 
         harness.until(() => motor.away);
+        expect(motor.seated).toBe(false);
         expect(monkey.position.x).toBeGreaterThan(485);
         expect(monkey.position.x).toBeLessThan(515);
         harness.frame(29);
@@ -117,6 +118,7 @@ describe('going to a place of the background', () => {
             behind: true,
         });
         expect(motor.away).toBe(true);
+        expect(motor.seated).toBe(true);
         expect(motor.busy).toBe(false);
         // His soles hang under the seat, as far as he is small.
         expect(monkey.position.x).toBeCloseTo(560);
@@ -360,6 +362,17 @@ describe('coming back', () => {
             expect(walk.outcomes).toEqual([]);
         },
     );
+
+    it('is no rest any more, from the moment he gets up', () => {
+        const harness = seated();
+        harness.ask({ type: 'stand' });
+
+        harness.frame(1);
+        expect(harness.motor).toMatchObject({ away: true, seated: false });
+
+        harness.until(() => !harness.motor.away);
+        expect(harness.motor.seated).toBe(false);
+    });
 
     it('is what he does when he is cut on his way there', () => {
         const harness = onTheWay();

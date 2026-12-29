@@ -22,6 +22,8 @@ export interface MonkeyWorld {
     // The pieces he can sit on where he stands, up in the page.
     readonly seats: readonly number[];
     readonly perched: boolean;
+    // He is at rest there, no longer on his way.
+    readonly seated: boolean;
     // The places he can go to there. None without a background.
     readonly places: readonly string[];
 }

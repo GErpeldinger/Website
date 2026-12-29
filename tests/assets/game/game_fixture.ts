@@ -73,6 +73,8 @@ interface PlayOptions extends Partial<GameOptions> {
     width?: number;
     // Lets the first frame, which every game runs once to arm the Brain's idle timer, go by.
     settle?: boolean;
+    // The page has a sky, where the planes fly.
+    sky?: boolean;
 }
 
 // The game on a page 1000 px wide and 800 px high, with a block at (500, 300), a locked one at
@@ -80,9 +82,11 @@ interface PlayOptions extends Partial<GameOptions> {
 export const play = ({
     width = 1000,
     settle = true,
+    sky = false,
     ...options
 }: PlayOptions = {}): Playing => {
     document.body.innerHTML = `<div id="scene">
+        ${sky ? '<div data-air="high"></div>' : ''}
         <div id="ground" data-ground></div>
         <main>
             <p id="block" data-physics="block">block</p>

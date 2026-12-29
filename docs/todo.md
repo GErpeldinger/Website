@@ -70,7 +70,7 @@ Last of the monkey's: it uses the drone, the house and the car.
 
 Each touches few files the sections above need.
 
-- The airliners, then the fighter jets: the sky only, but for the jets' tremor. **S**, **M**
+- The fighter jets: the sky only, but for their tremor. **M**
 - The birds. They land on the content and on the drone, so after the drone. **L**
 - Naïa, a second actor with a Brain and an art of her own. **L**
 

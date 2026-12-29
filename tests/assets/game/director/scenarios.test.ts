@@ -972,6 +972,7 @@ describe('the list', () => {
             ['Keep his cigarette out of reach', true],
             ['His cigarette on the name', true],
             ['His cigarette on a piece beside him', true],
+            ['An airliner passes', true],
             ['Piece hits him', true],
         ]);
         expect(scenarios.flatMap(({ note }) => (note ? [note] : []))).toEqual([
@@ -1009,6 +1010,7 @@ describe('the list', () => {
             'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
             'Puts the page back, knocks it off, and the hand sets it down on the first letter: he looks up at it, jumps, grumbles, and after 8 s turns super-monkey.',
             'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',
+            'High in the sky, at the top of the page: about 38 s on a wide one. Well in sight, he may look up, if he is doing nothing. None under reduced motion.',
             'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',
         ]);
     });

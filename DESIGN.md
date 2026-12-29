@@ -188,6 +188,8 @@ The sky behind the page is France's of the moment, and what sits right on it fol
 - **Dusk:** indigo to orange, a glow low on the right. The name and the ring turn to a paler cyan (`#8fd9ff`), the greeting to a warm white (`#e6e4f0`), the road to a violet black.
 - **Day:** deep blue to pale, a flat sun and flat clouds. The name, the greeting and the ring are white, the road is grey.
 
+An airliner crosses it now and then, small and high, over the greeting: white with a trail by day, warm with its lights on by dusk, its lights alone by night.
+
 They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `road-edge`), which the night sets from the palette above. The focus ring is white by dusk and by day.
 
 ### Named Rules

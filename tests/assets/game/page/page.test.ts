@@ -4,6 +4,7 @@ import {
     measureBounds,
     measureViewport,
     measurePieces,
+    measureSky,
     isControl,
     pieceAt,
     prefersReducedMotion,
@@ -263,6 +264,21 @@ describe('measureViewport', () => {
             width: 1000,
             height: 700,
         });
+    });
+});
+
+describe('measureSky', () => {
+    it('is as wide as the page, and clear down to the highest text to be read on it', () => {
+        document.body.innerHTML = `<main>
+            <p data-quiet>low</p><p data-quiet>high</p><p>on a panel</p>
+        </main>`;
+        document.querySelectorAll('p').forEach((text, i) => {
+            const top = [300, 80, 10][i] ?? 0;
+            vi.spyOn(text, 'offsetTop', 'get').mockReturnValue(top);
+        });
+        rootIs({ clientWidth: 1000 });
+
+        expect(measureSky(select('main'))).toEqual({ width: 1000, clear: 80 });
     });
 });
 

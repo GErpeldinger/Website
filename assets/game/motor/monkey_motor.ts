@@ -98,6 +98,11 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         return this.#context.outing.away;
     }
 
+    // He is at rest there, no longer on his way.
+    get seated(): boolean {
+        return this.#context.outing.seated;
+    }
+
     // A request that needs a frame each time is pending: the loop must go on.
     get busy(): boolean {
         return this.#task?.poll !== undefined || this.#context.outing.astray;
@@ -155,6 +160,12 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                     done('done');
                 },
             );
+        }
+        if (type === 'watch') {
+            const { at, ms } = request;
+            return this.#overlays.add({ watch: at ? { at } : {} }, ms, () => {
+                done('done');
+            });
         }
         // Losing the cigarette is instant, with nothing to end, so a reflex may ask for it.
         if (type === 'lose') {

@@ -1,7 +1,8 @@
 /* The sky (templates/partials/sky.html.twig): the night, and over it a layer for each other time
    of day, so that a change is a cross-fade. */
 .sky,
-.sky-layer {
+.sky-layer,
+.sky-air {
     position: absolute;
     inset: 0;
 }

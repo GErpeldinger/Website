@@ -6,6 +6,7 @@ import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
 import { holdCigarette } from './hold_up';
+import { planes } from './planes';
 import { EDGE } from './poses';
 import { putBesideHim, putOnName } from './put_down';
 import { shows } from './shows';
@@ -484,6 +485,7 @@ export const scenarios: readonly Scenario[] = [
         note: 'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',
         run: putItDown(putBesideHim),
     },
+    ...planes,
     {
         label: 'Piece hits him',
         note: 'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',

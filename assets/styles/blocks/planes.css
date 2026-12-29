@@ -1,0 +1,126 @@
+/* The planes that cross the sky, behind the hologram and the content. Only the game imports this file,
+   and it makes the elements: it gives each its size, the two ends of its way (--from, --to), its
+   course and how long it takes. The browser moves them by itself: nothing here needs the game's loop. */
+@layer blocks {
+    .airliner {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: var(--size);
+        height: var(--size);
+        color: var(--contrail);
+        transform: rotate(var(--course));
+        animation: plane-cross linear both;
+    }
+
+    .airliner > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .airliner .fuselage {
+        fill: var(--airliner);
+    }
+
+    .airliner .wings {
+        fill: var(--airliner-wing);
+    }
+
+    .airliner .engines {
+        fill: var(--airliner-shade);
+    }
+
+    /* By night, it is its lights and nothing else. */
+    .airliner .contrail,
+    .airliner .airframe {
+        transition: opacity var(--sky-fade);
+    }
+
+    [data-time-of-day='night'] .airliner .contrail,
+    [data-time-of-day='night'] .airliner .airframe {
+        opacity: 0;
+    }
+
+    /* Its lights, placed on the frame of the art. They come on at dusk. */
+    .airliner > i {
+        position: absolute;
+        top: var(--y);
+        left: var(--x);
+        width: var(--lamp);
+        height: var(--lamp);
+        margin: calc(var(--lamp) / -2);
+        border-radius: var(--radius-round);
+        background: radial-gradient(
+            circle closest-side,
+            var(--glow) 30%,
+            transparent
+        );
+        transition: opacity var(--sky-fade);
+    }
+
+    [data-time-of-day='day'] .airliner > i {
+        display: none;
+    }
+
+    .airliner > [data-lamp='port'] {
+        --glow: var(--lamp-port);
+    }
+
+    .airliner > [data-lamp='starboard'] {
+        --glow: var(--lamp-starboard);
+    }
+
+    .airliner > [data-lamp='beacon'] {
+        --glow: var(--lamp-port);
+
+        animation: plane-beacon 1.3s linear infinite;
+    }
+
+    .airliner > [data-lamp='strobe'] {
+        --glow: var(--lamp-white);
+
+        animation: plane-strobe 1.3s linear infinite;
+    }
+
+    @keyframes plane-cross {
+        from {
+            translate: var(--from);
+        }
+
+        to {
+            translate: var(--to);
+        }
+    }
+
+    /* Lit for a moment; the strobe twice, half a beat later. */
+    @keyframes plane-beacon {
+        0%,
+        20%,
+        100% {
+            opacity: 0;
+        }
+
+        6%,
+        12% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes plane-strobe {
+        0%,
+        50%,
+        56%,
+        62%,
+        68%,
+        100% {
+            opacity: 0;
+        }
+
+        53%,
+        65% {
+            opacity: 1;
+        }
+    }
+}

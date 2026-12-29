@@ -1,0 +1,19 @@
+{
+    "airliner": {
+        "first": { "least": 50000, "most": 75000 },
+        "every": { "least": 120000, "most": 240000 },
+        "pixelsPerSecond": 42,
+        "size": { "least": 10, "most": 28, "share": 0.42 },
+        "lowest": 110,
+        "margin": 0.1,
+        "trail": 10.4,
+        "seen": 0.3,
+        "watched": { "chance": 0.6, "looks": 9, "each": 500, "back": 400 },
+        "lamps": {
+            "port": { "x": 33, "y": 4 },
+            "starboard": { "x": 33, "y": 96 },
+            "beacon": { "x": 58, "y": 50 },
+            "strobe": { "x": 4, "y": 50 }
+        }
+    }
+}

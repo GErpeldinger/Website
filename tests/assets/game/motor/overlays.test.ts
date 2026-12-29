@@ -131,3 +131,61 @@ describe('an overlay', () => {
         expect(last().mood).toBe('cross');
     });
 });
+
+describe('looking up', () => {
+    const at = { x: 600, y: 40 };
+
+    it('turns his head to a point for its time, over what he does, then as asked last', () => {
+        const { last, ask, wait } = setup();
+        ask({ type: 'pose', pose: 'smoke' });
+        expect(last().watch).toBeUndefined();
+
+        const look = ask({ type: 'watch', at, ms: 500 }, 'overlay');
+        expect(last()).toMatchObject({ pose: 'smoke', watch: { at } });
+        ask({ type: 'mood', mood: 'scared', ms: 250 }, 'overlay');
+        expect(last().watch).toEqual({ at });
+        const back = ask({ type: 'watch', ms: 250 }, 'overlay');
+        expect(last().watch).toEqual({});
+
+        wait(250);
+        expect(back.outcomes).toEqual(['done']);
+        expect(last().watch).toEqual({ at });
+        wait(250);
+        expect(look.outcomes).toEqual(['done']);
+        expect(last().watch).toBeUndefined();
+    });
+
+    it('is given up with its task', () => {
+        const { last, ask } = setup();
+
+        ask({ type: 'watch', at, ms: 500 }, 'overlay').task.cancel();
+
+        expect(last().watch).toBeUndefined();
+    });
+
+    it('is no move of his body', () => {
+        const { last, ask } = setup();
+
+        expect(ask({ type: 'watch', at, ms: 500 }).outcomes).toEqual([
+            'failed',
+        ]);
+        expect(last().watch).toBeUndefined();
+    });
+
+    it('shows while his head is free: not as he walks, nor in a pose that needs it', () => {
+        const { last, ask, frame } = setup();
+        ask({ type: 'watch', at, ms: 60_000 }, 'overlay');
+        for (const pose of ['smoke', 'talk'] as const) {
+            ask({ type: 'pose', pose });
+            expect(last().watch, pose).toEqual({ at });
+        }
+
+        ask({ type: 'pose', pose: 'whistle' });
+        expect(last().watch).toBeUndefined();
+
+        ask({ type: 'walk', x: 600 });
+        frame(2);
+        expect(last().gait).toBe('walk');
+        expect(last().watch).toBeUndefined();
+    });
+});

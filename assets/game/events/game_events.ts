@@ -50,6 +50,13 @@ export type RebuildNumber =
 export type Surprise = 'typo' | 'crooked' | 'topple' | 'whistle';
 export type RebuildStyle = 'showman' | 'foreman' | 'grump';
 
+// A plane the director sends over: that of a seed and a turn (from 0), or the page's next one.
+interface PlaneWish {
+    kind: 'airliner';
+    seed?: number;
+    turn?: number;
+}
+
 // What a rebuild is asked to be, by the director panel: that of a seed and a number (from 0), which
 // are the page's own when not said, and any part of it by name. Otherwise its turn decides.
 export interface RebuildWish {
@@ -150,6 +157,10 @@ export interface GameEvents {
     'chores.finished': undefined;
     // The director wishes the monkey to miss each throw of the search that comes. Nothing else says it.
     'misses.wished': { how: Miss };
+    // An airliner is well in sight.
+    'airliner.passing': undefined;
+    // The director sends a plane over the page. Nothing else says it.
+    'plane.wished': PlaneWish;
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

@@ -64,6 +64,16 @@
     --sun: #ffd84d;
     --cloud: #fff;
 
+    /* The planes, and the lights of an airliner. */
+    --airliner: #fff;
+    --airliner-wing: #d5e3f0;
+    --airliner-shade: #8fa9c2;
+    --contrail: #fff;
+    --lamp: 5px;
+    --lamp-port: #ff4b3e;
+    --lamp-starboard: #45e08a;
+    --lamp-white: #fff;
+
     /* What the hologram shows of the page: written in its light, on a dark haze. */
     --beam: #8fe6ff;
     --beam-soft: #c4ecfa;
@@ -144,6 +154,10 @@
     --focus: #fff;
     --road: #2a2536;
     --road-edge: #6a5a72;
+    --airliner: #ffdcc2;
+    --airliner-wing: #d3a3a0;
+    --airliner-shade: #6d5a80;
+    --contrail: #ffb995;
 }
 
 :root[data-time-of-day='day'] {

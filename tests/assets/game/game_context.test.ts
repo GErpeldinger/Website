@@ -87,6 +87,7 @@ describe('what the game tells his behaviours', () => {
             hanging: false,
             seats: [],
             perched: false,
+            seated: false,
             places: [],
         });
     });

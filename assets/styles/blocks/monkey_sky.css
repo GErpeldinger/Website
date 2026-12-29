@@ -1,0 +1,21 @@
+/* The monkey and what crosses the sky, over the pose he is in (monkey.css): the module that draws him
+   imports both, this one last. `--lean` is how far his head leans towards what he watches. */
+@layer blocks {
+    .monkey[data-watching] .head {
+        transform: rotate(var(--lean));
+        transition: transform 500ms linear;
+        animation: none;
+    }
+
+    /* Back to where the pose has it. */
+    .monkey[data-watching='back'] .head {
+        transform: none;
+    }
+
+    /* Chin up: his face rises on his head. */
+    .monkey[data-watching='sky']
+        .head
+        > :is(.face, .face + path, .beard, .mouth, .shades, .eyes-white, .cig) {
+        translate: 0 -4px;
+    }
+}

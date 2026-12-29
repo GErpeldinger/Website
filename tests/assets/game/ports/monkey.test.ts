@@ -80,6 +80,7 @@ describe('the monkey requests', () => {
             | 'stop'
             | 'pose'
             | 'mood'
+            | 'watch'
             | 'carry'
             | 'scoop'
             | 'kick'

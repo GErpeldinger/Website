@@ -1,4 +1,5 @@
 import '../../styles/blocks/monkey.css';
+import '../../styles/blocks/monkey_sky.css';
 import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
@@ -17,6 +18,8 @@ export interface Appearance {
     cigarette: CigaretteLook;
     // Where his hand holds the page as the visitor pulls him away, from his middle and turned as he is.
     reach?: Point | undefined;
+    // What he looks up at, on the page; without a point, his head comes back.
+    watch?: { at?: Point } | undefined;
 }
 
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
@@ -24,6 +27,9 @@ export interface Appearance {
 const FRAME = { width: 56, height: 72 };
 // How far the glow of his eyes moves towards the pointer, in the art's units.
 const GLANCE = 3;
+// How far his head leans for each degree what he looks at is off his vertical, and at most, in degrees.
+const LEAN = 0.7;
+const MOST_LEAN = 30;
 
 // The monkey's picture: the SVG, placed on the page and set to a pose, a mood and a way of facing,
 // with his eyes on the pointer. It decides none of them: the Motor does.
@@ -32,6 +38,7 @@ export class Look {
     readonly #pupils: SVGElement[];
     #at: Point | undefined;
     #target: Point | undefined;
+    #watched: Point | undefined;
     #facing: Facing = 'right';
 
     // The picture is parsed from `source`, the art of the monkey unless a test brings its own.
@@ -65,6 +72,7 @@ export class Look {
         behind,
         cigarette,
         reach,
+        watch,
     }: Appearance): void {
         const { dataset } = this.element;
         dataset.pose = pose;
@@ -86,6 +94,7 @@ export class Look {
         if (reach) {
             this.#stretch(reach);
         }
+        this.#watch(watch);
         this.#glance();
     }
 
@@ -127,10 +136,35 @@ export class Look {
         hand?.setAttribute('cy', at.y);
     }
 
+    // His head follows what crosses the sky. The art is flipped when he faces left.
+    #watch(watch: Appearance['watch']): void {
+        const { dataset, style } = this.element;
+        this.#watched = watch?.at;
+        if (!watch) {
+            delete dataset.watching;
+            return;
+        }
+        const { at } = watch;
+        dataset.watching = at ? 'sky' : 'back';
+        if (at && this.#at) {
+            const aside =
+                (Math.atan2(at.x - this.#at.x, this.#at.y - at.y) * 180) /
+                Math.PI;
+            const lean = Math.max(
+                -MOST_LEAN,
+                Math.min(MOST_LEAN, aside * LEAN),
+            );
+            style.setProperty(
+                '--lean',
+                `${(this.#facing === 'left' ? lean : -lean).toFixed(1)}deg`,
+            );
+        }
+    }
+
     // The eye glow moves towards the target, mirrored when he faces left (the art is flipped).
     #glance(): void {
         const at = this.#at;
-        const target = this.#target;
+        const target = this.#watched ?? this.#target;
         for (const pupil of this.#pupils) {
             if (!at || !target) {
                 pupil.removeAttribute('transform');

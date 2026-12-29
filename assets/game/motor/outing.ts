@@ -54,7 +54,12 @@ export class Outing {
 
     // Between the road and the place, whatever was taking him to one or the other: he can't stay there.
     get astray(): boolean {
-        return this.#trip !== undefined && this.#trip.staying !== true;
+        return this.away && !this.seated;
+    }
+
+    // At rest in the place he went to.
+    get seated(): boolean {
+        return this.#trip?.staying === true;
     }
 
     get walking(): boolean {

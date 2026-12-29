@@ -215,6 +215,64 @@ describe('what it shows', () => {
     });
 });
 
+describe('looking up', () => {
+    const watching = (
+        at: { x: number; y: number },
+        facing: Appearance['facing'] = 'right',
+    ): Look => {
+        const { look } = mount();
+        look.place({ x: 300, y: 600 }, 0);
+        look.show({ ...calm, facing, watch: { at } });
+        return look;
+    };
+    const lean = ({ element }: Look): string =>
+        element.style.getPropertyValue('--lean');
+
+    it('leans his head away from what he watches, chin towards it, whichever way he faces', () => {
+        const right = { x: 500, y: 100 };
+        expect(watching(right).element.dataset.watching).toBe('sky');
+        expect(lean(watching(right))).toBe('-15.3deg');
+        expect(lean(watching(right, 'left'))).toBe('15.3deg');
+        expect(lean(watching({ x: 100, y: 100 }))).toBe('15.3deg');
+        expect(lean(watching({ x: 300, y: 100 }))).toMatch(/^-?0\.0deg$/);
+    });
+
+    it('goes no further than his neck does', () => {
+        expect(lean(watching({ x: 2300, y: 100 }))).toBe('-30.0deg');
+        expect(lean(watching({ x: -1700, y: 100 }))).toBe('30.0deg');
+    });
+
+    it('has his eyes on it rather than on the pointer', () => {
+        const { look } = mount();
+        look.place({ x: 300, y: 600 }, 0);
+        look.lookAt({ x: 900, y: 600 });
+        const [pupil] = pupils(look);
+        const atPointer = pupil?.getAttribute('transform');
+
+        look.show({ ...calm, watch: { at: { x: 300, y: 100 } } });
+        expect(pupil?.getAttribute('transform')).not.toBe(atPointer);
+
+        look.show({ ...calm, watch: {} });
+        expect(pupil?.getAttribute('transform')).toBe(atPointer);
+    });
+
+    it('brings his head back, then leaves it to the pose', () => {
+        const look = watching({ x: 500, y: 100 });
+
+        look.show({ ...calm, watch: {} });
+        expect(look.element.dataset.watching).toBe('back');
+
+        look.show(calm);
+        expect(look.element.hasAttribute('data-watching')).toBe(false);
+    });
+
+    it('waits to be placed to lean', () => {
+        const { look } = mount();
+        look.show({ ...calm, watch: { at: { x: 500, y: 100 } } });
+        expect(lean(look)).toBe('');
+    });
+});
+
 describe('his cigarette', () => {
     it('is in his mouth, which the art shows when nothing says otherwise', () => {
         const { look } = mount();

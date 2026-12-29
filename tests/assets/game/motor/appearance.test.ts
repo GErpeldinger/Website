@@ -180,6 +180,20 @@ describe('seated on the edge of a piece', () => {
         expect(last().pose).toBe('perch');
     });
 
+    it('leaves his head free to follow what crosses the sky', () => {
+        const { monkey, last, frame, ask } = setup({
+            specs: [spec(1, 500, 300)],
+        });
+        put(monkey, { x: 500, y: 244 });
+        frame(20);
+        ask(PERCH);
+        const at = { x: 700, y: 100 };
+
+        ask({ type: 'watch', at, ms: 500 }, 'overlay');
+
+        expect(last()).toMatchObject({ pose: 'perch', watch: { at } });
+    });
+
     it('is standing in the hand, in the air and on the floor, whatever he was asked', () => {
         const { world, monkey, last, frame, until, ask } = setup({
             specs: [spec(1, 500, 300)],

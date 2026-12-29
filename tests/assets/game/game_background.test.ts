@@ -64,11 +64,12 @@ const seated = (x = 300, y?: number): Playing => {
 };
 
 describe('the background', () => {
-    it('is told to his behaviours: its places, and that he is in it', () => {
+    it('is told to his behaviours: its places, and that he sits in it', () => {
         const { game } = seated();
         expect(contextOf(game)).toMatchObject({
             places: ['bench'],
             inBackground: true,
+            seated: true,
         });
 
         game.showScenery(undefined);

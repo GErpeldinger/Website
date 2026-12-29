@@ -34,6 +34,15 @@ const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
     'gaze',
 ]);
 
+// Poses that leave his head free to look elsewhere.
+const AT_EASE: ReadonlySet<Pose> = new Set([
+    'stand',
+    'smoke',
+    'talk',
+    'sit',
+    'perch',
+]);
+
 // How he holds himself, kept until a request changes it. The pace is that of the walk he drives,
 // which says how his legs step while he moves.
 export interface Stance {
@@ -112,8 +121,9 @@ export const appearanceIn = (situation: Situation): Appearance => {
             !body.flying &&
             !body.hanging &&
             body.heading !== 0);
+    const pose = poseIn(situation);
     return {
-        pose: poseIn(situation),
+        pose,
         mood: overlay.mood ?? stance.mood,
         facing: stance.facing,
         gait: steps ? stance.pace : undefined,
@@ -121,5 +131,6 @@ export const appearanceIn = (situation: Situation): Appearance => {
         behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
         reach: hold && fromHim(body, hold),
+        watch: !steps && AT_EASE.has(pose) ? overlay.watch : undefined,
     };
 };

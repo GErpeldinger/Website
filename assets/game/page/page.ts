@@ -30,6 +30,19 @@ export const measureViewport = (): Box => {
     };
 };
 
+// The sky over the page: how wide it is, and where the highest of the text that must stay readable on it
+// is. Where the page puts it, wherever the game has thrown it.
+export const measureSky = (
+    root: ParentNode,
+): { width: number; clear: number } => ({
+    width: document.documentElement.clientWidth,
+    clear: Math.min(
+        ...[...root.querySelectorAll<HTMLElement>('[data-quiet]')].map(
+            ({ offsetTop }) => offsetTop,
+        ),
+    ),
+});
+
 // A body smaller than this would slip through anything.
 const MIN_SIZE = 10;
 

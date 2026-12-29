@@ -87,3 +87,4 @@ A blind visitor gets the page, the dock's buttons and the monkey's lines, which 
 - A short message in the browser console.
 - A "served in N ms" line in the footer.
 - Find the tests that detect nothing the others miss: Stryker with `disableBail` lists every test that kills each mutant. Slow, so folder by folder, and each candidate is read before it goes: some describe a behaviour worth stating.
+- Hot reload in dev. Every change to the game reloads the whole page (Vite): no module accepts an update, as the game holds a live state (the world, the pieces, the monkey) made from them. A first step: take the text and the settings that hold no state, or stop and start the game in place. FrankenPHP's `hot_reload` would only refresh the browser for PHP and Twig, and its morphing of the page would undo what the game did to it.

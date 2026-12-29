@@ -344,7 +344,8 @@ describe('the bubble in the viewport', () => {
         viewport.y = 600;
         window.dispatchEvent(new Event('scroll'));
 
-        expect(bubble().style.transform).toBe('translate(250.0px, 608.0px)');
+        // Beside him: over him, it would be on his face.
+        expect(bubble().style.transform).toBe('translate(334.0px, 650.0px)');
     });
 
     it('is placed again when the window is resized', () => {

@@ -23,11 +23,15 @@ export const LINE_TIME = 3200;
 // Between the speaker's centre and the bubble's bottom edge, and from the viewport's edges.
 const ABOVE = 58;
 const MARGIN = 8;
+// Near the top of what is seen, it comes down as far as his hair, then goes beside him or under his feet.
+const HEAD = 38;
+const BESIDE = 34;
+const UNDER = 56;
 
 const clamp = (value: number, min: number, max: number): number =>
     Math.max(min, Math.min(max, value));
 
-// The speech bubble: one at a time, above the speaker and kept inside the viewport, gone after
+// The speech bubble: one at a time, clear of the speaker's face and kept inside the viewport, gone after
 // 3.2 s. The element is in the page from the start and only its text changes, so that a screen
 // reader (`role="status"`, polite) announces each line as it arrives.
 export class Voice {
@@ -71,22 +75,35 @@ export class Voice {
             this.#measure();
         }
         const at = anchor();
-        const view = viewport();
-        const { width, height } = this.#size;
-        const x = clamp(
-            at.x - width / 2,
-            view.x + MARGIN,
-            view.x + view.width - width - MARGIN,
-        );
-        const above = (down: number): number =>
-            clamp(
-                at.y + down - ABOVE - height,
-                view.y + MARGIN,
-                view.y + view.height - height - MARGIN,
-            );
-        const y = above(0);
+        const { x, y } = this.#spot(at, viewport(), 0, drop());
+        const seated = this.#spot(at, viewport(), drop(), drop());
         style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-        style.translate = `0px ${(above(drop()) - y).toFixed(1)}px`;
+        style.translate = `0px ${(seated.y - y).toFixed(1)}px`;
+    }
+
+    // Where it goes for a speaker drawn `down` px lower. Above him, unless that is over his face: then it is
+    // on the side that has room for it, or under him. `seat` is where he ends, for it to choose once.
+    #spot(at: Point, view: Box, down: number, seat: number): Point {
+        const { width, height } = this.#size;
+        const [left, top] = [view.x + MARGIN, view.y + MARGIN];
+        const right = view.x + view.width - width - MARGIN;
+        const bottom = view.y + view.height - height - MARGIN;
+        const y = at.y + down;
+        if (at.y + seat - HEAD - height >= top) {
+            return {
+                x: clamp(at.x - width / 2, left, right),
+                y: clamp(y - ABOVE - height, top, bottom),
+            };
+        }
+        const beside = [at.x + BESIDE, at.x - BESIDE - width].find(
+            (x) => x >= left && x <= right,
+        );
+        return beside === undefined
+            ? {
+                  x: clamp(at.x - width / 2, left, right),
+                  y: clamp(y + UNDER, top, bottom),
+              }
+            : { x: beside, y: clamp(y - height / 2, top, bottom) };
     }
 
     stop(): void {

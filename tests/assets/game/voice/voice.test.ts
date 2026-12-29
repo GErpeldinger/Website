@@ -163,7 +163,7 @@ describe('placing it', () => {
     );
 
     it.each([
-        { y: 20, top: '8.0' },
+        { y: 76, top: '8.0' },
         { y: 96, top: '8.0' },
         { y: 97, top: '9.0' },
         { y: 849, top: '761.0' },
@@ -183,6 +183,45 @@ describe('placing it', () => {
             );
         },
     );
+
+    it('goes beside him rather than over his face, on the side with room', () => {
+        const { bubble, say, anchor, voice } = setup();
+        say('Salut');
+
+        anchor.y = 75;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(534.0px, 60.0px)');
+        anchor.y = 10;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(534.0px, 8.0px)');
+        anchor.x = 900;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(766.0px, 8.0px)');
+    });
+
+    it('goes beside him up to the very edges of what is seen', () => {
+        const { bubble, say, anchor, viewport, voice } = setup();
+        say('Salut');
+        anchor.y = 10;
+        anchor.x = 858;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(892.0px, 8.0px)');
+
+        viewport.width = 270;
+        anchor.x = 142;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(8.0px, 8.0px)');
+    });
+
+    it('goes under him when there is no room beside him either', () => {
+        const { bubble, say, anchor, viewport, voice } = setup();
+        viewport.width = 220;
+        anchor.x = 110;
+        anchor.y = 60;
+        say('Salut');
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(60.0px, 116.0px)');
+    });
 
     it('comes down with him as he sits, by itself so that the stylesheet can ease it', () => {
         const { bubble, say, anchor, seat, voice } = setup();

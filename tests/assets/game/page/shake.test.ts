@@ -116,6 +116,28 @@ describe('Shake', () => {
         expect(element.style.translate).toBe('');
     });
 
+    it('dies down as slowly as it is told', () => {
+        const { element, shake } = setup(() => 1);
+
+        shake.trigger(10, 0.9);
+        shake.step(STEP);
+        shake.step(STEP);
+
+        expect(element.style.translate).toBe('4.5px 4.5px');
+    });
+
+    it('is not weakened by another, nor slowed', () => {
+        const { element, shake } = setup(() => 1);
+        shake.trigger(10);
+
+        shake.trigger(10, 0.9);
+        shake.trigger(5, 0.9);
+        shake.step(STEP);
+        expect(element.style.translate).toBe('5.0px 5.0px');
+        shake.step(STEP);
+        expect(element.style.translate).toBe('4.3px 4.3px');
+    });
+
     it('restarts from the new strength when triggered again', () => {
         const { element, shake } = setup(() => 1);
         shake.trigger(1);

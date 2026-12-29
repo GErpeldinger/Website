@@ -118,10 +118,10 @@ describe('the hologram controller', () => {
         await settle();
         expect(mocks.hologram.disturb).not.toHaveBeenCalled();
         explode();
-        expect(mocks.hologram.disturb).toHaveBeenCalledExactlyOnceWith({
-            x: 500,
-            y: 300,
-        });
+        expect(mocks.hologram.disturb).toHaveBeenCalledExactlyOnceWith(
+            { x: 500, y: 300 },
+            1,
+        );
         say('game:stopped');
         explode();
         expect(mocks.hologram.disturb).toHaveBeenCalledTimes(1);
@@ -131,6 +131,21 @@ describe('the hologram controller', () => {
         await settle();
         explode();
         expect(mocks.hologram.disturb).toHaveBeenCalledTimes(2);
+    });
+
+    it('trembles as a jet passes, less than under a bomb', async () => {
+        play();
+        await settle();
+
+        events.emit('jet.passing', { at: { x: 640, y: 200 } });
+
+        expect(mocks.hologram.disturb).toHaveBeenCalledExactlyOnceWith(
+            { x: 640, y: 200 },
+            0.45,
+        );
+        say('game:stopped');
+        events.emit('jet.passing', { at: { x: 640, y: 200 } });
+        expect(mocks.hologram.disturb).toHaveBeenCalledTimes(1);
     });
 
     it('goes without the bombs where there is no hologram', async () => {

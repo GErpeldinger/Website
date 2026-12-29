@@ -1,28 +1,8 @@
-import type { ClockView } from '../clock/clock';
-import type { EventBus } from '../events/event_bus';
-import type { GameEvents } from '../events/game_events';
 import { stopAll, type Listening } from '../ports/listening';
 import data from './air_traffic.json';
 import art from './airliner.svg?raw';
-import { draw, nowAndThen } from './crossing';
-import {
-    airlinerFlight,
-    placeOf,
-    type Flight,
-    type OpenSky,
-    type Turn,
-} from './flight';
-
-export interface PlanesOptions {
-    // The slot of the sky they fly in: a page without one has none.
-    air: HTMLElement | null;
-    sky: () => OpenSky;
-    events: EventBus<GameEvents>;
-    clock: ClockView;
-    random: () => number;
-    // Nothing crosses the sky: under reduced motion.
-    still: boolean;
-}
+import { draw, fly, type PlanesOptions } from './crossing';
+import { airlinerFlight, placeOf, type Flight } from './flight';
 
 const { lamps, seen } = data.airliner;
 
@@ -37,51 +17,39 @@ const lit = (element: HTMLElement): HTMLElement => {
     return element;
 };
 
-// The airliners, high over the page: when each comes, its element while it is there, and where it is
-// for who looks up. Each costs the loop a wake as it comes, is well in sight, and is gone.
-export const airliners = ({
-    air,
-    sky,
-    events,
-    clock,
-    random,
-    still,
-}: PlanesOptions): Listening => {
+// The airliners, high over the page: the element of each while it is there, and where it is for who
+// looks up. Each costs the loop a wake as it comes, is well in sight, and is gone.
+export const airliners = (options: PlanesOptions): Listening => {
+    const { air, sky, events, clock, still } = options;
     if (!air || still) {
         return { source: () => ({}), stop: (): void => undefined };
     }
-    const own: Turn = { seed: random(), turn: 0 };
     let crossing:
         { flight: Flight; since: number; end: () => void } | undefined;
     const end = (): void => {
         crossing?.end();
+        crossing = undefined;
     };
-    // The last one that came is the one to look at: two only meet when the director sends one.
-    const launch = (turn: Turn): void => {
+    const stop = fly(options, 'airliner', (turn) => {
+        // The last one that came is the one to look at: two only meet when the director sends one.
         end();
         const flight = airlinerFlight(sky(), turn);
         const element = lit(draw('airliner', art, flight));
         air.append(element);
-        const leave = [
-            clock.after(flight.ms * seen, () => {
-                events.emit('airliner.passing', undefined);
-            }),
-            clock.after(flight.ms, end),
-        ];
         crossing = {
             flight,
             since: clock.now(),
-            end: (): void => {
-                stopAll(leave)();
-                element.remove();
-                crossing = undefined;
-            },
+            end: stopAll([
+                clock.after(flight.ms * seen, () => {
+                    events.emit('airliner.passing', undefined);
+                }),
+                clock.after(flight.ms, end),
+                (): void => {
+                    element.remove();
+                },
+            ]),
         };
-    };
-    const next = (): void => {
-        launch({ ...own });
-        own.turn++;
-    };
+    });
     return {
         source: () =>
             crossing
@@ -92,18 +60,7 @@ export const airliners = ({
                       ),
                   }
                 : {},
-        stop: stopAll([
-            nowAndThen(clock, random, data.airliner, next),
-            events.on('plane.wished', ({ seed, turn }) => {
-                if (seed === undefined || turn === undefined) {
-                    next();
-                } else {
-                    launch({ seed, turn });
-                }
-            }),
-            // Its way was drawn for the page as it was.
-            events.on('page.measured', end),
-            end,
-        ]),
+        // Its way was drawn for the page as it was.
+        stop: stopAll([stop, events.on('page.measured', end), end]),
     };
 };

@@ -273,6 +273,16 @@ describe('looking up', () => {
     });
 });
 
+it('says when he ducks, and when he is over it', () => {
+    const { look } = mount();
+
+    look.show({ ...calm, ducking: true });
+    expect(look.element.hasAttribute('data-ducking')).toBe(true);
+
+    look.show(calm);
+    expect(look.element.hasAttribute('data-ducking')).toBe(false);
+});
+
 describe('his cigarette', () => {
     it('is in his mouth, which the art shows when nothing says otherwise', () => {
         const { look } = mount();

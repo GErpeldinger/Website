@@ -18,6 +18,7 @@ describe('what he looks like', () => {
             held: false,
             behind: false,
             cigarette: 'lit',
+            ducking: false,
         });
     });
 
@@ -180,7 +181,7 @@ describe('seated on the edge of a piece', () => {
         expect(last().pose).toBe('perch');
     });
 
-    it('leaves his head free to follow what crosses the sky', () => {
+    it('has him follow what crosses the sky, and duck under it', () => {
         const { monkey, last, frame, ask } = setup({
             specs: [spec(1, 500, 300)],
         });
@@ -192,6 +193,8 @@ describe('seated on the edge of a piece', () => {
         ask({ type: 'watch', at, ms: 500 }, 'overlay');
 
         expect(last()).toMatchObject({ pose: 'perch', watch: { at } });
+        ask({ type: 'duck', ms: 500 }, 'overlay');
+        expect(last()).toMatchObject({ pose: 'perch', ducking: true });
     });
 
     it('is standing in the hand, in the air and on the floor, whatever he was asked', () => {

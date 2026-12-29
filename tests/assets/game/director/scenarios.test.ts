@@ -661,6 +661,25 @@ describe('the cigarette scenarios', () => {
         ]);
     });
 
+    it('sends a jet once he has put one of them back badly', () => {
+        const { game, events } = setup();
+        const frames = framesEvery(100);
+        pageWidth(1000);
+        const link = place({ physics: 'link' }, rect(100, 400, 100, 40));
+        monkeyAtCentre(300, 650);
+        const heard = vi.fn();
+        events.on('misses.wished', heard);
+        events.on('plane.wished', heard);
+
+        run('A jet over a crooked page', game);
+        frames.step(40);
+        expect(heard.mock.calls).toEqual([[{ how: 'turned' }, 'director']]);
+        link.style.transform = 'translate(0px, 0px) rotate(0.3rad)';
+        frames.step(50);
+
+        expect(heard).toHaveBeenLastCalledWith({ kind: 'jet' }, 'director');
+    });
+
     it('touches nothing for them when he has none to lose', () => {
         const { game } = setup();
         monkeyAtCentre(300, 650).dataset.cigarette = 'lost';
@@ -973,6 +992,8 @@ describe('the list', () => {
             ['His cigarette on the name', true],
             ['His cigarette on a piece beside him', true],
             ['An airliner passes', true],
+            ['A fighter jet passes', true],
+            ['A jet over a crooked page', true],
             ['Piece hits him', true],
         ]);
         expect(scenarios.flatMap(({ note }) => (note ? [note] : []))).toEqual([
@@ -1011,6 +1032,8 @@ describe('the list', () => {
             'Puts the page back, knocks it off, and the hand sets it down on the first letter: he looks up at it, jumps, grumbles, and after 8 s turns super-monkey.',
             'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',
             'High in the sky, at the top of the page: about 38 s on a wide one. Well in sight, he may look up, if he is doing nothing. None under reduced motion.',
+            'Low and fast: watch the page tremble, the hologram and the monkey. One, or two together. By day only, and none under reduced motion or on a weak device.',
+            'Has him put the pieces between him and his cigarette back badly, then sends the jet: each that hangs badly falls six times in ten. By day only.',
             'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',
         ]);
     });

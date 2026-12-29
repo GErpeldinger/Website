@@ -1,12 +1,15 @@
 import type { Point } from '../events/game_events';
-import { chance, diceOf } from '../projection/dice';
+import { chance, diceOf, type Dice } from '../projection/dice';
 import { clamp, lerp } from '../projection/vector';
 import data from './air_traffic.json';
 
-// The sky as the page leaves it to the planes: its width, and how high the first text on it is.
+// The sky as the page leaves it to the planes: its width, how high the first text on it is, and the part
+// of it in sight.
 export interface OpenSky {
     width: number;
     clear: number;
+    top: number;
+    height: number;
 }
 
 // Which flight of the page it is, from 0: the same seed and turn always give the same one.
@@ -33,7 +36,7 @@ const courseOf = (from: Point, to: Point): number =>
 // An airliner stays over the first line of the text, whose colour is that of its trail, and is as
 // small as the room there. It is gone once its trail is.
 export const airlinerFlight = (
-    { width, clear }: OpenSky,
+    { width, clear }: Pick<OpenSky, 'width' | 'clear'>,
     { seed, turn }: Turn,
 ): Flight => {
     // The turn first: the dice barely tell apart two names that differ by their end.
@@ -58,6 +61,67 @@ export const airlinerFlight = (
         to,
         course: courseOf(from, to),
         ms: (Math.hypot(to.x - from.x, to.y - from.y) / pixelsPerSecond) * 1000,
+    };
+};
+
+// The jets that pass together, the leader first.
+export interface Pass {
+    jets: readonly [Flight, ...Flight[]];
+    // The part of the leader's way at which it is over the middle of the page.
+    over: number;
+}
+
+const {
+    size: jetSizes,
+    enters,
+    leaves,
+    crossing,
+    trail: wake,
+    pair,
+    wingman,
+} = data.jet;
+
+export interface Range {
+    least: number;
+    most: number;
+}
+
+const within = ({ least, most }: Range, roll: Dice): number =>
+    lerp(least, most, roll());
+
+// One jet, or two, climb across what the visitor sees, in the same time on every page.
+export const jetPass = (
+    { width, top, height }: OpenSky,
+    { seed, turn }: Turn,
+): Pass => {
+    const roll = diceOf(`${String(turn)} jet ${String(seed)}`);
+    const size = clamp(width * jetSizes.share, jetSizes.least, jetSizes.most);
+    const rightwards = chance(roll, 0.5);
+    const from = {
+        x: rightwards ? -size : width,
+        y: top + height * within(enters, roll),
+    };
+    const to = {
+        x: rightwards ? width + size * wake : -size * (wake + 1),
+        y: top + height * within(leaves, roll),
+    };
+    const way = Math.abs(to.x - from.x);
+    const leader: Flight = {
+        size,
+        from,
+        to,
+        course: courseOf(from, to),
+        ms: (way / width) * crossing,
+    };
+    const lower = ({ x, y }: Point): Point => ({
+        x,
+        y: y + size * wingman.beside,
+    });
+    return {
+        jets: chance(roll, pair)
+            ? [leader, { ...leader, from: lower(from), to: lower(to) }]
+            : [leader],
+        over: (width + size) / 2 / way,
     };
 };
 

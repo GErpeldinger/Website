@@ -15,5 +15,18 @@
             "beacon": { "x": 58, "y": 50 },
             "strobe": { "x": 4, "y": 50 }
         }
+    },
+    "jet": {
+        "first": { "least": 180000, "most": 480000 },
+        "every": { "least": 300000, "most": 720000 },
+        "crossing": 1050,
+        "size": { "least": 110, "most": 250, "share": 0.19 },
+        "enters": { "least": 0.24, "most": 0.36 },
+        "leaves": { "least": 0.02, "most": 0.1 },
+        "trail": 3,
+        "pair": 0.4,
+        "wingman": { "after": 130, "beside": 0.62 },
+        "rumble": { "shake": 6, "fade": 0.94, "knock": 0.45, "fall": 0.6 },
+        "ducked": { "ms": 1500, "flinch": 700, "drops": 0.12 }
     }
 }

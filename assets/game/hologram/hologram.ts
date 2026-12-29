@@ -115,10 +115,14 @@ export class Hologram {
         this.#frame.wake();
     }
 
-    // Something blew up at this point of the page: the picture tears and the drone sways.
-    disturb(at: Readonly<{ x: number; y: number }>): void {
+    // Something shakes the air at this point of the page, a bomb with a force of 1: the picture tears and
+    // the drone sways.
+    disturb(at: Readonly<{ x: number; y: number }>, force = 1): void {
         if (this.#projector && !this.#options.reducedMotion) {
-            this.#disturbance.hit(this.#clock.now(), knockOf(this.#view, at));
+            this.#disturbance.hit(
+                this.#clock.now(),
+                knockOf(this.#view, at, force),
+            );
             this.#frame.wake();
         }
     }

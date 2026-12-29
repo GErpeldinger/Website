@@ -31,8 +31,8 @@ export type ExitSide = 'top' | 'left' | 'right';
 // blew, or the edge is no hold any more.
 export type SlipCause = 'pulled' | 'broke' | 'hit' | 'blast' | 'gone';
 
-// Why his cigarette left his mouth: something hit him, or he sneezed.
-export type CigaretteLoss = 'hit' | 'sneeze';
+// Why his cigarette left his mouth: something hit him, he sneezed, or a jet scared him.
+export type CigaretteLoss = 'hit' | 'sneeze' | 'fright';
 
 // How a hurried rebuild ends: he frames the page with his hands, flicks in a letter he had
 // forgotten, dusts his hands and lights up, or takes a bow.
@@ -50,9 +50,11 @@ export type RebuildNumber =
 export type Surprise = 'typo' | 'crooked' | 'topple' | 'whistle';
 export type RebuildStyle = 'showman' | 'foreman' | 'grump';
 
+export type PlaneKind = 'airliner' | 'jet';
+
 // A plane the director sends over: that of a seed and a turn (from 0), or the page's next one.
 interface PlaneWish {
-    kind: 'airliner';
+    kind: PlaneKind;
     seed?: number;
     turn?: number;
 }
@@ -159,6 +161,8 @@ export interface GameEvents {
     'misses.wished': { how: Miss };
     // An airliner is well in sight.
     'airliner.passing': undefined;
+    // A fighter jet, or two, is right over the page, at `at`.
+    'jet.passing': { at: Point };
     // The director sends a plane over the page. Nothing else says it.
     'plane.wished': PlaneWish;
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.

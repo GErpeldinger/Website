@@ -6,7 +6,7 @@ import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
 import { holdCigarette } from './hold_up';
-import { planes } from './planes';
+import { planes, sendJetOnceCrooked } from './planes';
 import { EDGE } from './poses';
 import { putBesideHim, putOnName } from './put_down';
 import { shows } from './shows';
@@ -486,6 +486,14 @@ export const scenarios: readonly Scenario[] = [
         run: putItDown(putBesideHim),
     },
     ...planes,
+    {
+        label: 'A jet over a crooked page',
+        note: 'Has him put the pieces between him and his cigarette back badly, then sends the jet: each that hangs badly falls six times in ten. By day only.',
+        run: blockIt((game) => {
+            game.events.emit('misses.wished', { how: 'turned' }, 'director');
+            sendJetOnceCrooked(game.events);
+        }),
+    },
     {
         label: 'Piece hits him',
         note: 'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',

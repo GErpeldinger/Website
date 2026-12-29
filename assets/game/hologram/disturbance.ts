@@ -23,6 +23,7 @@ export interface Knock {
 export const knockOf = (
     { width, center, base, drone, lens: [x, y] }: View,
     at: Place,
+    force = 1,
 ): Knock => {
     const [across, down] = [center - x, base - y];
     const along = clamp(
@@ -36,9 +37,10 @@ export const knockOf = (
     );
     const away = Math.hypot(at.x - x, at.y - y);
     const near = 1 - clamp(away / base, 0, 1);
-    const push = (drone.size * (0.06 + 0.2 * near ** 2)) / Math.max(away, 1);
+    const push =
+        (force * drone.size * (0.06 + 0.2 * near ** 2)) / Math.max(away, 1);
     return {
-        tear: lerp(1, 0.4, clamp(aside / (width / 2), 0, 1)),
+        tear: force * lerp(1, 0.4, clamp(aside / (width / 2), 0, 1)),
         push: { x: (x - at.x) * push, y: (y - at.y) * push },
     };
 };

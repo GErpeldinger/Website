@@ -167,6 +167,15 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 done('done');
             });
         }
+        if (type === 'duck') {
+            return this.#overlays.add(
+                { duck: true, mood: 'scared' },
+                request.ms,
+                () => {
+                    done('done');
+                },
+            );
+        }
         // Losing the cigarette is instant, with nothing to end, so a reflex may ask for it.
         if (type === 'lose') {
             const { outcome, after } = lose(this.#context, request.cause);

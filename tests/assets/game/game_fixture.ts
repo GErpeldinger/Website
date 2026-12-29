@@ -86,7 +86,7 @@ export const play = ({
     ...options
 }: PlayOptions = {}): Playing => {
     document.body.innerHTML = `<div id="scene">
-        ${sky ? '<div data-air="high"></div>' : ''}
+        ${sky ? '<div data-air="high"></div><div data-air="low"></div>' : ''}
         <div id="ground" data-ground></div>
         <main>
             <p id="block" data-physics="block">block</p>

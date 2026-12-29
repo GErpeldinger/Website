@@ -98,6 +98,8 @@ export type MonkeyRequest =
     // His head turns up to a point of the page, or comes back without one, over what he does with the
     // rest of him. An overlay only, and it shows while he stands or sits.
     | { type: 'watch'; at?: Point; ms: number }
+    // Scared, he ducks where he is, his hands on his ears: an overlay too, on his feet or seated.
+    | { type: 'duck'; ms: number }
     // Walks to a loose piece and lifts it overhead; `failed` if it is pinned, held or carried.
     | { type: 'carry'; piece: number; pace?: Pace }
     // Runs past loose pieces and takes each on the way, into a stack over his head; ends once all

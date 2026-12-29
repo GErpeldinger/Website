@@ -9,6 +9,7 @@ export interface Overlay {
     mood?: Mood;
     // Where he looks, or his head on its way back.
     watch?: { at?: Point };
+    duck?: boolean;
 }
 
 // The poses and moods a reflex or a line puts over the body's own, each for its time.
@@ -36,6 +37,7 @@ export class Overlays {
                 undefined,
             ),
             watch: this.#up.findLast(({ watch }) => watch !== undefined)?.watch,
+            duck: this.#up.some(({ duck }) => duck),
         };
     }
 

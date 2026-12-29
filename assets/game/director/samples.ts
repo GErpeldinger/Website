@@ -44,6 +44,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'rebuild.finished': { finale: 'bow' },
     'chores.finished': undefined,
     'airliner.passing': undefined,
+    'jet.passing': { at: { x: 640, y: 200 } },
     'plane.wished': { kind: 'airliner', seed: 0.42, turn: 7 },
     'visitor.idle': undefined,
     'behaviour.started': {
@@ -75,6 +76,7 @@ const monkeySamples: {
     pose: { type: 'pose', pose: 'smoke', ms: 4000 },
     mood: { type: 'mood', mood: 'scared', ms: 1500 },
     watch: { type: 'watch', at: { x: 600, y: 40 }, ms: 1500 },
+    duck: { type: 'duck', ms: 1500 },
     carry: { type: 'carry', piece: 0, pace: 'walk' },
     scoop: { type: 'scoop', pieces: [0, 1, 2, 3, 4], pace: 'run' },
     topple: { type: 'topple', ms: 300 },

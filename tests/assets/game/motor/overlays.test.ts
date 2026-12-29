@@ -189,3 +189,35 @@ describe('looking up', () => {
         expect(last().watch).toBeUndefined();
     });
 });
+
+describe('ducking', () => {
+    it('is a fright for its time, over what he does', () => {
+        const { last, ask, wait } = setup();
+        ask({ type: 'pose', pose: 'smoke' });
+        expect(last().ducking).toBe(false);
+
+        const duck = ask({ type: 'duck', ms: 500 }, 'overlay');
+        ask({ type: 'mood', mood: 'scared', ms: 100 }, 'overlay');
+        expect(last()).toMatchObject({
+            pose: 'smoke',
+            mood: 'scared',
+            ducking: true,
+        });
+
+        wait(500);
+        expect(duck.outcomes).toEqual(['done']);
+        expect(last()).toMatchObject({ mood: 'calm', ducking: false });
+    });
+
+    it('does not show while he is busy', () => {
+        const { last, ask, frame } = setup();
+        ask({ type: 'duck', ms: 60_000 }, 'overlay');
+        ask({ type: 'pose', pose: 'whistle' });
+        expect(last().ducking).toBe(false);
+
+        ask({ type: 'walk', x: 600 });
+        frame(2);
+        expect(last().gait).toBe('walk');
+        expect(last().ducking).toBe(false);
+    });
+});

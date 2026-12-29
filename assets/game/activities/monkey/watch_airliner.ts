@@ -3,7 +3,6 @@ import type { MonkeyRequest } from '../../ports/monkey';
 import traffic from '../../sky/air_traffic.json';
 import { isIdle } from './sky/idle';
 
-const ID = 'monkey/watch_airliner';
 const { chance, looks, each, back } = traffic.airliner.watched;
 
 // An airliner crosses the sky over him, who has nothing to do: he looks up and follows it for a moment.
@@ -18,7 +17,7 @@ export default defineBehaviour<MonkeyRequest>({
     *run(_context, act) {
         for (let look = 0; look < looks; look++) {
             const context = act.context();
-            if (!context.airliner || !isIdle(context, ID)) {
+            if (!context.airliner || !isIdle(context)) {
                 break;
             }
             yield { type: 'watch', at: context.airliner, ms: each };

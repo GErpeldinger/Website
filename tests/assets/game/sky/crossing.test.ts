@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 import { Clock } from '../../../../assets/game/clock/clock';
-import { draw, nowAndThen } from '../../../../assets/game/sky/crossing';
+import type { PlaneKind } from '../../../../assets/game/events/game_events';
+import { draw, fly } from '../../../../assets/game/sky/crossing';
 import { pass } from '../clock/pass';
+import { openSky, type Sky } from './sky_fixture';
 
 it('gives the stylesheet the art of a plane, its size, its way and its time', () => {
     const element = draw('airliner', '<svg></svg>', {
@@ -22,54 +24,95 @@ it('gives the stylesheet the art of a plane, its size, its way and its time', ()
     expect(style.animationDuration).toBe('31400ms');
 });
 
-describe('now and then', () => {
-    const times = {
-        first: { least: 1000, most: 2000 },
-        every: { least: 3000, most: 5000 },
+describe('launching the planes of a kind', () => {
+    // The airliners' times: 50 to 75 s, then every 120 to 240 s.
+    const flying = (
+        random: () => number = (): number => 0,
+        may?: () => boolean,
+    ): Sky & { launch: Mock; end: () => void } => {
+        const opened = openSky({ random });
+        const launch = vi.fn();
+        const end = fly(opened.options, 'airliner', launch, may);
+        return { ...opened, launch, end };
     };
 
-    it('comes after its first wait, then after each of the others', () => {
-        const clock = new Clock();
-        const rolls = [0.5, 0, 1];
-        const act = vi.fn();
-        nowAndThen(clock, () => rolls.shift() ?? 0, times, act);
+    it('sends the first after its wait, then each after another, on the way of its turn', () => {
+        // The seed, then the waits.
+        const rolls = [0.3, 0.5, 0, 1];
+        const { clock, launch } = flying(() => rolls.shift() ?? 0);
 
-        pass(clock, 1499);
-        expect(act).not.toHaveBeenCalled();
+        pass(clock, 62_499);
+        expect(launch).not.toHaveBeenCalled();
         pass(clock, 1);
-        expect(act).toHaveBeenCalledTimes(1);
+        expect(launch.mock.calls).toEqual([[{ seed: 0.3, turn: 0 }]]);
 
-        pass(clock, 2999);
-        expect(act).toHaveBeenCalledTimes(1);
+        pass(clock, 119_999);
+        expect(launch).toHaveBeenCalledTimes(1);
         pass(clock, 1);
-        expect(act).toHaveBeenCalledTimes(2);
+        expect(launch).toHaveBeenLastCalledWith({ seed: 0.3, turn: 1 });
 
-        pass(clock, 4999);
-        expect(act).toHaveBeenCalledTimes(2);
+        pass(clock, 239_999);
+        expect(launch).toHaveBeenCalledTimes(2);
         pass(clock, 1);
-        expect(act).toHaveBeenCalledTimes(3);
+        expect(launch).toHaveBeenLastCalledWith({ seed: 0.3, turn: 2 });
     });
 
-    it('comes once after a long absence, not once for each time missed', () => {
-        const clock = new Clock({ maxStep: 100_000 });
-        const act = vi.fn();
-        nowAndThen(clock, () => 0, times, act);
+    it('sends one after a long absence, not one for each time missed', () => {
+        const clock = new Clock({ maxStep: 1_000_000 });
+        const { options } = openSky({ clock });
+        const launch = vi.fn();
+        fly(options, 'airliner', launch);
 
-        clock.tick(60_000);
+        clock.tick(900_000);
 
-        expect(act).toHaveBeenCalledTimes(1);
+        expect(launch).toHaveBeenCalledTimes(1);
     });
 
-    it('is ended before its first time, and between two', () => {
-        const clock = new Clock();
-        const act = vi.fn();
-        nowAndThen(clock, () => 0, times, act)();
-        expect(clock.next()).toBeUndefined();
+    it('lets go the turn of one that may not fly when it is due, for the next to take', () => {
+        let may = false;
+        const { clock, launch } = flying(undefined, () => may);
 
-        const end = nowAndThen(clock, () => 0, times, act);
-        pass(clock, 1000);
+        pass(clock, 50_000);
+        expect(launch).not.toHaveBeenCalled();
+        may = true;
+        pass(clock, 120_000);
+        expect(launch.mock.calls).toEqual([[{ seed: 0, turn: 0 }]]);
+    });
+
+    it('sends those the director wants: the next, or that of a seed and a turn', () => {
+        const { events, launch } = flying();
+        const wish = (over: object, kind: PlaneKind = 'airliner'): unknown => {
+            launch.mockClear();
+            events.emit('plane.wished', { kind, ...over });
+            return launch.mock.calls[0]?.[0];
+        };
+
+        expect(wish({})).toEqual({ seed: 0, turn: 0 });
+        expect(wish({ seed: 0.9, turn: 3 })).toEqual({ seed: 0.9, turn: 3 });
+        expect(wish({ turn: 3 })).toEqual({ seed: 0, turn: 1 });
+        expect(wish({ seed: 0.9 })).toEqual({ seed: 0, turn: 2 });
+        expect(wish({}, 'jet')).toBeUndefined();
+    });
+
+    it('sends the director none that may not fly', () => {
+        const { events, launch } = flying(undefined, () => false);
+
+        events.emit('plane.wished', { kind: 'airliner' });
+        events.emit('plane.wished', { kind: 'airliner', seed: 1, turn: 1 });
+
+        expect(launch).not.toHaveBeenCalled();
+    });
+
+    it('is ended before its first, and between two', () => {
+        const before = flying();
+        before.end();
+        expect(before.clock.next()).toBeUndefined();
+
+        const { clock, events, launch, end } = flying();
+        pass(clock, 50_000);
         end();
-        expect(act).toHaveBeenCalledTimes(1);
+        events.emit('plane.wished', { kind: 'airliner' });
+        expect(launch).toHaveBeenCalledTimes(1);
         expect(clock.next()).toBeUndefined();
     });
 });

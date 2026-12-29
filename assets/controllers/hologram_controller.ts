@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import type { Game } from '../game/game';
 import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
+import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
 
 type Playing = Pick<Game, 'tier' | 'reshape' | 'events' | 'showScenery'>;
@@ -124,13 +125,18 @@ export default class extends Controller<HTMLElement> {
             if (!this.#hologram) {
                 settle();
             }
-            // The hologram knows no bomb: only that something blew up there.
-            left.addEventListener(
-                'abort',
-                game.events.on('bomb.exploded', ({ at }) => {
-                    this.#hologram?.disturb(at);
-                }),
-            );
+            // The hologram knows no bomb and no plane: only that something shook the air there.
+            for (const [name, force] of [
+                ['bomb.exploded', 1],
+                ['jet.passing', traffic.jet.rumble.knock],
+            ] as const) {
+                left.addEventListener(
+                    'abort',
+                    game.events.on(name, ({ at }) => {
+                        this.#hologram?.disturb(at, force);
+                    }),
+                );
+            }
         } catch (error) {
             settle();
             console.warn(error);

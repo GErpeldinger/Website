@@ -213,5 +213,10 @@ super:
 snatched:
     - 'Ha ! Récupérée.'
     - 'Trop lent.'
+jet:
+    - 'Mes oreilles !'
+    - 'Trop bas. Beaucoup trop bas.'
+    - 'Hein ? J’entends plus rien.'
+    - 'Y en a qui bossent, en dessous.'
 # Not said by the game: the static tier’s message, rendered in the HTML (docs/architecture.md, Device tiers).
 static: 'Ce navigateur ne peut pas lancer mon jeu, alors tu as la page sans moi. Essaie-en un plus récent, ou mets ton téléphone dans un sac de riz.'

@@ -47,6 +47,16 @@ describe('knockOf', () => {
     });
 });
 
+it('tears and throws less for what is weaker than a bomb', () => {
+    const at = { x: x + 300, y: y + 400 };
+    const bomb = knockOf(view, at);
+    const jet = knockOf(view, at, 0.5);
+
+    expect(jet.tear).toBeCloseTo(bomb.tear / 2);
+    expect(jet.push.x).toBeCloseTo(bomb.push.x / 2);
+    expect(jet.push.y).toBeCloseTo(bomb.push.y / 2);
+});
+
 const knock = (tear: number, push = { x: 10, y: -20 }): Knock => ({
     tear,
     push,

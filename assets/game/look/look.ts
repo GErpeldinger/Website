@@ -20,6 +20,8 @@ export interface Appearance {
     reach?: Point | undefined;
     // What he looks up at, on the page; without a point, his head comes back.
     watch?: { at?: Point } | undefined;
+    // His hands on his ears, his head in his shoulders.
+    ducking?: boolean;
 }
 
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
@@ -73,6 +75,7 @@ export class Look {
         cigarette,
         reach,
         watch,
+        ducking = false,
     }: Appearance): void {
         const { dataset } = this.element;
         dataset.pose = pose;
@@ -95,6 +98,7 @@ export class Look {
             this.#stretch(reach);
         }
         this.#watch(watch);
+        this.element.toggleAttribute('data-ducking', ducking);
         this.#glance();
     }
 

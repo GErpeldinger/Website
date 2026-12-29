@@ -13,7 +13,8 @@
         animation: plane-cross linear both;
     }
 
-    .airliner > svg {
+    .airliner > svg,
+    .jet > svg {
         display: block;
         width: 100%;
         height: 100%;
@@ -84,12 +85,55 @@
         animation: plane-strobe 1.3s linear infinite;
     }
 
+    .jet {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: var(--size);
+        height: calc(var(--size) / 2);
+        color: var(--contrail);
+        transform: rotate(var(--course)) scaleY(0.72);
+        animation: jet-cross linear both;
+    }
+
+    .jet .fuselage {
+        fill: var(--jet);
+    }
+
+    .jet .wings {
+        fill: var(--jet-wing);
+    }
+
+    .jet .stores,
+    .jet .intakes {
+        fill: var(--jet-shade);
+    }
+
+    .jet .spine {
+        fill: none;
+        stroke: var(--jet-shade);
+        stroke-width: 1.2;
+    }
+
     @keyframes plane-cross {
         from {
             translate: var(--from);
         }
 
         to {
+            translate: var(--to);
+        }
+    }
+
+    /* It comes from afar, and is nearest as it leaves. */
+    @keyframes jet-cross {
+        from {
+            scale: 0.55;
+            translate: var(--from);
+        }
+
+        to {
+            scale: 1.15;
             translate: var(--to);
         }
     }

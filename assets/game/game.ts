@@ -50,7 +50,7 @@ import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
 import { visitorPresence } from './ports/visitor';
 import { registered } from './registry/behaviours';
-import { airliners } from './sky/airliners';
+import { planes } from './sky/planes';
 import type { GameTier } from './tier/tier';
 
 // What the dock, the monkey and the Rebuild call. Positions are page coordinates.
@@ -129,6 +129,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const clock = new Clock();
     const now = (): number => clock.now();
     const visitor = visitorPresence(events);
+    const shake = new Shake(root, random);
     // What his behaviours know of what happened, from the bus.
     const listening = [
         monkeyActivity(events, now),
@@ -142,13 +143,15 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         aim(events),
         catches(events),
         sneezes(events, now, random),
-        airliners({
-            air: document.querySelector<HTMLElement>('[data-air="high"]'),
+        planes({
             sky: () => measureSky(root),
             events,
             clock,
             random,
             still: reducedMotion,
+            calm,
+            shake,
+            world: () => scene.world,
         }),
     ];
     const engine = new Engine({
@@ -208,17 +211,11 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         document.querySelector('[data-ground]')?.parentElement ?? document.body;
     const scorches = new Scorches(stage, MAX_SCORCHES);
     const cracks = new Cracks(stage);
-    const shake = new Shake(root, random);
     const landings = new Landings(reducedMotion);
     const bombs = new Bombs(stage, calm);
     const lostCigarette = new LostCigarette(stage, calm);
     const tornado = new Tornado(stage, clock, () => scene.bounds.floor);
-    const blasts = new Blasts({
-        parent: stage,
-        clock,
-        random,
-        calm,
-    });
+    const blasts = new Blasts({ parent: stage, clock, random, calm });
     let resizing = false;
     let scenery: Scenery | undefined;
     let reshaping: (() => void) | undefined;

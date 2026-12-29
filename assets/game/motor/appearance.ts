@@ -34,7 +34,7 @@ const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
     'gaze',
 ]);
 
-// Poses that leave his head free to look elsewhere.
+// Poses that he can duck or look elsewhere in.
 const AT_EASE: ReadonlySet<Pose> = new Set([
     'stand',
     'smoke',
@@ -122,6 +122,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
             !body.hanging &&
             body.heading !== 0);
     const pose = poseIn(situation);
+    const atEase = !steps && AT_EASE.has(pose);
     return {
         pose,
         mood: overlay.mood ?? stance.mood,
@@ -131,6 +132,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
         behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
         reach: hold && fromHim(body, hold),
-        watch: !steps && AT_EASE.has(pose) ? overlay.watch : undefined,
+        watch: atEase ? overlay.watch : undefined,
+        ducking: atEase && overlay.duck === true,
     };
 };

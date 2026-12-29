@@ -47,7 +47,7 @@ The hologram gives this to `onShown` as a `Scenery` (`ports/scenery.ts`), and no
 - **It arrives** in 1.7 s: each dot flies from the lens to its place. Under reduced motion it fades in, in 0.35 s, and nothing flies. When the sky changes, its light turns in 0.7 s, with the sky.
 - **It dims behind the text** marked `data-quiet`, 5 at most (`page_text.ts`), the board included; a test of the home page fails when it marks more. `contrast.spec.ts` checks the result.
 
-- **A blast shakes it** (`disturbance.ts`): bands of the picture slip sideways and its colors come apart for 0.7 s, more when the blast is near the beam, and the drone is thrown and steadies in 0.9 s, its light with it. The board and the page's text don't move, and the light stays dimmed behind them. The `hologram` controller hears `bomb.exploded` and calls `disturb` with a point: the hologram knows no bomb. Under reduced motion nothing moves.
+- **A blast shakes it** (`disturbance.ts`): bands of the picture slip sideways and its colors come apart for 0.7 s, more when the blast is near the beam, and the drone is thrown and steadies in 0.9 s, its light with it. A jet does the same with less than half the force. The board and the page's text don't move, and the light stays dimmed behind them. The `hologram` controller hears `bomb.exploded` and calls `disturb` with a point: the hologram knows no bomb. Under reduced motion nothing moves.
 
 ## The live board in its light
 

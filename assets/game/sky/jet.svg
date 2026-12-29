@@ -1,0 +1,27 @@
+<svg viewBox="0 0 128 64">
+    <defs>
+        <linearGradient id="jet-wake" gradientUnits="userSpaceOnUse" x1="34" y1="0" x2="-300" y2="0">
+            <stop offset="0" stop-color="currentcolor" stop-opacity=".7" />
+            <stop offset=".2" stop-color="currentcolor" stop-opacity=".4" />
+            <stop offset="1" stop-color="currentcolor" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="jet-flame" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="-26" y2="0">
+            <stop offset="0" stop-color="#fff3d0" />
+            <stop offset=".3" stop-color="#ffb347" stop-opacity=".9" />
+            <stop offset="1" stop-color="#ff6b2a" stop-opacity="0" />
+        </linearGradient>
+    </defs>
+    <g class="wake" fill="url(#jet-wake)">
+        <path d="M34 3.4L-300 1V7L34 4.6z" />
+        <path d="M34 59.4L-300 57V63L34 60.6z" />
+        <path d="M10 28L-300 24V40L10 36z" opacity=".6" />
+    </g>
+    <g class="airframe">
+        <path class="flame" d="M9 27.4L-34 29.6L9 31.8zM9 32.2L-34 34.4L9 36.6z" fill="url(#jet-flame)" />
+        <path class="wings" d="M84 26.5L42 3H31L27 26.5zM84 37.5L42 61H31L27 37.5zM28 27L12 13H5L9 28zM28 37L12 51H5L9 36z" />
+        <path class="stores" d="M36 13.4H56L60 14.6L56 15.8H36zM36 48.2H56L60 49.4L56 50.6H36z" />
+        <path class="fuselage" d="M116 32L104 28.6C98 26.6 90 25.4 78 25H20L9 27.2V36.8L20 39H78C90 38.6 98 37.4 104 35.4z" />
+        <path class="intakes" d="M84 26.6L70 26.2V29.6H80zM84 37.4L70 37.8V34.4H80zM9 27.6H16V31.4H9zM9 32.6H16V36.4H9z" />
+        <path class="spine" d="M102 32H18" />
+    </g>
+</svg>

@@ -18,4 +18,73 @@
         > :is(.face, .face + path, .beard, .mouth, .shades, .eyes-white, .cig) {
         translate: 0 -4px;
     }
+
+    /* Ducking under a jet, over any pose at ease: his head in his shoulders, a hand on each ear. */
+    .monkey[data-ducking] .head {
+        transform: translateY(5px) rotate(-5deg);
+        transition: transform 90ms ease-out;
+        animation: none;
+    }
+
+    .monkey[data-ducking]
+        :is(.arm-l .upper, .arm-l .fore, .arm-r .upper, .arm-r .fore) {
+        transition: transform 90ms ease-out;
+        animation: none;
+    }
+
+    .monkey[data-ducking] .arm-l .upper {
+        transform: rotate(149deg);
+    }
+
+    .monkey[data-ducking] .arm-l .fore {
+        transform: rotate(45deg);
+    }
+
+    .monkey[data-ducking] .arm-r .upper {
+        transform: rotate(-149deg);
+    }
+
+    .monkey[data-ducking] .arm-r .fore {
+        transform: rotate(-45deg);
+    }
+
+    /* What he smokes stays in his mouth: his hands are busy. */
+    .monkey[data-ducking] :is(.cig, .cig-smoke) {
+        animation: none;
+    }
+
+    .monkey[data-ducking] :is(.cig-hand, .exhale) {
+        display: none;
+    }
+
+    /* On his feet, he bends his knees: the legs keep their soles where they were. */
+    .monkey[data-ducking]:not([data-pose='sit'], [data-pose='perch']) .pose {
+        transform: translateY(7px);
+        transition: transform 90ms ease-out;
+        animation: none;
+    }
+
+    .monkey[data-ducking] .leg-a {
+        transform-origin: 22px 71px;
+        transform: translateY(-7px) scaleY(0.55);
+    }
+
+    .monkey[data-ducking] .leg-b {
+        transform-origin: 34px 71px;
+        transform: translateY(-7px) scaleY(0.55);
+    }
+
+    .monkey[data-ducking] .breath {
+        animation: monkey-duck-tremble 90ms linear infinite alternate;
+    }
+
+    @keyframes monkey-duck-tremble {
+        from {
+            transform: translateX(-0.5px);
+        }
+
+        to {
+            transform: translateX(0.5px);
+        }
+    }
 }

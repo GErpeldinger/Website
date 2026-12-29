@@ -3,8 +3,8 @@ import { isIdle } from '../../../../../../assets/game/activities/monkey/sky/idle
 import { knowing, type Changing } from '../acting';
 
 const resting: Changing = { free: true, grounded: true, zeroGravity: false };
-const idle = (over: Changing = {}, but?: string): boolean =>
-    isIdle(knowing({ ...resting, ...over }), but);
+const idle = (over: Changing = {}): boolean =>
+    isIdle(knowing({ ...resting, ...over }));
 
 describe('having nothing to do', () => {
     it('is standing there, smoking, or sitting on a piece or in the armchair', () => {
@@ -48,9 +48,8 @@ describe('having nothing to do', () => {
         expect(isIdle(knowing({ free: true, grounded: true }))).toBe(false);
     });
 
-    it('leaves out the behaviour that asks', () => {
-        const itself = 'monkey/watch_airliner';
-        expect(idle({ running: [itself] }, itself)).toBe(true);
-        expect(idle({ running: ['monkey/rebuild'] }, itself)).toBe(false);
+    it('is still so as he looks at the sky', () => {
+        expect(idle({ running: ['monkey/watch_airliner'] })).toBe(true);
+        expect(idle({ running: ['monkey/smoke', 'monkey/duck'] })).toBe(true);
     });
 });

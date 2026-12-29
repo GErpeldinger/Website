@@ -1,74 +1,40 @@
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { describe, expect, it, type Mock } from 'vitest';
 import type { ContextSource } from '../../../../assets/game/brain/behaviour';
-import { Clock } from '../../../../assets/game/clock/clock';
-import { EventBus } from '../../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
+import { airliners } from '../../../../assets/game/sky/airliners';
+import type { PlanesOptions } from '../../../../assets/game/sky/crossing';
 import {
     airlinerFlight,
     placeOf,
     type Flight,
 } from '../../../../assets/game/sky/flight';
-import {
-    airliners,
-    type PlanesOptions,
-} from '../../../../assets/game/sky/airliners';
 import { pass } from '../clock/pass';
+import { openSky, sky, startOf, starts, type Sky } from './sky_fixture';
 
-afterEach(() => {
-    document.body.innerHTML = '';
-});
-
-const sky = { width: 1000, clear: 100 };
 // With no chance in it: the first after 50 s, and the next 120 s after it.
 const FIRST = 50_000;
 const EVERY = 120_000;
 
-interface Setup {
-    clock: Clock;
-    events: EventBus<GameEvents>;
-    random: Mock<() => number>;
+interface Setup extends Omit<Sky, 'planes'> {
     passing: Mock;
     stop: () => void;
     seen: ContextSource;
     planes: () => HTMLElement[];
 }
 
-const setup = (over: Partial<PlanesOptions> = {}): Setup => {
-    const air = document.createElement('div');
-    document.body.append(air);
-    const clock = new Clock();
-    const events = new EventBus<GameEvents>();
-    const random = vi.fn(() => 0);
-    const passing = vi.fn();
-    events.on('airliner.passing', passing);
-    const { source, stop } = airliners({
-        air,
-        sky: () => sky,
-        events,
-        clock,
-        random,
-        still: false,
-        ...over,
-    });
+const setup = (over?: Partial<PlanesOptions>): Setup => {
+    const opened = openSky(over);
+    const { source, stop } = airliners(opened.options);
     return {
-        clock,
-        events,
-        random,
-        passing,
+        ...opened,
+        passing: opened.heard('airliner.passing'),
         stop,
         seen: source,
-        planes: () => [...document.querySelectorAll<HTMLElement>('.airliner')],
+        planes: () => opened.planes('airliner'),
     };
 };
 
 const flight = (turn: number, seed = 0): Flight =>
     airlinerFlight(sky, { seed, turn });
-const start = (turn: number, seed = 0): string => {
-    const { from } = flight(turn, seed);
-    return `${from.x.toFixed(1)}px ${from.y.toFixed(1)}px`;
-};
-const starts = (planes: HTMLElement[]): string[] =>
-    planes.map(({ style }) => style.getPropertyValue('--from'));
 
 describe('the airliners', () => {
     it('come one after the other, each on its own way, and leave nothing behind', () => {
@@ -77,7 +43,7 @@ describe('the airliners', () => {
         pass(clock, FIRST - 1);
         expect(planes()).toEqual([]);
         pass(clock, 1);
-        expect(starts(planes())).toEqual([start(0)]);
+        expect(starts(planes())).toEqual([startOf(flight(0))]);
 
         const whole = Math.floor(flight(0).ms);
         pass(clock, whole);
@@ -86,7 +52,7 @@ describe('the airliners', () => {
         expect(planes()).toEqual([]);
 
         pass(clock, EVERY - whole - 1);
-        expect(starts(planes())).toEqual([start(1)]);
+        expect(starts(planes())).toEqual([startOf(flight(1))]);
     });
 
     it('have their art and their lights, port on the left of where they head', () => {
@@ -141,34 +107,9 @@ describe('the airliners', () => {
         pass(clock, Math.ceil(ms * 0.7) + 1);
         expect(clock.next()).toBe(FIRST + EVERY);
     });
-
-    it('follow a seed of the page, and come when chance says', () => {
-        const { clock, planes } = setup({ random: () => 0.5 });
-
-        pass(clock, 62_499);
-        expect(planes()).toEqual([]);
-        pass(clock, 1);
-
-        expect(starts(planes())).toEqual([start(0, 0.5)]);
-    });
 });
 
 describe('an airliner the director sends', () => {
-    it('is the next one of the page, or the one of the seed and the turn it gives', () => {
-        const { events, planes } = setup();
-
-        events.emit('plane.wished', { kind: 'airliner' });
-        expect(starts(planes())).toEqual([start(0)]);
-
-        events.emit('plane.wished', { kind: 'airliner', seed: 0.9, turn: 3 });
-        expect(starts(planes())).toEqual([start(3, 0.9)]);
-
-        events.emit('plane.wished', { kind: 'airliner', turn: 3 });
-        expect(starts(planes())).toEqual([start(1)]);
-        events.emit('plane.wished', { kind: 'airliner', seed: 0.9 });
-        expect(starts(planes())).toEqual([start(2)]);
-    });
-
     it('takes the place of the one in the sky, which is no longer told of', () => {
         const { events, clock, passing, planes } = setup();
         const wish = { kind: 'airliner', seed: 0, turn: 0 } as const;
@@ -199,7 +140,7 @@ describe('a page measured again', () => {
         expect(clock.next()).toBe(FIRST + EVERY);
         pass(clock, EVERY);
         expect(passing).not.toHaveBeenCalled();
-        expect(starts(planes())).toEqual([start(1)]);
+        expect(starts(planes())).toEqual([startOf(flight(1))]);
     });
 });
 

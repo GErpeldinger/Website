@@ -268,7 +268,7 @@ describe('measureViewport', () => {
 });
 
 describe('measureSky', () => {
-    it('is as wide as the page, and clear down to the highest text to be read on it', () => {
+    it('is as wide as the page, clear down to the highest text to be read on it, and seen where it is scrolled', () => {
         document.body.innerHTML = `<main>
             <p data-quiet>low</p><p data-quiet>high</p><p>on a panel</p>
         </main>`;
@@ -276,9 +276,15 @@ describe('measureSky', () => {
             const top = [300, 80, 10][i] ?? 0;
             vi.spyOn(text, 'offsetTop', 'get').mockReturnValue(top);
         });
-        rootIs({ clientWidth: 1000 });
+        rootIs({ clientWidth: 1000, clientHeight: 700 });
+        vi.spyOn(window, 'scrollY', 'get').mockReturnValue(250);
 
-        expect(measureSky(select('main'))).toEqual({ width: 1000, clear: 80 });
+        expect(measureSky(select('main'))).toEqual({
+            width: 1000,
+            clear: 80,
+            top: 250,
+            height: 700,
+        });
     });
 });
 

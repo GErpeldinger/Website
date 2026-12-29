@@ -20,6 +20,7 @@ How he moves among the pieces is the most visible gap of version 1, and the ciga
 - He reads the pieces around him: what he can stand on or hold, and the way there. Going down is built, edge after edge under him, with no route. Climbing is written on it. **L**
 - Hanging is built (`physics/grip.ts`): he hangs from an edge, holds on to one the visitor drags him past, slips, and drops. Left on top of a piece, he sits on its edge. Left to do: let go by the visitor, he climbs on it and perches. The projected board is no hold, and no place to stand. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
+- A grappling hook he takes out now and then, once he climbs by himself: he throws it over a piece and goes up the rope. A gag, not his usual way. **M**
 
 ## The drone can be caught and broken
 

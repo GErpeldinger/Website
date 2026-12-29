@@ -318,6 +318,19 @@ describe('the hologram', () => {
         expect(onShown.mock.lastCall?.[0]?.names).toEqual(['pole']);
     });
 
+    it('gives the roofs he can climb onto, worked out again for another size only', () => {
+        start();
+        const [shown] = onShown.mock.lastCall ?? [];
+        const roofs = shown?.roofs;
+        expect(roofs?.eye.center).toBeGreaterThan(0);
+        expect(roofs?.eye.focal).toBeGreaterThan(0);
+        expect(roofs?.all).toEqual([]);
+        expect(shown?.roofs).toBe(roofs);
+
+        page.height = 700;
+        expect(shown?.roofs?.eye.horizon).not.toBe(roofs?.eye.horizon);
+    });
+
     it('draws the page as it is laid out', () => {
         start();
         sizes.change();

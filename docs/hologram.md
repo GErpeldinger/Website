@@ -11,6 +11,7 @@ What the drone projects behind the page: a house and its garden, drawn in light.
 - **`objects`:** a name, a color, a place and a list of shapes. `narrow` slides an object sideways on a narrow page, to keep it in the frame.
 
 - **`rest`**, on an object, says that someone can go there: the `way` to it, on the floor, from the page's road, the `spot` where he then has his soles, how `tall` he would stand for the object, and his `pose`. The armchair has one. Another place (the door, the car) is another `rest`.
+- **`holds`**, on an object, are the edges someone can stand on and hold, each a line of points from left to right: the car has its hood and its roof, the awning its front edge. The roofs need none: the edge of a row of tiles (`rake`) is one by itself, and so is a `pipe` that comes down to the floor a way up to it.
 - **`life`** says who lives there. The squirrel has the colors of its coat and belly, how `tall` it sits, the `runs` it may take, each a path of points with what it does there (`stay`: `pause`, `look` or `nibble`; `climbs`; `lost` in the leaves), and the `covers` it goes behind, as boxes. `narrow` slides a point or a cover sideways on a narrow page, with the object it belongs to or to keep a stop in the frame.
 
 A shape has a kind (`face`, `opening`, `box`, `pine`, `ground`…), drawn by `project.ts` and `shapes/`. The scene says what is there and in which material; how a wall, a tile or a curtain looks is in `materials.ts`, shared by every scene. Another scene is another file, and a kind only if it needs one. `scene.test.ts` reads each scene and checks its shapes, colors and materials.
@@ -40,6 +41,17 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 `placeIn` (`places.ts`) says where a `rest` and the way to it land on the page, and how big someone is there: 1 on the road, then what the perspective gives, turning on the way into the size that suits the object: about 0.55 at the armchair on a 1280 px page, 0.25 on a phone. `land` (`land.ts`) is the shaders' own projection, in TypeScript, so he stands where the picture shows the ground, at every size. A step is as long all the way in the scene, so shorter on the page the farther he is.
 
 The hologram gives this to `onShown` as a `Scenery` (`ports/scenery.ts`), and nothing when it goes; the `hologram` controller hands it to `Game.showScenery`. Its places are computed at each look, so they follow a resize. The game knows neither the scene nor the hologram, and the hologram no monkey: how he walks there is in [architecture.md](architecture.md) (The monkey).
+
+## Who climbs on it
+
+`roofsIn` (`roofs.ts`) says where someone of a size and a reach can go up, on the page as it is: each roof, and each way onto it. Nothing in it names an object of the scene.
+
+- **A way is a chain of links** (`chains.ts`), from the floor to a roof: up a `pipe`, a `walk` along an edge and on to the next, a `hop` of a metre at most onto what is low, a `leap` to an edge that his hands take. It starts by a pipe, or by a hop onto any object with `holds`. The ways found in the house: the three drain pipes, the car (its hood, its roof, then the eave) and the car then the awning over the door.
+- **He is seen all the way** (`sight.ts`): a way where something in front hides more than a third of him is left out, and so is a part of the road from which he would walk through a thing of the garden. Each object is cut into the things it is made of, so that he passes between them.
+- **Too small, he doesn't go:** a roof where he would be under 0.39 of his size on the road is left out, and a way 2.4 times longer than another onto the same roof.
+- All of it is in pixels of the road, with how far behind it each point is (`Deep`). The game places him from that, so it follows a resize.
+
+Of 143 sizes of window, the right gable's pipe and the wing's are offered at all of them, the awning at 141, the direct leap from the car to the eave at 106 and the left gable's pipe at 29. On that last one, the letterbox stands before the wall and the bins beside it: on a narrower page, one or the other hides him, or is in his way, from everywhere on the road.
 
 ## What lives in it
 
@@ -86,7 +98,10 @@ On a page with scripts it first waits, unseen: its place is kept and a screen re
 ## Decisions
 
 - **A scene is data, and the projector is shared.** The drone will switch between scenes, so the projection is handed one and may not import it (ESLint). Rejected: a function that draws the house, which is what the study had, and where a second scene means a second drawing code.
-- **The way to a place is data too, not found.** The scene knows its own ground: three points go round the car, where a search for a way would need to know what each shape blocks.
+- **The way to a seat is data, the way up is found.** Three points go round the car to the armchair, and no page changes that. How he gets on a roof depends on the size of the page: what hides him, how far he leaps in the scene's metres. So the scene only says what can be held, and `roofsIn` finds the ways, which a change of the drawing changes with it.
+- **He climbs by what is there.** A crane and a ladder were rejected: a crane is out of place in a country garden, and a ladder left against a wall is a prop. A pipe, a car and an awning are part of any house.
+- **The letterbox is no step up.** Nothing in the scene is within his reach from it, so its edge added none of the ways at any size. It comes back with something to climb to.
+- **The car and the awning are light, and hold him.** They give no more than the page does: what is projected can't be broken.
 - **He is the page's own monkey, made smaller,** not a part of the picture. The picture draws nothing at rest, and he moves; and he keeps his colours against the blue. He is always the page's size on the road, while the picture shrinks with the page: with the perspective alone he hid the whole armchair on a phone. So the scene says how tall he is for it, and he takes that size little by little on the way, as nothing may jump.
 - **Projected with WebGL from numbers computed once**, over an image: it stays sharp at every size, its light turns with the time of day, and it can move with the drone.
 - **Colors at 75 %, walls at 20 %.** Full color looked like a drawing, and a tint alone like a plan. The walls stay almost blue: in their own sand color they were the brightest thing on the page.

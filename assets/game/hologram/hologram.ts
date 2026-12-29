@@ -7,6 +7,7 @@ import { safeSides } from '../page/safe_area';
 import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
 import { placeIn, placesOf } from '../projection/places';
+import { roofsIn } from '../projection/roofs';
 import { project } from '../projection/project';
 import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
@@ -45,6 +46,14 @@ const TURN = 700;
 // How far the drone leans as it sways, in degrees for each pixel.
 const LEAN = 0.4;
 
+// Who climbs in the picture is this big on the road, in px.
+const CLIMBER = {
+    wide: 40,
+    high: 70,
+    hop: 140,
+    leap: { up: 140, across: 140, reach: 79 },
+};
+
 // Twice as sharp as the page at most, and no more pixels than a 4K screen has.
 const SHARPEST = 2;
 const MOST_PIXELS = 3840 * 2160;
@@ -73,6 +82,7 @@ export class Hologram {
     #projector: Projector | undefined;
     // What the projector is loaded with: the scene, as this kind of page shows it.
     #loaded: string | undefined;
+    #climbed: { key: string; roofs: Scenery['roofs'] } | undefined;
     #appeared = 0;
     #turned = 0;
     #disturbance = new Disturbance();
@@ -204,11 +214,27 @@ export class Hologram {
 
     // Its places follow the page: each is computed when asked for, from the view the picture is drawn in.
     get #scenery(): Scenery {
+        const roofs = (): Scenery['roofs'] => this.#roofs(this.#view);
         return {
             names: placesOf(this.#scene),
+            get roofs(): Scenery['roofs'] {
+                return roofs();
+            },
             place: (name, height) =>
                 placeIn(this.#scene, this.#view, name, height),
         };
+    }
+
+    // Asked at each frame while he is there, they only change with the page's size.
+    #roofs(view: View): Scenery['roofs'] {
+        const key = JSON.stringify(view);
+        if (this.#climbed?.key !== key) {
+            const { center, horizon, focal } = view;
+            const eye = { center, horizon, focal };
+            const roofs = { eye, all: roofsIn(this.#scene, view, CLIMBER) };
+            this.#climbed = { key, roofs };
+        }
+        return this.#climbed.roofs;
     }
 
     get #settled(): boolean {

@@ -72,6 +72,8 @@ export interface SceneObject {
     narrow?: number;
     // Someone can go and rest there.
     rest?: Rest;
+    // The edges someone can hold on to, and stand on: each is a line of points, from left to right.
+    holds?: (readonly [Point, Point, ...Point[]])[];
     shapes: Shape[];
 }
 

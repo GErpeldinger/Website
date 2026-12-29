@@ -41,6 +41,17 @@ describe('adding the monkey', () => {
         expect(withMonkey({ monkeyAt: 500 }).monkey.position.x).toBe(500);
     });
 
+    it('puts him clear of a notch', () => {
+        const at = (monkeyAt: number): number =>
+            withMonkey({
+                bounds: { width: 1000, floor: 700, inset: 47 },
+                monkeyAt,
+            }).monkey.position.x;
+
+        expect(at(5)).toBe(67);
+        expect(at(995)).toBe(933);
+    });
+
     it('leaves the page at rest once he has settled', () => {
         const { world, advance } = withMonkey();
 

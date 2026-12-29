@@ -35,6 +35,15 @@ describe('the monkey fleeing a bomb', () => {
         ]);
     });
 
+    it('stops clear of a notch', () => {
+        const notched = { ...world, pageInset: 47 };
+
+        expect(fleeing(700, notched).motor.requests).toMatchObject([{ x: 87 }]);
+        expect(fleeing(300, notched).motor.requests).toMatchObject([
+            { x: 913 },
+        ]);
+    });
+
     it.each([
         { monkeyX: 400, x: 960 },
         { monkeyX: 500, x: 40 },

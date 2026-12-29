@@ -12,6 +12,7 @@ import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
     CIGARETTE,
     STEP,
+    type Bounds,
     type PhysicsWorld,
     type PieceSpec,
 } from '../../../../assets/game/physics/world';
@@ -43,6 +44,7 @@ export const row = [spec(1, 400, 680), spec(2, 500, 680), spec(3, 600, 680)];
 
 interface Options {
     specs?: PieceSpec[];
+    bounds?: Bounds;
     monkeyAt?: number;
     // The pieces that came loose and rest on the floor.
     loose?: number[];
@@ -93,6 +95,7 @@ export interface Harness {
 // The monkey, a real body in a real world, driven by the Motor frame by frame.
 export const setup = ({
     specs = [],
+    bounds,
     monkeyAt = 300,
     loose = [],
     mostFlying,
@@ -101,7 +104,7 @@ export const setup = ({
     const page = openPage();
     const { clock } = page;
     const build = (x: number): Scene => {
-        const world = worldOn(page, specs);
+        const world = worldOn(page, specs, bounds && { bounds });
         return { world, monkey: world.addMonkey(x) };
     };
     let scene = build(monkeyAt);

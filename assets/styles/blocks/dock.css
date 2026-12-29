@@ -2,7 +2,9 @@
 .dock {
     position: fixed;
     inset-inline: 0;
-    bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px));
+
+    /* Over the bar of the phone, and no higher: its strip is where he walks. */
+    bottom: max(var(--space-m), var(--safe-bottom));
     z-index: 4;
     display: flex;
     justify-content: center;

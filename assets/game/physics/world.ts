@@ -269,9 +269,9 @@ export class PhysicsWorld {
         this.#hand.release(velocity);
     }
 
-    // The monkey stands on the floor at `x`, or at the nearest spot his body fits between the walls.
+    // The monkey stands on the floor at `x`, or at the nearest spot his body fits between the walls, clear of a notch.
     addMonkey(x: number): MonkeyBody {
-        const reach = MONKEY_WIDTH / 2;
+        const reach = MONKEY_WIDTH / 2 + (this.#bounds.inset ?? 0);
         const monkey = new MonkeyBody(
             Math.max(reach, Math.min(this.#bounds.width - reach, x)),
             this.#bounds.floor,

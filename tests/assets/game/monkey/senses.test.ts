@@ -53,6 +53,7 @@ describe('what the monkey knows of the world', () => {
     it('is where he is, the pieces and his cigarette', () => {
         expect(told({}, ['bench'])).toEqual({
             pageWidth: 1000,
+            pageInset: 0,
             monkeyX: 300,
             monkeyTop: 624,
             onFloor: true,

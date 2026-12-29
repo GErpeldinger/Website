@@ -9,6 +9,7 @@ const MARGIN = 40;
 const refuge = ({
     trigger,
     pageWidth,
+    pageInset = 0,
     monkeyX,
 }: Context): number | undefined =>
     trigger?.name === 'bomb.placed' &&
@@ -16,8 +17,8 @@ const refuge = ({
     monkeyX !== undefined
         ? trigger.payload.at.x > monkeyX ||
           (trigger.payload.at.x === monkeyX && monkeyX >= pageWidth / 2)
-            ? MARGIN
-            : pageWidth - MARGIN
+            ? pageInset + MARGIN
+            : pageWidth - pageInset - MARGIN
         : undefined;
 
 export default defineBehaviour<MonkeyRequest>({

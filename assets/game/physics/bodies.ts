@@ -7,6 +7,9 @@ export interface Bounds {
     width: number;
     // Where the ground starts, from the top of the page.
     floor: number;
+    // How far from both sides the monkey stays when he chooses his place: a notch covers less.
+    // The pieces go to the edge, and he follows them there.
+    inset?: number;
 }
 
 // One element of the page, measured: its centre and size in page coordinates.

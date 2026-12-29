@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
     clearPlacement,
     measureBounds,
@@ -298,6 +298,7 @@ describe('measureBounds', () => {
         expect(measureBounds({ x: 0, y: 250 })).toEqual({
             width: 1000,
             floor: 650,
+            inset: 0,
         });
     });
 
@@ -307,6 +308,7 @@ describe('measureBounds', () => {
         expect(measureBounds({ x: 0, y: 0 })).toEqual({
             width: 800,
             floor: 2400,
+            inset: 0,
         });
     });
 
@@ -314,6 +316,33 @@ describe('measureBounds', () => {
         rootIs({ clientHeight: 900, scrollHeight: 500 });
 
         expect(measureBounds({ x: 0, y: 0 }).floor).toBe(900);
+    });
+});
+
+describe('a page under a notch', () => {
+    const notch = (left: string, right: string): void => {
+        const { style } = document.documentElement;
+        style.setProperty('--safe-left', left);
+        style.setProperty('--safe-right', right);
+        onTestFinished(() => {
+            document.documentElement.removeAttribute('style');
+        });
+    };
+
+    it('is seen between its sides', () => {
+        notch('47px', '30px');
+        rootIs({ clientWidth: 1000, clientHeight: 700 });
+
+        expect(measureViewport()).toMatchObject({ x: 47, width: 923 });
+    });
+
+    it('is set in by the wider of the two', () => {
+        rootIs({ clientWidth: 1000 });
+
+        notch('47px', '30px');
+        expect(measureBounds({ x: 0, y: 0 }).inset).toBe(47);
+        notch('0px', '30px');
+        expect(measureBounds({ x: 0, y: 0 }).inset).toBe(30);
     });
 });
 

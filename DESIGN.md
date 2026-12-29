@@ -236,7 +236,9 @@ The page is a stage, `min-height: 100svh`, with the content above a ground strip
 
 Four layout primitives place things and style nothing: a stack (16 px gap, children as wide as their content), a cluster (wrapping row, 10 px gap), an aside (the photo above the intro; beside it from 860 px down, where height is scarce) and the two-column stage. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
-The dock is fixed 16 px above the bottom edge (plus the safe-area inset), centred, over the ground strip. Above 860 px its tools show icon and label; below, icon only, the label kept for screen readers. A focused link scrolls clear of it (`scroll-padding-bottom`).
+The dock is fixed 16 px above the bottom edge (or above the bar of the phone, if that is higher), centred, over the ground strip. Above 860 px its tools show icon and label; below, icon only, the label kept for screen readers. A focused link scrolls clear of it (`scroll-padding-bottom`).
+
+Every page is drawn under the notch of a phone (`viewport-fit=cover`), and its text, its tools and the monkey at rest stay clear of it (`--safe-left`, `--safe-right`, `--safe-bottom`).
 
 ### Named Rules
 

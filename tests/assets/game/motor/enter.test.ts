@@ -44,6 +44,21 @@ describe('coming back into the page', () => {
         expect(entered('right', under)).toEqual({ x: 970, y: 665 });
     });
 
+    it('puts him clear of a notch', () => {
+        const from = (side: ExitSide): number => {
+            const { monkey, ask } = setup({
+                bounds: { width: 1000, floor: 700, inset: 47 },
+            });
+            put(monkey, { x: -500, y: -300 });
+            ask({ type: 'enter', from: side });
+            return monkey.position.x;
+        };
+
+        expect(from('top')).toBe(77);
+        expect(from('left')).toBe(77);
+        expect(from('right')).toBe(923);
+    });
+
     // Else he would be up there again, his head out of the page, and again.
     it('has him fall past the piece he stood on, too near the top', () => {
         const { monkey, ask, frame } = setup({

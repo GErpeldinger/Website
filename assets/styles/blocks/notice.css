@@ -4,7 +4,7 @@
 .notice {
     position: fixed;
     inset-inline: var(--space-m);
-    bottom: calc(var(--space-m) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--space-m) + var(--safe-bottom));
     z-index: 4;
     max-width: var(--panel-width);
     margin-inline: auto;

@@ -1,7 +1,7 @@
 import type { ContextSource } from '../brain/behaviour';
 import type { MonkeyMotor } from '../motor/monkey_motor';
 import type { MonkeyBody } from '../physics/monkey_body';
-import type { PhysicsWorld } from '../physics/world';
+import type { Bounds, PhysicsWorld } from '../physics/world';
 import type { MonkeyCigarette } from '../ports/monkey_cigarette';
 import type { MonkeyPieces } from '../ports/monkey_pieces';
 import type { MonkeyWorld } from '../ports/monkey_world';
@@ -12,7 +12,7 @@ export interface SensesOptions {
     scene: () => {
         world: PhysicsWorld;
         monkey: MonkeyBody;
-        bounds: { width: number };
+        bounds: Omit<Bounds, 'floor'>;
     };
     motor: () => MonkeyMotor;
     scenery: () => Scenery | undefined;
@@ -29,6 +29,7 @@ export const senses = ({
         const { facing, away, perched, seated } = motor();
         return {
             pageWidth: bounds.width,
+            pageInset: bounds.inset ?? 0,
             monkeyX: monkey.position.x,
             monkeyTop: monkey.top,
             onFloor: monkey.onFloor,

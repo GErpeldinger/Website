@@ -8,8 +8,8 @@
     min-height: 100svh;
     padding-block: var(--space-xl)
         calc(var(--ground-size) + var(--monkey-height) + var(--space-s));
-    padding-inline: max(var(--space-m), env(safe-area-inset-left, 0px))
-        max(var(--space-m), env(safe-area-inset-right, 0px));
+    padding-inline: max(var(--space-m), var(--safe-left))
+        max(var(--space-m), var(--safe-right));
     overflow: hidden;
 }
 

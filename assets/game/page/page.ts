@@ -2,6 +2,7 @@ import type { Box, PieceKind, Point } from '../events/game_events';
 import { heightScaleOf, kindOf, traitsOf } from '../physics/kinds';
 import type { Bounds, PieceSpec, Placement } from '../physics/world';
 import { inkOf } from './ink';
+import { safeSides } from './safe_area';
 
 // The game's reading and writing of the page. Everything that measures or styles an element is
 // here, so the physics never sees the DOM.
@@ -19,13 +20,14 @@ export const scrollOffset = (): Point => ({
     y: window.scrollY,
 });
 
-// What the visitor sees of the page, in page coordinates.
+// What the visitor sees of the page, in page coordinates: without the sides under a notch.
 export const measureViewport = (): Box => {
     const root = document.documentElement;
+    const { left, right } = safeSides();
     return {
-        x: window.scrollX,
+        x: window.scrollX + left,
         y: window.scrollY,
-        width: root.clientWidth,
+        width: root.clientWidth - left - right,
         height: root.clientHeight,
     };
 };
@@ -110,11 +112,13 @@ export const isControl = (target: Element | null): boolean =>
 export const measureBounds = (scroll: Point): Bounds => {
     const root = document.documentElement;
     const ground = document.querySelector('[data-ground]');
+    const { left, right } = safeSides();
     return {
         width: root.clientWidth,
         floor: ground
             ? ground.getBoundingClientRect().top + scroll.y
             : Math.max(root.scrollHeight, root.clientHeight),
+        inset: Math.max(left, right),
     };
 };
 

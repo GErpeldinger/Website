@@ -4,6 +4,8 @@ import type { Facing } from './monkey';
 // in page pixels, and whether he is on his feet.
 export interface MonkeyWorld {
     readonly pageWidth: number;
+    // What a notch covers of its sides, the wider of the two.
+    readonly pageInset: number;
     readonly monkeyX: number;
     // The y of the top of his head.
     readonly monkeyTop: number;

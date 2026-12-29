@@ -8,4 +8,5 @@ if ! git diff --cached --quiet; then
 	echo "The checks would read staged changes that are not in the push: commit or unstage them." >&2
 	exit 1
 fi
-exec make clean-tree mutate
+# A `make mutate` that passed on these exact files, against the same origin/main, isn't run again.
+exec make clean-tree mutate REUSE_STAMP=1

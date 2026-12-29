@@ -9,6 +9,7 @@ import { Input } from './input/input';
 import { Quiet } from './input/quiet';
 import type { LineBook } from './lines/speaker';
 import { Monkey } from './monkey/monkey';
+import { senses } from './monkey/senses';
 import {
     clearPlacement,
     measureBounds,
@@ -42,9 +43,7 @@ import { stopAll } from './ports/listening';
 import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
-import { sneezes, type MonkeyCigarette } from './ports/monkey_cigarette';
-import type { MonkeyPieces } from './ports/monkey_pieces';
-import type { MonkeyWorld } from './ports/monkey_world';
+import { sneezes } from './ports/monkey_cigarette';
 import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
@@ -163,39 +162,11 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         sources: [
             (): { reducedMotion: boolean } => ({ reducedMotion }),
             deviceTier(tier),
-            (): MonkeyWorld => ({
-                pageWidth: scene.bounds.width,
-                monkeyX: scene.monkey.position.x,
-                monkeyTop: scene.monkey.top,
-                onFloor: scene.monkey.onFloor,
-                grounded: scene.monkey.grounded,
-                hanging: scene.monkey.hanging,
-                free: scene.world.monkeyFree,
-                facing: monkey.motor.facing,
-                zeroGravity: scene.world.zeroGravity,
-                inBackground: monkey.motor.away,
-                seats: scene.world.seats,
-                perched: monkey.motor.perched,
-                seated: monkey.motor.seated,
-                places: scenery?.names ?? [],
+            ...senses({
+                scene: () => scene,
+                motor: () => monkey.motor,
+                scenery: () => scenery,
             }),
-            (): MonkeyPieces => ({
-                loosePieces: scene.world.loose(),
-                turnedPieces: scene.world.turned(),
-                inHisWay: scene.world.inHisWay(),
-                flyingPieces: scene.world.flying,
-                pieceHeld: scene.world.pieceHeld,
-                carrying: monkey.motor.carrying,
-            }),
-            (): MonkeyCigarette => {
-                const cigarette = scene.world.cigarette();
-                return {
-                    hasCigarette: scene.world.cigaretteState === 'lit',
-                    cigaretteHeld: scene.world.cigaretteHeld,
-                    cigaretteOutOfReach: scene.world.cigaretteOutOfReach,
-                    ...(cigarette && { cigarette }),
-                };
-            },
             ...listening.map(({ source }) => source),
             chance(random),
         ],

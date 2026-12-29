@@ -76,7 +76,7 @@ Each touches few files the sections above need.
 
 ## Engineering
 
-- Device tiers: the downgrade during play when the frame rate collapses (the monkey says so), then words instead of letters on the lite tier. First after the opening if the real devices struggle. **M**
+- Device tiers: the downgrade during play when the frame rate collapses (the monkey says so), then words instead of letters on the lite tier. First if real devices struggle. **M**
 - Measure the page again when a layout shift moves the pieces without changing the width (a late font, a loaded image): today only a new width does. **S**
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers of version 1. **S**
 - Guard the CSP against markup TypeScript injects: a Vitest test that the inlined SVG sources (`?raw`) hold no `style=` or `<style`, and an ESLint rule against `setAttribute('style', …)` and `cssText`. **S**
@@ -85,7 +85,7 @@ Each touches few files the sections above need.
 
 ## Server
 
-- Grafana on the server for its logs, after the opening. **M**
+- Grafana on the server for its logs. **M**
   - Check each log before it is sent: which lines are useful (access, PHP errors, Caddy, the hub), and which hold personal data. What a visitor types never leaves in a log.
   - Set how long each one is kept, 5 days wanted, with a size limit so that a busy day can't fill the disk. Today only a new version erases them, and nothing bounds them.
   - A few simple dashboards: visits and pages, errors by status, response times, the game's counters, the server's memory and disk.

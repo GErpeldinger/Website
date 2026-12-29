@@ -10,6 +10,7 @@ Reference for the website, one page per topic, written as the current state. Eac
 | [i18n.md](i18n.md)                 | French and English: the locale routes, the `/` redirect, `hreflang` and the translation check            |
 | [interactions.md](interactions.md) | How the page plays: the cast, the tools, who does what to whom, the reactions and arcs                   |
 | [monkey-art.md](monkey-art.md)     | The monkey's design, his animation palette, the workbench, and why                                       |
+| [rebuild.md](rebuild.md)           | How the monkey puts the page back: the ways he does it, how he picks one, and their limits               |
 | [testing.md](testing.md)           | The browser tests: Playwright in Docker against the production image, axe-core and the 320 px layout     |
 | [todo.md](todo.md)                 | Committed work, the backlog                                                                              |
 | [ideas.md](ideas.md)               | Ideas and undecided choices. Not planned work: an idea moves to todo.md once decided                     |

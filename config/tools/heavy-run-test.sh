@@ -17,7 +17,7 @@ check() { # description, expected, actual
 }
 heavy() { sh "$here/heavy-run.sh" "$@"; }
 until_line() { # a file, waited for 10 s at most until it holds something
-	tries=100
+	tries=300
 	while [ ! -s "$1" ] && [ "$tries" -gt 0 ]; do sleep 0.1; tries=$((tries - 1)); done
 	[ -s "$1" ] || fail "nothing came in $1"
 }

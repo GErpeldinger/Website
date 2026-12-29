@@ -66,6 +66,7 @@ The design is in [architecture.md](architecture.md), Multiplayer. After everythi
 
 ## More pages
 
+- The drone shows the content: each subject (a project, how the site is made) is a scene of its own, projected in place of the house, with its text as real HTML at its own address. Later, once there is more than one project to show, and after the second scene of "The hologram and the dock".
 - What future pages hold: notes or articles, a page about the old site, a "now" page. Nothing below matters before a second page exists.
 - Page navigation with Turbo, where the group follows the host between pages.
 - Whether a wrecked page stays wrecked across navigation (recommended: rebuild it).

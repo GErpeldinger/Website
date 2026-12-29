@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "tests/stylelint/rules.ts"
+        ],
+        "createdAt": "2026-12-29T04:58:42.854Z",
+        "reason": "Test fixture: a declaration the Stylelint rules must judge, never served by the site"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "files": [
+          "tests/stylelint/rules.ts"
+        ],
+        "createdAt": "2026-12-29T04:58:42.880Z",
+        "reason": "Test fixture: a declaration the Stylelint rules must judge, never served by the site"
+      }
+    ]
+  }
+}

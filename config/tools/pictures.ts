@@ -45,14 +45,16 @@ for (const [i, picture] of pictures.entries()) {
 writeFileSync('public/favicon.ico', Buffer.concat([header, ...pictures]));
 
 // The picture of a shared link: the site itself by night, with the name, the hologram and the monkey
-// alone. Larger than life by a quarter, as it is seen small, and less of the empty road.
+// alone. Larger than life by a quarter, as it is seen small, and less of the empty road. Some apps only
+// show the square in its middle: the name and the monkey stand in it.
 // Without a graphics card, Chromium leaves out the part of a canvas that something opaque covers,
 // but at the wrong end: the road cut the top of the beam and of the trees. So the road isn't opaque.
 const width = 960;
 const height = 504;
 const stage = `<style>
     nav, .dock, .l-stage > div { display: none !important; }
-    .l-stage { padding-left: 24px; }
+    .l-stage { padding-left: 264px; }
+    .monkey { translate: 396px; }
     .ground { opacity: 0.999; }
 </style></head>`;
 for (const path of homes) {

@@ -46,8 +46,8 @@
     fill: var(--sun);
 }
 
-/* The sun and the clouds are placed for a narrow page, for a wide one, and for the margins of a broad one. */
-.sky [data-page='narrow'] {
+/* The sun and the clouds are placed for a narrow page, for a wide one, for the margins of a broad one, and for a low one. */
+.sky :is([data-page='narrow'], [data-page='low']) {
     display: none;
 }
 
@@ -63,6 +63,16 @@
     }
 
     .sky [data-page='narrow'] {
+        display: inline;
+    }
+}
+
+@media (width >= 640px) and (height <= 500px) {
+    .sky :is([data-page='wide'], [data-page='broad'], [data-page='narrow']) {
+        display: none;
+    }
+
+    .sky [data-page='low'] {
         display: inline;
     }
 }

@@ -144,9 +144,28 @@
     }
 }
 
-/* The label is drawn from 861 px up; below, only the screen reader's copy remains. */
-@media (width > 860px) {
+/* The label is drawn from 861 px up; below, and on a low page, only the screen reader's copy remains. */
+@media (width > 860px) and (height > 500px) {
     .dock-label {
         display: inline;
+    }
+}
+
+/* A low page: a column at the right, under the thumb. */
+@media (width >= 640px) and (height <= 500px) {
+    .dock {
+        inset: var(--space-xs) max(var(--space-xs), var(--safe-right)) auto auto;
+        padding: 0;
+    }
+
+    .dock-tools {
+        flex-direction: column;
+        gap: calc(var(--space-2xs) + var(--space-3xs));
+        padding: calc(var(--space-2xs) + var(--space-3xs));
+    }
+
+    .dock-tool {
+        flex: none;
+        padding: 0;
     }
 }

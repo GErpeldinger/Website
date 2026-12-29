@@ -11,6 +11,8 @@ const sizes = [
     { width: 1024, height: 700 },
     { width: 375, height: 812 },
     { width: 320, height: 640 },
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
 ];
 
 // The browser's clock decides once the page is open: half an hour into the first such sky to come.
@@ -122,7 +124,7 @@ const contrasts = async (
 
 for (const time of ['night', 'dusk', 'day']) {
     for (const size of sizes) {
-        test(`the text on the sky is readable by ${time}, ${String(size.width)} px wide`, async ({
+        test(`the text on the sky is readable by ${time}, ${String(size.width)} by ${String(size.height)}`, async ({
             page,
         }) => {
             await page.setViewportSize(size);

@@ -29,7 +29,7 @@ A wall of plaster is one screen of dots, blue and tinted in turn, each a little 
 
 ## Where it lands on the page
 
-`viewOf` frames the scene from the size of the page alone. It was drawn by eye at 1440 by 900 pixels and scales from there; up to 860 px wide, it has a frame of its own. The horizon comes from the ground strip: the nearest floor in sight ends exactly where the page's road starts, at every size, so nothing is projected on the road.
+`viewOf` frames the scene from the size of the page alone. It was drawn by eye at 1440 by 900 pixels and scales from there; up to 860 px wide, it has a frame of its own. So has a low page (`LOW_PAGE`, [architecture.md](architecture.md), Decisions): the house as large as the height lets it, a little to the right, and the drone where the text leaves the sky free, after the name, or beside the photo under 740 px. The drone's place counts from what a notch leaves of the page. The horizon comes from the ground strip: the nearest floor in sight ends exactly where the page's road starts, at every size, so nothing is projected on the road.
 
 A small page gets fewer dots (`density`), in four steps, so that a resize rarely draws the scene again.
 

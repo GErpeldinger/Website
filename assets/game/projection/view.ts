@@ -25,17 +25,28 @@ export interface View {
     spread: number;
 }
 
-// The stylesheet's own limit (tokens.css).
+// The stylesheets' own limits, which tests/assets/styles/low_page.test.ts holds them to. A low page is a phone
+// held sideways, or a window as flat.
+export const LOW_PAGE = '(width >= 640px) and (height <= 500px)';
+// Under this width, its photo stands over the intro, and the drone beside the photo.
+export const LOW_AND_NARROW = 740;
 const NARROW = 860;
 
 // The page this was drawn on by eye: 1440 by 900 pixels, and this focal length.
 const DRAWN = { width: 1440, height: 900, focal: 1173 };
 
-// What `viewOf` is told of the page: its size, and where its road starts.
+// What `viewOf` is told of the page: its size and where its road starts. When it is low, also what a
+// notch covers of its sides.
 interface Page {
     width: number;
     height: number;
     ground: number;
+    low?: Sides | undefined;
+}
+
+interface Sides {
+    left: number;
+    right: number;
 }
 
 type Framing = Pick<View, 'focal' | 'center' | 'quiet' | 'drone'>;
@@ -57,6 +68,24 @@ const tall = ({ width, height }: Page): Framing => ({
     drone: { x: width - 69, y: 52, size: 104 },
 });
 
+// The dock is at the right and the text high up: the house is as large as the height lets it, and the
+// drone where the text leaves the sky free.
+const low = ({ width, ground }: Page, { left, right }: Sides): Framing => {
+    const narrow = width < LOW_AND_NARROW;
+    return {
+        focal: Math.min(ground * 1.5, width * 0.68),
+        center: width * (narrow ? 0.52 : 0.575),
+        quiet: 0.1,
+        drone: narrow
+            ? { x: width - right - 140, y: 32, size: 84 }
+            : {
+                  x: Math.max(left, 16) + Math.min(width * 0.32, 300),
+                  y: 24,
+                  size: 78,
+              },
+    };
+};
+
 // Few steps, so that a resize rarely draws the scene again.
 const densityOf = (focal: number): number =>
     focal < 600 ? 0.4 : focal < 1000 ? 0.7 : focal < 1600 ? 1 : 1.6;
@@ -66,8 +95,12 @@ export const viewOf = (
     { camera, floor, road }: Pick<Scene, 'camera' | 'floor' | 'road'>,
 ): View => {
     const { width, height, ground } = page;
-    const narrow = width <= NARROW;
-    const framing = narrow ? tall(page) : wide(page);
+    const narrow = !page.low && width <= NARROW;
+    const framing = page.low
+        ? low(page, page.low)
+        : narrow
+          ? tall(page)
+          : wide(page);
     const { focal, drone } = framing;
     // The farthest floor in sight, at the foot of the page, is where the page's road starts.
     const horizon = ground - (focal * (camera.eye[1] - floor)) / road;

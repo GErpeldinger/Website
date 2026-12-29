@@ -16,6 +16,7 @@ import {
 import type { SquirrelOptions } from '../../../../assets/game/hologram/squirrel/squirrel';
 import type { Shot } from '../../../../assets/game/hologram/projector';
 import { blend, looks } from '../../../../assets/game/projection/looks';
+import { LOW_PAGE } from '../../../../assets/game/projection/view';
 import type { Picture } from '../../../../assets/game/projection/pen';
 import type {
     Habitat,
@@ -105,6 +106,7 @@ const loseContext = vi.fn();
 const screen = {
     asked: [] as string[],
     queries: [] as EventTarget[],
+    low: false,
     move: (ratio: number): void => {
         vi.stubGlobal('devicePixelRatio', ratio);
         for (const query of [...screen.queries]) {
@@ -141,7 +143,15 @@ beforeEach(() => {
     mocks.refused = undefined;
     screen.asked = [];
     screen.queries = [];
+    screen.low = false;
     vi.stubGlobal('matchMedia', (query: string) => {
+        if (query === LOW_PAGE) {
+            return {
+                get matches(): boolean {
+                    return screen.low;
+                },
+            };
+        }
         const target = new EventTarget();
         screen.asked.push(query);
         screen.queries.push(target);
@@ -468,6 +478,22 @@ describe('the hologram', () => {
         hologram.stop();
         screen.move(1);
         expect(mocks.shots).toHaveLength(drawn + 2);
+    });
+
+    it('frames a low page as one, clear of its notch, once the device is turned', () => {
+        const root = document.documentElement;
+        root.style.setProperty('--safe-left', '47px');
+        onTestFinished(() => {
+            root.removeAttribute('style');
+        });
+        page = { width: 844, height: 390 };
+        start();
+        sizes.change();
+        expect(last().view.drone.x).toBe(844 - 69);
+
+        screen.low = true;
+        sizes.change();
+        expect(last().view.drone.x).toBeCloseTo(47 + 270.08);
     });
 
     it('sets the size of the canvas only when it changes, as that clears it', () => {

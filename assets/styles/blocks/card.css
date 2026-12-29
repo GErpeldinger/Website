@@ -8,3 +8,10 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-m);
 }
+
+@media (width >= 640px) and (height <= 500px) {
+    .card {
+        padding: calc(var(--space-2xs) + var(--space-3xs)) var(--space-s);
+        line-height: 1.25;
+    }
+}

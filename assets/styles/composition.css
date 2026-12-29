@@ -69,3 +69,47 @@
         flex-shrink: 0;
     }
 }
+
+/* A low page: the two columns of the desktop, side by side at the top, clear of the dock at their right. */
+@media (width >= 640px) and (height <= 500px) {
+    .l-stage {
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0 var(--space-l);
+        align-items: start;
+        justify-content: stretch;
+        max-width: none;
+        padding-inline-end: calc(var(--touch-size) + var(--space-l));
+    }
+
+    .l-stack {
+        gap: calc(var(--space-2xs) + var(--space-3xs));
+    }
+
+    .l-stage .l-cluster {
+        flex-wrap: nowrap;
+    }
+
+    .l-aside {
+        flex-direction: row;
+        gap: var(--space-s);
+        align-items: center;
+        max-width: var(--panel-width);
+    }
+
+    .l-aside > :first-child {
+        flex-shrink: 0;
+    }
+}
+
+/* The narrowest of them: the second column holds the picture or its text, not both. */
+@media (640px <= width < 740px) and (height <= 500px) {
+    .l-stage {
+        gap: 0 var(--space-m);
+    }
+
+    .l-aside {
+        flex-direction: column;
+        gap: calc(var(--space-2xs) + var(--space-3xs));
+        align-items: flex-start;
+    }
+}

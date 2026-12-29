@@ -169,8 +169,9 @@
 
 /* A short phone: one row of counters, about half as high, so that the roof of the house shows. The
    note is only read out. A page long enough to scroll is on a screen that stays under 780 px once
-   the browser's bars are gone: the board doesn't change on the way. */
-@media (width <= 480px) and (height <= 780px) {
+   the browser's bars are gone: the board doesn't change on the way. A low page has it too. */
+@media (width <= 480px) and (height <= 780px),
+    (width >= 640px) and (height <= 500px) {
     .board {
         padding-block: var(--space-xs);
     }
@@ -199,5 +200,65 @@
         overflow: hidden;
         white-space: nowrap;
         clip-path: inset(50%);
+    }
+}
+
+@media (width >= 640px) and (height <= 500px) {
+    .board {
+        max-width: var(--panel-width);
+        padding: calc(var(--space-2xs) + var(--space-3xs)) var(--space-s);
+    }
+
+    .board h2 {
+        font-size: var(--step-s);
+    }
+
+    .board-head {
+        margin-block-end: var(--space-3xs);
+    }
+
+    .board-head dt {
+        font-size: var(--step-xs);
+    }
+
+    .board > dl > div {
+        display: block;
+    }
+
+    .board > dl dd {
+        line-height: 1.15;
+        transform-origin: left;
+    }
+}
+
+/* The narrowest of them: two counters a line, each on one. */
+@media (640px <= width < 740px) and (height <= 500px) {
+    .board h2 {
+        font-size: var(--step-xs);
+        white-space: nowrap;
+    }
+
+    .board-head {
+        gap: var(--space-2xs);
+        align-items: center;
+    }
+
+    .board-head dt {
+        white-space: nowrap;
+    }
+
+    .board > dl {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 var(--space-s);
+    }
+
+    .board > dl > div {
+        display: flex;
+    }
+
+    .board dd,
+    .board > dl dd {
+        font-size: var(--step-s);
+        transform-origin: right;
     }
 }

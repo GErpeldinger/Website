@@ -3,13 +3,14 @@ import type { TimeOfDay } from '../../sky/schedule';
 import { Clock } from '../clock/clock';
 import type { Point } from '../events/game_events';
 import { Frame, type FrameEnvironment } from '../frame/frame';
+import { safeSides } from '../page/safe_area';
 import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
 import { placeIn, placesOf } from '../projection/places';
 import { project } from '../projection/project';
 import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
-import { viewOf, type View } from '../projection/view';
+import { LOW_PAGE, viewOf, type View } from '../projection/view';
 import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import { quietOf } from './page_text';
@@ -65,6 +66,8 @@ export class Hologram {
     readonly #frame: Frame;
     readonly #sizes: ResizeObserver;
     readonly #abort = new AbortController();
+    // It follows the page by itself.
+    readonly #lowPage = matchMedia(LOW_PAGE);
     readonly #squirrel: Squirrel | undefined;
     // None while the graphics context is lost.
     #projector: Projector | undefined;
@@ -183,7 +186,15 @@ export class Hologram {
     get #view(): View {
         const { backdrop, ground } = this.#options;
         const { offsetWidth: width, offsetHeight: height } = backdrop;
-        return viewOf({ width, height, ground: ground.offsetTop }, this.#scene);
+        return viewOf(
+            {
+                width,
+                height,
+                ground: ground.offsetTop,
+                low: this.#lowPage.matches ? safeSides() : undefined,
+            },
+            this.#scene,
+        );
     }
 
     // Its places follow the page: each is computed when asked for, from the view the picture is drawn in.

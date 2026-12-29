@@ -15,3 +15,9 @@
         width: var(--small-print-width);
     }
 }
+
+@media (640px <= width < 740px) and (height <= 500px) {
+    .small-print {
+        width: var(--small-print-width);
+    }
+}

@@ -238,6 +238,8 @@ Four layout primitives place things and style nothing: a stack (16 px gap, child
 
 The dock is fixed 16 px above the bottom edge (or above the bar of the phone, if that is higher), centred, over the ground strip. Above 860 px its tools show icon and label; below, icon only, the label kept for screen readers. A focused link scrolls clear of it (`scroll-padding-bottom`).
 
+**A low page**, from 640 px wide and up to 500 px high (a phone held sideways, or a window as flat), holds everything on one screen, down to 290 px high: the two columns of the desktop at the top, tightened (6 px in a stack, the name from 32 to 66 px by the height), the dock as a column at the right edge, 44 px tools with their icon only, and a road of 20 px plus the bar of the phone. Under 740 px the photo (72 px instead of 88) stands over the intro, and the board has two counters a line. The page has a sun and a cloud of its own, smaller, clear of the text.
+
 Every page is drawn under the notch of a phone (`viewport-fit=cover`), and its text, its tools and the monkey at rest stay clear of it (`--safe-left`, `--safe-right`, `--safe-bottom`).
 
 ### Named Rules
@@ -302,6 +304,7 @@ What visitors have done to the site, counted live. It has two looks of the same 
 - **Projected:** no box, only the corners of a frame in Beam (`beam`), over a dark haze (`haze`) that keeps the text readable by day. Title in Beam, labels and note in its soft tint, values almost white. It fades from one look to the other in 0.7 s.
 - **On a phone** (up to 860 px): two counters a line, the label over the value, which leaves the house its room.
 - **On a short phone** (up to 480 px wide and 780 px high): the four counters on one line, their labels at 13 px, and the note only read out by a screen reader. About half as high (83 px instead of 158), so the roof of the house shows. Five digits a counter fit at 320 px, six from 360 px: a longer number overflows.
+- **On a low page:** the four counters on one line as well, or two lines of two under 740 px, the label and the value side by side; at most 360 px wide.
 - **Content:** a title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height (but on a short phone).
 - **Change:** a value that goes up flashes in the color of the title and swells by a fifth for 450 ms, from its outer edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOUSE } from '../../../../assets/game/projection/house';
 import { land } from '../../../../assets/game/projection/land';
-import { viewOf } from '../../../../assets/game/projection/view';
+import {
+    LOW_AND_NARROW,
+    viewOf,
+} from '../../../../assets/game/projection/view';
 
 const page = (
     width: number,
@@ -56,6 +59,43 @@ describe('viewOf', () => {
         expect(page(720, 900).focal).toBeCloseTo(630);
         expect(page(860, 400).narrow).toBe(true);
         expect(page(861, 400).narrow).toBe(false);
+    });
+
+    // A phone held sideways, a notch on its left and none on its right.
+    const low = (
+        width: number,
+        height: number,
+        [left, right] = [47, 0],
+    ): ReturnType<typeof viewOf> =>
+        viewOf(
+            { width, height, ground: height - 41, low: { left, right } },
+            HOUSE,
+        );
+
+    it('frames a low page: the house as large as its height, the drone after the name', () => {
+        const view = low(844, 390);
+        expect(view).toMatchObject({
+            focal: 523.5,
+            ground: 349,
+            quiet: 0.1,
+            density: 0.4,
+            narrow: false,
+            drone: { y: 24, size: 78 },
+        });
+        expect(view.center).toBeCloseTo(485.3);
+        expect(view.drone.x).toBeCloseTo(47 + 270.08);
+        // Not farther than the text, however wide the window, nor against the edge without a notch.
+        expect(low(1440, 450).drone.x).toBe(347);
+        expect(low(1440, 450, [0, 0]).drone.x).toBe(316);
+    });
+
+    it('puts the drone of the narrowest low pages beside the photo, clear of the dock', () => {
+        const view = low(667, 375, [44, 30]);
+        expect(view.drone).toEqual({ x: 667 - 30 - 140, y: 32, size: 84 });
+        expect(view.center).toBeCloseTo(346.84);
+        expect(view.focal).toBeCloseTo(453.56);
+        expect(low(LOW_AND_NARROW - 1, 375).drone.size).toBe(84);
+        expect(low(LOW_AND_NARROW, 375).drone.size).toBe(78);
     });
 
     it('thins the dots in steps', () => {

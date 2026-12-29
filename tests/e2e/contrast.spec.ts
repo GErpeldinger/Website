@@ -68,7 +68,8 @@ const contrasts = async (
     await page.locator('main').evaluate((main) => {
         for (const element of main.querySelectorAll<HTMLElement>('*')) {
             element.style.transition = 'none';
-            element.style.color = 'transparent';
+            // Even over the flash of a total that another test raises.
+            element.style.setProperty('color', 'transparent', 'important');
         }
     });
     for (const { text, colour, box, needed } of texts) {

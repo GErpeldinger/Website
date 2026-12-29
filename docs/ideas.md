@@ -72,6 +72,15 @@ The design is in [architecture.md](architecture.md), Multiplayer. After everythi
 - Whether a wrecked page stays wrecked across navigation (recommended: rebuild it).
 - A link to the public EVS front office.
 
+## The game for the ears
+
+A blind visitor gets the page, the dock's buttons and the monkey's lines, which a screen reader announces, but not what happens: the game is lost. To make it one that is heard, and stays simple:
+
+- **The monkey talks to the visitor, and is the way in.** He says who he is and where they are, tells what he sees and does in his own voice ("the G is on the road, I'm going"), and asks for things: "Where did you put my cigarette? Left or right?" The visitor answers with a few keys, and he reacts. His lines are already announced by screen readers, so it can start with words alone, before any sound.
+- The game comes out of that talk: help him find his cigarette, or hide it from him and hear him get warm. The others can play it too.
+- Sounds with a place, left and right, near and far: his steps, his lighter, a bomb and the letters that fall, the drone, the tornado crossing. Off until the visitor asks for them, for everybody. They serve those who see as well.
+- To try with blind people before it is called done, and to design with the sound of the site, not after it.
+
 ## For developers
 
 - `curl erpeldinger.fr` answers a clean text version of the page.

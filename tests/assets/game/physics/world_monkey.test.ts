@@ -724,6 +724,13 @@ describe('what he can sit on', () => {
         expect(world.seats).toEqual([]);
     });
 
+    it('is drawn lower than he stands when it is a letter without ascender', () => {
+        const letter = upOn({ ink: { top: -8, bottom: 20 } });
+        expect(letter.world.sinkAt(letter.monkey.soles)).toBeCloseTo(12, 0);
+        const link = upOn();
+        expect(link.world.sinkAt(link.monkey.soles)).toBeCloseTo(0, 0);
+    });
+
     it('is nothing on the floor, where nothing weighs, nor for a loose piece', () => {
         const low = withMonkey({ specs: [spec(1, 500, 720)] });
         put(low.monkey, { x: 500, y: 665 });

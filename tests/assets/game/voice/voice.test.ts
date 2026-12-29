@@ -16,6 +16,8 @@ interface Setup {
     events: EventBus<GameEvents>;
     clock: Clock;
     anchor: Point;
+    // How far he has sat down.
+    seat: { drop: number };
     viewport: Box;
     bubble: () => HTMLElement;
     say: (text: string, actor?: string) => void;
@@ -27,6 +29,7 @@ const setup = (): Setup => {
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
     const anchor = { x: 500, y: 665 };
+    const seat = { drop: 0 };
     const viewport = { x: 0, y: 0, width: 1000, height: 800 };
     const voice = new Voice({
         host,
@@ -34,6 +37,7 @@ const setup = (): Setup => {
         clock,
         actor: 'monkey',
         anchor: (): Point => anchor,
+        drop: (): number => seat.drop,
         viewport: (): Box => viewport,
     });
     bubbleIn(host);
@@ -43,6 +47,7 @@ const setup = (): Setup => {
         events,
         clock,
         anchor,
+        seat,
         viewport,
         bubble: () => bubbleIn(host),
         say: (text, actor = 'monkey'): void => {
@@ -178,6 +183,32 @@ describe('placing it', () => {
             );
         },
     );
+
+    it('comes down with him as he sits, by itself so that the stylesheet can ease it', () => {
+        const { bubble, say, anchor, seat, voice } = setup();
+        // Silent too, so that it doesn't slide as it shows.
+        seat.drop = 11;
+        voice.place();
+        expect(bubble().style.translate).toBe('0px 11.0px');
+        seat.drop = 0;
+        say('Salut');
+        expect(bubble().style.translate).toBe('0px 0.0px');
+
+        seat.drop = 21.04;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(450.0px, 577.0px)');
+        expect(bubble().style.translate).toBe('0px 21.0px');
+
+        // No further than what is seen.
+        anchor.y = 840;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(450.0px, 752.0px)');
+        expect(bubble().style.translate).toBe('0px 10.0px');
+        anchor.y = 86;
+        voice.place();
+        expect(bubble().style.transform).toBe('translate(450.0px, 8.0px)');
+        expect(bubble().style.translate).toBe('0px 11.0px');
+    });
 
     it('keeps inside the part of the page that is scrolled into view', () => {
         const { bubble, say, anchor, viewport, voice } = setup();

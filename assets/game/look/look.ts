@@ -20,6 +20,8 @@ export interface Appearance {
     reach?: Point | undefined;
     // What he looks up at, on the page; without a point, his head comes back.
     watch?: { at?: Point } | undefined;
+    // Seated on an edge: how far under his soles it is drawn.
+    sink?: number | undefined;
     // His hands on his ears, his head in his shoulders.
     ducking?: boolean;
 }
@@ -27,6 +29,8 @@ export interface Appearance {
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
 // frame is a position on the page.
 const FRAME = { width: 56, height: 72 };
+// Seated on an edge, he comes down by this much for his thighs to be where his soles were.
+const THIGHS = 11;
 // How far the glow of his eyes moves towards the pointer, in the art's units.
 const GLANCE = 3;
 // How far his head leans for each degree what he looks at is off his vertical, and at most, in degrees.
@@ -42,6 +46,7 @@ export class Look {
     #target: Point | undefined;
     #watched: Point | undefined;
     #facing: Facing = 'right';
+    #drop = 0;
 
     // The picture is parsed from `source`, the art of the monkey unless a test brings its own.
     constructor(host: HTMLElement, source: string = art) {
@@ -65,6 +70,11 @@ export class Look {
         host.append(element);
     }
 
+    // How far under his place he is drawn, seated on an edge.
+    get drop(): number {
+        return this.#drop;
+    }
+
     show({
         pose,
         mood,
@@ -75,9 +85,12 @@ export class Look {
         cigarette,
         reach,
         watch,
+        sink,
         ducking = false,
     }: Appearance): void {
-        const { dataset } = this.element;
+        const { dataset, style } = this.element;
+        this.#drop = sink === undefined ? 0 : THIGHS + sink;
+        style.setProperty('--drop', `${this.#drop.toFixed(1)}px`);
         dataset.pose = pose;
         dataset.mood = mood;
         dataset.facing = facing;

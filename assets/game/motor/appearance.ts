@@ -75,6 +75,8 @@ export interface Situation {
     cigarette: CigaretteState;
     // Where his hands hold the page.
     hold: Point | undefined;
+    // How far under his soles what he sits on is drawn: only worked out when he does.
+    sink: () => number;
 }
 
 // Whether he is on his feet on a piece: he sits only in the picture, and what is under him may be gone.
@@ -133,6 +135,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
         cigarette: CIGARETTE_LOOKS[cigarette],
         reach: hold && fromHim(body, hold),
         watch: atEase ? overlay.watch : undefined,
+        sink: pose === 'perch' ? situation.sink() : undefined,
         ducking: atEase && overlay.duck === true,
     };
 };

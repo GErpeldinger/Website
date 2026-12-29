@@ -176,6 +176,29 @@ describe('what he says', () => {
         expect(bubble().style.transform).not.toBe(before);
     });
 
+    it('brings the bubble down with him when he sits', () => {
+        const { monkey, bubble, say } = setup();
+        say('Salut');
+        monkey.look.show({
+            pose: 'perch',
+            mood: 'calm',
+            facing: 'right',
+            gait: undefined,
+            held: false,
+            behind: false,
+            cigarette: 'lit',
+            sink: 4,
+        });
+
+        // The scroll places it again without asking the Motor.
+        window.dispatchEvent(new Event('scroll'));
+
+        expect(bubble().style.translate).toBe(
+            `0px ${monkey.look.drop.toFixed(1)}px`,
+        );
+        expect(monkey.look.drop).toBeGreaterThan(4);
+    });
+
     it('ignores what the others say', () => {
         const { bubble, say, monkey } = setup();
 

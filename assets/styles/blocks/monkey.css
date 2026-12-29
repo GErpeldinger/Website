@@ -34,7 +34,10 @@
         z-index: -1;
     }
 
+    /* `--drop`: seated on an edge, how far down the Look brings him, for his thighs to be on what is drawn
+       there and his shins to hang over its front. */
     .monkey .flip {
+        translate: 0 var(--drop, 0);
         transform-origin: 28px 36px;
     }
 
@@ -420,12 +423,7 @@
         transform: rotate(-22deg);
     }
 
-    /* On the edge of a piece: his soles are where his body stands, so he comes down until his thighs are
-       there, and his shins hang over the front. What they cover takes the click. */
-    .monkey[data-pose='perch'] .flip {
-        translate: 0 11px;
-    }
-
+    /* On the edge of a piece, what his shins cover takes the click. */
     .monkey[data-pose='perch'] :is(.shin-a, .shin-b) {
         pointer-events: none;
     }

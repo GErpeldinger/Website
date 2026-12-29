@@ -25,7 +25,10 @@
 
     @media (prefers-reduced-motion: no-preference) {
         .bubble {
-            transition: opacity 120ms;
+            /* It comes down with him as he sits (`.flip`). */
+            transition:
+                opacity 120ms,
+                translate 0.18s ease-out;
         }
     }
 }

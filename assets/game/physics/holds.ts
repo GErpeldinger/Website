@@ -29,7 +29,10 @@ export const topAt = ({ body, traits }: Edge, x: number): number => {
 };
 
 // The same, as he bumps into it: a disc is a box there.
-export const topOf = ({ vertices }: Body, x: number): number =>
+export const topOf = (
+    { vertices }: Pick<Body, 'vertices'>,
+    x: number,
+): number =>
     Math.min(
         ...vertices.flatMap((from, index) => {
             const to = vertices[(index + 1) % vertices.length] ?? from;

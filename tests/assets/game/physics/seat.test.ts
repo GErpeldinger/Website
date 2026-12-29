@@ -1,7 +1,12 @@
 import { Bodies, Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import type { Edge } from '../../../../assets/game/physics/holds';
-import { edgeUnder, seatsUnder } from '../../../../assets/game/physics/seat';
+import {
+    edgeUnder,
+    seatsUnder,
+    sinkUnder,
+    type Drawn,
+} from '../../../../assets/game/physics/seat';
 
 const TOP = 280;
 
@@ -58,6 +63,85 @@ describe('what he can sit on', () => {
         ).toHaveLength(2);
         Body.setAngle(crooked.body, 0.7);
         expect(under([crooked], 500, crooked.body.position.y - 26)).toEqual([]);
+    });
+});
+
+describe('how far under his soles what he sits on is drawn', () => {
+    // A letter whose body is 40 px tall from 280, drawn from `top` under its middle.
+    const letter = (x: number, top?: number, width = 60): Drawn => ({
+        ...piece('letter', x, width),
+        width,
+        ink: top === undefined ? undefined : { top, bottom: 20 },
+    });
+    const sink = (pieces: Drawn[], x = 500, y = TOP): number =>
+        sinkUnder(pieces, { x, y });
+
+    it('is nothing on a piece whose box shows, but what he sank in it', () => {
+        expect(sink([letter(500)])).toBeCloseTo(0);
+        expect(sink([letter(500)], 500, TOP + 2)).toBeCloseTo(-2);
+        expect(sink([letter(500)], 500, TOP - 6)).toBeCloseTo(6);
+        expect(sink([letter(500)], 500, TOP - 6.1)).toBe(0);
+        expect(sink([])).toBe(0);
+    });
+
+    it('is where the letter begins, under the top of its body or over it', () => {
+        expect(sink([letter(500, -6)])).toBeCloseTo(14);
+        expect(sink([letter(500, -26)])).toBeCloseTo(-6);
+        expect(sink([letter(500, -6)], 500, TOP + 1)).toBeCloseTo(13);
+    });
+
+    it('is the higher of those under his hips, or between them', () => {
+        const low = letter(470, -6);
+        const high = letter(530, -20);
+        expect(sink([low, high])).toBeCloseTo(0);
+        expect(sink([high, low])).toBeCloseTo(0);
+        // Under one hip only, 10 px from his middle, then under none.
+        expect(sink([low, high], 491)).toBeCloseTo(0);
+        expect(sink([low, high], 489)).toBeCloseTo(14);
+        expect(sink([high, letter(590, -6)], 569)).toBeCloseTo(0);
+        expect(sink([high, letter(590, -6)], 571)).toBeCloseTo(14);
+        const narrow = letter(500, -20, 8);
+        expect(
+            sink([letter(480, -6, 32), narrow, letter(520, -6, 32)]),
+        ).toBeCloseTo(0);
+    });
+
+    it('leaves out what is not as high as he stands', () => {
+        const other = letter(500, -40);
+        Body.setPosition(other.body, { x: 500, y: 293 });
+        expect(sink([letter(500, -6), other])).toBeCloseTo(14);
+        Body.setPosition(other.body, { x: 500, y: 307 });
+        expect(sink([letter(500, -6), other])).toBeCloseTo(14);
+        Body.setPosition(other.body, { x: 500, y: 305.9 });
+        expect(sink([letter(500, -6), other])).toBeCloseTo(-14.1);
+    });
+
+    it('follows a letter that leans, to its highest point under his hips', () => {
+        const crooked = letter(500, -6);
+        Body.setAngle(crooked.body, 0.2);
+        const { y } = crooked.body.position;
+        // Its edge is 6 px over its middle, and rises to his left.
+        const edge = (x: number): number =>
+            y - 6 / Math.cos(0.2) + (x - 500) * Math.tan(0.2);
+        const soles = y - 20 / Math.cos(0.2) - 10 * Math.tan(0.2);
+        expect(sink([crooked], 500, soles)).toBeCloseTo(edge(490) - soles);
+        Body.setAngle(crooked.body, -0.2);
+        expect(sink([crooked], 500, soles)).toBeCloseTo(edge(490) - soles);
+    });
+
+    it('is the side of a letter planted sideways, whose ink is as wide', () => {
+        const planted = letter(500, -6);
+        Body.setAngle(planted.body, Math.PI / 2);
+        const { y } = planted.body.position;
+        expect(sink([planted], 495, y - 30)).toBeCloseTo(0);
+    });
+
+    it('is the curve of a disc under him, at the hip nearer its middle', () => {
+        const photo = { ...piece('photo', 500, 120, true), width: 120 };
+        expect(sink([photo])).toBeCloseTo(0);
+        const at = 60 - Math.sqrt(60 ** 2 - 15 ** 2);
+        expect(sink([photo], 525)).toBeCloseTo(at);
+        expect(sink([photo], 475)).toBeCloseTo(at);
     });
 });
 

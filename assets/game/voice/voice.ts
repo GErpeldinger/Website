@@ -12,6 +12,8 @@ export interface VoiceOptions {
     actor: string;
     // Where the speaker is now, on the page.
     anchor: () => Point;
+    // How far under it he is drawn. He eases there, and the bubble with him.
+    drop: () => number;
     // What the visitor sees of the page, in page coordinates.
     viewport: () => Box;
 }
@@ -58,13 +60,16 @@ export class Voice {
     // Keeps the bubble above the speaker: called whenever he or the viewport moves. `measure`
     // when the bubble itself may have changed size (the window was resized).
     place(measure = false): void {
+        const { anchor, drop, viewport } = this.#options;
+        const { style } = this.#bubble;
         if (!this.#shown) {
+            // Already there when it shows, it doesn't slide.
+            style.translate = `0px ${drop().toFixed(1)}px`;
             return;
         }
         if (measure) {
             this.#measure();
         }
-        const { anchor, viewport } = this.#options;
         const at = anchor();
         const view = viewport();
         const { width, height } = this.#size;
@@ -73,12 +78,15 @@ export class Voice {
             view.x + MARGIN,
             view.x + view.width - width - MARGIN,
         );
-        const y = clamp(
-            at.y - ABOVE - height,
-            view.y + MARGIN,
-            view.y + view.height - height - MARGIN,
-        );
-        this.#bubble.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        const above = (down: number): number =>
+            clamp(
+                at.y + down - ABOVE - height,
+                view.y + MARGIN,
+                view.y + view.height - height - MARGIN,
+            );
+        const y = above(0);
+        style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+        style.translate = `0px ${(above(drop()) - y).toFixed(1)}px`;
     }
 
     stop(): void {

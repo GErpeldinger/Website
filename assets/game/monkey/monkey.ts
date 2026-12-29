@@ -75,6 +75,7 @@ export class Monkey {
                     y: position.y + (MONKEY_HEIGHT / 2) * (1 - size),
                 };
             },
+            drop: (): number => this.look.drop,
             viewport,
         });
         // He talks while the line is up: a gesture over whatever he is doing.

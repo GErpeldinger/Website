@@ -215,6 +215,27 @@ describe('what it shows', () => {
     });
 });
 
+describe('seated on an edge', () => {
+    it('comes down until his thighs are on it, wherever it is drawn, and back up', () => {
+        const { look } = mount();
+        const drop = (): string =>
+            look.element.style.getPropertyValue('--drop');
+        expect(drop()).toBe('0.0px');
+        expect(look.drop).toBe(0);
+
+        look.show({ ...calm, pose: 'perch', sink: 0 });
+        expect(drop()).toBe('11.0px');
+
+        look.show({ ...calm, pose: 'perch', sink: 9.96 });
+        expect(drop()).toBe('21.0px');
+        expect(look.drop).toBeCloseTo(20.96);
+
+        look.show(calm);
+        expect(drop()).toBe('0.0px');
+        expect(look.drop).toBe(0);
+    });
+});
+
 describe('looking up', () => {
     const watching = (
         at: { x: number; y: number },

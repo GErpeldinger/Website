@@ -181,6 +181,19 @@ describe('seated on the edge of a piece', () => {
         expect(last().pose).toBe('perch');
     });
 
+    it('says how far under his soles it is drawn, only while he sits', () => {
+        const { monkey, last, frame, ask } = setup({
+            specs: [spec(1, 500, 300, { ink: { top: -8, bottom: 20 } })],
+        });
+        put(monkey, { x: 500, y: 244 });
+        frame(20);
+        expect(last().sink).toBeUndefined();
+        ask(PERCH);
+        expect(last().sink).toBeCloseTo(12, 0);
+        ask({ type: 'pose', pose: 'smoke' });
+        expect(last().sink).toBeUndefined();
+    });
+
     it('has him follow what crosses the sky, and duck under it', () => {
         const { monkey, last, frame, ask } = setup({
             specs: [spec(1, 500, 300)],

@@ -1,6 +1,6 @@
-import type { Body } from 'matter-js';
+import { Vector, type Body } from 'matter-js';
 import type { Point } from '../events/game_events';
-import { MONKEY_WIDTH } from './bodies';
+import { MONKEY_WIDTH, type PieceSpec } from './bodies';
 import { clamp, topAt, topOf, type Edge } from './holds';
 
 // His hips, from his middle to each side.
@@ -20,11 +20,49 @@ export const seatsUnder = <Id>(
     return left && right ? [left.id, right.id] : [];
 };
 
-// The top of a body under all of him: it may lean, and rise from his hips to his side.
-const crestOf = (body: Body, x: number): number => {
-    const [peak] = [...body.vertices].sort((a, b) => a.y - b.y);
-    const side = MONKEY_WIDTH / 2;
-    return topOf(body, clamp(peak?.x ?? x, x - side, x + side));
+type Shape = Pick<Body, 'vertices'>;
+
+// The top of a shape as far as `side` on each side of `x`: it may lean, and rise towards one.
+const crestOf = (shape: Shape, x: number, side: number): number => {
+    const [peak] = [...shape.vertices].sort((a, b) => a.y - b.y);
+    return topOf(shape, clamp(peak?.x ?? x, x - side, x + side));
+};
+
+// A piece as the page draws it, which may be lower than its body, or higher.
+export interface Drawn extends Edge {
+    readonly width: number;
+    readonly ink?: PieceSpec['ink'];
+}
+
+const shapeOf = ({ body, width, ink }: Drawn): Shape => {
+    if (!ink) {
+        return body;
+    }
+    const { angle, position } = body;
+    const side = width / 2;
+    return {
+        vertices: [
+            { x: -side, y: ink.top },
+            { x: side, y: ink.top },
+            { x: side, y: ink.bottom },
+            { x: -side, y: ink.bottom },
+        ].map((corner) => Vector.add(position, Vector.rotate(corner, angle))),
+    };
+};
+
+// How far under his soles the highest thing under his hips is drawn, less than 0 when it is over them.
+export const sinkUnder = (
+    pieces: readonly Drawn[],
+    { x, y }: Point,
+): number => {
+    const tops = pieces
+        .filter(({ body }) => Math.abs(crestOf(body, x, HIPS) - y) <= LEVEL)
+        .map((piece) =>
+            piece.traits.round
+                ? topAt(piece, clamp(piece.body.position.x, x - HIPS, x + HIPS))
+                : crestOf(shapeOf(piece), x, HIPS),
+        );
+    return tops.length > 0 ? Math.min(...tops) - y : 0;
 };
 
 // How high the first piece under one of his hips is, at most `far` under his soles, or `over` over them. Past
@@ -38,7 +76,7 @@ export const edgeUnder = (
     const crests = pieces.flatMap(({ body }) => {
         const { min, max } = body.bounds;
         const most = Math.min(over, (max.y - min.y) / 2);
-        const crest = crestOf(body, x);
+        const crest = crestOf(body, x, MONKEY_WIDTH / 2);
         return [x - HIPS, x + HIPS].some((at) => topOf(body, at) < Infinity) &&
             crest >= y - most &&
             crest <= y + far

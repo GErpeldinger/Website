@@ -35,7 +35,7 @@ import {
     exitSide,
     isCalm,
 } from './rules';
-import { seatsUnder } from './seat';
+import { seatsUnder, sinkUnder } from './seat';
 import { Tornado, type TornadoView } from './tornado';
 import { Watch } from './watch';
 
@@ -297,6 +297,11 @@ export class PhysicsWorld {
         return him?.grounded && !him.onFloor && !this.#zero && this.monkeyFree
             ? seatsUnder(this.#pieces.holds(), him.soles)
             : [];
+    }
+
+    // How far under his soles what he sits on is drawn: the body of a letter is as tall for an `m` as for an `l`.
+    sinkAt(soles: Point): number {
+        return sinkUnder(this.#pieces.holds(), soles);
     }
 
     // What he stands on is an edge he can hang from, high enough to be worth it, and he would drop.

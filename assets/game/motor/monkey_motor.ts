@@ -289,6 +289,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 grip: hands.grip,
                 cigarette: world().cigaretteState,
                 hold: world().holdAt,
+                sink: (): number => world().sinkAt(body().soles),
             }),
         );
     }

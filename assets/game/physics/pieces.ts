@@ -69,6 +69,8 @@ export interface Piece {
     // Upright.
     readonly width: number;
     readonly height: number;
+    // Where its text is drawn, from its middle.
+    readonly ink: PieceSpec['ink'];
     readonly body: Body;
     readonly home: Point;
     // Held still, colliding like the page: at home, or planted in a side of the page.
@@ -126,7 +128,7 @@ export class Pieces {
     }
 
     #add(spec: PieceSpec): void {
-        const { id, kind, traits, width, height, x, y } = spec;
+        const { id, kind, traits, width, height, ink, x, y } = spec;
         const body = pieceBody(spec);
         const piece = {
             id,
@@ -134,6 +136,7 @@ export class Pieces {
             traits,
             width,
             height,
+            ink,
             body,
             home: { x, y },
             pinned: true,

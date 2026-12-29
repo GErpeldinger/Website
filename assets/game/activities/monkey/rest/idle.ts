@@ -10,7 +10,11 @@ const RESTS: readonly string[] = [
     'monkey/watch_squirrel',
 ];
 // These start with a climb: they are a rest once he sits up there.
-const PERCHED_RESTS: readonly string[] = [...RESTS, 'monkey/climb_up'];
+const PERCHED_RESTS: readonly string[] = [
+    ...RESTS,
+    'monkey/climb_up',
+    'monkey/stroll',
+];
 // On a roof he is both.
 const SEATED_RESTS: readonly string[] = [...PERCHED_RESTS, 'monkey/sit'];
 

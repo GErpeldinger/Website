@@ -29,6 +29,14 @@ gripped:
     - 'I’m not letting go!'
     - 'It’s my site. I’m staying.'
     - 'Stop pulling, you’ll rip it off!'
+car:
+    - 'That scratch? It was there before.'
+    - 'Standing on the car. Nobody saw a thing.'
+    - 'Paint can be redone.'
+awning:
+    - 'It’s bending. It is bending, right?'
+    - 'Is this thing rated for a monkey?'
+    - 'I’ll keep to the edge. No sudden moves.'
 slipped:
     - 'My fingers!'
     - 'I’m slipping…'

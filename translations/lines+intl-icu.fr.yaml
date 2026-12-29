@@ -29,6 +29,14 @@ gripped:
     - 'Je lâche pas !'
     - 'C’est mon site, je m’accroche !'
     - 'Tire pas, tu vas tout arracher !'
+car:
+    - 'Déjà rayée ? C’était comme ça avant.'
+    - 'Je monte sur la voiture. Personne n’a rien vu.'
+    - 'La peinture, ça se refait.'
+awning:
+    - 'Ça plie. Ça plie, là, non ?'
+    - 'Ça tient un singe, ce truc ?'
+    - 'Je reste sur le bord. Pas bouger.'
 slipped:
     - 'Mes doigts !'
     - 'Ça glisse…'

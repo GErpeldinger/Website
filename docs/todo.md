@@ -75,6 +75,7 @@ Each touches few files the sections above need.
 
 ## Engineering
 
+- The Director's scenarios, tidied: about 50 buttons in one list today, and each feature adds some. A search field that filters as one types, folded groups by subject (the visitor's tools, the rebuild, his cigarette, climbing, the sky and the animals), and the last ones played at the top, with a key to play the last again. Each scenario must name its group, so that a new one can't land in a heap. After the climb, which changes the same files. **S**
 - Device tiers: the downgrade during play when the frame rate collapses (the monkey says so), then words instead of letters on the lite tier. First if real devices struggle. **M**
 - Measure the page again when a layout shift moves the pieces without changing the width (a late font, a loaded image): today only a new width does. **S**
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers of version 1. **S**

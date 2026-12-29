@@ -73,6 +73,10 @@ const contrasts = async (
             // Even over the flash of a total that another test raises.
             element.style.setProperty('color', 'transparent', 'important');
         }
+        // What he says may pass over the board of a phone, for a moment.
+        document
+            .querySelector<HTMLElement>('.bubble')
+            ?.style.setProperty('display', 'none', 'important');
     });
     for (const { text, colour, box, needed } of texts) {
         const picture = await page.screenshot({ clip: box });

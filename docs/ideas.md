@@ -27,6 +27,13 @@ After "The drone can be caught and broken" and the bedtime of "He has a life and
   - The TV or the computer: he sits on nothing for a second, the remote or the mouse in hand, then falls.
 - After "That was my last cigarette.", he takes his car to go and buy some. The same drive as his leaving in a huff, with another reason. Today he has a new cigarette a moment later, and says he has others when he gives up on one: both have to change.
 
+## He makes time pass
+
+The sky already follows the visitor's hour; the seasons don't exist yet. When the visitor changes the hour or the season, or time jumps by itself, he is the one who does it, in one of two ways that take turns:
+
+- **By car:** he gets in, speeds up along the road to 88 mph and disappears, two lines of fire left behind him. The sky or the season changes, then he comes back in a flash and parks. It needs the car that drives off ("He has a life and a temper"), and no franchise names or marks.
+- **By hand:** he goes up to the sun or the moon, takes it down and puts the other in its place, or pushes it along its course and the light follows. It needs the climb and the leap towards the sky. It suits the hour better than the season. A colleague's idea.
+
 ## The hologram and the dock
 
 - The dock, reworked: it was drawn for five tools and will have more to offer. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button. After the drone, and before the first-visit tutorial, which would otherwise be written twice.

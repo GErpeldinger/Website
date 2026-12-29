@@ -47,6 +47,7 @@
 	method GET
 	rewrite /{vars.error_pages}/{args[0]}.html
 	file_server {
+		precompressed br
 		status {args[0]}
 	}
 }
@@ -97,9 +98,10 @@
 	# Present in the production image only.
 	import error-pages.caddy*
 
-	# The manifest and entrypoints.json in /build/.vite/ are for PHP only.
-	@viteMeta path /build/.vite/*
-	respond @viteMeta 404
+	# The manifest and entrypoints.json in /build/.vite/ are for PHP only, and a Brotli copy is only
+	# sent in the place of its file. Not with `hide`: file_server would no longer find the copy.
+	@notServed path /build/.vite/* *.br
+	respond @notServed 404
 
 	# /build/ holds the front-end build: a missing file is a 404, never a Symfony page. In dev, the
 	# Vite proxy (CADDY_SERVER_EXTRA_DIRECTIVES) answers it, and the rewrite must not take it first.
@@ -137,7 +139,10 @@
 		}
 	}
 
+	# The Brotli copies are in the production image only (config/tools/precompress.ts). A client
+	# without Brotli gets what `encode` makes.
 	file_server {
+		precompressed br
 		hide *.php
 	}
 }

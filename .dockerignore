@@ -43,7 +43,8 @@ public/build/
 Makefile
 .make/
 .githooks/
-# Only what the assets_builder stage reads
+# Only what the Node stages read
 config/tools/*
+!config/tools/precompress.ts
 !config/tools/vite.config.ts
 private/

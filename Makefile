@@ -428,6 +428,7 @@ prod-test: ## Build and probe the production image on https://localhost:8443
 	done; \
 	echo "no development panel in the production build"; \
 	site=https://localhost:8443; hub="$$site/.well-known/mercure?match=board"; \
+	sh deploy/precompressed-test.sh $$site "$$script" "$$compose"; \
 	sh deploy/error-pages-test.sh $$site open; \
 	sh deploy/contact-test.sh $$site closed "$$compose"; \
 	curl --fail --insecure --silent --show-error --output /dev/null --header "Origin: $$site" --json '{"bombs":3}' "$$site/counts"; \

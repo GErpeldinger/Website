@@ -29,6 +29,7 @@ services:
         header Strict-Transport-Security "max-age=7776000"
         @hashedAsset {
             path /build/assets/*
+            not path *.br
             file {path}
         }
         header @hashedAsset Cache-Control "public, max-age=31536000, immutable"

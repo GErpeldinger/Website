@@ -42,6 +42,7 @@ The weather of the page is the real one, over a place set in the environment and
 
 ## The hologram and the dock
 
+- The counters projected straight into the sky, with no panel around them: figures of light in the drone's beam. With its panel, the board still looks like an element of the site. To settle on mockups: how they stay readable over a day sky without the dark haze, where they float on a phone, and what the monkey holds on to once the panel has no sides.
 - The dock, reworked: it was drawn for five tools and will have more to offer. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button. After the drone, and before the first-visit tutorial, which would otherwise be written twice.
   - A button that shows and hides the projected counters.
   - Candidates: the time of day, the scene the drone projects, the monkey's own tools.

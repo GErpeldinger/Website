@@ -23,4 +23,6 @@ export const enter = ({ world, body }: MoveContext, from: ExitSide): void => {
                 ? MONKEY_HEIGHT / 2 + ENTRY_GAP
                 : floor - MONKEY_HEIGHT / 2,
     });
+    // Past the piece he stood on, too near the top: he would be up there again.
+    world().stepDown();
 };

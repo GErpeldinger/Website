@@ -7,6 +7,7 @@ import { MONKEY, STEP } from '../../../../assets/game/physics/world';
 import {
     put,
     setup,
+    spec,
     withCigaretteInHand,
     withMonkey,
     type MonkeyHarness,
@@ -31,6 +32,20 @@ describe('the monkey leaving the page', () => {
 
         harness.advance(10);
         expect(harness.events('monkey.left')).toEqual([{ side: 'top' }]);
+    });
+
+    it('says so of one left on a piece so high that his head is out of the page', () => {
+        const left = (top: number): unknown[] => {
+            const { monkey, advance, events } = withMonkey({
+                specs: [spec(1, 500, top + 30, { height: 60 })],
+            });
+            put(monkey, { x: 500, y: top - 35 });
+            advance(100);
+            return events('monkey.left');
+        };
+
+        expect(left(25)).toEqual([{ side: 'top' }]);
+        expect(left(45)).toEqual([]);
     });
 
     it.each<[string, ExitSide, Point]>([

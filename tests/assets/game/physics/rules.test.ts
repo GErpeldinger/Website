@@ -154,17 +154,17 @@ describe('the cigarette out of his reach', () => {
 });
 
 describe('exitSide', () => {
-    it('is undefined while any of him is inside the page, edges included', () => {
+    it('is undefined while any of him is inside the sides, or half of him under the top', () => {
         expect(exitSide({ x: 500, y: 300 }, 1000)).toBeUndefined();
         expect(exitSide({ x: -20, y: 300 }, 1000)).toBeUndefined();
         expect(exitSide({ x: 1020, y: 300 }, 1000)).toBeUndefined();
-        expect(exitSide({ x: 500, y: -35 }, 1000)).toBeUndefined();
+        expect(exitSide({ x: 500, y: 0 }, 1000)).toBeUndefined();
     });
 
-    it('is the side his whole body went past', () => {
+    it('is the side his whole body went past, or the top once half of it did', () => {
         expect(exitSide({ x: -20.1, y: 300 }, 1000)).toBe('left');
         expect(exitSide({ x: 1020.1, y: 300 }, 1000)).toBe('right');
-        expect(exitSide({ x: 500, y: -35.1 }, 1000)).toBe('top');
+        expect(exitSide({ x: 500, y: -0.1 }, 1000)).toBe('top');
     });
 
     it('prefers a side to the top, as he falls beyond the floor’s end', () => {

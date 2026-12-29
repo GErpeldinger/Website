@@ -44,6 +44,21 @@ describe('coming back into the page', () => {
         expect(entered('right', under)).toEqual({ x: 970, y: 665 });
     });
 
+    // Else he would be up there again, his head out of the page, and again.
+    it('has him fall past the piece he stood on, too near the top', () => {
+        const { monkey, ask, frame } = setup({
+            specs: [spec(1, 500, 55, { height: 60, width: 200 })],
+        });
+        put(monkey, { x: 500, y: -10 });
+        frame(5);
+        expect(monkey.position.y).toBeLessThan(0);
+
+        ask({ type: 'enter', from: 'top' });
+        frame(120);
+
+        expect(monkey.onFloor).toBe(true);
+    });
+
     it('takes his hands off the edge he hangs from', () => {
         const { world, monkey, ask, frame } = setup({
             specs: [spec(1, 500, 300)],

@@ -25,8 +25,9 @@ const ARM_REACH = 30;
 export const outOfArm = (y: number, floor: number): boolean =>
     y < floor - MONKEY_HEIGHT - ARM_REACH;
 
-// The side the monkey is out of the page by, or undefined while any of him is inside: one set
-// down on the edge is no exit. A side wins over the top, as he falls past the end of the floor.
+// The side the monkey is out of the page by. By a side, while any of him is inside, he is not: one set
+// down on the edge is no exit. By the top, once his head and half of his body are: nothing brings him
+// down from a piece that high. A side wins over the top, as he falls past the end of the floor.
 export const exitSide = (
     { x, y }: Point,
     width: number,
@@ -35,7 +36,7 @@ export const exitSide = (
         ? 'left'
         : x > width + MONKEY_WIDTH / 2
           ? 'right'
-          : y < -MONKEY_HEIGHT / 2
+          : y < 0
             ? 'top'
             : undefined;
 

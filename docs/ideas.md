@@ -67,6 +67,7 @@ The design is in [architecture.md](architecture.md), Multiplayer. After everythi
 ## More pages
 
 - The drone shows the content: each subject (a project, how the site is made) is a scene of its own, projected in place of the house, with its text as real HTML at its own address. Later, once there is more than one project to show, and after the second scene of "The hologram and the dock".
+- The contact page and the legal notice as scenes of the drone too: the visitor stays in the same place, the house goes out and the next scene lights up, with its text in front. They need no project to show, so they can be the first scenes, contact first. Each keeps its address, its real page without a script or a hologram, the back button and the focus. The form is projected as well, but brighter and denser than scenery, so that it reads as the thing to use: real fields, with the look of light. A bomb can put it out with the scene; when the drone is back, so are the fields, with the message, the caret and the focus as they were. The fields never leave the page: only their picture goes out, so typing goes on in the dark, and a screen reader notices nothing.
 - What future pages hold: notes or articles, a page about the old site, a "now" page. Nothing below matters before a second page exists.
 - Page navigation with Turbo, where the group follows the host between pages.
 - Whether a wrecked page stays wrecked across navigation (recommended: rebuild it).

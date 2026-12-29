@@ -25,6 +25,8 @@ export interface Sight {
     // Up on the page, he stands on a piece or hangs from it.
     readonly onPiece: boolean;
     readonly pageWidth: number;
+    // What a notch covers of its sides.
+    readonly pageInset: number;
     // The nearest to it he can stand, and how far that is, to his right.
     readonly x: number;
     readonly dx: number;
@@ -80,6 +82,7 @@ export const sight = (context: Context): Sight | undefined => {
         onPiece:
             !onFloor && (context.grounded === true || context.hanging === true),
         pageWidth,
+        pageInset: context.pageInset ?? 0,
         x,
         dx: x - monkeyX,
         above,

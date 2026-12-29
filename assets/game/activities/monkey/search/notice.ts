@@ -43,15 +43,16 @@ export function* notice(act: Act, sneezed: boolean): Run<MonkeyRequest> {
 // he doesn't go on with that.
 export function* goTheWrongWay(
     act: Act,
-    { cigarette, held, monkeyX, pageWidth }: Sight,
+    { cigarette, held, monkeyX, pageWidth, pageInset }: Sight,
 ): Run<MonkeyRequest> {
     if (held) {
         return;
     }
     const x = monkeyX + (cigarette.x > monkeyX ? -WRONG_WAY : WRONG_WAY);
+    const inset = pageInset + MARGIN;
     yield {
         type: 'walk',
-        x: Math.max(MARGIN, Math.min(pageWidth - MARGIN, x)),
+        x: Math.max(inset, Math.min(pageWidth - inset, x)),
         wary: true,
     };
     act.say('search');

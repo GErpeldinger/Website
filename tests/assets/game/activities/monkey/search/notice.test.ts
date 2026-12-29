@@ -85,6 +85,18 @@ describe('going the wrong way first', () => {
         expect(atRight.asked()).toEqual({ type: 'walk', x: 960, wary: true });
     });
 
+    it('stops clear of a notch', () => {
+        const atLeft = looked({ monkeyX: 100, pageInset: 47 });
+        expect(atLeft.asked()).toMatchObject({ type: 'walk', x: 87 });
+
+        const atRight = looked({
+            monkeyX: 900,
+            cigarette: { x: 100, y: 690 },
+            pageInset: 47,
+        });
+        expect(atRight.asked()).toMatchObject({ type: 'walk', x: 913 });
+    });
+
     it('says where is it again once he has gone, if he has not just spoken', () => {
         const spoken = looked();
         spoken.next();

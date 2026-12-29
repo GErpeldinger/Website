@@ -1,6 +1,7 @@
-import { Body } from 'matter-js';
+import { Bodies, Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import {
+    isInside,
     GROUND,
     MONKEY_HEIGHT,
     MONKEY_WIDTH,
@@ -18,6 +19,7 @@ import {
     monkeyPassingFilter,
     pieceBody,
     pinnedFilter,
+    raise,
     takenFilter,
     wallBodies,
 } from '../../../../assets/game/physics/bodies';
@@ -288,5 +290,29 @@ describe('wallBodies', () => {
         expect(ceiling?.bounds.min.x).toBe(-240);
         expect(ceiling?.bounds.max.x).toBe(1240);
         expect(ceiling?.collisionFilter.category).toBe(SIDE);
+    });
+});
+
+describe('being inside the page', () => {
+    it.each([
+        [20, 35, true],
+        [380, 35, true],
+        [19.9, 35, false],
+        [380.1, 35, false],
+        [20, 34.9, false],
+        // Past the floor is another matter.
+        [200, 5000, true],
+    ])('all of it, at (%f, %f): %s', (x, y, inside) => {
+        expect(isInside(Bodies.rectangle(x, y, 40, 70), 400)).toBe(inside);
+    });
+});
+
+describe('raising a body', () => {
+    it('is straight up, by so much, and stops its fall', () => {
+        const body = Bodies.rectangle(100, 200, 10, 10);
+        Body.setVelocity(body, { x: 2, y: 3 });
+        raise(body, 7);
+        expect(body.position).toEqual({ x: 100, y: 193 });
+        expect(body.velocity).toEqual({ x: 2, y: 0 });
     });
 });

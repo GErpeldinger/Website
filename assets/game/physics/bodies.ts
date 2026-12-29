@@ -173,3 +173,16 @@ export const wallBodies = ({ width, floor }: Bounds): Body[] => {
         Bodies.rectangle(width / 2, -WALL / 2, breadth, WALL, side),
     ];
 };
+
+// All of a body is inside the page: the walls can close on it without pushing it anywhere.
+export const isInside = (
+    { bounds: { min, max } }: Pick<Body, 'bounds'>,
+    width: number,
+): boolean => min.x >= 0 && max.x <= width && min.y >= 0;
+
+// Up by so much, clear of the edge it was sunk in, and not falling back into it.
+export const raise = (body: Body, by: number): void => {
+    const { position, velocity } = body;
+    Body.setPosition(body, { x: position.x, y: position.y - by });
+    Body.setVelocity(body, { x: velocity.x, y: 0 });
+};

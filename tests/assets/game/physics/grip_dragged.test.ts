@@ -7,7 +7,6 @@ import {
     loosen,
     positionOf,
     put,
-    solid,
     spec,
     withMonkey,
     type MonkeyHarness,
@@ -397,7 +396,7 @@ describe('let go of while he holds an edge', () => {
         expect(world.hang).toBe('hanging');
         advance(1);
         expect(world.hang).toBe('done');
-        expect(monkey.aloft).toBe(true);
+        expect(monkey.aloft).toBe(false);
         expect(events('monkey.slipped')).toEqual([]);
         advance(120);
         expect(monkey.onFloor).toBe(true);
@@ -470,7 +469,6 @@ describe('what he says of it on his own', () => {
         struck.world.release({ x: -14, y: -2 });
         struck.advance(30);
         expect(struck.events('monkey.slipped')).toEqual([{ cause: 'hit' }]);
-        expect(solid(struck.monkey)).toBe(false);
 
         const fallen = alone();
         loosen(fallen.world, 1);

@@ -18,14 +18,19 @@ export interface Hold<Piece extends Edge> {
     away: number;
 }
 
-// The top of a body at `x`, leaning as it does. Nothing beside it.
+// The top of a piece at `x` as it is drawn, leaning as it does. Nothing beside it.
 export const topAt = ({ body, traits }: Edge, x: number): number => {
-    const { bounds, position, vertices } = body;
+    const { bounds, position } = body;
     if (traits.round) {
         const radius = (bounds.max.x - bounds.min.x) / 2;
         return position.y - Math.sqrt(radius ** 2 - (x - position.x) ** 2);
     }
-    return Math.min(
+    return topOf(body, x);
+};
+
+// The same, as he bumps into it: a disc is a box there.
+export const topOf = ({ vertices }: Body, x: number): number =>
+    Math.min(
         ...vertices.flatMap((from, index) => {
             const to = vertices[(index + 1) % vertices.length] ?? from;
             return Math.sign(from.x - x) !== Math.sign(to.x - x)
@@ -33,7 +38,6 @@ export const topAt = ({ body, traits }: Edge, x: number): number => {
                 : [];
         }),
     );
-};
 
 export const isBeyond = (one: Point, other: Point, far: number): boolean =>
     Math.hypot(one.x - other.x, one.y - other.y) > far;

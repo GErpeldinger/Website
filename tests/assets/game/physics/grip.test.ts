@@ -142,6 +142,24 @@ describe('taking hold of an edge', () => {
         expect(world.hang).toBe('failed');
     });
 
+    it('fails once he has landed on a lower piece, with none he can hold', () => {
+        const smooth = traitsOf('block', { hangable: 'false' });
+        const { world, monkey, advance } = withMonkey({
+            specs: [
+                spec(1, 500, 300, { traits: smooth }),
+                spec(2, 500, 500, { traits: smooth }),
+            ],
+        });
+        put(monkey, { x: 500, y: 280 - 35 });
+        advance(30);
+        world.hangFor(LONG);
+        advance(5);
+        expect(world.hang).toBe('reaching');
+        advance(60);
+        expect(monkey.soles.y).toBeCloseTo(480, 0);
+        expect(world.hang).toBe('failed');
+    });
+
     it('fails where nothing weighs', () => {
         const floating = near(0);
         floating.world.setZeroGravity(true);
@@ -270,7 +288,7 @@ describe('hanging', () => {
         expect(events('monkey.hit')).toEqual([]);
     });
 
-    it('lets go after the time he was given, and drops to the floor in front of the page', () => {
+    it('lets go after the time he was given, and lands on the next one under him', () => {
         const below = spec(2, 500, 500);
         const harness = near(0, {
             ms: 300,
@@ -284,9 +302,10 @@ describe('hanging', () => {
         advance(1);
         expect(world.hang).toBe('done');
         expect(monkey.hanging).toBe(false);
-        expect(monkey.aloft).toBe(true);
+        expect(monkey.aloft).toBe(false);
 
-        expect(drop(harness)).toBeLessThan(80);
+        advance(60);
+        expect(monkey.soles.y).toBeCloseTo(480, 0);
         expect(world.allHome()).toBe(true);
         advance(180);
         expect(world.resting).toBe(true);
@@ -328,7 +347,6 @@ describe('what makes him let go', () => {
 
         expect(events('monkey.hit')[0]?.against).toBe('piece');
         expect(world.hang).toBe('failed');
-        expect(solid(harness.monkey)).toBe(false);
         expect(drop(harness)).toBeLessThan(120);
     });
 

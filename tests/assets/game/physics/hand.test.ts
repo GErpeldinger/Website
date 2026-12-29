@@ -1,6 +1,7 @@
-import { Composite } from 'matter-js';
+import { Bodies, Composite } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
+import { Hand } from '../../../../assets/game/physics/hand';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import { CIGARETTE, MONKEY } from '../../../../assets/game/physics/world';
 import {
@@ -31,6 +32,25 @@ describe('taking a piece', () => {
         expect(world.holding).toBe(false);
         expect(events('item.freed')).toEqual([]);
         expect(events('item.grabbed')).toEqual([]);
+    });
+
+    it('pulls its middle, wherever it is held', () => {
+        const hand = new Hand({
+            bounds: { width: 1000, floor: 700 },
+            space: Composite.create(),
+            still: { disturb: (): void => undefined },
+        });
+        const body = Bodies.rectangle(500, 300, 100, 40);
+        const it = {
+            id: 7,
+            body,
+            maxThrow: 10,
+            released: (): void => undefined,
+        };
+        hand.take(it, { x: 520, y: 290 });
+        hand.drag({ x: 620, y: 390 });
+        expect(hand.pulling(7)).toEqual({ x: 600, y: 400 });
+        expect(hand.pulling(8)).toBeUndefined();
     });
 
     it('holds one piece at a time, freeing it and saying so', () => {

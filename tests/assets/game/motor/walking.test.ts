@@ -6,6 +6,7 @@ import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import {
     floating,
     holdCigarette,
+    loosen,
     pieces,
     put,
     setup,
@@ -286,6 +287,77 @@ describe('running from the top of a piece', () => {
         expect(harness.world.edgeBelow).toBe(true);
         harness.frame();
         expect(harness.world.hang).toBe('failed');
+    });
+});
+
+describe('walking to a spot under what he stands on', () => {
+    // Two lines, one over the other, and what he stands on at each stop.
+    const levels = (pace: 'walk' | 'run', from: number): number[] => {
+        const harness = setup({
+            specs: [
+                spec(1, 500, 300, { width: 400 }),
+                spec(2, 500, 480, { width: 400 }),
+            ],
+        });
+        const { world, monkey, ask, frame } = harness;
+        put(monkey, { x: from, y: 280 - 35 });
+        frame(30);
+        const { outcomes } = ask({ type: 'walk', x: 500, pace });
+        const stops = new Set<number | undefined>();
+        for (let i = 0; i < 600 && outcomes.length === 0; i++) {
+            if (monkey.grounded) {
+                const near = (level: number): boolean =>
+                    Math.abs(monkey.soles.y - level) < 3;
+                stops.add([280, 460, 700].find(near));
+            }
+            frame();
+        }
+        frame(10);
+        expect(outcomes).toEqual(['done']);
+        expect(Math.abs(monkey.position.x - 500)).toBeLessThan(12);
+        expect(world.allHome()).toBe(true);
+        return [...stops].filter((stop) => stop !== undefined);
+    };
+
+    it('goes there first, then down from edge to edge', () => {
+        expect(levels('walk', 380)).toEqual([280, 460, 700]);
+    });
+
+    it('goes down from where he is, running', () => {
+        expect(levels('run', 380)).toEqual([280, 460, 700]);
+    });
+
+    it('goes down once he is 10 px from it, where he stops', () => {
+        const harness = setup({ specs: [spec(1, 500, 300, { width: 400 })] });
+        const { monkey, motor, ask, frame } = harness;
+        put(monkey, { x: 490, y: 280 - 35 });
+        frame(30);
+        put(monkey, { x: 490, y: monkey.position.y });
+        const { outcomes } = ask({ type: 'walk', x: 500 });
+        frame();
+        put(monkey, { x: 490, y: monkey.position.y });
+        motor.step(1);
+        expect(monkey.leaving).toBe(true);
+        frame(120);
+        expect(outcomes).toEqual(['done']);
+        expect(monkey.onFloor).toBe(true);
+    });
+
+    it('leaves the loose piece he stands on too', () => {
+        const harness = setup({
+            specs: [
+                spec(1, 500, 300, { width: 400 }),
+                spec(2, 500, 260, { width: 80 }),
+            ],
+        });
+        const { world, monkey, frame, carryOut } = harness;
+        loosen(world, 2);
+        put(monkey, { x: 500, y: 240 - 35 });
+        frame(60);
+        expect(monkey.grounded).toBe(true);
+
+        expect(carryOut({ type: 'walk', x: 500 })).toEqual(['done']);
+        expect(monkey.onFloor).toBe(true);
     });
 });
 

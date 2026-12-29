@@ -71,7 +71,7 @@ export type Misplaced = 'swapped' | 'crooked';
 // the road, at the pace of the request, or at a run.
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
-    // the way he cannot climb).
+    // the way he cannot climb). Up on the page, he goes down to it from edge to edge.
     // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as his cigarette
     // changes hands or, while that lies, he touches a loose piece on its side, or is up there with it: at
     // arm's length, or going away from it.
@@ -82,8 +82,8 @@ export type MonkeyRequest =
           through?: boolean;
           wary?: true;
       }
-    // Goes down in front of the page and hangs from the first edge his hands pass, for `ms`, then drops.
-    // `failed` if there is none on the way, or if he doesn't let go of it by himself.
+    // Leaves what he stands on and hangs from the first edge his hands pass, for `ms`, then drops.
+    // `failed` if he lands before there is one, or if he doesn't let go of it by himself.
     | { type: 'hang'; ms: number }
     // Walks off the road into the background, to a place its scenery names (`places`), and rests there
     // until another request moves him. `failed` if there is none (any more), or if he is taken on the way.

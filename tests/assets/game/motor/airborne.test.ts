@@ -243,7 +243,7 @@ describe('flying at the cigarette', () => {
         expect(harness.world.cigarette()).toBeDefined();
     });
 
-    it('goes through the page to it, breaking what he strikes at full speed, and drops to the floor in front of what is left', () => {
+    it('goes through the page to it, breaking what he strikes at full speed, and drops onto what is left', () => {
         const wide = { width: 900, height: 40 };
         const harness = heldHigh([
             spec(1, 500, 560, wide),
@@ -256,7 +256,8 @@ describe('flying at the cigarette', () => {
 
         expect(harness.world.piece(1)?.pinned).toBe(true);
         expect(harness.world.piece(2)?.pinned).toBe(false);
-        expect(harness.monkey.onFloor).toBe(true);
+        // The one he broke lies there under him.
+        expect(harness.monkey.soles.y).toBeCloseTo(500, -1);
         expect(harness.monkey.grounded).toBe(true);
     });
 

@@ -16,11 +16,10 @@ const inside = (specs: PieceSpec[]): PieceSpec[] => {
 // The home page itself: the holes its letters leave, and where he may stand on them.
 describe('the monkey among the letters of the home page', () => {
     it.each(PAGES)(
-        'gets out of the hole of each letter the hand slides him in, with nowhere to go (%s)',
+        'comes down on an edge from the hole of each letter the hand slides him in (%s)',
         (name) => {
             const page = homePage(name);
             const holes = inside(page.specs);
-            const bottom = Math.max(...holes.map((of) => of.y + of.height / 2));
             expect(holes).toHaveLength(16);
             for (const { id, x, y } of holes) {
                 const { world, monkey, events, advance } = withMonkey(page);
@@ -37,9 +36,14 @@ describe('the monkey among the letters of the home page', () => {
                 advance(120);
 
                 expect(monkey.grounded, `letter ${String(id)}`).toBe(true);
-                expect(monkey.top, `letter ${String(id)}`).toBeGreaterThan(
-                    bottom,
+                const tops = page.specs.map((of) => of.y - of.height / 2);
+                const nearest = Math.min(
+                    ...[...tops, page.bounds.floor].map((top) =>
+                        Math.abs(top - monkey.soles.y),
+                    ),
                 );
+                expect(nearest, `letter ${String(id)}`).toBeLessThan(1);
+                expect(monkey.soles.y).toBeGreaterThan(y);
                 expect(events('item.freed').map((freed) => freed.id)).toEqual([
                     id,
                 ]);
@@ -62,12 +66,14 @@ describe('the monkey among the letters of the home page', () => {
         expect(world.resting).toBe(true);
     });
 
-    it('does not stay on top of the greeting with his head out of the page', () => {
+    it('stands on top of the greeting with his head out of the page', () => {
         const { monkey, advance } = withMonkey(homePage('small'));
         put(monkey, { x: 80, y: -28 });
 
         advance(120);
 
-        expect(monkey.onFloor).toBe(true);
+        expect(monkey.onFloor).toBe(false);
+        expect(monkey.grounded).toBe(true);
+        expect(monkey.position.y).toBeGreaterThan(-35);
     });
 });

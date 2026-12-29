@@ -2,14 +2,15 @@ import { Body, Composite, Constraint } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents, Point, SlipCause } from '../events/game_events';
 import type { HangState } from '../ports/monkey';
-import { MONKEY_HEIGHT, type Bounds } from './bodies';
+import { MONKEY_HEIGHT, raise, type Bounds } from './bodies';
 import type { Hand } from './hand';
 import { clamp, isBeyond, nearestHold, type Hold } from './holds';
-import { Jerk } from './jerk';
 import { capSpeed, limitSpeed, tilt } from './motion';
 import type { MonkeyBody } from './monkey_body';
 import type { Piece, Pieces } from './pieces';
+import { Jerk } from './jerk';
 import { isOnFloor, type Stillness } from './rules';
+import { edgeUnder } from './seat';
 import { shockOf } from './shock';
 import { Stay } from './stay';
 
@@ -38,8 +39,15 @@ const STEADY = 6;
 // faster than this, or he would break what is on his way; the spring then moves him by up to twice that.
 const SPRUNG = 48;
 const SPRING = 15;
-// Put down, he goes on for this many steps.
+// Put down, he goes on for this many steps, unless an edge is this near under his feet.
 const MOMENT = 36;
+const STANDING = 20;
+// With his soles this far under an edge, he is on it all the same. In the hand he sags, and the visitor aims
+// at a line of text, under a finger that hides it; when he lets go by himself, he is where he hung.
+const AIMED = 20;
+const HUNG = 12;
+// This near over an edge, he touches it already, or will at the next step.
+const TOUCHING = 2;
 // Of his speed, what is left once caught, then after each step: he swings for about 2 s.
 const CAUGHT = 0.4;
 const SWUNG = 0.96;
@@ -56,7 +64,7 @@ export interface GripOptions {
     events: EventBus<GameEvents>;
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds'>;
-    pieces: Pick<Pieces, 'edges' | 'free'>;
+    pieces: Pick<Pieces, 'edges' | 'free' | 'holds'>;
     monkey: () => MonkeyBody | undefined;
     // He doesn't swing.
     calm: boolean;
@@ -162,8 +170,25 @@ export class Grip {
             const him = this.#options.monkey();
             // A blast, or his own flight, may have taken him from there already.
             if (him?.hanging) {
-                him.hang(false, !held.drag);
+                him.hang(false);
             }
+        }
+    }
+
+    // The visitor lets go of him, gently: at an edge, he stands on it, whatever his hands hold.
+    setDown(): void {
+        const { monkey, pieces } = this.#options;
+        const him = monkey();
+        if (!him) {
+            return;
+        }
+        // Still turning, as in the hand, he would land on his side and roll off.
+        Body.setAngularVelocity(him.body, 0);
+        if (
+            edgeUnder(pieces.edges(), him.soles, STANDING, AIMED) !== undefined
+        ) {
+            this.open();
+            this.#land(him, AIMED);
         }
     }
 
@@ -202,7 +227,7 @@ export class Grip {
 
     #near(at: Point): Hold<Piece> | undefined {
         const { bounds, pieces } = this.#options;
-        return nearestHold(pieces.edges(), at, REACH, bounds.width);
+        return nearestHold(pieces.holds(), at, REACH, bounds.width);
     }
 
     #look(him: MonkeyBody, steps: number, around: Surroundings): void {
@@ -216,7 +241,11 @@ export class Grip {
                 : this.#near(hands);
         if (hold) {
             this.#catch(him, hold, hands, steps, around.held !== undefined);
-        } else if (around.weightless || him.onFloor) {
+        } else if (
+            around.weightless ||
+            him.onFloor ||
+            (him.grounded && !him.leaving)
+        ) {
             this.open('failed');
         }
     }
@@ -290,9 +319,26 @@ export class Grip {
             this.#pull(him, held, held.drag, around.held);
         } else if (--held.left < 0) {
             this.open();
+            if (!him.leaving) {
+                this.#land(him, HUNG);
+            }
         } else {
             this.#reel(him, held.spring);
             this.#swing(him.body);
+        }
+    }
+
+    // At an edge, he is on it: all of him a pixel over it, leaning too, he parts from it and finds it solid.
+    #land(him: MonkeyBody, over: number): void {
+        const { max } = him.body.bounds;
+        const top = edgeUnder(
+            this.#options.pieces.edges(),
+            him.soles,
+            max.y - him.soles.y + TOUCHING,
+            over,
+        );
+        if (top !== undefined) {
+            raise(him.body, max.y - top + 1);
         }
     }
 
@@ -308,7 +354,7 @@ export class Grip {
         const { spring } = held;
         const { x, y } = holdOf(held);
         held.drag = by && {
-            from: { ...by },
+            from: by,
             jerk: new Jerk(),
             stay: new Stay(),
         };

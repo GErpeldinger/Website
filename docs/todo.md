@@ -18,7 +18,7 @@ What is left around it. Everything below this section is new.
 
 How he moves among the pieces is the most visible gap of version 1, and the cigarette, the hologram and the tornado all need it.
 
-- He reads the pieces around him: what he can stand on or hold, and the way there. Where he fits and whether he can walk out is known (`physics/footing.ts`), and where he can't he drops to the floor in front of the page (`stepInFront`), or by hand if he runs. Climbing is written on it. **L**
+- He reads the pieces around him: what he can stand on or hold, and the way there. Going down is built, edge after edge under him, with no route. Climbing is written on it. **L**
 - Hanging is built (`physics/grip.ts`): he hangs from an edge, holds on to one the visitor drags him past, slips, and drops. Left on top of a piece, he sits on its edge. Left to do: let go by the visitor, he climbs on it and perches. The projected board is no hold, and no place to stand. **M**
 - Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
 

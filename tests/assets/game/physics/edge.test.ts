@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     boxOf,
     edgeSpot,
+    type Box,
     type Stuck,
 } from '../../../../assets/game/physics/edge';
-import type { Box } from '../../../../assets/game/physics/footing';
 
 const bounds = { width: 1000, floor: 700 };
 const letter = { width: 60, height: 100 };

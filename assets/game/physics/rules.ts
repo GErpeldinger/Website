@@ -49,6 +49,9 @@ export const hurtsMonkey = (
     againstSolid: boolean,
 ): boolean => (againstSolid ? relativeSpeed >= 10 : isHardHit(relativeSpeed));
 
+// He gets over what is no higher than this over his soles with a hop.
+export const LOW = 20;
+
 // On his feet: not falling or rising, and either his soles are within 6 px of the floor or
 // something holds him up from under (a piece), which the world says.
 export const isGrounded = (

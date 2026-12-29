@@ -1,12 +1,12 @@
 import { Body, Events, Vector, type Engine, type Pair } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents, HitAgainst, Point } from '../events/game_events';
-import { GROUND } from './bodies';
+import { GROUND, raise } from './bodies';
 import type { Bombs } from './bombs';
 import type { Hand } from './hand';
 import type { MonkeyBody } from './monkey_body';
 import type { Piece, Pieces } from './pieces';
-import { holdsUp, hurtsMonkey, isHardHit } from './rules';
+import { holdsUp, hurtsMonkey, isHardHit, LOW } from './rules';
 import { shockOf } from './shock';
 
 export interface ContactsOptions {
@@ -28,6 +28,8 @@ interface Strike {
 // Bodies that meet are no deeper in one another than they went in a step. Deeper by this much, one was
 // put where the other is: a piece back home over the monkey.
 const PUT_THERE = 4;
+// A step up leaves him this far over it, or the edge would hold him back again.
+const CLEAR = 0.5;
 
 const speedOf = ({ bodyA, bodyB }: Pair): number =>
     Vector.magnitude(Vector.sub(bodyA.velocity, bodyB.velocity));
@@ -45,7 +47,9 @@ export class Contacts {
     #hits: GameEvents['item.hit'][] = [];
     #monkeyHits: GameEvents['monkey.hit'][] = [];
     #supported = false;
-    #enclosed = false;
+    // The monkey and each pinned piece he is not in front of, while they touch. The piece comes first: it
+    // was made before him.
+    #met: Pair[] = [];
 
     constructor(engine: Engine, options: ContactsOptions) {
         this.#options = options;
@@ -62,9 +66,9 @@ export class Contacts {
                 this.#passInFront(pair);
             }
             this.#supported = pairs.some((pair) => this.#holdsUp(pair));
-            this.#enclosed = pairs.some(
+            this.#met = pairs.filter(
                 (pair) =>
-                    pair.isSensor &&
+                    !pair.isSensor &&
                     this.#meetsPinned(pair, this.#options.monkey()?.body),
             );
         });
@@ -74,6 +78,8 @@ export class Contacts {
     // speed with it, by their masses; the engine has slowed it already, but for him in flight.
     begin(): void {
         const { monkey, pieces } = this.#options;
+        // The engine says nothing when no body touches another.
+        this.#met = [];
         for (const [piece, { by, velocity, mass }] of this.#broken) {
             // A listener of the last step may have taken it.
             if (!piece.pinned) {
@@ -97,11 +103,33 @@ export class Contacts {
         return supported;
     }
 
-    // After it too: the monkey is in front of a pinned piece. Asked once a step as well.
-    takeEnclosed(): boolean {
-        const enclosed = this.#enclosed;
-        this.#enclosed = false;
-        return enclosed;
+    // The monkey goes in front of all that holds him, and falls from there. The engine keeps a pair for as
+    // long as the two touch: they stay so until they have parted, and every other piece is solid.
+    letFall(): void {
+        for (const pair of this.#met) {
+            pair.isSensor = true;
+        }
+    }
+
+    // Up there, he steps onto what is a little higher ahead, as the next letter, and goes in front of the
+    // rest of what stands in his way: what bears him still does.
+    letPast(him: Pick<MonkeyBody, 'body' | 'heading' | 'soles'>): void {
+        const { body, heading } = him;
+        const ahead = this.#met.filter((pair) => {
+            const { position } = pair.bodyA;
+            return (
+                !this.#holdsUp(pair) &&
+                Math.sign(position.x - body.position.x) === heading
+            );
+        });
+        for (const pair of ahead) {
+            const step = him.soles.y - pair.bodyA.bounds.min.y;
+            if (step > LOW) {
+                pair.isSensor = true;
+            } else if (step > 0) {
+                raise(body, step + CLEAR);
+            }
+        }
     }
 
     // After it too: something hurt the monkey, which `report` is about to say.

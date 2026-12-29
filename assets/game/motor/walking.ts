@@ -1,5 +1,5 @@
 import { MONKEY_HEIGHT } from '../physics/bodies';
-import type { MonkeyBody } from '../physics/monkey_body';
+import { ARRIVED, type MonkeyBody } from '../physics/monkey_body';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
 import { ARM, isLevel } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
@@ -15,7 +15,7 @@ const SPEEDS: Record<Pace, number> = {
 };
 // A target that moves this far makes him turn to the new spot.
 const RETARGET = 8;
-// In a hurry on top of the page, he hangs from it for this long, in ms, then drops.
+// On his way down from the top of the page, he hangs from it for this long, in ms, then drops.
 const HANG_MS = 250;
 // Upright on his feet again: within this many radians of vertical.
 const UPRIGHT = 0.05;
@@ -23,32 +23,63 @@ const UPRIGHT = 0.05;
 // Where to walk to: the x that gravity asks for, and the y only a swim reaches.
 export interface Target {
     x: number;
-    y?: number;
+    y?: number | undefined;
 }
 
 // Whether a goal he knows of must be set again for a target that may have moved.
 export const retargets = (known: number, wanted: number): boolean =>
     Math.abs(known - wanted) > RETARGET;
 
-// On his feet on top of the page, with an edge under them to hang from.
-const isOverEdge = ({ world, body }: MoveContext): boolean =>
-    world().edgeBelow && body().grounded;
+const hasMoved = (from: Target, { x, y }: Target): boolean =>
+    retargets(from.x, x) || (y !== undefined && retargets(from.y ?? y, y));
+
+// On his feet on top of the page, and not leaving it.
+const isUp = ({ world, body }: MoveContext): boolean => {
+    const { grounded, isUp: high, leaving } = body();
+    return grounded && high && !leaving && !world().zeroGravity;
+};
+
+// As near to it as he can be.
+const isOver = ({ body }: MoveContext, x: number | undefined): boolean =>
+    x !== undefined && Math.abs(x - body().position.x) <= ARRIVED;
+
+// Where he can be, the nearest to a target.
+const inPage = ({ world }: MoveContext, { x, y }: Target): Target => {
+    const { width, floor } = world().bounds;
+    const half = MONKEY_HEIGHT / 2;
+    return {
+        x: Math.max(WALL_MARGIN, Math.min(width - WALL_MARGIN, x)),
+        y:
+            y === undefined
+                ? undefined
+                : Math.max(half, Math.min(floor - half, y)),
+    };
+};
+
+// One level down: he hangs from the edge under him if there is room for it, and lands on what comes next.
+function* climbDown(context: MoveContext): Generator<void, void> {
+    if (context.world().edgeBelow) {
+        yield* hang(context, HANG_MS);
+    }
+    // His hands took him from there already, or they are full.
+    context.world().stepDown();
+}
 
 // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
-// swims, to its `y` too (without one, at his height). Running, he takes the short way down from the
-// page: he hangs from what he stands on, and drops.
+// swims, to its `y` too (without one, at his height). Over it, up on the page, he goes down from edge to
+// edge; running, from where he is.
 export function* walkTo(
     context: MoveContext,
     target: () => Target | undefined,
     asked?: Pace,
 ): Generator<void, Outcome> {
-    let goal: { body: MonkeyBody; x: number; y?: number } | undefined;
+    let goal: (Target & { body: MonkeyBody }) | undefined;
     // Not a default of the parameter: the director's free JSON may hold a null.
     const pace = asked ?? 'walk';
     context.stance.pace = pace;
     for (;;) {
-        if (pace === 'run' && isOverEdge(context)) {
-            yield* hang(context, HANG_MS);
+        if (isUp(context) && (pace === 'run' || isOver(context, goal?.x))) {
+            yield* climbDown(context);
             goal = undefined;
         }
         const wanted = target();
@@ -57,24 +88,9 @@ export function* walkTo(
             body.halt();
             return 'failed';
         }
-        const { width, floor } = context.world().bounds;
-        const x = Math.max(
-            WALL_MARGIN,
-            Math.min(width - WALL_MARGIN, wanted.x),
-        );
-        const y =
-            wanted.y === undefined
-                ? undefined
-                : Math.max(
-                      MONKEY_HEIGHT / 2,
-                      Math.min(floor - MONKEY_HEIGHT / 2, wanted.y),
-                  );
+        const { x, y } = inPage(context, wanted);
         // The body is another one when the page was measured again: it starts over.
-        if (
-            goal?.body !== body ||
-            retargets(goal.x, x) ||
-            (y !== undefined && retargets(goal.y ?? y, y))
-        ) {
+        if (goal?.body !== body || hasMoved(goal, { x, y })) {
             body.goTo(x, SPEEDS[pace], y);
             goal = { body, x, y };
         }

@@ -1,7 +1,7 @@
 import { Bodies, Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import type { Edge } from '../../../../assets/game/physics/holds';
-import { seatsUnder } from '../../../../assets/game/physics/seat';
+import { edgeUnder, seatsUnder } from '../../../../assets/game/physics/seat';
 
 const TOP = 280;
 
@@ -58,5 +58,82 @@ describe('what he can sit on', () => {
         ).toHaveLength(2);
         Body.setAngle(crooked.body, 0.7);
         expect(under([crooked], 500, crooked.body.position.y - 26)).toEqual([]);
+    });
+});
+
+describe('the first edge under him', () => {
+    const step = [piece('high', 500, 100), piece('low', 700, 100)];
+    const [, low] = step;
+    if (low) {
+        Body.setPosition(low.body, { x: 700, y: TOP + 50 });
+    }
+
+    it.each([
+        ['near enough', 500, TOP - 15, TOP],
+        ['too far', 500, TOP - 15.1, undefined],
+        ['a little over his soles', 500, TOP + 20, TOP],
+        ['too far over them', 500, TOP + 20.1, undefined],
+        ['under one hip', 559, TOP, TOP],
+        ['under the other', 441, TOP, TOP],
+        ['beyond them', 561, TOP, undefined],
+    ])('is %s', (_what, x, y, top) => {
+        expect(edgeUnder(step, { x, y }, 15, 20)).toBe(top);
+    });
+
+    it('is flat for a disc, as his feet find it', () => {
+        const photo = [piece('photo', 500, 124, true)];
+        expect(edgeUnder(photo, { x: 550, y: TOP }, 15, 20)).toBeCloseTo(TOP);
+    });
+
+    it('is as high as a piece that leans is under all of him', () => {
+        const crooked = piece('crooked', 500, 100);
+        Body.setAngle(crooked.body, 0.3);
+        const [peak = { x: 0, y: 0 }] = [...crooked.body.vertices].sort(
+            (a, b) => a.y - b.y,
+        );
+        // The body moves its own vertices when it turns.
+        const high = peak.y;
+        const crest = (x: number): number | undefined =>
+            edgeUnder([crooked], { x, y: high }, 60, 20);
+        expect(crest(peak.x + 5)).toBeCloseTo(peak.y);
+        expect(crest(peak.x + 15)).toBeCloseTo(peak.y);
+        // 20 px of him are on each side.
+        expect(crest(peak.x + 50)).toBeCloseTo(peak.y + 30 * Math.tan(0.3));
+
+        Body.setAngle(crooked.body, -0.3);
+        const right = Math.max(...crooked.body.vertices.map(({ x }) => x));
+        expect(crest(right - 60)).toBeCloseTo(
+            high + (40 - 40 * Math.sin(0.3)) * Math.tan(0.3),
+        );
+    });
+
+    it('is not over his soles by more than half of a low piece', () => {
+        const line = Bodies.rectangle(500, TOP + 15, 200, 30);
+        const low = [{ body: line, traits: { round: false } }];
+        expect(edgeUnder(low, { x: 500, y: TOP + 15 }, 15, 20)).toBe(TOP);
+        expect(
+            edgeUnder(low, { x: 500, y: TOP + 15.1 }, 15, 20),
+        ).toBeUndefined();
+    });
+
+    it('is not the side of a piece whose top is far over his soles', () => {
+        // Its side all but upright, under one hip.
+        const letter = piece('letter', 500, 26);
+        Body.setAngle(letter.body, 1e-9);
+        for (const x of [523, 477]) {
+            expect(
+                edgeUnder([letter], { x, y: TOP + 35 }, 15, 20),
+            ).toBeUndefined();
+        }
+    });
+
+    it('is the higher of two', () => {
+        const [high] = step;
+        const near = high && low ? [low, high] : [];
+        Body.setPosition(near[0]?.body ?? piece('', 0, 1).body, {
+            x: 600,
+            y: TOP + 25,
+        });
+        expect(edgeUnder(near, { x: 550, y: TOP - 2 }, 15, 20)).toBe(TOP);
     });
 });

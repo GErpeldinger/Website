@@ -353,18 +353,18 @@ const onTheName = (): MonkeyHarness =>
         ),
     });
 
-// The steps until his feet are on the floor.
-const stepsDown = ({ monkey, advance }: MonkeyHarness): number => {
-    let steps = 0;
-    while (!(monkey.onFloor && monkey.grounded) && steps < 600) {
-        advance(1);
-        steps++;
-    }
-    return steps;
+const LINES = { first: 192, second: 298 };
+
+// Where his soles are once he stands still.
+const standsAt = ({ monkey, advance }: MonkeyHarness): number => {
+    advance(150);
+    expect(monkey.grounded).toBe(true);
+    expect(monkey.body.speed).toBeLessThan(0.2);
+    return monkey.soles.y;
 };
 
 describe('getting out of the letters', () => {
-    it('gives way to the one put back where he stands, in front of it, and drops to the floor', () => {
+    it('stays where he is, in front of the one put back there', () => {
         const harness = onTheName();
         const { world, monkey, events, advance } = harness;
         loosen(world, A);
@@ -372,18 +372,15 @@ describe('getting out of the letters', () => {
         // In the gap it left, on the line below.
         put(monkey, { x: 298, y: 262 });
         advance(4);
-        expect(monkey.position.y).toBeCloseTo(298 - 35, 0);
-        expect(monkey.grounded).toBe(true);
-        expect(monkey.aloft).toBe(false);
+        expect(monkey.soles.y).toBeCloseTo(LINES.second, 0);
 
         world.restore(A);
 
-        expect(stepsDown(harness)).toBeLessThan(120);
+        expect(standsAt(harness)).toBeCloseTo(LINES.second, 0);
         expect(monkey.position.x).toBeCloseTo(298, 0);
         expect(world.allHome()).toBe(true);
         expect(events('item.freed').map(({ id }) => id)).toEqual([A]);
-        advance(1);
-        expect(monkey.aloft).toBe(false);
+        expect(world.resting).toBe(true);
     });
 
     // Three low pieces side by side on the floor, the middle one put back around him.
@@ -398,19 +395,17 @@ describe('getting out of the letters', () => {
         world.take(1);
         put(monkey, { x: 300, y: ON_THE_FLOOR });
         advance(4);
-        expect(monkey.aloft).toBe(false);
 
         world.restore(1);
         return harness;
     };
 
-    it('goes in front of the one put back around him on the floor, and out past its neighbours', () => {
+    it('goes in front of the one put back around him on the floor, and out over its neighbours', () => {
         const { world, monkey, advance } = putBackAroundHim();
         advance(3);
-        expect(monkey.aloft).toBe(true);
 
         monkey.goTo(500, 3);
-        advance(80);
+        advance(400);
         expect(monkey.position.x).toBeGreaterThan(480);
         expect(world.allHome()).toBe(true);
     });
@@ -424,9 +419,17 @@ describe('getting out of the letters', () => {
         expect(world.resting).toBe(true);
     });
 
-    it.each([200, 262, 300, 355])(
-        'drops to the floor when the hand slides him in between them and lets go (y %i)',
-        (y) => {
+    it.each([
+        [130, LINES.first],
+        [170, LINES.first],
+        [180, LINES.second],
+        [220, LINES.second],
+        [262, LINES.second],
+        [300, 708],
+        [355, 708],
+    ])(
+        'comes down on the next edge when the hand slides him in between them and lets go (y %i)',
+        (y, lands) => {
             const harness = onTheName();
             const { world, monkey, events, advance } = harness;
             put(monkey, { x: 340, y: ON_THE_FLOOR });
@@ -435,10 +438,11 @@ describe('getting out of the letters', () => {
                 world.drag({ x: 340, y: to });
                 advance(1);
             }
+            world.drag({ x: 340, y });
             advance(30);
             world.release({ x: 0, y: 0 });
 
-            expect(stepsDown(harness)).toBeLessThan(120);
+            expect(standsAt(harness)).toBeCloseTo(lands, 0);
             expect(events('item.freed')).toEqual([]);
         },
     );
@@ -454,35 +458,37 @@ describe('getting out of the letters', () => {
 
         expect(monkey.position.x).toBeLessThan(340);
         expect(monkey.position.y).toBeCloseTo(192 - 35, 0);
-        expect(monkey.aloft).toBe(false);
     });
 
-    it('goes down in front of them once he is over the spot he walks to', () => {
+    it('stops over the spot he walks to, on what bears him', () => {
         const harness = onTheName();
         const { monkey } = harness;
         put(monkey, { x: 300, y: 157 });
         monkey.goTo(400, 3);
 
-        expect(stepsDown(harness)).toBeLessThan(120);
-        harness.advance(1);
-        expect(monkey.destination).toBeUndefined();
+        expect(standsAt(harness)).toBeCloseTo(LINES.first, 0);
         expect(Math.abs(monkey.position.x - 400)).toBeLessThanOrEqual(10);
     });
 
-    it('goes down in front of them from a gap he cannot walk out of', () => {
+    it('walks out of a gap in front of its sides, on the line below', () => {
         const harness = onTheName();
-        const { world, monkey } = harness;
+        const { world, monkey, events, advance } = harness;
         loosen(world, A);
         world.take(A);
         put(monkey, { x: 298, y: 262 });
-        monkey.goTo(900, 3);
+        monkey.goTo(500, 3);
+        for (let step = 0; step < 90; step++) {
+            advance(1);
+            expect(monkey.soles.y).toBeLessThan(LINES.second + 2);
+        }
 
-        expect(stepsDown(harness)).toBeLessThan(120);
+        expect(monkey.position.x).toBeGreaterThan(480);
+        expect(events('item.freed').map(({ id }) => id)).toEqual([A]);
     });
 
     // The letters he fits in the place of, and those he only jams in.
     it.each([...GUILLAUME.keys()].slice(1, -1))(
-        'does not stay in the hole of letter %i, where the hand slid him, with nowhere to go',
+        'comes down from the hole of letter %i, where the hand slid him',
         (id) => {
             const harness = onTheName();
             const { world, monkey, events, advance } = harness;
@@ -498,7 +504,7 @@ describe('getting out of the letters', () => {
             advance(30);
             world.release({ x: 0, y: 0 });
 
-            expect(stepsDown(harness)).toBeLessThan(120);
+            expect(standsAt(harness)).toBeCloseTo(LINES.second, 0);
             expect(events('item.freed').map((freed) => freed.id)).toEqual([id]);
         },
     );
@@ -513,30 +519,31 @@ describe('getting out of the letters', () => {
             put(monkey, { x: 298, y: 215 });
             Body.setAngle(monkey.body, angle);
 
-            expect(stepsDown(harness)).toBeLessThan(150);
+            expect([LINES.first, LINES.second]).toContain(
+                Math.round(standsAt(harness)),
+            );
         },
     );
 
-    it('leaves once a piece put back closes the place he rests in, though the page was still', () => {
-        const harness = onTheName();
-        const { world, monkey, advance } = harness;
-        // The end of the first line is missing: he stands on the second, its right side open.
-        const last = GUILLAUME.length - 1;
-        for (const id of [last - 1, last]) {
-            loosen(world, id);
-            world.take(id);
-        }
-        put(monkey, { x: 434, y: 262 });
-        advance(90);
-        expect(monkey.position.y).toBeCloseTo(298 - 35, 0);
-        expect(world.resting).toBe(true);
+    it.each([30, 36, 39])(
+        'drops at once from between two walls %i px apart, with nothing under him',
+        (gap) => {
+            const wall = { width: 100, height: 100 };
+            const { monkey, events, advance } = withMonkey({
+                specs: [
+                    spec(1, 350 - gap / 2, 300, wall),
+                    spec(2, 450 + gap / 2, 300, wall),
+                ],
+            });
+            put(monkey, { x: 400, y: 300 }, { x: 0, y: 4 });
 
-        world.restore(last);
-        advance(1);
+            advance(100);
 
-        expect(world.resting).toBe(false);
-        expect(stepsDown(harness)).toBeLessThan(120);
-    });
+            expect(monkey.onFloor).toBe(true);
+            expect(monkey.position.x).toBeCloseTo(400, 0);
+            expect(events('item.freed')).toEqual([]);
+        },
+    );
 
     it.each([-3, -1.5, 0.8, 2.4, 40])(
         'stands up on top of them when he falls there turned by %f, and rests',

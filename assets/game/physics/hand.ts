@@ -44,9 +44,13 @@ export class Hand {
         return this.#held?.it.id === id;
     }
 
-    // Where it pulls that, if it holds it.
+    // Where it pulls the middle of that, if it holds it.
     pulling(id: number): Point | undefined {
-        return this.#held?.it.id === id ? this.#held.spring.pointA : undefined;
+        if (this.#held?.it.id !== id) {
+            return undefined;
+        }
+        const { pointA, pointB } = this.#held.spring;
+        return { x: pointA.x - pointB.x, y: pointA.y - pointB.y };
     }
 
     // The body it holds, whatever that is.

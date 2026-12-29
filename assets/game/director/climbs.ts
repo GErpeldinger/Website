@@ -5,16 +5,13 @@ import { after, centre, glide, letGo, slide, take } from './hand';
 // given to fall.
 const DOWN = 330;
 const FALL_MS = 1200;
-// He is let go with his feet over the line below: he lands in the hole, instead of going through.
+// He is let go with his feet over the line below, and lands on it.
 const ABOVE = 20;
 // Under an edge, his hands reach it. Pulled from there, they slip.
 const UNDER = 48;
 const PULLED = 160;
 // Over an edge, he drops onto it.
 const ON_TOP = 55;
-// Half of him, and all of him, standing there.
-const HALF_WIDTH = 20;
-const HEIGHT = 70;
 // Another edge on the way may have tired his hands: they take this one within a second.
 const TIRED_MS = 1100;
 // Then he is seen holding on for this long.
@@ -35,22 +32,6 @@ const widest = (selector: string): Element[] =>
         (a, b) =>
             b.getBoundingClientRect().width - a.getBoundingClientRect().width,
     );
-
-// He fits over the middle of it: no other piece is there.
-const hasRoomOnTop = (piece: Element): boolean => {
-    const { x } = centre(piece);
-    const { top } = piece.getBoundingClientRect();
-    return widest('').every((other) => {
-        const box = other.getBoundingClientRect();
-        return (
-            other === piece ||
-            box.right < x - HALF_WIDTH ||
-            box.left > x + HALF_WIDTH ||
-            box.bottom < top - HEIGHT ||
-            box.top > top
-        );
-    });
-};
 
 // What the hand does with him and the widest piece of a kind.
 const withHim =
@@ -96,7 +77,7 @@ const hangHim = (
 export const climbs: readonly Climb[] = [
     {
         label: 'Slide him into a hole in the name',
-        note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he gets out by himself.',
+        note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he stands on the line below, and gets down by himself.',
         run: withHim(
             'letter',
             'There is no name on the page.',
@@ -144,12 +125,12 @@ export const climbs: readonly Climb[] = [
     },
     {
         label: 'He sits on what he stands on',
-        note: 'Puts the page back and lays him with the hand on the widest piece he fits on: left alone for 5 s, he sits down on its edge.',
+        note: 'Puts the page back and lays him with the hand on the widest piece: left alone for 5 s, he sits down on its edge.',
         run: (): string | undefined => {
             const him = document.querySelector('[data-pose]');
-            const seat = widest(':not([data-projected])').find(hasRoomOnTop);
+            const [seat] = widest(':not([data-projected])');
             if (!him || !seat) {
-                return 'There is no room for him on any piece.';
+                return 'There is nobody to sit, or nothing to sit on.';
             }
             const { top } = seat.getBoundingClientRect();
             slide(him, { x: centre(seat).x, y: top - ON_TOP });

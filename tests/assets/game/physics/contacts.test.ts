@@ -612,7 +612,7 @@ describe('going in front of the page', () => {
         expect(monkey.position.y).toBeCloseTo(660, 0);
     });
 
-    it('drops after it to the floor, held up by nothing he crosses, and stands on a piece again from there', () => {
+    it('ends with it: he drops past the one he is in front of, and stands on the next', () => {
         const { monkey, advance } = withMonkey({
             specs: [spec(1, 300, 300), spec(2, 300, 500)],
         });
@@ -626,10 +626,10 @@ describe('going in front of the page', () => {
         monkey.passThrough(false);
         advance(120);
 
-        expect(monkey.position.y).toBeCloseTo(665, 0);
-        put(monkey, { x: 300, y: 440 });
-        advance(60);
         expect(monkey.position.y).toBeCloseTo(480 - 35, 0);
+        put(monkey, { x: 300, y: 240 });
+        advance(60);
+        expect(monkey.position.y).toBeCloseTo(280 - 35, 0);
     });
 
     // The engine names the older body of a pair first: the pinned one, unless told otherwise.
@@ -694,18 +694,22 @@ describe('going in front of the page', () => {
         expect(violent.events('monkey.hit').length).toBeGreaterThan(0);
     });
 
-    it('does not hurt him when a blast throws him out of his flight', () => {
+    it('is solid to him again when a blast throws him out of his flight, but for what he is in front of', () => {
         const { monkey, events, advance } = row();
         put(monkey, { x: 200, y: 300 });
-        monkey.fly({ x: 300, y: 300 });
+        monkey.fly({ x: 400, y: 300 });
+        advance(22);
         monkey.struck();
         monkey.passThrough(false);
-        Body.setVelocity(monkey.body, { x: 15, y: -2 });
-        advance(30);
-
-        expect(monkey.position.x).toBeGreaterThan(500);
-        expect(events('item.bumped').length).toBeGreaterThan(1);
+        put(monkey, { x: 400, y: 300 }, { x: 15, y: -2 });
+        advance(2);
+        expect(monkey.position.x).toBeGreaterThan(425);
         expect(events('monkey.hit')).toEqual([]);
+
+        advance(30);
+        // The next one is 450 px from the left.
+        expect(monkey.position.x).toBeLessThan(450);
+        expect(events('monkey.hit').length).toBeGreaterThan(0);
     });
 
     it('is not stood on what is under him, in front of it', () => {
@@ -715,6 +719,7 @@ describe('going in front of the page', () => {
         });
         put(monkey, { x: 300, y: 278 });
         monkey.fly({ x: 300, y: 900 });
+        advance(1);
         monkey.halt();
         for (let step = 0; step < 8; step++) {
             advance(1);
@@ -753,37 +758,83 @@ describe('going in front of the page', () => {
     });
 });
 
+// The contacts of an engine that says what the test wants of a piece and him.
+const told = (
+    monkey: MonkeyBody,
+    piece: ReturnType<typeof spec>,
+): { engine: Engine; contacts: Contacts; body: Body | undefined } => {
+    const engine = Engine.create();
+    const { bus } = openPage();
+    const hand = {
+        body: undefined,
+        holds: (): boolean => false,
+        release: (): void => undefined,
+        take: (): void => undefined,
+    };
+    const pieces = new Pieces([piece], {
+        events: bus,
+        bounds: { width: 1000, floor: 700 },
+        space: engine.world,
+        still: { disturb: (): void => undefined },
+        hand,
+    });
+    const contacts = new Contacts(engine, {
+        events: bus,
+        pieces,
+        bombs: { has: (): boolean => false },
+        hand,
+        monkey: (): MonkeyBody => monkey,
+    });
+    return { engine, contacts, body: Composite.allBodies(engine.world)[0] };
+};
+
+describe('a piece in his way up there', () => {
+    // It touches his side, its top so much over his soles: how far he is lifted, and whether he is in front.
+    const passed = (
+        step: number,
+        heading: -1 | 1 = 1,
+    ): { up: number; isSensor: boolean } => {
+        const monkey = new MonkeyBody(300, 700);
+        const { engine, contacts, body } = told(monkey, spec(1, 360, 665));
+        const pair = {
+            bodyA: body,
+            bodyB: monkey.body,
+            collision: { depth: 0, normal: { x: 1, y: 0 } },
+            isSensor: false,
+        };
+        Events.trigger(engine, 'collisionActive', { pairs: [pair] });
+        const { y } = monkey.position;
+        const top = body?.bounds.min.y ?? 0;
+        contacts.letPast({
+            body: monkey.body,
+            heading,
+            soles: { x: 300, y: top + step },
+        });
+        return { up: y - monkey.position.y, isSensor: pair.isSensor };
+    };
+
+    it.each([
+        ['is stepped onto, a little clear of it', 8, 8.5, false],
+        ['is up to 20 px higher', 20, 20.5, false],
+        ['is passed in front of when it is taller', 20.1, 0, true],
+        ['is nothing at his level', 0, 0, false],
+        ['nor lower', -3, 0, false],
+    ])('%s', (_what, step, up, isSensor) => {
+        expect(passed(step)).toEqual({ up, isSensor });
+        // Going the other way, it is behind him.
+        expect(passed(step, -1)).toEqual({ up: 0, isSensor: false });
+    });
+});
+
 describe('a pinned piece found deep in the monkey', () => {
     // Said by the engine of the two, as he goes 3 px per step: it gives no round depth of its own.
     const isInFrontAt = (depth: number): boolean => {
-        const engine = Engine.create();
         const monkey = new MonkeyBody(300, 700);
         Body.setVelocity(monkey.body, { x: 3, y: 0 });
-        const { bus } = openPage();
-        const hand = {
-            body: undefined,
-            holds: (): boolean => false,
-            release: (): void => undefined,
-            take: (): void => undefined,
-        };
-        const pieces = new Pieces([spec(1, 360, 665)], {
-            events: bus,
-            bounds: { width: 1000, floor: 700 },
-            space: engine.world,
-            still: { disturb: (): void => undefined },
-            hand,
-        });
-        new Contacts(engine, {
-            events: bus,
-            pieces,
-            bombs: { has: (): boolean => false },
-            hand,
-            monkey: (): MonkeyBody => monkey,
-        });
-        const [piece] = Composite.allBodies(engine.world);
+        const { engine, body } = told(monkey, spec(1, 360, 665));
         const pair = {
             bodyA: monkey.body,
-            bodyB: piece,
+            bodyB: body,
             collision: { depth },
             isSensor: false,
         };

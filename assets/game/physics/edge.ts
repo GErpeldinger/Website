@@ -1,8 +1,15 @@
 import type { Point } from '../events/game_events';
 import type { Bounds } from './bodies';
 import type { Spot } from './delivery';
-import type { Box } from './footing';
 import { FULL_TURN } from './motion';
+
+// Where a piece is, in page pixels.
+export interface Box {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+}
 
 interface Size {
     width: number;

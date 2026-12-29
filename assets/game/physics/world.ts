@@ -10,6 +10,7 @@ import type {
 import type { DeliveryPath, HangState } from '../ports/monkey';
 import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
+    isInside,
     MAX_SPEED,
     MONKEY_WIDTH,
     wallBodies,
@@ -21,7 +22,6 @@ import type { CigaretteState, CigaretteView } from './cigarette';
 import { Contacts } from './contacts';
 import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
-import { hasWayDown } from './footing';
 import { Grip } from './grip';
 import { CIGARETTE, Hand, MONKEY } from './hand';
 import { Ledges } from './ledges';
@@ -292,7 +292,7 @@ export class PhysicsWorld {
     get seats(): number[] {
         const him = this.#monkey;
         return him?.grounded && !him.onFloor && !this.#zero && this.monkeyFree
-            ? seatsUnder(this.#pieces.edges(), him.soles)
+            ? seatsUnder(this.#pieces.holds(), him.soles)
             : [];
     }
 
@@ -301,12 +301,15 @@ export class PhysicsWorld {
         return !this.#zero && this.#grip.isOver;
     }
 
-    // He goes down in front of the page, and hangs from the first edge his hands pass, for `ms`.
+    // He leaves what he stands on, and hangs for `ms` from the first edge his hands pass, or lands.
     hangFor(ms: number): void {
         this.#grip.reach(Math.round(ms / STEP));
-        if (this.#monkey?.onFloor === false) {
-            this.#monkey.stepInFront();
-        }
+        this.stepDown();
+    }
+
+    // He leaves what he stands on by the front, and lands on what is under it.
+    stepDown(): void {
+        this.#monkey?.stepDown();
     }
 
     // His hands open, or stop looking for an edge, unless the visitor has him: he won't be told then.
@@ -479,7 +482,10 @@ export class PhysicsWorld {
             windy: this.#tornado.running,
         });
         if (monkey) {
-            monkey.closeIn(this.#zero, this.#fits(monkey));
+            monkey.closeIn(
+                this.#zero,
+                isInside(monkey.body, this.#bounds.width),
+            );
             monkey.rejoin((pinned) =>
                 this.#pieces.overlap(monkey.body, pinned),
             );
@@ -493,10 +499,15 @@ export class PhysicsWorld {
         this.#ledges.follow(this.#zero ? undefined : this.#cigarette.loose);
         Engine.update(this.#engine, STEP);
         const supported = this.#contacts.takeSupport();
-        monkey?.support(supported, supported && this.#traps(monkey));
-        // On his feet in front of a piece, he stands among others, which would close in on him.
-        if (this.#contacts.takeEnclosed() && !held && monkey?.grounded) {
-            monkey.stepInFront();
+        monkey?.support(supported);
+        if (monkey?.jammed) {
+            this.#contacts.letFall();
+        } else if (
+            monkey?.destination !== undefined &&
+            monkey.grounded &&
+            monkey.isUp
+        ) {
+            this.#contacts.letPast(monkey);
         }
         const landing = monkey?.afterStep(held);
         // What hurts him knocks him off.
@@ -514,24 +525,6 @@ export class PhysicsWorld {
         }
     }
 
-    // His whole body is inside the page: the walls can close on him without pushing him anywhere.
-    #fits({ body: { bounds } }: MonkeyBody): boolean {
-        return (
-            bounds.min.x >= 0 &&
-            bounds.max.x <= this.#bounds.width &&
-            bounds.min.y >= 0
-        );
-    }
-
-    // Up on the page, where he stands is no place to stay.
-    #traps({ onFloor, body: { bounds, position } }: MonkeyBody): boolean {
-        return (
-            !onFloor &&
-            !this.#zero &&
-            !hasWayDown(position.x, bounds.max.y, this.#pieces.pinnedBoxes())
-        );
-    }
-
     #outside(): ExitSide | undefined {
         const monkey = this.#monkey;
         return monkey && exitSide(monkey.position, this.#bounds.width);
@@ -539,14 +532,11 @@ export class PhysicsWorld {
 
     #calm(): boolean {
         const { monkey } = this;
-        return (
-            !monkey?.trapped &&
-            [
-                ...(monkey ? [monkey.body] : []),
-                ...this.#cigarette.bodies,
-                ...this.#pieces.unpinnedBodies,
-            ].every((body) => isCalm(body.speed, body.angularSpeed))
-        );
+        return [
+            ...(monkey ? [monkey.body] : []),
+            ...this.#cigarette.bodies,
+            ...this.#pieces.unpinnedBodies,
+        ].every((body) => isCalm(body.speed, body.angularSpeed));
     }
 
     // The Motor hears whether he was thrown or only put down.
@@ -568,6 +558,7 @@ export class PhysicsWorld {
                         this.#grip.open();
                         events.emit('monkey.thrown', { speed });
                     } else {
+                        this.#grip.setDown();
                         events.emit('monkey.dropped', undefined);
                     }
                 },

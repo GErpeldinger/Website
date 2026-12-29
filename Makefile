@@ -308,7 +308,7 @@ eslint: node_modules
 	$(NODE) sh -c 'pnpm run lint && pnpm run lint:architecture'
 
 # The CUBE CSS conventions (config/tools/stylelint.config.ts), then the proof that each rule can
-# fail (tests/stylelint/rules.ts).
+# fail and that no two keyframes share a name (tests/stylelint/rules.ts).
 stylelint: node_modules
 	$(NODE) sh -c 'pnpm run lint:css && pnpm run lint:css-rules'
 

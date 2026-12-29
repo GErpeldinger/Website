@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import stylelint from 'stylelint';
 import { resolveConfig } from 'vite';
 
@@ -221,6 +221,33 @@ for (const { path, code, rules = [] } of cases) {
     }
 }
 
+// The keyframes of every file share one set of names, and the last one written wins everywhere: no
+// rule sees two files at once, so this one is here.
+const repeatedKeyframes = (sheets: string[]): string[] => {
+    const names = sheets.flatMap((css) =>
+        [...css.matchAll(/^\s*@keyframes\s+([\w-]+)/gm)].map(
+            ([, name = '']) => name,
+        ),
+    );
+    return names.filter((name, index) => names.indexOf(name) !== index);
+};
+const keyframes = (name: string): string => `@keyframes ${name} {\n}\n`;
+assert.deepEqual(
+    repeatedKeyframes([
+        keyframes('sway') + keyframes('sway-more'),
+        `@layer blocks {\n    ${keyframes('sway')}}`,
+        keyframes('fall') + keyframes('fall'),
+    ]),
+    ['sway', 'fall'],
+);
+for (const name of repeatedKeyframes(
+    globSync('assets/styles/**/*.css').map((path) =>
+        readFileSync(path, 'utf8'),
+    ),
+)) {
+    failures.push(`@keyframes ${name} is defined twice in assets/styles/`);
+}
+
 // The browserslist is the build target Vite resolves from 'baseline-widely-available'.
 const queryName: Record<string, string> = { ios: 'ios_saf' };
 const { target } = (
@@ -252,6 +279,6 @@ if (failures.length > 0) {
     process.exitCode = 1;
 } else {
     console.log(
-        `${String(cases.length)} Stylelint rule cases and the browserslist pass.`,
+        `${String(cases.length)} Stylelint rule cases, the keyframes and the browserslist pass.`,
     );
 }

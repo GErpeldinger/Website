@@ -667,7 +667,7 @@
 
         /* ... and swings the foot that hangs. */
         .monkey:is([data-pose='sit'], [data-pose='perch']) .shin-b {
-            animation: monkey-swing 2.8s ease-in-out infinite;
+            animation: monkey-foot-swing 2.8s ease-in-out infinite;
         }
 
         .monkey .exhale circle {
@@ -1973,7 +1973,7 @@
         }
     }
 
-    @keyframes monkey-swing {
+    @keyframes monkey-foot-swing {
         0%,
         100% {
             transform: rotate(-14deg);

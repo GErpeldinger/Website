@@ -2,7 +2,7 @@ import { defineBehaviour, type Context } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import traffic from '../../sky/air_traffic.json';
 import { BURNT } from './burnt';
-import { isIdle } from './sky/idle';
+import { isIdle } from './rest/idle';
 
 const { ms, flinch, drops } = traffic.jet.ducked;
 

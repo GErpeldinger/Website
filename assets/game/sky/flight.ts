@@ -1,5 +1,5 @@
 import type { Point } from '../events/game_events';
-import { chance, diceOf, type Dice } from '../projection/dice';
+import { chance, diceOf, within } from '../projection/dice';
 import { clamp, lerp } from '../projection/vector';
 import data from './air_traffic.json';
 
@@ -80,14 +80,6 @@ const {
     pair,
     wingman,
 } = data.jet;
-
-export interface Range {
-    least: number;
-    most: number;
-}
-
-const within = ({ least, most }: Range, roll: Dice): number =>
-    lerp(least, most, roll());
 
 // One jet, or two, climb across what the visitor sees, in the same time on every page.
 export const jetPass = (

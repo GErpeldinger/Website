@@ -1,7 +1,7 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import traffic from '../../sky/air_traffic.json';
-import { isIdle } from './sky/idle';
+import { isIdle } from './rest/idle';
 
 const { chance, looks, each, back } = traffic.airliner.watched;
 

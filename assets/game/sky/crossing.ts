@@ -1,10 +1,12 @@
 import '../../styles/blocks/planes.css';
 import type { ClockView } from '../clock/clock';
+import { recur } from '../clock/recur';
 import type { EventBus } from '../events/event_bus';
 import type { GameEvents, PlaneKind, Point } from '../events/game_events';
 import { stopAll } from '../ports/listening';
+import { within } from '../projection/dice';
 import traffic from './air_traffic.json';
-import type { Flight, OpenSky, Range, Turn } from './flight';
+import type { Flight, OpenSky, Turn } from './flight';
 
 export interface PlanesOptions {
     // The slot of the sky they fly in: a page without one has none.
@@ -53,24 +55,21 @@ export const fly = (
     const { first, every } = traffic[kind];
     const seed = random();
     let turn = 0;
-    let cancel: () => void;
     const next = (): void => {
         if (may()) {
             launch({ seed, turn });
             turn++;
         }
     };
-    const wait = ({ least, most }: Range): void => {
-        cancel = clock.after(least + random() * (most - least), () => {
-            wait(every);
-            next();
-        });
-    };
-    wait(first);
     return stopAll([
-        (): void => {
-            cancel();
-        },
+        recur(
+            clock,
+            {
+                first: () => within(first, random),
+                every: () => within(every, random),
+            },
+            next,
+        ),
         events.on('plane.wished', (wish) => {
             if (wish.kind !== kind) {
                 return;

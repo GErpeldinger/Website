@@ -10,8 +10,8 @@ const RESTS: readonly string[] = [
 ];
 const SEATED_RESTS: readonly string[] = [...RESTS, 'monkey/sit'];
 
-// He is at rest, on his feet or seated, wherever he is, but not hanging from a piece: what crosses the
-// sky may have all his attention.
+// He is at rest, on his feet or seated, wherever he is, but not hanging from a piece: what passes
+// by may have all his attention.
 export const isIdle = ({
     free,
     grounded,

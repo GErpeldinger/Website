@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isIdle } from '../../../../../../assets/game/activities/monkey/sky/idle';
+import { isIdle } from '../../../../../../assets/game/activities/monkey/rest/idle';
 import { knowing, type Changing } from '../acting';
 
 const resting: Changing = { free: true, grounded: true, zeroGravity: false };

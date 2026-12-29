@@ -1,3 +1,5 @@
+import { lerp } from './vector';
+
 // A roll of 0 to 1. Drawing needs chance, but the same picture each time.
 export type Dice = () => number;
 
@@ -13,3 +15,11 @@ export const diceOf = (name: string): Dice => {
 };
 
 export const chance = (roll: Dice, odds: number): boolean => roll() < odds;
+
+export interface Range {
+    least: number;
+    most: number;
+}
+
+export const within = ({ least, most }: Range, roll: Dice): number =>
+    lerp(least, most, roll());

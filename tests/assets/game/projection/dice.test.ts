@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { chance, diceOf } from '../../../../assets/game/projection/dice';
+import {
+    chance,
+    diceOf,
+    within,
+} from '../../../../assets/game/projection/dice';
 
 const rolls = (name: string, count = 5): number[] =>
     Array.from({ length: count }, diceOf(name));
@@ -28,5 +32,13 @@ describe('dice', () => {
         expect(
             [0.29, 0.3, 0.31].map((roll) => chance(() => roll, 0.3)),
         ).toEqual([true, false, false]);
+    });
+
+    it('draws within a range', () => {
+        expect(
+            [0, 0.5, 1].map((roll) =>
+                within({ least: 20, most: 30 }, () => roll),
+            ),
+        ).toEqual([20, 25, 30]);
     });
 });

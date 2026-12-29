@@ -12,6 +12,7 @@
     "incrementalFile": ".cache/stryker/incremental.json",
     "tempDirName": ".cache/stryker/tmp",
     "cleanTempDir": true,
+    "timeoutMS": 60000,
     "reporters": ["clear-text"],
     "thresholds": {
         "high": 100,

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { pureModules } from './game-modules.ts';
+import { NearestFirst } from './nearest-first.ts';
 
 // The root is explicit so the config works wherever the file lives and wherever Stryker runs it from.
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -11,10 +12,19 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 // folder runs too.
 const pure = `tests/assets/game/{${pureModules.join(',')}}/**/*.test.ts`;
 
+// Vitest fails a test after 5 s, which Stryker counts as a kill. On a busy machine the slow tests of a
+// survivor take that long, so under Stryker only its own, longer timeout (timeoutMS) ends a run.
+const patience =
+    process.env.STRYKER_MUTATOR_WORKER === undefined
+        ? {}
+        : { testTimeout: 300_000, hookTimeout: 300_000 };
+
 export default defineConfig({
     root,
     cacheDir: '.cache/vitest',
     test: {
+        ...patience,
+        sequence: { sequencer: NearestFirst },
         projects: [
             {
                 extends: true,

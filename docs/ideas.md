@@ -13,6 +13,9 @@ Not planned work. An idea moves to [todo.md](todo.md), which holds the order, on
 
 - A rubber form, as an alternative to super-monkey: arms that stretch to snatch the cigarette, or to fling him across the page. A trope, with no franchise names or marks ([monkey-art.md](monkey-art.md)). After "The cigarette becomes a climb".
 - More idle life: smoke rings, sitting on a word with his legs dangling, checking the time.
+- He rambles when nobody is there. The visitor hasn't touched anything for a few minutes and the page is still on screen: he sits down, lights up and starts a long monologue, one bubble after the other. Rare, at most one a visit, and drawn from several that are well written, in both languages: what makes it worth it is the writing. The visitor moves and he stops mid-sentence, caught out. For a screen reader, it must not talk over what is being read.
+  - A subject: the developers who still say on Twitter that PHP is a dead language, told by a monkey who lives in a page served by PHP.
+  - Another: Twitter, which he will never call X. A small blue bird lands beside him while he talks about it: a real bird of our own drawing, not the logo.
 - A hammock strung between two elements as his bed, on a page without the hologram, where he has no house.
 - Remarks when the page size changes: the visitor resizes the window, or opens the developer tools.
 

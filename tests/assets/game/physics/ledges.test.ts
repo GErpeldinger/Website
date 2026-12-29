@@ -18,6 +18,7 @@ import {
     loosen,
     place,
     positionOf,
+    put,
     spec,
     withMonkey,
     type MonkeyHarness,
@@ -404,6 +405,23 @@ describe('how high it lies', () => {
 
         expectOn(game.world, 500);
         expect(game.world.cigaretteOutOfReach).toBe(false);
+    });
+
+    it('is within it while he is up there beside it: the 8 s start once he has left', () => {
+        const game = page([block()]);
+        letGoAt(game, { x: 500, y: 250 });
+        game.advance(60 * 7);
+        put(game.monkey, { x: 530, y: 240 });
+        game.advance(60 * 9);
+        expect(game.world.cigaretteOutOfReach).toBe(false);
+        expect(game.events('cig.withheld')).toEqual([]);
+
+        put(game.monkey, { x: 900, y: 665 });
+        game.advance(60 * 7);
+        expect(game.world.cigaretteOutOfReach).toBe(true);
+        expect(game.events('cig.withheld')).toEqual([]);
+        game.advance(60 * 2);
+        expect(game.events('cig.withheld')).toHaveLength(1);
     });
 
     it('brings super-monkey after 8 s of it', () => {

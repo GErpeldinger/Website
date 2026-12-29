@@ -121,7 +121,17 @@ const isAtHand = ({ world, body }: MoveContext): boolean => {
     return Math.abs(dx) <= ARM || Math.sign(dx) === -heading;
 };
 
-// The same walk, cut short once his cigarette changes hands. To one that lies, also once a loose piece is in
+// Whether the visitor has taken him since it was last asked.
+const grabs = ({ world }: MoveContext): (() => boolean) => {
+    let held = world().monkeyHeld;
+    return () => {
+        const before = held;
+        held = world().monkeyHeld;
+        return held && !before;
+    };
+};
+
+// The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also once a loose piece is in
 // his way (unless he goes `past` them), or he is where he can take it: hanging, or up there with it.
 export function* warily(
     context: MoveContext,
@@ -130,7 +140,9 @@ export function* warily(
 ): Generator<void, Outcome> {
     const { world, body } = context;
     const held = world().cigaretteHeld;
+    const isGrabbed = grabs(context);
     while (
+        !isGrabbed() &&
         world().cigaretteHeld === held &&
         (held ||
             (!body().hanging &&

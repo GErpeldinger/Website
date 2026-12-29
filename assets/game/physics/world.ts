@@ -173,7 +173,10 @@ export class PhysicsWorld {
 
     // No jump of his gets it, in the visitor's hand or up on the page.
     get cigaretteOutOfReach(): boolean {
-        return this.#cigarette.outOfReach;
+        const him = this.#monkey;
+        return this.#cigarette.outOfReach(
+            him && { x: him.position.x, y: him.top },
+        );
     }
 
     // The monkey's body, once he is added.

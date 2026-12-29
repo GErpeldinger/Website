@@ -39,6 +39,7 @@ describe('the monkey coming back into the page', () => {
             type: 'walk',
             x: 120,
             through: true,
+            wary: true,
         });
 
         motor.finish();
@@ -57,6 +58,7 @@ describe('the monkey coming back into the page', () => {
             type: 'walk',
             x: 880,
             through: true,
+            wary: true,
         });
     });
 
@@ -79,12 +81,13 @@ describe('the monkey coming back into the page', () => {
             type: 'walk',
             x: 120,
             through: true,
+            wary: true,
         });
 
         events.emit('monkey.left', { side: 'right' });
 
         expect(motor.cancelled).toEqual([
-            { type: 'walk', x: 120, through: true },
+            { type: 'walk', x: 120, through: true, wary: true },
         ]);
         expect(motor.requests.at(-1)).toEqual({ type: 'enter', from: 'right' });
         expect(log).toEqual([

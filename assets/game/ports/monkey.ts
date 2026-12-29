@@ -72,9 +72,9 @@ export type Misplaced = 'swapped' | 'crooked';
 export type MonkeyRequest =
     // To a point on the ground, which is `failed` when he is held up (blocked, or something in
     // the way he cannot climb). Up on the page, he goes down to it from edge to edge.
-    // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as his cigarette
-    // changes hands or, while that lies, he touches a loose piece on its side, or is up there with it: at
-    // arm's length, or going away from it.
+    // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as the visitor
+    // takes him, his cigarette changes hands or, while that lies, he touches a loose piece on its side, or
+    // is up there with it: at arm's length, or going away from it.
     | {
           type: 'walk';
           x: number;

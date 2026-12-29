@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import back from '../../../assets/game/activities/monkey/back';
 import loseCig from '../../../assets/game/activities/monkey/lose_cig';
 import perch from '../../../assets/game/activities/monkey/perch';
 import search from '../../../assets/game/activities/monkey/search';
@@ -11,6 +12,7 @@ import { monkey, monkeys, moved, play, type Playing } from './game_fixture';
 const onThePage = (): Playing => {
     const playing = play({
         behaviours: monkeys({
+            back,
             lose_cig: loseCig,
             perch,
             search,
@@ -53,6 +55,58 @@ const carry = (
     lift({ ...to, time: time() });
 };
 
+// His cigarette on the line, laid there by the visitor.
+const layIt = (playing: Playing): Point => {
+    const { game, run } = playing;
+    // Far from it, or he would snatch it from the visitor's hand.
+    playing.ask({ type: 'walk', x: 950, pace: 'run' });
+    run(200);
+    game.events.emit('monkey.hit', { speed: 9, against: 'piece' });
+    run(30);
+    carry(playing, select('main'), lying() ?? { x: 0, y: 0 }, {
+        x: 500,
+        y: 268,
+    });
+    run(20);
+    const { x = 0, y = 0 } = lying() ?? {};
+    expect(y).toBeGreaterThan(260);
+    expect(y).toBeLessThan(281);
+    return { x, y };
+};
+
+// The visitor puts him down `dx` px from it, `over` px over the line: he takes it, and stays up there.
+const expectTaken = (
+    playing: Playing,
+    { x }: Point,
+    dx: number,
+    over: number,
+): void => {
+    const { heard, run } = playing;
+    const { x: hisX, y: hisY } = moved(monkey());
+    let lowest = 0;
+
+    carry(
+        playing,
+        monkey(),
+        { x: hisX + 28, y: hisY + 36 },
+        { x: x + dx, y: 280 - 35 - over },
+    );
+    for (let step = 0; step < 600; step++) {
+        if (!playing.browser.pending) {
+            playing.browser.fireTimeout();
+        }
+        run(1);
+        lowest = Math.max(lowest, step > 30 ? moved(monkey()).y : 0);
+    }
+
+    expect(lying()).toBeUndefined();
+    expect(heard('cig.lit')).toHaveLength(1);
+    expect(heard('cig.withheld')).toEqual([]);
+    expect(heard('item.freed')).toEqual([]);
+    expect(lowest).toBeLessThan(250);
+    expect(monkey().dataset.pose).toBe('perch');
+};
+
 describe('put down beside his cigarette, which lies on the page', () => {
     it.each(
         [-150, -80, -30, 0, 30, 80, 150].flatMap((dx) =>
@@ -60,42 +114,18 @@ describe('put down beside his cigarette, which lies on the page', () => {
         ),
     )('takes it from there, %i px away and let go %i px up', (dx, over) => {
         const playing = onThePage();
-        const { game, heard, run } = playing;
-        // Far from it, or he would snatch it from the visitor's hand.
-        playing.ask({ type: 'walk', x: 950, pace: 'run' });
-        run(200);
-        game.events.emit('monkey.hit', { speed: 9, against: 'piece' });
-        run(30);
-        carry(playing, select('main'), lying() ?? { x: 0, y: 0 }, {
-            x: 500,
-            y: 268,
-        });
-        run(20);
-        const { x = 0, y = 0 } = lying() ?? {};
-        expect(y).toBeGreaterThan(260);
-        expect(y).toBeLessThan(281);
-        const { x: hisX, y: hisY } = moved(monkey());
-        let lowest = 0;
-
-        carry(
-            playing,
-            monkey(),
-            { x: hisX + 28, y: hisY + 36 },
-            { x: x + dx, y: 280 - 35 - over },
-        );
-        for (let step = 0; step < 600; step++) {
-            if (!playing.browser.pending) {
-                playing.browser.fireTimeout();
-            }
-            run(1);
-            lowest = Math.max(lowest, step > 30 ? moved(monkey()).y : 0);
-        }
-
-        expect(lying()).toBeUndefined();
-        expect(heard('cig.lit')).toHaveLength(1);
-        expect(heard('cig.withheld')).toEqual([]);
-        expect(heard('item.freed')).toEqual([]);
-        expect(lowest).toBeLessThan(250);
-        expect(monkey().dataset.pose).toBe('perch');
+        expectTaken(playing, layIt(playing), dx, over);
     });
+
+    it.each([-30, 0, 20])(
+        'takes it too when he was on his way back into the page, %i px away',
+        (dx) => {
+            const playing = onThePage();
+            const at = layIt(playing);
+            playing.game.events.emit('monkey.left', { side: 'left' });
+            playing.run(20);
+
+            expectTaken(playing, at, dx, 20);
+        },
+    );
 });

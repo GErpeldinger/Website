@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import {
+    isAtArm,
     isLevel,
     SNEEZE_LEAST,
     SNEEZE_SPREAD,
@@ -36,6 +37,22 @@ describe('a cigarette on what he stands on', () => {
     ])('is %f px under the top of his head: %s', (dy, level) => {
         expect(isLevel({ x: 900, y: 200 + dy }, { x: 300, y: 200 })).toBe(
             level,
+        );
+    });
+});
+
+describe('a cigarette at arm’s length on a piece', () => {
+    it.each([
+        [60, 0, true],
+        [-60, 95, true],
+        [0, -30, true],
+        [60.1, 0, false],
+        [-60.1, 0, false],
+        [0, -30.1, false],
+        [0, 95.1, false],
+    ])('is %f px beside and %f px under his head: %s', (dx, dy, near) => {
+        expect(isAtArm({ x: 300 + dx, y: 200 + dy }, { x: 300, y: 200 })).toBe(
+            near,
         );
     });
 });

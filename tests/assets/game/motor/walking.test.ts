@@ -421,6 +421,29 @@ describe('walking to his cigarette, wary of what he meets', () => {
         expect(outcomes).toEqual(['done']);
     });
 
+    it('ends each time the visitor takes him, not while he is held', () => {
+        const { world, monkey, ask, frame } = setup();
+        const asked = (): readonly unknown[] => ask(wary).outcomes;
+        const first = asked();
+        frame(10);
+        expect(first).toEqual([]);
+
+        world.grab(MONKEY, monkey.position);
+        frame();
+        expect(first).toEqual(['done']);
+        expect(monkey.destination).toBeUndefined();
+
+        const inHand = asked();
+        frame(10);
+        expect(inHand).toEqual([]);
+        world.release({ x: 0, y: 0 });
+        frame(10);
+        expect(inHand).toEqual([]);
+        world.grab(MONKEY, monkey.position);
+        frame();
+        expect(inHand).toEqual(['done']);
+    });
+
     it('ends as soon as he hangs from a piece, where it may lie', () => {
         const { monkey, ask, frame } = setup();
         const { outcomes } = ask(wary);

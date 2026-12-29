@@ -1,6 +1,7 @@
 import { Composite, type Body } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
 import type { CigaretteLoss, GameEvents, Point } from '../events/game_events';
+import { isAtArm } from '../ports/monkey_cigarette';
 import type { Bounds } from './bodies';
 import {
     Cigarette,
@@ -55,9 +56,10 @@ export class DroppedCigarette {
         return this.#options.hand.holds(CIGARETTE);
     }
 
-    // The visitor holds it higher than he can jump, or it lies over his head on a piece of the page, which
-    // is in the way of any jump. One on a piece that lies on the floor falls once he has thrown that home.
-    get outOfReach(): boolean {
+    // The visitor holds it higher than he can jump, or it lies on a piece of the page, in the way of any
+    // jump, and he is not up there beside it, his head at `head`. One on a piece that lies on the floor falls
+    // once he has thrown that home.
+    outOfReach(head: Point | undefined): boolean {
         const view = this.view();
         const { floor } = this.#options.bounds;
         if (view && this.held) {
@@ -68,6 +70,7 @@ export class DroppedCigarette {
             view !== undefined &&
             holder !== undefined &&
             outOfArm(view.y, floor) &&
+            !(head && isAtArm(view, head)) &&
             !isOnFloor(holder.body.bounds.max.y, floor)
         );
     }

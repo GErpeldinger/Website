@@ -42,6 +42,15 @@ export const UNDERFOOT = 95;
 export const isLevel = (cigarette: Point, head: Point): boolean =>
     cigarette.y >= head.y && cigarette.y <= head.y + UNDERFOOT;
 
+// How far over his head, up on a piece, his hand still takes it: the snatch's.
+const OVER = 30;
+
+// It lies on the page within his arm of him, up there.
+export const isAtArm = (cigarette: Point, head: Point): boolean =>
+    Math.abs(cigarette.x - head.x) <= ARM &&
+    cigarette.y >= head.y - OVER &&
+    cigarette.y <= head.y + UNDERFOOT;
+
 // When he sneezes: once its interval has run out. Every loss, a sneeze's included, starts a new one.
 export const sneezes = (
     events: EventBus<GameEvents>,

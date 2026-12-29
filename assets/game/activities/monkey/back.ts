@@ -36,6 +36,8 @@ export default defineBehaviour<MonkeyRequest>({
                 x: monkeyX + (side === 'left' ? WALK_IN : -WALK_IN),
                 // A fallen piece as wide as the page would push him out again, for ever.
                 through: true,
+                // The visitor may take him on the way, and put him down by his cigarette.
+                wary: true,
             };
         }
     },

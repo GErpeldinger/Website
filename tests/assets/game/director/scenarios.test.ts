@@ -6,6 +6,7 @@ import {
 } from '../../../../assets/game/director/scenarios';
 import { climbs } from '../../../../assets/game/director/climbs';
 import { shows } from '../../../../assets/game/director/shows';
+import { squirrel } from '../../../../assets/game/director/squirrel';
 import type { Engine } from '../../../../assets/game/brain/engine';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
@@ -42,6 +43,7 @@ const setup = (
             setZeroGravity: vi.fn(),
             restore: vi.fn(),
             rebuild: vi.fn(),
+            inBackground: false,
         },
     };
 };
@@ -994,6 +996,8 @@ describe('the list', () => {
             ['An airliner passes', true],
             ['A fighter jet passes', true],
             ['A jet over a crooked page', true],
+            ['A squirrel passes', true],
+            ['A squirrel is scared off', true],
             ['Piece hits him', true],
         ]);
         expect(scenarios.flatMap(({ note }) => (note ? [note] : []))).toEqual([
@@ -1034,6 +1038,7 @@ describe('the list', () => {
             'High in the sky, at the top of the page: about 38 s on a wide one. Well in sight, he may look up, if he is doing nothing. None under reduced motion.',
             'Low and fast: watch the page tremble, the hologram and the monkey. One, or two together. By day only, and none under reduced motion or on a weak device.',
             'Has him put the pieces between him and his cigarette back badly, then sends the jet: each that hangs badly falls six times in ten. By day only.',
+            ...squirrel.map(({ note }) => note),
             'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',
         ]);
     });

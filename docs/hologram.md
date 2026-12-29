@@ -11,6 +11,7 @@ What the drone projects behind the page: a house and its garden, drawn in light.
 - **`objects`:** a name, a color, a place and a list of shapes. `narrow` slides an object sideways on a narrow page, to keep it in the frame.
 
 - **`rest`**, on an object, says that someone can go there: the `way` to it, on the floor, from the page's road, the `spot` where he then has his soles, how `tall` he would stand for the object, and his `pose`. The armchair has one. Another place (the door, the car) is another `rest`.
+- **`life`** says who lives there. The squirrel has the colors of its coat and belly, how `tall` it sits, the `runs` it may take, each a path of points with what it does there (`stay`: `pause`, `look` or `nibble`; `climbs`; `lost` in the leaves), and the `covers` it goes behind, as boxes. `narrow` slides a point or a cover sideways on a narrow page, with the object it belongs to or to keep a stop in the frame.
 
 A shape has a kind (`face`, `opening`, `box`, `pine`, `ground`…), drawn by `project.ts` and `shapes/`. The scene says what is there and in which material; how a wall, a tile or a curtain looks is in `materials.ts`, shared by every scene. Another scene is another file, and a kind only if it needs one. `scene.test.ts` reads each scene and checks its shapes, colors and materials.
 
@@ -39,6 +40,17 @@ A small page gets fewer dots (`density`), in four steps, so that a resize rarely
 `placeIn` (`places.ts`) says where a `rest` and the way to it land on the page, and how big someone is there: 1 on the road, then what the perspective gives, turning on the way into the size that suits the object: about 0.55 at the armchair on a 1280 px page, 0.25 on a phone. `land` (`land.ts`) is the shaders' own projection, in TypeScript, so he stands where the picture shows the ground, at every size. A step is as long all the way in the scene, so shorter on the page the farther he is.
 
 The hologram gives this to `onShown` as a `Scenery` (`ports/scenery.ts`), and nothing when it goes; the `hologram` controller hands it to `Game.showScenery`. Its places are computed at each look, so they follow a resize. The game knows neither the scene nor the hologram, and the hologram no monkey: how he walks there is in [architecture.md](architecture.md) (The monkey).
+
+## What lives in it
+
+A squirrel (`hologram/squirrel/`), whose timings are in `squirrel.json`:
+
+- **It is a layer of its own.** `Squirrel` has a small canvas over the picture (`sheet.ts`), on the page only while it is out, and its own clock and loop: the picture is not drawn again for it. It is drawn 30 times a second at most, and the loop sleeps while it holds still and between two outings.
+- **It is drawn as the rest:** an outline that glows and a screen of dots over a surface that half hides what is behind (`pencil.ts`), in the light the shaders would give its colors. Its body is a set of limbs (`body.ts`) that go from one pose to the next (`poses.ts`). It dims behind the page's text as the picture does. `tint` and `quietAt` repeat the shaders in TypeScript, each held to its GLSL by a test: the dimming is the same, and the colors are close, as the shaders add to them by day. While the picture is torn it fades, and doesn't slip with the bands.
+- **Where it goes is in the scene**, in metres, so its way holds at every size. `steps.ts` turns a run into bounds, leaps, climbs and stops, a function of the time alone. A bomb, a jet, or someone who comes into the garden, has it run along that way to its nearest end.
+- **It doesn't come** at night, under reduced motion, without the picture, or while the monkey is in the garden, on his way there and back too. A resize takes it away.
+
+The `hologram` controller tells it of the game (`bomb.exploded`, `jet.passing`, `monkey/sit`, `squirrel.wished` from the director panel) and tells the game `squirrel.passing`, when it first sits up.
 
 ## On the page
 
@@ -85,3 +97,6 @@ On a page with scripts it first waits, unseen: its place is kept and a screen re
 - **The projected board is HTML, not drawn by the shaders.** Text drawn with the scene's lines was rough at one pixel per pixel, and needed a second copy, hidden, for a screen reader. In HTML it is as sharp as the page, there is one copy of each number, and its contrast can be guaranteed over a day sky. When the drone moves, the panel will have to follow it from the page's side.
 - **The board waits for the hologram rather than changing its look.** The gold box turning into a panel of light a second or two after the load read as a glitch. 4 s, counted from the first paint. The hologram's script is only asked for once the game runs, so its time adds to the 1 s probe of the device and to the game's download, which overlap each other. On the production image, the board was projected 1.1 to 1.6 s after the first paint unthrottled, 2.0 to 2.1 s over fast 4G with the processor 4 times slower, and 3.3 to 3.5 s over slow 4G with it 4 or 6 times slower (on the live site over good Wi-Fi, the script arrived about 1.5 s after the load). A visitor the hologram never reaches doesn't wait long for the numbers. Rejected: hiding it from the script, which would show the gold box until the script runs; `visibility: hidden`, which would take it from a screen reader; and leaving it out of the game until the hologram is known, which would measure the page a second time on every page without one.
 - **Both looks of the board have the same size.** The hologram comes after the content: nothing may move when it does.
+- **The squirrel is not drawn by the shaders.** In the picture's own pass it would cost the whole picture, at every one of its frames. A small 2D canvas costs its own area, and what the shaders do to a color and behind the text is short enough to be repeated beside them. Not the tear: which bands slip comes from a hash that a graphics card computes in 32 bits and the browser in 64, so it slipped when the grass under it didn't. It bolts at that moment anyway, and fades with it.
+- **It is a third larger than a real one** (27 cm sitting, for about 20), and never under 15 px: at its true size it was a stain on a phone.
+- **It bolts along its own way,** not to the nearest tree. The scene knows no obstacle, so a straight line would cross the car or a wall; each way ends in a shelter, and at 5 m/s it is there within a second or two.

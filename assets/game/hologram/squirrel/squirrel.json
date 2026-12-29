@@ -1,0 +1,16 @@
+{
+    "first": { "least": 30000, "most": 60000 },
+    "every": { "least": 60000, "most": 180000 },
+    "picture": 31,
+    "least": 15,
+    "bound": { "stride": 0.62, "speed": 2.4, "rise": 0.13 },
+    "bolt": { "stride": 0.95, "speed": 5.2, "rise": 0.12, "startle": 130 },
+    "leap": { "over": 0.25, "ms": 360, "rise": 0.22 },
+    "climb": { "stride": 0.45, "speed": 1.7 },
+    "stays": {
+        "pause": { "least": 260, "most": 620 },
+        "look": { "least": 650, "most": 1300 },
+        "nibble": { "least": 420, "most": 900 }
+    },
+    "bites": { "least": 7, "most": 12 }
+}

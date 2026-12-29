@@ -218,5 +218,8 @@ jet:
     - 'Too low. Way too low.'
     - 'Huh? Can’t hear a thing.'
     - 'Some of us are working down here.'
+squirrel:
+    - 'A squirrel. Made of light. Still tidier than you.'
+    - 'He tidies up after himself. Take notes.'
 # Not said by the game: the static tier’s message, rendered in the HTML (docs/architecture.md, Device tiers).
 static: 'This browser can’t run my game, so you get the page without me. Try a newer one, or put your phone in a bag of rice.'

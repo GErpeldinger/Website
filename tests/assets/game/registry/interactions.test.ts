@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     bodiesIn,
     gaps,
+    lifeIn,
     namesInCode,
     page,
     plans,
@@ -216,6 +217,14 @@ interface Other {
     expect(statesIn('')).toEqual([]);
 });
 
+it('reads what lives in a scene, if anything does', () => {
+    expect(lifeIn('{"life": {"squirrel": {}, "cat": {}}}')).toEqual([
+        'squirrel',
+        'cat',
+    ]);
+    expect(lifeIn('{}')).toEqual([]);
+});
+
 describe('namesInCode', () => {
     it('finds something in each place it looks', () => {
         expect(namesInCode()).toEqual(
@@ -228,6 +237,7 @@ describe('namesInCode', () => {
                 'state:planted',
                 'art:drone',
                 'scene:house',
+                'life:squirrel',
                 'projected:board',
             ]),
         );

@@ -84,4 +84,33 @@ describe.each(scenes)('the scene of %s', (_name, scene) => {
             expect(strength).toBeLessThanOrEqual(1);
         }
     });
+
+    it('gives its squirrel a coat, and runs with places to stop at', () => {
+        const squirrel = scene.life?.squirrel;
+        const {
+            coat = '',
+            belly = '',
+            runs = [],
+            covers = [],
+        } = squirrel ?? {};
+        expect(Object.keys(scene.colors)).toEqual(
+            expect.arrayContaining([coat, belly]),
+        );
+        expect(new Set(runs.map(({ name }) => name)).size).toBe(runs.length);
+        for (const { path } of runs) {
+            expect(path.length).toBeGreaterThan(1);
+            for (const { at, stay = 'look' } of path) {
+                expect(at).toHaveLength(3);
+                // Never under the grass.
+                expect(at[1]).toBeGreaterThanOrEqual(scene.floor);
+                expect(['pause', 'look', 'nibble']).toContain(stay);
+            }
+            expect(
+                path.some(({ stay }) => stay === 'look' || stay === 'nibble'),
+            ).toBe(true);
+        }
+        for (const { box } of covers) {
+            expect(box).toHaveLength(6);
+        }
+    });
 });

@@ -6,16 +6,19 @@ import {
     it,
     onTestFinished,
     vi,
+    type Mock,
 } from 'vitest';
 import {
     startHologram,
     type Hologram,
     type HologramOptions,
 } from '../../../../assets/game/hologram/hologram';
+import type { SquirrelOptions } from '../../../../assets/game/hologram/squirrel/squirrel';
 import type { Shot } from '../../../../assets/game/hologram/projector';
 import { blend, looks } from '../../../../assets/game/projection/looks';
 import type { Picture } from '../../../../assets/game/projection/pen';
 import type {
+    Habitat,
     Scene,
     SceneObject,
 } from '../../../../assets/game/projection/scene';
@@ -27,6 +30,30 @@ const mocks = vi.hoisted(() => ({
     loads: [] as Picture[],
     shots: [] as Shot[],
     refused: undefined as Error | undefined,
+    squirrels: [] as FakeSquirrel[],
+}));
+interface FakeSquirrel {
+    options: SquirrelOptions;
+    asleep: boolean | undefined;
+    shy: boolean | undefined;
+    come: Mock;
+    scare: Mock;
+    vanish: Mock;
+    stop: Mock;
+}
+// So does the squirrel.
+vi.mock('../../../../assets/game/hologram/squirrel/squirrel', () => ({
+    Squirrel: class implements FakeSquirrel {
+        asleep: boolean | undefined;
+        shy: boolean | undefined;
+        come = vi.fn();
+        scare = vi.fn();
+        vanish = vi.fn();
+        stop = vi.fn();
+        constructor(readonly options: SquirrelOptions) {
+            mocks.squirrels.push(this);
+        }
+    },
 }));
 vi.mock('../../../../assets/game/hologram/projector', () => ({
     Projector: class {
@@ -110,6 +137,7 @@ beforeEach(() => {
     mocks.contexts.length = 0;
     mocks.loads.length = 0;
     mocks.shots.length = 0;
+    mocks.squirrels.length = 0;
     mocks.refused = undefined;
     screen.asked = [];
     screen.queries = [];
@@ -562,5 +590,115 @@ describe('the hologram', () => {
         expect(() => {
             hologram.stop();
         }).not.toThrow();
+    });
+});
+
+describe('the squirrel of the scene', () => {
+    const habitat: Habitat = {
+        coat: 'blue',
+        belly: 'blue',
+        tall: 1,
+        covers: [],
+        runs: [{ name: 'run', path: [{ at: [0, 0, 0] }, { at: [1, 0, 0] }] }],
+    };
+    const lively = { ...scene, life: { squirrel: habitat } };
+    const bring = (
+        options: Partial<HologramOptions> = {},
+    ): [Hologram, FakeSquirrel] => {
+        const hologram = start({ scene: lively, ...options });
+        const [squirrel] = mocks.squirrels;
+        if (!squirrel) {
+            throw new Error('No squirrel.');
+        }
+        return [hologram, squirrel];
+    };
+
+    it('lives in the house', () => {
+        start({ scene: undefined });
+        expect(mocks.squirrels).toHaveLength(1);
+    });
+
+    it('is not there without a place to live, or under reduced motion', () => {
+        const hologram = start();
+        start({ scene: lively, reducedMotion: true });
+        expect(mocks.squirrels).toHaveLength(0);
+        expect(() => {
+            hologram.turn('day');
+            hologram.callSquirrel();
+            hologram.visited(true);
+            hologram.disturb({ x: 0, y: 0 });
+        }).not.toThrow();
+    });
+
+    it('is told of the scene, the page and the dice', () => {
+        const random = (): number => 0.3;
+        const onSquirrel = vi.fn();
+        const occupied = (): boolean => true;
+        const [hologram, { options }] = bring({
+            random,
+            onSquirrel,
+            occupied,
+        });
+        expect(options.occupied()).toBe(true);
+        sizes.change();
+        expect(options).toMatchObject({
+            scene: lively,
+            habitat,
+            canvas: canvas(),
+            random,
+            environment: browser,
+        });
+        expect(options.view()).toEqual(last().view);
+        expect(options.quiet().slice(0, 4)).toEqual([10, 20, 30, 40]);
+        rest();
+        expect(options.tear()).toBe(0);
+        hologram.disturb({ x: 0, y: 0 });
+        browser.frame(browser.time + 50);
+        expect(options.tear()).toBeGreaterThan(0);
+        options.onSeen({ x: 1, y: 2 });
+        expect(onSquirrel).toHaveBeenCalledExactlyOnceWith({ x: 1, y: 2 });
+    });
+
+    it('goes by real dice, and is seen by nobody, when nothing is said of it', () => {
+        const [, { options }] = bring();
+        expect(options.random).toBe(Math.random);
+        expect(options.occupied()).toBe(false);
+        expect(() => {
+            options.onSeen({ x: 1, y: 2 });
+        }).not.toThrow();
+    });
+
+    it('sleeps at night', () => {
+        const [hologram, squirrel] = bring({ time: 'night' });
+        expect(squirrel.asleep).toBe(true);
+        hologram.turn('dusk');
+        expect(squirrel.asleep).toBe(false);
+        hologram.turn('night');
+        expect(squirrel.asleep).toBe(true);
+        mocks.squirrels.length = 0;
+        expect(bring({ time: 'day' })[1].asleep).toBe(false);
+    });
+
+    it('comes when it is called, and minds bombs and visitors', () => {
+        const [hologram, squirrel] = bring();
+        hologram.callSquirrel('run');
+        expect(squirrel.come).toHaveBeenCalledExactlyOnceWith('run');
+        hologram.disturb({ x: 0, y: 0 });
+        expect(squirrel.scare).toHaveBeenCalledTimes(1);
+        hologram.visited(true);
+        expect(squirrel.shy).toBe(true);
+        hologram.visited(false);
+        expect(squirrel.shy).toBe(false);
+    });
+
+    it('is gone when the page takes another size, and with the picture', () => {
+        const [hologram, squirrel] = bring();
+        sizes.change();
+        expect(squirrel.vanish).toHaveBeenCalledTimes(1);
+        context('lost');
+        expect(squirrel.vanish).toHaveBeenCalledTimes(2);
+        expect(squirrel.stop).not.toHaveBeenCalled();
+        hologram.stop();
+        expect(squirrel.stop).toHaveBeenCalledTimes(1);
     });
 });

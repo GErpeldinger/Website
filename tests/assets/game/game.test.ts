@@ -200,8 +200,10 @@ describe('resizing', () => {
                     pose: 'sit',
                 }),
             });
+            expect(game.inBackground).toBe(false);
             ask({ type: 'visit', place: 'bench' });
             run();
+            expect(game.inBackground).toBe(true);
             game.reshape(without('locked'));
             run();
 

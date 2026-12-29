@@ -165,6 +165,10 @@ export interface GameEvents {
     'jet.passing': { at: Point };
     // The director sends a plane over the page. Nothing else says it.
     'plane.wished': PlaneWish;
+    // The squirrel of the hologram stops in sight, at `at`.
+    'squirrel.passing': { at: Point };
+    // The director has it come out, on the run of that name or on any. Nothing else says it.
+    'squirrel.wished': { run?: string };
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

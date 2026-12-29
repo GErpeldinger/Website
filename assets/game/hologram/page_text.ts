@@ -1,3 +1,5 @@
+import { clamp } from '../projection/vector';
+
 // The shaders read this many boxes (shaders/light.glsl).
 const BOXES = 5;
 
@@ -24,3 +26,29 @@ export const quietOf = (
         ...texts.flatMap((text) => boxOf(text, frame)),
         ...Array<number>(BOXES * 4).fill(0),
     ].slice(0, BOXES * 4);
+
+// How far around the text the light fades (shaders/light.glsl).
+const FADE = 46;
+
+// What is left of the light at a point of the page, from 1 down to `least` behind the text: `quietAt` of
+// the shaders, for what the page draws over the picture.
+export const quietAt = (
+    boxes: readonly number[],
+    least: number,
+    { x, y }: Readonly<{ x: number; y: number }>,
+): number => {
+    // One box for four numbers.
+    const nears = boxes.map((left, i) => {
+        const [top = 0, width = 0, height = 0] = boxes.slice(i + 1);
+        if (i % 4 !== 0 || width === 0) {
+            return 0;
+        }
+        const away = Math.hypot(
+            Math.max(left - x, x - left - width, 0),
+            Math.max(top - y, y - top - height, 0),
+        );
+        const t = clamp(away / FADE, 0, 1);
+        return 1 - t * t * (3 - 2 * t);
+    });
+    return 1 + (least - 1) * Math.max(...nears);
+};

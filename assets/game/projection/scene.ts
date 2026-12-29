@@ -11,6 +11,42 @@ export interface Scene {
     road: number;
     colors: Record<string, Color>;
     objects: SceneObject[];
+    // What moves in it by itself, over the picture.
+    life?: { squirrel: Habitat };
+}
+
+// Where a small animal lives in the scene, and how it is drawn.
+export interface Habitat {
+    coat: string;
+    belly: string;
+    // How high it is when it sits up, in the scene's metres.
+    tall: number;
+    covers: Cover[];
+    runs: [Run, ...Run[]];
+}
+
+// Something of the scene that hides it when it goes behind.
+interface Cover {
+    box: Box;
+    narrow?: number;
+}
+
+// From one shelter to another: it comes out of the first point, and is gone at the last.
+export interface Run {
+    name: string;
+    path: [Stop, Stop, ...Stop[]];
+}
+
+export interface Stop {
+    at: Point;
+    // How far it slides sideways in a narrow frame, as the object it is on.
+    narrow?: number;
+    // What it does there before it goes on.
+    stay?: 'pause' | 'look' | 'nibble';
+    // It gets there along a trunk.
+    climbs?: boolean;
+    // It is lost in the leaves there.
+    lost?: boolean;
 }
 
 export interface Camera {

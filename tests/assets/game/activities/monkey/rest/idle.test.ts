@@ -48,8 +48,9 @@ describe('having nothing to do', () => {
         expect(isIdle(knowing({ free: true, grounded: true }))).toBe(false);
     });
 
-    it('is still so as he looks at the sky', () => {
+    it('is still so as he looks at what passes', () => {
         expect(idle({ running: ['monkey/watch_airliner'] })).toBe(true);
         expect(idle({ running: ['monkey/smoke', 'monkey/duck'] })).toBe(true);
+        expect(idle({ running: ['monkey/watch_squirrel'] })).toBe(true);
     });
 });

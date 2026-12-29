@@ -64,6 +64,10 @@ export const bodiesIn = (source: string): string[] => [
     ),
 ];
 
+// What lives in a scene, by its name there.
+export const lifeIn = (scene: string): string[] =>
+    Object.keys((JSON.parse(scene) as { life?: object }).life ?? {});
+
 // What a piece can be in turn: the fields of `Piece` that change.
 export const statesIn = (source: string): string[] =>
     found(
@@ -77,6 +81,9 @@ export const namesInCode = (): string[] => {
     const kinds = JSON.parse(read('assets/game/physics/kinds.json')) as {
         kinds: Record<string, unknown>;
     };
+    const scenes = readdirSync(join(root, 'assets/game/projection')).filter(
+        (file) => file.endsWith('.json'),
+    );
     const names = {
         tool: toolsIn(templates),
         actor: registered.map(({ actor }) => actor),
@@ -84,9 +91,10 @@ export const namesInCode = (): string[] => {
         state: statesIn(read('assets/game/physics/pieces.ts')),
         body: bodiesIn(textOf('assets/game/physics', '.ts')),
         art: filesIn('assets/game', '.svg'),
-        scene: readdirSync(join(root, 'assets/game/projection'))
-            .filter((file) => file.endsWith('.json'))
-            .map((file) => basename(file, '.json')),
+        scene: scenes.map((file) => basename(file, '.json')),
+        life: scenes.flatMap((file) =>
+            lifeIn(read(`assets/game/projection/${file}`)),
+        ),
         projected: projectedIn(templates),
     };
     return [

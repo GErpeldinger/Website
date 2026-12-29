@@ -63,6 +63,7 @@ const directed = (
             setZeroGravity: vi.fn(),
             restore: vi.fn(),
             rebuild: vi.fn(),
+            inBackground: false,
         },
     };
 };

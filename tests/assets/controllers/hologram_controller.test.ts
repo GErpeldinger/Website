@@ -2,18 +2,29 @@ import { Application } from '@hotwired/stimulus';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HologramController from '../../../assets/controllers/hologram_controller';
 import { EventBus } from '../../../assets/game/events/event_bus';
-import type { GameEvents } from '../../../assets/game/events/game_events';
+import type {
+    GameEvents,
+    Point,
+} from '../../../assets/game/events/game_events';
 import type { Scenery } from '../../../assets/game/ports/scenery';
 import { select } from '../game/dom';
 
 const mocks = vi.hoisted(() => {
-    const hologram = { stop: vi.fn(), turn: vi.fn(), disturb: vi.fn() };
+    const hologram = {
+        stop: vi.fn(),
+        turn: vi.fn(),
+        disturb: vi.fn(),
+        visited: vi.fn(),
+        callSquirrel: vi.fn(),
+    };
     return {
         hologram,
         startHologram:
             vi.fn<
                 (options: {
                     onShown: (scenery: Scenery | undefined) => void;
+                    onSquirrel: (at: Point) => void;
+                    occupied: () => boolean;
                 }) => typeof hologram | undefined
             >(),
     };
@@ -29,8 +40,9 @@ const say = (name: string, detail?: unknown): void => {
 };
 const reshape = vi.fn<(change: () => void) => void>();
 const showScenery = vi.fn();
+const game = { reshape, showScenery, inBackground: false };
 const play = (tier = 'full'): void => {
-    say('game:started', { game: { tier, reshape, showScenery, events } });
+    say('game:started', { game: Object.assign(game, { tier, events }) });
 };
 let events: EventBus<GameEvents>;
 const explode = (): void => {
@@ -83,6 +95,8 @@ describe('the hologram controller', () => {
             time: 'dusk',
             reducedMotion: false,
             onShown: expect.any(Function) as unknown,
+            onSquirrel: expect.any(Function) as unknown,
+            occupied: expect.any(Function) as unknown,
         });
     });
 
@@ -146,6 +160,53 @@ describe('the hologram controller', () => {
         say('game:stopped');
         events.emit('jet.passing', { at: { x: 640, y: 200 } });
         expect(mocks.hologram.disturb).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells it of who comes to sit in the scene, and leaves', async () => {
+        play();
+        await settle();
+        const { visited } = mocks.hologram;
+        const him = { actor: 'monkey', kind: 'activity' } as const;
+        const visit = (id: string): void => {
+            events.emit('behaviour.started', { ...him, id, resumed: false });
+        };
+        const leave = (id: string): void => {
+            events.emit('behaviour.ended', { ...him, id, by: 'done' });
+        };
+        visit('monkey/smoke');
+        expect(visited).not.toHaveBeenCalled();
+        visit('monkey/sit');
+        expect(visited.mock.calls).toEqual([[true]]);
+        leave('monkey/smoke');
+        expect(visited).toHaveBeenCalledTimes(1);
+        leave('monkey/sit');
+        expect(visited.mock.calls).toEqual([[true], [false]]);
+        say('game:stopped');
+        visit('monkey/sit');
+        expect(visited).toHaveBeenCalledTimes(2);
+    });
+
+    it('knows whether he is still in the scene, whatever he does there', async () => {
+        play();
+        await settle();
+        const { occupied } = mocks.startHologram.mock.lastCall?.[0] ?? {};
+        expect(occupied?.()).toBe(false);
+        game.inBackground = true;
+        expect(occupied?.()).toBe(true);
+        game.inBackground = false;
+    });
+
+    it('calls its squirrel, and tells the game that it passes', async () => {
+        play();
+        await settle();
+        events.emit('squirrel.wished', { run: 'bins' });
+        expect(mocks.hologram.callSquirrel).toHaveBeenCalledExactlyOnceWith(
+            'bins',
+        );
+        const passing = vi.fn();
+        events.on('squirrel.passing', passing);
+        mocks.startHologram.mock.lastCall?.[0].onSquirrel({ x: 1, y: 2 });
+        expect(passing.mock.calls[0]?.[0]).toEqual({ at: { x: 1, y: 2 } });
     });
 
     it('goes without the bombs where there is no hologram', async () => {

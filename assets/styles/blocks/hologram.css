@@ -8,6 +8,13 @@
         height: 100%;
     }
 
+    /* The module gives its size, its place and how much of it shows. */
+    .squirrel {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
     /* The module gives its width and its place, by its top left corner. */
     .drone {
         position: absolute;

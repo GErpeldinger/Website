@@ -10,6 +10,7 @@ import { planes, sendJetOnceCrooked } from './planes';
 import { EDGE } from './poses';
 import { putBesideHim, putOnName } from './put_down';
 import { shows } from './shows';
+import { squirrel } from './squirrel';
 
 // What the scenarios call: the game's own actions, so the whole chain runs (physics, events,
 // Brain, look).
@@ -22,6 +23,7 @@ export type ScenarioGame = Pick<
     | 'setZeroGravity'
     | 'restore'
     | 'rebuild'
+    | 'inBackground'
 >;
 
 export interface Scenario {
@@ -494,6 +496,7 @@ export const scenarios: readonly Scenario[] = [
             sendJetOnceCrooked(game.events);
         }),
     },
+    ...squirrel,
     {
         label: 'Piece hits him',
         note: 'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',

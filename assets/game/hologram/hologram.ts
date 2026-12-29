@@ -1,6 +1,7 @@
 import '../../styles/blocks/hologram.css';
 import type { TimeOfDay } from '../../sky/schedule';
 import { Clock } from '../clock/clock';
+import type { Point } from '../events/game_events';
 import { Frame, type FrameEnvironment } from '../frame/frame';
 import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
@@ -13,6 +14,7 @@ import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import { quietOf } from './page_text';
 import { Projector } from './projector';
+import { Squirrel } from './squirrel/squirrel';
 
 export interface HologramOptions {
     // The slot behind the content, and the strip that the picture stops at.
@@ -25,6 +27,11 @@ export interface HologramOptions {
     // Told each time the picture comes, with the places it shows, or goes, with nothing: for what the
     // page shows in its light, and for who walks in it.
     onShown: (scenery: Scenery | undefined) => void;
+    // The squirrel of the scene stops in sight, there on the page.
+    onSquirrel?: (at: Point) => void;
+    // Someone is in the scene, coming or going too: it stays away.
+    occupied?: () => boolean;
+    random?: () => number;
     scene?: Scene;
     environment?: FrameEnvironment;
 }
@@ -58,6 +65,7 @@ export class Hologram {
     readonly #frame: Frame;
     readonly #sizes: ResizeObserver;
     readonly #abort = new AbortController();
+    readonly #squirrel: Squirrel | undefined;
     // None while the graphics context is lost.
     #projector: Projector | undefined;
     // What the projector is loaded with: the scene, as this kind of page shows it.
@@ -93,10 +101,12 @@ export class Hologram {
         });
         canvas.className = 'hologram';
         options.backdrop.append(canvas, this.#drone);
+        this.#squirrel = this.#bringLife();
         this.#watchContext();
         this.#watchDensity();
         // Its first call comes before the next paint: it draws the first frame.
         this.#sizes = new ResizeObserver(() => {
+            this.#squirrel?.vanish();
             this.#draw();
         });
         this.#sizes.observe(options.backdrop);
@@ -111,14 +121,30 @@ export class Hologram {
     turn(time: TimeOfDay): void {
         this.#from = this.#look;
         this.#to = looks[time];
+        if (this.#squirrel) {
+            this.#squirrel.asleep = time === 'night';
+        }
         this.#turned = this.#clock.now();
         this.#frame.wake();
+    }
+
+    // The squirrel comes out now, if it may.
+    callSquirrel(run?: string): void {
+        this.#squirrel?.come(run);
+    }
+
+    // Someone comes into the scene, or has left it.
+    visited(here: boolean): void {
+        if (this.#squirrel) {
+            this.#squirrel.shy = here;
+        }
     }
 
     // Something shakes the air at this point of the page, a bomb with a force of 1: the picture tears and
     // the drone sways.
     disturb(at: Readonly<{ x: number; y: number }>, force = 1): void {
         if (this.#projector && !this.#options.reducedMotion) {
+            this.#squirrel?.scare();
             this.#disturbance.hit(
                 this.#clock.now(),
                 knockOf(this.#view, at, force),
@@ -129,6 +155,7 @@ export class Hologram {
 
     stop(): void {
         this.#frame.stop();
+        this.#squirrel?.stop();
         this.#sizes.disconnect();
         this.#abort.abort();
         if (this.#projector) {
@@ -176,7 +203,34 @@ export class Hologram {
         );
     }
 
+    // What lives in the scene. It moves, so there is none under reduced motion.
+    #bringLife(): Squirrel | undefined {
+        const { backdrop, texts, time, reducedMotion, ...options } =
+            this.#options;
+        const habitat = this.#scene.life?.squirrel;
+        if (!habitat || reducedMotion) {
+            return undefined;
+        }
+        const squirrel = new Squirrel({
+            scene: this.#scene,
+            habitat,
+            canvas: this.#canvas,
+            view: (): View => this.#view,
+            quiet: (): number[] => quietOf(texts, backdrop.offsetParent),
+            tear: (): number => this.#disturbance.tear(this.#clock.now())[0],
+            occupied: options.occupied ?? ((): boolean => false),
+            random: options.random ?? Math.random,
+            environment: options.environment,
+            onSeen: (at): void => {
+                options.onSquirrel?.(at);
+            },
+        });
+        squirrel.asleep = time === 'night';
+        return squirrel;
+    }
+
     #remove(): void {
+        this.#squirrel?.vanish();
         this.#canvas.remove();
         this.#drone.remove();
         this.#options.onShown(undefined);

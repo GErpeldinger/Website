@@ -5,7 +5,13 @@ import { prefersReducedMotion } from '../game/page/page';
 import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
 
-type Playing = Pick<Game, 'tier' | 'reshape' | 'events' | 'showScenery'>;
+type Playing = Pick<
+    Game,
+    'tier' | 'reshape' | 'events' | 'showScenery' | 'inBackground'
+>;
+
+// What takes the monkey into the background.
+const VISIT = 'monkey/sit';
 
 // What the page shows in the hologram's light while it is there. It waits, unseen, until it is
 // projected or settled: nothing more to wait for, it shows as the page's own (board_wait.css).
@@ -97,6 +103,33 @@ export default class extends Controller<HTMLElement> {
         return document.documentElement.dataset.timeOfDay as TimeOfDay;
     }
 
+    // What the hologram has to know of the game. It knows no bomb, no plane and no monkey: only that
+    // something shook the air there, and that someone comes into its garden.
+    #tell(events: Playing['events'], left: AbortSignal): void {
+        const visit =
+            (here: boolean) =>
+            ({ id }: { id: string }): void => {
+                if (id === VISIT) {
+                    this.#hologram?.visited(here);
+                }
+            };
+        for (const stop of [
+            events.on('bomb.exploded', ({ at }) => {
+                this.#hologram?.disturb(at, 1);
+            }),
+            events.on('jet.passing', ({ at }) => {
+                this.#hologram?.disturb(at, traffic.jet.rumble.knock);
+            }),
+            events.on('behaviour.started', visit(true)),
+            events.on('behaviour.ended', visit(false)),
+            events.on('squirrel.wished', ({ run }) => {
+                this.#hologram?.callSquirrel(run);
+            }),
+        ]) {
+            left.addEventListener('abort', stop);
+        }
+    }
+
     async #start(game: Playing, left: AbortSignal): Promise<void> {
         // A chunk that is gone (a deploy) or a driver that refuses the shaders: no hologram.
         try {
@@ -121,22 +154,15 @@ export default class extends Controller<HTMLElement> {
                     game.showScenery(scenery);
                     project(game, scenery !== undefined);
                 },
+                occupied: (): boolean => game.inBackground,
+                onSquirrel: (at): void => {
+                    game.events.emit('squirrel.passing', { at });
+                },
             });
             if (!this.#hologram) {
                 settle();
             }
-            // The hologram knows no bomb and no plane: only that something shook the air there.
-            for (const [name, force] of [
-                ['bomb.exploded', 1],
-                ['jet.passing', traffic.jet.rumble.knock],
-            ] as const) {
-                left.addEventListener(
-                    'abort',
-                    game.events.on(name, ({ at }) => {
-                        this.#hologram?.disturb(at, force);
-                    }),
-                );
-            }
+            this.#tell(game.events, left);
         } catch (error) {
             settle();
             console.warn(error);

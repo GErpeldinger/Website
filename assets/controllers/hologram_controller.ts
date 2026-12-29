@@ -117,6 +117,9 @@ export default class extends Controller<HTMLElement> {
             events.on('bomb.exploded', ({ at }) => {
                 this.#hologram?.disturb(at, 1);
             }),
+            events.on('page.measured', () => {
+                this.#hologram?.place();
+            }),
             events.on('jet.passing', ({ at }) => {
                 this.#hologram?.disturb(at, traffic.jet.rumble.knock);
             }),

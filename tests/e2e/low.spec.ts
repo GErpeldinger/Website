@@ -20,6 +20,26 @@ const under = async (page: Page, notch: number): Promise<void> => {
     });
 };
 
+// Such a phone turned over: the notch goes to the other side, and the page keeps its size.
+const turnOver = async (
+    page: Page,
+    size: { width: number; height: number },
+    from: 'landscapePrimary' | 'landscapeSecondary',
+    insets: { left: number; right: number },
+): Promise<void> => {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setDeviceMetricsOverride', {
+        ...size,
+        deviceScaleFactor: 1,
+        mobile: true,
+        screenOrientation: {
+            type: from,
+            angle: from === 'landscapePrimary' ? 90 : 270,
+        },
+    });
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+};
+
 // What is wrong with the page: each of its texts, links and tools that is cut, under a notch, too
 // small for a finger, or touches one it should not.
 const faults = (page: Page, notch: number): Promise<string[]> =>
@@ -133,4 +153,30 @@ test('turning the device puts the page back in its new layout, and the game goes
         expect(await heightOf(page)).toBe(to.height);
         await bomb(y);
     }
+});
+
+test('turning it over, its notch on the other side, puts the pieces back beside their letters', async ({
+    page,
+}) => {
+    const size = { width: 844, height: 390 };
+    const loose = page.locator(
+        '[data-physics][data-state]:not([data-state="pinned"])',
+    );
+    const nameAt = (): Promise<number | undefined> =>
+        page
+            .locator('h1')
+            .boundingBox()
+            .then((box) => box?.x);
+    await page.setViewportSize(size);
+    await turnOver(page, size, 'landscapePrimary', { left: 47, right: 0 });
+    await open(page, '/fr/');
+    expect(await nameAt()).toBe(47);
+    await page.locator('[data-dock-tool-param="bomb"]').tap();
+    await page.touchscreen.tap(170, 250);
+    await expect.poll(() => loose.count()).toBeGreaterThan(3);
+
+    await turnOver(page, size, 'landscapeSecondary', { left: 0, right: 47 });
+
+    await expect.poll(nameAt).toBeLessThan(47);
+    await expect(loose).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
 import type { Spot } from '../../../assets/game/ports/scenery';
 import { visitorActions } from '../../../assets/game/ports/visitor_actions';
@@ -317,6 +317,95 @@ describe('resizing', () => {
             run();
             expect(first).not.toHaveBeenCalled();
             expect(last).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('when the device is turned over, its notch on the other side', () => {
+        const { style } = document.documentElement;
+        const notch = (left: string, right: string): void => {
+            style.setProperty('--safe-left', left);
+            style.setProperty('--safe-right', right);
+        };
+        const turn = (): void => {
+            screen.orientation.dispatchEvent(new Event('change'));
+        };
+        afterEach(() => {
+            document.documentElement.removeAttribute('style');
+        });
+
+        it('measures the page again, whose size is the same', () => {
+            notch('40px', '0px');
+            const { browser, heard, run } = play();
+            dropBlock();
+            run();
+
+            turn();
+            // The browser may only say after it where the notch is.
+            run(3);
+            notch('0px', '40px');
+            run();
+
+            expect(byId('block').dataset.state).toBe('pinned');
+            expect(heard('page.measured')).toHaveLength(1);
+            expect(browser.pending).toBe(false);
+        });
+
+        it('still does when a resize that changes nothing comes in between', () => {
+            notch('40px', '0px');
+            const { heard, run, resize } = play();
+            turn();
+            resize({});
+            notch('0px', '40px');
+            run();
+            expect(heard('page.measured')).toHaveLength(1);
+
+            // It owes nothing after that.
+            resize({});
+            notch('40px', '0px');
+            run();
+            expect(heard('page.measured')).toHaveLength(1);
+        });
+
+        it('leaves it as it is when the notch covers as much of each side', () => {
+            notch('40px', '40px');
+            const { browser, heard, run } = play();
+            dropBlock();
+            run();
+
+            turn();
+            run();
+
+            expect(byId('block').dataset.state).toBe('loose');
+            expect(heard('page.measured')).toEqual([]);
+            expect(browser.pending).toBe(false);
+        });
+
+        it('measures it once when its size changes too', () => {
+            const { heard, run, resize } = play();
+            resize({ width: 700 });
+            turn();
+            run();
+            expect(heard('page.measured')).toHaveLength(1);
+
+            turn();
+            resize({ width: 1000 });
+            run();
+            expect(heard('page.measured')).toHaveLength(2);
+        });
+
+        it('listens to it until the game stops', () => {
+            const listen = vi.spyOn(screen.orientation, 'addEventListener');
+            const { game, browser } = play();
+            const signal = (
+                listen.mock.calls[0]?.[2] as AddEventListenerOptions
+            ).signal;
+            expect(signal?.aborted).toBe(false);
+
+            game.stop();
+            turn();
+
+            expect(signal?.aborted).toBe(true);
+            expect(browser.requested).toBe(0);
         });
     });
 

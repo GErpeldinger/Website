@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => {
         disturb: vi.fn(),
         visited: vi.fn(),
         callSquirrel: vi.fn(),
+        place: vi.fn(),
     };
     return {
         hologram,
@@ -145,6 +146,16 @@ describe('the hologram controller', () => {
         await settle();
         explode();
         expect(mocks.hologram.disturb).toHaveBeenCalledTimes(2);
+    });
+
+    it('is placed again with the page', async () => {
+        play();
+        await settle();
+        expect(mocks.hologram.place).not.toHaveBeenCalled();
+
+        events.emit('page.measured', undefined);
+
+        expect(mocks.hologram.place).toHaveBeenCalledTimes(1);
     });
 
     it('trembles as a jet passes, less than under a bomb', async () => {

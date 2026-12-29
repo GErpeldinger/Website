@@ -109,8 +109,7 @@ export class Hologram {
         this.#watchDensity();
         // Its first call comes before the next paint: it draws the first frame.
         this.#sizes = new ResizeObserver(() => {
-            this.#squirrel?.vanish();
-            this.#draw();
+            this.place();
         });
         this.#sizes.observe(options.backdrop);
         for (const text of options.texts) {
@@ -118,6 +117,12 @@ export class Hologram {
         }
         this.#frame.wake();
         options.onShown(this.#scenery);
+    }
+
+    // Where the page has it now, which may have moved its content without changing size.
+    place(): void {
+        this.#squirrel?.vanish();
+        this.#draw();
     }
 
     // The light of another time of day.

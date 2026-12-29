@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
     clearPlacement,
+    hasMoved,
     measureBounds,
     measureViewport,
     measurePieces,
@@ -299,6 +300,7 @@ describe('measureBounds', () => {
             width: 1000,
             floor: 650,
             inset: 0,
+            sides: { left: 0, right: 0 },
         });
     });
 
@@ -309,6 +311,7 @@ describe('measureBounds', () => {
             width: 800,
             floor: 2400,
             inset: 0,
+            sides: { left: 0, right: 0 },
         });
     });
 
@@ -343,6 +346,24 @@ describe('a page under a notch', () => {
         expect(measureBounds({ x: 0, y: 0 }).inset).toBe(47);
         notch('0px', '30px');
         expect(measureBounds({ x: 0, y: 0 }).inset).toBe(30);
+    });
+
+    it('has moved when its size, its floor or either side of it has', () => {
+        const bounds = {
+            width: 844,
+            floor: 390,
+            inset: 47,
+            sides: { left: 47, right: 0 },
+        };
+        const moved = (to: Partial<typeof bounds>): boolean =>
+            hasMoved(bounds, { ...bounds, ...to });
+
+        expect(moved({ sides: { left: 47, right: 0 } })).toBe(false);
+        expect(moved({ width: 843 })).toBe(true);
+        expect(moved({ floor: 391 })).toBe(true);
+        expect(moved({ sides: { left: 0, right: 47 } })).toBe(true);
+        expect(moved({ sides: { left: 47, right: 47 } })).toBe(true);
+        expect(moved({ sides: { left: 30, right: 0 } })).toBe(true);
     });
 });
 

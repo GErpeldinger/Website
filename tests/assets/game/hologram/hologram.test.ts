@@ -496,6 +496,24 @@ describe('the hologram', () => {
         expect(last().view.drone.x).toBeCloseTo(47 + 270.08);
     });
 
+    it('is drawn again where the page has it, though the page keeps its size', () => {
+        const root = document.documentElement;
+        root.style.setProperty('--safe-left', '47px');
+        onTestFinished(() => {
+            root.removeAttribute('style');
+        });
+        page = { width: 844, height: 390 };
+        screen.low = true;
+        const hologram = start();
+        sizes.change();
+        const { x } = last().view.drone;
+
+        root.style.setProperty('--safe-left', '0px');
+        hologram.place();
+
+        expect(last().view.drone.x).toBeLessThan(x);
+    });
+
     it('sets the size of the canvas only when it changes, as that clears it', () => {
         const width = vi.spyOn(HTMLCanvasElement.prototype, 'width', 'set');
         start();
@@ -721,8 +739,10 @@ describe('the squirrel of the scene', () => {
         const [hologram, squirrel] = bring();
         sizes.change();
         expect(squirrel.vanish).toHaveBeenCalledTimes(1);
-        context('lost');
+        hologram.place();
         expect(squirrel.vanish).toHaveBeenCalledTimes(2);
+        context('lost');
+        expect(squirrel.vanish).toHaveBeenCalledTimes(3);
         expect(squirrel.stop).not.toHaveBeenCalled();
         hologram.stop();
         expect(squirrel.stop).toHaveBeenCalledTimes(1);

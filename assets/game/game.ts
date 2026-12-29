@@ -12,6 +12,7 @@ import { Monkey } from './monkey/monkey';
 import { senses } from './monkey/senses';
 import {
     clearPlacement,
+    hasMoved,
     measureBounds,
     measurePieces,
     measureSky,
@@ -24,6 +25,7 @@ import {
     setState,
     writePlacements,
     type Measured,
+    type PageBounds,
 } from './page/page';
 import { Blasts } from './page/blasts';
 import { Bombs } from './page/bombs';
@@ -33,7 +35,6 @@ import { LostCigarette } from './page/lost_cigarette';
 import { Scorches } from './page/scorches';
 import { Shake } from './page/shake';
 import { Tornado } from './page/tornado';
-import type { Bounds } from './physics/bodies';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
 import { catches } from './ports/catches';
@@ -114,7 +115,7 @@ const QUIET_AFTER = 15_000;
 interface Scene {
     world: PhysicsWorld;
     measured: Measured;
-    bounds: Bounds;
+    bounds: PageBounds;
     monkey: MonkeyBody;
 }
 
@@ -190,6 +191,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const tornado = new Tornado(stage, clock, () => scene.bounds.floor);
     const blasts = new Blasts({ parent: stage, clock, random, calm });
     let resizing = false;
+    let turning = false;
     let scenery: Scenery | undefined;
     let reshaping: (() => void) | undefined;
     let cancelResize: (() => void) | undefined;
@@ -389,7 +391,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     };
 
     const remeasure = (): void => {
-        resizing = false;
         scene.world.dispose();
         input.cancel();
         reset();
@@ -417,24 +418,30 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }
     };
 
-    window.addEventListener(
-        'resize',
-        () => {
-            // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never
-            // moves it): measure again when a real resize changed the width or the floor.
-            const bounds = measureBounds(scrollOffset());
-            // Back to the built layout, no rebuild is owed any more.
-            cancelResize?.();
-            resizing =
-                bounds.width !== scene.bounds.width ||
-                bounds.floor !== scene.bounds.floor;
-            if (resizing) {
-                cancelResize = clock.after(RESIZE_DELAY, remeasure);
-                wake();
-            }
-        },
-        { signal: abort.signal },
-    );
+    // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never moves it):
+    // measure again when a real resize changed the layout. Turned over, a phone says no resize, and may
+    // only say later where its notch is: what changed is then known at the end of the delay.
+    const relayout = (turned: boolean) => (): void => {
+        const moved = (): boolean =>
+            hasMoved(scene.bounds, measureBounds(scrollOffset()));
+        // Back to the built layout, no rebuild is owed any more.
+        cancelResize?.();
+        // A resize between the turn and the new place of the notch leaves the turn owed.
+        turning ||= turned;
+        resizing = turning || moved();
+        if (resizing) {
+            cancelResize = clock.after(RESIZE_DELAY, () => {
+                resizing = turning = false;
+                if (moved()) {
+                    remeasure();
+                }
+            });
+            wake();
+        }
+    };
+    const { signal } = abort;
+    window.addEventListener('resize', relayout(false), { signal });
+    screen.orientation.addEventListener('change', relayout(true), { signal });
 
     // What the page asks for: nothing once the game has stopped, and the loop runs to show it.
     const live =

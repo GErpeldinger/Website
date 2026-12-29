@@ -107,18 +107,32 @@ export const pieceAt = (
 export const isControl = (target: Element | null): boolean =>
     target?.closest('a, button, [data-out-of-play]') != null;
 
+// How the page is laid out: another one leaves every body beside its element.
+export interface PageBounds extends Bounds {
+    // What a notch covers of each side. Turned over, a phone has it on the other one, and moves the content
+    // without changing size.
+    sides: { left: number; right: number };
+}
+
+export const hasMoved = (from: PageBounds, to: PageBounds): boolean =>
+    from.width !== to.width ||
+    from.floor !== to.floor ||
+    from.sides.left !== to.sides.left ||
+    from.sides.right !== to.sides.right;
+
 // The floor is the top of the ground strip, which the CSS places: it is measured, never assumed.
 // Without a strip the page's own bottom is the floor.
-export const measureBounds = (scroll: Point): Bounds => {
+export const measureBounds = (scroll: Point): PageBounds => {
     const root = document.documentElement;
     const ground = document.querySelector('[data-ground]');
-    const { left, right } = safeSides();
+    const sides = safeSides();
     return {
         width: root.clientWidth,
         floor: ground
             ? ground.getBoundingClientRect().top + scroll.y
             : Math.max(root.scrollHeight, root.clientHeight),
-        inset: Math.max(left, right),
+        inset: Math.max(sides.left, sides.right),
+        sides,
     };
 };
 

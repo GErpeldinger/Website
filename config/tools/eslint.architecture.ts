@@ -39,6 +39,17 @@ const glob = {
         'Only registry/behaviours.ts calls import.meta.glob: its pattern skips the boundary rules.',
 };
 
+// `cssText` passes the policy, but wipes what the game has set on the element.
+const inlineStyles = [
+    'CallExpression[callee.property.name="setAttribute"][arguments.0.value="style"]',
+    'MemberExpression[property.name="cssText"]',
+    'MemberExpression[property.value="cssText"]',
+].map((selector) => ({
+    selector,
+    message:
+        'Set one property (`element.style.top`) or a class: the production policy refuses a style attribute (docs/deploy.md).',
+}));
+
 // A game module is imported from another folder: the folder comes right after the `../`.
 const gameModule = (names: string[]): string =>
     `^(\\.\\./)+(${names.join('|')})(/|$)|/game/(${names.join('|')})(/|$)`;
@@ -159,6 +170,7 @@ export const architecture: Linter.Config[] = [
                     selector: `ImportExpression[source.value=/${new RegExp(behindTheWorld.regex).source}/]`,
                     message: behindTheWorld.message,
                 },
+                ...inlineStyles,
             ],
         },
     },
@@ -187,12 +199,21 @@ export const architecture: Linter.Config[] = [
         name: 'architecture/syntax',
         files: [`${GAME}/${TS}`],
         ignores: [`${GAME}/registry/${TS}`],
-        rules: { 'no-restricted-syntax': ['error', dynamicImport, glob] },
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                dynamicImport,
+                glob,
+                ...inlineStyles,
+            ],
+        },
     },
     {
         name: 'architecture/registry',
         files: [`${GAME}/registry/${TS}`],
-        rules: { 'no-restricted-syntax': ['error', dynamicImport] },
+        rules: {
+            'no-restricted-syntax': ['error', dynamicImport, ...inlineStyles],
+        },
     },
     {
         name: 'architecture/game',

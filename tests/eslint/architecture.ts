@@ -435,6 +435,21 @@ const cases: Case[] = [
         listener,
     ),
 
+    // The production policy refuses a style attribute, wherever it is written.
+    ...[
+        'assets/controllers/dock_controller.ts',
+        'assets/game/page/page.ts',
+        'assets/game/registry/behaviours.ts',
+    ].flatMap((path) => [
+        used(path, "root.setAttribute('style', 'top: 0');", syntax),
+        used(path, "root.style.cssText = 'top: 0';", syntax),
+        used(path, "root.style['cssText'] = 'top: 0';", syntax),
+        used(
+            path,
+            "root.style.top = '0';\nroot.setAttribute('class', 'style');",
+        ),
+    ]),
+
     // The rules apply to every TypeScript extension.
     used(
         'assets/game/brain/brain.mts',

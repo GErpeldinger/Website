@@ -35,7 +35,7 @@ export default defineConfig({
                 },
             },
             {
-                // The scripts of config/tools/, which run in Node.
+                // The scripts of config/tools/ and the checks on the files of the repository, in Node.
                 extends: true,
                 test: {
                     name: 'tools',

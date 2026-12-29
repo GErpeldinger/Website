@@ -12,6 +12,8 @@ parameters:
         - ../../migrations
         - ../../src
         - ../../tests
+        # A rule of twig-cs-fixer's own: its test and its config load it by path.
+        - UntranslatedTextRule.php
     excludePaths:
         # Written by the PHPUnit recipe, like the rest of the Symfony skeleton
         - ../../tests/bootstrap.php

@@ -78,7 +78,6 @@ Each touches few files the sections above need.
 - Device tiers: the downgrade during play when the frame rate collapses (the monkey says so), then words instead of letters on the lite tier. First if real devices struggle. **M**
 - Measure the page again when a layout shift moves the pieces without changing the width (a late font, a loaded image): today only a new width does. **S**
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers of version 1. **S**
-- Enforce "no user-facing literal in a template" with a twig-cs-fixer or TwigStan rule. **S**
 
 ## Server
 

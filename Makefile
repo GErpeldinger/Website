@@ -40,7 +40,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 ROLES := Controller|Enum|Exception|Form|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test quick-check-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -103,8 +103,26 @@ vendor: composer.json composer.lock $(IMAGES) | $(WORKTREES) $(CACHE)
 node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
-# Mutation testing comes last: it takes minutes, and a quick check that fails must not wait for it.
-check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test audit-test mutate ## Run every check CI runs, tests and mutation testing included
+# The checks that take seconds, the longest first, so that none is left to end alone.
+QUICK_CHECKS := php eslint mutation-stamp-test tsc js clones knip stylelint prettier sidecar layout-test \
+	layout deploy-test ports-test shard-test changed-lines-test heavy-run-test quick-check-test audit-test
+QUICK_LOGS := .make/checks
+# On twelve cores 6 is no faster, and 8 is slower.
+JOBS ?= 4
+
+# The quick checks run at once, on what is made here once for all of them: the images, the packages
+# and the network of the tool containers. Mutation testing comes last: it takes minutes, and a quick
+# check that fails must not wait for it.
+check: vendor node_modules ## Run every check CI runs, tests and mutation testing included
+	@docker network inspect website-tools_default > /dev/null 2>&1 || $(PHP) true
+	@mkdir -p $(QUICK_LOGS)
+	@$(MAKE) --no-print-directory -j$(JOBS) $(addprefix quick-,$(QUICK_CHECKS)) \
+		|| { echo "make check failed: see FAIL above, or the logs in $(QUICK_LOGS)/." >&2; exit 1; }
+	@$(MAKE) --no-print-directory mutate
+
+# macOS has Make 3.81, which can't keep the output of parallel targets apart (-O).
+quick-%:
+	@sh $(TOOLS)/quick-check.sh $* $(QUICK_LOGS) $(MAKE) --no-print-directory $*
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -254,12 +272,15 @@ shard-test: $(IMAGES)
 changed-lines-test:
 	sh $(TOOLS)/changed-lines-test.sh
 
-# On the host too, like the next.
+# On the host too, like the next two.
 mutation-stamp-test:
 	sh $(TOOLS)/mutation-stamp-test.sh
 
 heavy-run-test:
 	sh $(TOOLS)/heavy-run-test.sh
+
+quick-check-test:
+	sh $(TOOLS)/quick-check-test.sh
 
 # The advisories of the production dependencies: it needs the network and answers differently from
 # one day to the next, so it is not in `check`. CI runs it in its own job, which doesn't gate the

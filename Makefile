@@ -40,7 +40,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 ROLES := Controller|Enum|Exception|Form|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test quick-check-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test in-batches-test mutation-stamp-test heavy-run-test quick-check-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -105,7 +105,7 @@ node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 
 # The checks that take seconds, the longest first, so that none is left to end alone.
 QUICK_CHECKS := php eslint mutation-stamp-test tsc js clones knip stylelint prettier sidecar layout-test \
-	layout deploy-test ports-test shard-test changed-lines-test heavy-run-test quick-check-test audit-test
+	layout deploy-test ports-test shard-test changed-lines-test in-batches-test heavy-run-test quick-check-test audit-test
 QUICK_LOGS := .make/checks
 # On twelve cores 6 is no faster, and 8 is slower.
 JOBS ?= 4
@@ -204,6 +204,9 @@ MUTATED_TS = $(if $(ONLY_LINES),$(shell sh $(TOOLS)/changed-lines.sh $(BASE)),$(
 # survival after the test that kills it is written, and counts stale results of files it doesn't
 # mutate. CI saves its cache only after a green job, so no survivor gets in there.
 STRYKER := pnpm exec stryker run $(TOOLS)/stryker.config.json
+# Stryker hands every mutant and its tests to its type checker in one message: at 7,096 mutants of 78
+# files, that kills it.
+MUTATED_AT_ONCE := 40
 VITEST := pnpm run test
 
 # The forced command of the deploy key, against a fake docker: it only needs a shell and tar.
@@ -247,7 +250,7 @@ HEAVY := sh $(TOOLS)/heavy-run.sh
 # The commands are part of the stamp of a full run (config/tools/mutation-stamp.sh), word for word:
 # the changed files and every option are in them. No single quote in them.
 MUTATE_CHANGED = $(if $(CHANGED_CLASSES),$(HEAVY) "mutate PHP" $(PHP) $(PEST) $(MUTATE) --class="$(CHANGED_CLASSES)",echo "Mutation testing: no PHP class changed since $(BASE).") \
-	&& $(if $(MUTATED_TS),$(HEAVY) "mutate TypeScript" $(NODE) $(STRYKER) --mutate "$(MUTATED_TS)",echo "Mutation testing: no TypeScript source changed since $(BASE).")
+	&& $(if $(MUTATED_TS),$(HEAVY) "mutate TypeScript" $(NODE) sh $(TOOLS)/in-batches.sh $(MUTATED_AT_ONCE) "$(MUTATED_TS)" $(STRYKER) --mutate,echo "Mutation testing: no TypeScript source changed since $(BASE).")
 # REUSE_STAMP=1, for a push, runs nothing when a full run passed on this exact state.
 mutate: vendor node_modules ## Mutation-test the PHP classes and TypeScript sources changed since BASE (origin/main)
 	@$(if $(ONLY_LINES),sh -c,sh $(TOOLS)/mutation-stamp.sh $(if $(REUSE_STAMP),reuse,record) $(BASE)) '$(MUTATE_CHANGED)'
@@ -271,6 +274,9 @@ shard-test: $(IMAGES)
 # On the host, like `layout-test`: it needs git.
 changed-lines-test:
 	sh $(TOOLS)/changed-lines-test.sh
+
+in-batches-test:
+	sh $(TOOLS)/in-batches-test.sh
 
 # On the host too, like the next two.
 mutation-stamp-test:

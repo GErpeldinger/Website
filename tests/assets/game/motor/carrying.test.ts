@@ -374,7 +374,7 @@ describe('putting a piece back, when things change', () => {
         const walks: Outcome[] = [];
         harness.events.on('item.restored', () => {
             harness.motor.perform(
-                { type: 'walk', x: 100 },
+                { type: 'go', to: { x: 100 } },
                 (outcome) => walks.push(outcome),
                 'body',
             );

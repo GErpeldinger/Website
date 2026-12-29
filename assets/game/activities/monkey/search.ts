@@ -16,12 +16,15 @@ import {
 } from './search/lighting';
 import { goTheWrongWay, notice } from './search/notice';
 import { isUnder, searchedFor, sight, type Sight } from './search/sight';
+import { UpThere } from './search/up_there';
 import { Way } from './search/way';
 
 // The prototype's timings and distances. Times are in ms of game time, distances in px.
 // Under a cigarette he cannot reach yet, he looks again this often.
 const WAIT_UNDER = 100;
 const GIVE_UP_AFTER = 12_000;
+// Sooner when there is no way up to it, and no super-monkey to come.
+const GIVE_UP_THERE = 4500;
 // He walks after the visitor's hand this far at a time, to read where it went again.
 const CHASE_STEP = 40;
 
@@ -48,7 +51,20 @@ const canTake = (seen: Sight): boolean =>
 
 // Out of his reach for 12 s, or held there: it is gone. The time spent suspended does not count.
 const isHopeless = (seen: Sight, since: Sight): boolean =>
-    !seen.withheld && seen.searched - since.searched >= GIVE_UP_AFTER;
+    !seen.withheld &&
+    seen.searched - since.searched >=
+        (seen.up && seen.still && seen.outOfReach
+            ? GIVE_UP_THERE
+            : GIVE_UP_AFTER);
+
+const isLostUpThere = ({ up, outOfReach }: Sight): boolean => up && outOfReach;
+
+// It went from hand to hand, or in or out of his reach, or up on the page, or his way there came or went.
+const hasChanged = (seen: Sight, since: Sight): boolean =>
+    seen.held !== since.held ||
+    seen.withheld !== since.withheld ||
+    seen.up !== since.up ||
+    isLostUpThere(seen) !== isLostUpThere(since);
 
 const takingOf = (seen: Sight, since: Sight): Taking | undefined => {
     if (canTake(seen)) {
@@ -57,17 +73,24 @@ const takingOf = (seen: Sight, since: Sight): Taking | undefined => {
     return isHopeless(seen, since) ? 'gave up' : undefined;
 };
 
+// Floating up to it, a walk would stop him in the air.
+const waitsUnder = (act: Act, seen: Sight): boolean =>
+    isUnder(seen) && (seen.onFloor || act.context().zeroGravity === true);
+
 const walkTo = (
-    { held, monkeyX, x, dx }: Sight,
+    { held, monkeyX, onFloor, raised, still, x, dx }: Sight,
     through: boolean,
 ): MonkeyRequest => ({
-    type: 'walk',
-    ...(held
+    type: 'go',
+    // Just let go of up there, it has yet to land: he may have to climb.
+    ...(held || (raised && onFloor && !still)
         ? {
-              x: monkeyX + Math.max(-CHASE_STEP, Math.min(CHASE_STEP, dx)),
+              to: {
+                  x: monkeyX + Math.max(-CHASE_STEP, Math.min(CHASE_STEP, dx)),
+              },
               pace: 'chase',
           }
-        : { x }),
+        : { to: { x } }),
     ...(through ? { through } : {}),
     wary: true,
 });
@@ -92,9 +115,10 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
     // Held up by fallen pieces he can't throw out of his way, he squeezes past them from then on.
     let squeeze = false;
     const leaps = new Leaps();
+    const upThere = new UpThere();
     const way = new Way();
     for (let seen = yield* find(act); seen; seen = yield* find(act)) {
-        if (seen.held !== since.held || seen.withheld !== since.withheld) {
+        if (hasChanged(seen, since)) {
             since = seen;
             // Lying again, it is worth another throw.
             squeeze &&= seen.held;
@@ -104,16 +128,14 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
             // Lit, it is gone from the page; lost again meanwhile, he goes after it again.
             yield* takeAndLight(act, taking);
             yield wait(WAIT_UNDER);
+        } else if (upThere.isDue(act, seen)) {
+            yield* upThere.seeTo(act, seen);
         } else if (act.context().hanging === true) {
             // It is not up there with him: he will drop.
             yield wait(WAIT_UNDER);
         } else if (leaps.isDue(seen)) {
             yield* leaps.leap(act, seen);
-        } else if (
-            isUnder(seen) &&
-            (seen.onFloor || act.context().zeroGravity === true)
-        ) {
-            // Floating up to it, a walk would stop him in the air.
+        } else if (waitsUnder(act, seen)) {
             yield wait(WAIT_UNDER);
         } else if (!seen.held && !squeeze && way.isBlocked(act.context())) {
             squeeze = !(yield* way.clear(act));
@@ -121,7 +143,12 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
             const thrown = searchedFor(act.context()) - seen.searched;
             since = { ...since, searched: since.searched + thrown };
         } else {
-            squeeze = (yield walkTo(seen, squeeze)) === 'failed' || squeeze;
+            const isStuck: boolean = (yield walkTo(seen, squeeze)) === 'failed';
+            if (isStuck && squeeze) {
+                // Not even so: at once, he would ask again and again in the same frame.
+                yield wait(WAIT_UNDER);
+            }
+            squeeze ||= isStuck;
         }
     }
 }
@@ -156,7 +183,8 @@ export default defineBehaviour<MonkeyRequest>({
         );
         const first = yield* find(act);
         if (first) {
-            if (!staysUp(act, first)) {
+            // One that lies up there, he has seen.
+            if (!first.up && !staysUp(act, first)) {
                 yield* goTheWrongWay(act, first);
             }
             yield* goAfterIt(act, first);

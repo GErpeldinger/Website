@@ -5,6 +5,7 @@ import {
     WALL_MARGIN,
     type ChosenPose,
     type DeliveryPath,
+    type Destination,
     type Facing,
     type Misplaced,
     type Mood,
@@ -40,6 +41,9 @@ describe('the monkey requests', () => {
             | 'tumble'
             | 'fly'
             | 'hang'
+            | 'climb'
+            | 'pullup'
+            | 'shin'
             | 'sit'
         >();
         expectTypeOf<Mood>().toEqualTypeOf<
@@ -70,9 +74,9 @@ describe('the monkey requests', () => {
         >();
     });
 
-    it('are the twenty-seven the Motor understands', () => {
+    it('are the twenty-eight the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
-            | 'walk'
+            | 'go'
             | 'hang'
             | 'visit'
             | 'face'
@@ -105,9 +109,9 @@ describe('the monkey requests', () => {
 
     it('are the requests of a Motor of the monkey', () => {
         expectTypeOf<MonkeyRequest>().toExtend<MotorRequest>();
-        expectTypeOf<Extract<MonkeyRequest, { type: 'walk' }>>().toEqualTypeOf<{
-            type: 'walk';
-            x: number;
+        expectTypeOf<Extract<MonkeyRequest, { type: 'go' }>>().toEqualTypeOf<{
+            type: 'go';
+            to: Destination;
             pace?: Pace;
             through?: boolean;
             wary?: true;

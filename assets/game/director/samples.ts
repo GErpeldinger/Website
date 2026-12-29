@@ -21,6 +21,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'monkey.thrown': { speed: 12 },
     'monkey.landed': { speed: 8 },
     'monkey.gripped': { id: 0, by: 'drag' },
+    'monkey.stepped': { on: 'car' },
     'monkey.slipped': { cause: 'pulled' },
     'monkey.hit': { speed: 9, against: 'piece' },
     'monkey.left': { side: 'top' },
@@ -29,6 +30,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'cig.discarded': { at: { x: 500, y: 690 } },
     'cig.grabbed': { at: { x: 500, y: 690 } },
     'cig.withheld': undefined,
+    'go.failed': { reason: 'no way' },
     'cig.snatched': undefined,
     'cig.lit': undefined,
     'misses.wished': { how: 'planted' },
@@ -48,6 +50,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'plane.wished': { kind: 'airliner', seed: 0.42, turn: 7 },
     'squirrel.passing': { at: { x: 500, y: 640 } },
     'squirrel.wished': { run: 'letterbox' },
+    'climb.wished': { to: [{ x: 300, y: 300 }] },
     'visitor.idle': undefined,
     'behaviour.started': {
         actor: 'monkey',
@@ -69,7 +72,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
 const monkeySamples: {
     [Type in MonkeyRequestType]: Extract<MonkeyRequest, { type: Type }>;
 } = {
-    walk: { type: 'walk', x: 600, pace: 'walk' },
+    go: { type: 'go', to: { x: 600 }, pace: 'walk' },
     hang: { type: 'hang', ms: 1500 },
     visit: { type: 'visit', place: 'armchair', pace: 'walk' },
     face: { type: 'face', direction: 'left' },

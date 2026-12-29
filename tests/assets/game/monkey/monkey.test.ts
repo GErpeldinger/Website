@@ -47,6 +47,7 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
         clock,
         random: (): number => 0.5,
         calm: false,
+        tall: true,
     });
     const body = world.addMonkey(300);
     const viewport: Box = { x: 0, y: 0, width: 1000, height: 800 };
@@ -113,7 +114,11 @@ describe('the monkey', () => {
         const { monkey } = setup();
         expect(monkey.busy).toBe(false);
 
-        monkey.motor.perform({ type: 'walk', x: 600 }, () => undefined, 'body');
+        monkey.motor.perform(
+            { type: 'go', to: { x: 600 } },
+            () => undefined,
+            'body',
+        );
 
         expect(monkey.busy).toBe(true);
     });

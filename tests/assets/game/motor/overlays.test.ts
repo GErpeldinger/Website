@@ -28,7 +28,7 @@ describe('an overlay', () => {
 
     it('does not take the body from what it does, and does not keep the loop awake', () => {
         const { motor, ask, monkey } = setup();
-        ask({ type: 'walk', x: 600 });
+        ask({ type: 'go', to: { x: 600 } });
 
         ask({ type: 'mood', mood: 'scared', ms: 500 }, 'overlay');
 
@@ -44,7 +44,7 @@ describe('an overlay', () => {
 
         const pose = ask({ type: 'pose', pose: 'talk' }, 'overlay');
         const mood = ask({ type: 'mood', mood: 'scared' }, 'overlay');
-        const walk = ask({ type: 'walk', x: 600 }, 'overlay');
+        const walk = ask({ type: 'go', to: { x: 600 } }, 'overlay');
         const stop = ask({ type: 'stop' }, 'overlay');
         frame();
 
@@ -183,7 +183,7 @@ describe('looking up', () => {
         ask({ type: 'pose', pose: 'whistle' });
         expect(last().watch).toBeUndefined();
 
-        ask({ type: 'walk', x: 600 });
+        ask({ type: 'go', to: { x: 600 } });
         frame(2);
         expect(last().gait).toBe('walk');
         expect(last().watch).toBeUndefined();
@@ -215,7 +215,7 @@ describe('ducking', () => {
         ask({ type: 'pose', pose: 'whistle' });
         expect(last().ducking).toBe(false);
 
-        ask({ type: 'walk', x: 600 });
+        ask({ type: 'go', to: { x: 600 } });
         frame(2);
         expect(last().gait).toBe('walk');
         expect(last().ducking).toBe(false);

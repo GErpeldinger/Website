@@ -30,7 +30,7 @@ export default defineBehaviour<MonkeyRequest>({
         const { inBackground, monkeyX } = act.context();
         // Back on the road, he stops in front of the seat.
         if (inBackground === true && monkeyX !== undefined) {
-            yield { type: 'walk', x: monkeyX, pace: 'walk' };
+            yield { type: 'go', to: { x: monkeyX }, pace: 'walk' };
         }
     },
 });

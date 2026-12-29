@@ -124,6 +124,7 @@
     .monkey .mouth,
     .monkey .arms-up,
     .monkey .reach,
+    .monkey .limbs,
     .monkey .eyes-red,
     .monkey .cig-hand,
     .monkey .exhale,
@@ -563,6 +564,33 @@
         transform: rotate(74deg);
     }
 
+    /* From hold to hold, and over an edge: the Look puts his hands and his feet where they are on the page. */
+    .monkey:is([data-pose='climb'], [data-pose='pullup'], [data-pose='shin'])
+        .limbs {
+        display: block;
+    }
+
+    .monkey:is([data-pose='climb'], [data-pose='pullup'], [data-pose='shin'])
+        :is(.arm, .leg-a, .leg-b) {
+        display: none;
+    }
+
+    /* Up a pipe he turns his back to us: no face, and nothing on his chest. */
+    .monkey[data-pose='shin']
+        :is(
+            .head > :not(.ear, .fur, .hair, .hair-frizz),
+            .cig-smoke,
+            .chest,
+            .badge,
+            .print
+        ) {
+        display: none;
+    }
+
+    .monkey:is([data-pose='climb'], [data-pose='shin']) .tail {
+        transform: rotate(74deg);
+    }
+
     /* The ambient and the walking animations. Under reduced motion he only changes position
        and pose: nothing here moves. */
     @media (prefers-reduced-motion: no-preference) {
@@ -583,6 +611,16 @@
         /* He sits down on an edge, and gets up. */
         .monkey .flip {
             transition: translate 0.18s ease-out;
+        }
+
+        /* What brings him down to an edge follows his body there, which moves. */
+        .monkey:is(
+                [data-pose='climb'],
+                [data-pose='pullup'],
+                [data-pose='shin']
+            )
+            .flip {
+            transition: none;
         }
 
         /* A slow weight shift, and blinks of the eye glow. */
@@ -851,7 +889,13 @@
         }
 
         /* Hanging: the body swings by itself and his hands don't move, so only what dangles does. */
-        .monkey[data-pose='hang'] :is(.pose, .breath) {
+        .monkey:is(
+                [data-pose='hang'],
+                [data-pose='climb'],
+                [data-pose='pullup'],
+                [data-pose='shin']
+            )
+            :is(.pose, .breath) {
             animation: none;
         }
 

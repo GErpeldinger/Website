@@ -11,12 +11,12 @@ export type Step = { readonly seconds: number } & (
     | { type: 'rise'; soles: Point }
     | { type: 'drop'; soles?: Point }
     // To that part of the way onto a roof of the picture (`roof_way.ts`).
-    | { type: 'roof'; index: number; part: number }
+    | { type: 'roof'; id: string; part: number }
     | Out
 );
 
 // From there, out of the picture, onto an edge of the page.
-interface Out {
+export interface Out {
     type: 'out';
     to: Grip;
     soles: Point;

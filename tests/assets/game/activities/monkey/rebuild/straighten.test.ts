@@ -7,8 +7,8 @@ const gesture = (homeX: number): unknown[] => [
     { type: 'face', direction: homeX < 400 ? 'left' : 'right' },
     { type: 'wait', ms: 250 },
     {
-        type: 'walk',
-        x: Math.max(200, Math.min(600, homeX)),
+        type: 'go',
+        to: { x: Math.max(200, Math.min(600, homeX)) },
         pace: 'run',
         through: true,
     },

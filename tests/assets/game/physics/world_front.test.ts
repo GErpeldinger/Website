@@ -398,7 +398,7 @@ describe('in front of it all', () => {
         }
         expect(world.hang).toBe('hanging');
         before(harness);
-        world.release({ x: 0, y: -8 });
+        world.release({ x: 0, y: -14 });
         put(monkey, { x: 141, y: 20 });
         advance(60);
         return solesOf(harness);

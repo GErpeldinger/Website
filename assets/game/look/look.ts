@@ -4,6 +4,11 @@ import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
 
+export interface Limbs {
+    hands: readonly [Point, Point];
+    feet: readonly [Point, Point];
+}
+
 // What the art shows, one data attribute each (docs/monkey-art.md): the CSS does the rest.
 export interface Appearance {
     pose: Pose;
@@ -20,8 +25,10 @@ export interface Appearance {
     reach?: Point | undefined;
     // What he looks up at, on the page; without a point, his head comes back.
     watch?: { at?: Point } | undefined;
-    // Seated on an edge: how far under his soles it is drawn.
+    // Up on a piece: how far under his soles it is drawn.
     sink?: number | undefined;
+    // His hands and his feet as he climbs, the left ones first, from his middle and turned as he is.
+    limbs?: Limbs | undefined;
     // His hands on his ears, his head in his shoulders.
     ducking?: boolean;
 }
@@ -31,11 +38,39 @@ export interface Appearance {
 const FRAME = { width: 56, height: 72 };
 // Seated on an edge, he comes down by this much for his thighs to be where his soles were.
 const THIGHS = 11;
+// Where his arms and his legs start from, in the art. One bends by so much at most, and is straight this long.
+const SHOULDERS = [
+    { x: 13, y: 43 },
+    { x: 43, y: 43 },
+] as const;
+const HIPS = [
+    { x: 22, y: 58 },
+    { x: 34, y: 58 },
+] as const;
+const ARM = { bend: 9, long: 50 };
+const LEG = { bend: 6, long: 16 };
 // How far the glow of his eyes moves towards the pointer, in the art's units.
 const GLANCE = 3;
 // How far his head leans for each degree what he looks at is off his vertical, and at most, in degrees.
 const LEAN = 0.7;
 const MOST_LEAN = 30;
+
+// A limb from its joint to its end, bent outwards the more as it is short of its length.
+const bent = (
+    from: Point,
+    to: Point,
+    side: -1 | 1,
+    { bend, long }: typeof ARM,
+): string => {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const length = Math.hypot(dx, dy) || 1;
+    const out = bend * Math.sin(Math.PI * Math.min(1, length / long));
+    // Across the limb, on the outside.
+    const way = ((dy > 0 ? -side : side) * out) / length;
+    const x = (from.x + to.x) / 2 - way * dy;
+    const y = (from.y + to.y) / 2 + way * dx;
+    return `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+};
 
 // The monkey's picture: the SVG, placed on the page and set to a pose, a mood and a way of facing,
 // with his eyes on the pointer. It decides none of them: the Motor does.
@@ -86,10 +121,11 @@ export class Look {
         reach,
         watch,
         sink,
+        limbs,
         ducking = false,
     }: Appearance): void {
         const { dataset, style } = this.element;
-        this.#drop = sink === undefined ? 0 : THIGHS + sink;
+        this.#drop = (sink ?? 0) + (pose === 'perch' ? THIGHS : 0);
         style.setProperty('--drop', `${this.#drop.toFixed(1)}px`);
         dataset.pose = pose;
         dataset.mood = mood;
@@ -109,6 +145,9 @@ export class Look {
         this.#facing = facing;
         if (reach) {
             this.#stretch(reach);
+        }
+        if (limbs) {
+            this.#climb(limbs);
         }
         this.#watch(watch);
         this.element.toggleAttribute('data-ducking', ducking);
@@ -136,14 +175,46 @@ export class Look {
         this.element.remove();
     }
 
-    // His arm goes as far as its hand holds on. The art is flipped when he faces left.
-    #stretch({ x, y }: Point): void {
-        const at = {
-            x: (FRAME.width / 2 + (this.#facing === 'left' ? -x : x)).toFixed(
-                1,
-            ),
-            y: (FRAME.height / 2 + y).toFixed(1),
+    // A point of the art, from his middle. The art is flipped when he faces left.
+    #inArt({ x, y }: Point): Point {
+        return {
+            x: FRAME.width / 2 + (this.#facing === 'left' ? -x : x),
+            y: FRAME.height / 2 + y,
         };
+    }
+
+    // Each hand and foot is where he puts it, and his elbows and knees go outwards.
+    #climb({ hands, feet }: Limbs): void {
+        const flips = this.#facing === 'left';
+        const [left, right] = flips ? [1, 0] : [0, 1];
+        [left, right].forEach((from, side) => {
+            const hand = this.#inArt(hands[from as 0 | 1]);
+            const limb = this.element.querySelector(
+                side === 0 ? '.climb-l' : '.climb-r',
+            );
+            limb?.querySelector('.sleeve')?.setAttribute(
+                'd',
+                bent(SHOULDERS[side as 0 | 1], hand, side === 0 ? -1 : 1, ARM),
+            );
+            const palm = limb?.querySelector('circle');
+            palm?.setAttribute('cx', hand.x.toFixed(1));
+            palm?.setAttribute('cy', hand.y.toFixed(1));
+            limb?.querySelector('.leg')?.setAttribute(
+                'd',
+                bent(
+                    HIPS[side as 0 | 1],
+                    this.#inArt(feet[from as 0 | 1]),
+                    side === 0 ? -1 : 1,
+                    LEG,
+                ),
+            );
+        });
+    }
+
+    // His arm goes as far as its hand holds on.
+    #stretch(to: Point): void {
+        const point = this.#inArt(to);
+        const at = { x: point.x.toFixed(1), y: point.y.toFixed(1) };
         const { element } = this;
         const sleeve = element.querySelector('.reach line');
         sleeve?.setAttribute('x2', at.x);

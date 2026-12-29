@@ -383,12 +383,11 @@ describe('how high it lies', () => {
         const game = page(specs);
         letGoAt(game, { x, y: (specs[0]?.y ?? 0) - 60 });
         game.advance(120);
-        return game.world.cigaretteOutOfReach;
+        return game.world.quarry.isOutOfReach;
     };
 
-    it('is out of his reach over his head, whatever his jump: the piece is in its way', () => {
-        // Its top is at 590, more than 30 px over his head at 630.
-        expect(on([block({ y: 610 })])).toBe(true);
+    it('is out of his reach where nothing leads to it', () => {
+        expect(on([block({ y: 610 })])).toBe(false);
         expect(on([block({ y: 150 })])).toBe(true);
     });
 
@@ -404,7 +403,7 @@ describe('how high it lies', () => {
         game.advance(120);
 
         expectOn(game.world, 500);
-        expect(game.world.cigaretteOutOfReach).toBe(false);
+        expect(game.world.quarry.isOutOfReach).toBe(false);
     });
 
     it('is within it while he is up there beside it: the 8 s start once he has left', () => {
@@ -413,12 +412,12 @@ describe('how high it lies', () => {
         game.advance(60 * 7);
         put(game.monkey, { x: 530, y: 240 });
         game.advance(60 * 9);
-        expect(game.world.cigaretteOutOfReach).toBe(false);
+        expect(game.world.quarry.isOutOfReach).toBe(false);
         expect(game.events('cig.withheld')).toEqual([]);
 
         put(game.monkey, { x: 900, y: 665 });
         game.advance(60 * 7);
-        expect(game.world.cigaretteOutOfReach).toBe(true);
+        expect(game.world.quarry.isOutOfReach).toBe(true);
         expect(game.events('cig.withheld')).toEqual([]);
         game.advance(60 * 2);
         expect(game.events('cig.withheld')).toHaveLength(1);

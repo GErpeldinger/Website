@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import type { Outcome } from '../../../../assets/game/ports/motor';
 import {
@@ -10,6 +10,7 @@ import {
     underway,
     type Harness,
 } from './motor_fixture';
+import { ROOFS } from '../physics/roofs';
 
 describe('passing through the loose pieces', () => {
     const oneLoose = (): Harness => setup({ specs: pieces, loose: [1] });
@@ -20,7 +21,11 @@ describe('passing through the loose pieces', () => {
     it.each<[string, () => Harness, MonkeyRequest]>([
         ['a carry', oneLoose, { type: 'carry', piece: 1 }],
         ['a place', carryingUp, { type: 'place', piece: 1 }],
-        ['a walk told to', oneLoose, { type: 'walk', x: 400, through: true }],
+        [
+            'a walk told to',
+            oneLoose,
+            { type: 'go', to: { x: 400 }, through: true },
+        ],
     ])(
         'does so while %s walks, and no longer once it is done',
         (_what, scene, request) => {
@@ -59,7 +64,7 @@ describe('passing through the loose pieces', () => {
     it('keeps every collision on a plain walk', () => {
         const harness = setup({ specs: pieces });
 
-        harness.ask({ type: 'walk', x: 600 });
+        harness.ask({ type: 'go', to: { x: 600 } });
         harness.frame(5);
 
         expect(solid(harness.monkey)).toBe(true);
@@ -81,7 +86,7 @@ describe('passing through the loose pieces', () => {
     it('is given back when another request replaces it', () => {
         const { harness } = carryStarted();
 
-        harness.ask({ type: 'walk', x: 100 });
+        harness.ask({ type: 'go', to: { x: 100 } });
         harness.frame(2);
 
         expect(solid(harness.monkey)).toBe(true);
@@ -120,5 +125,92 @@ describe('a request nobody knows', () => {
         );
 
         expect(outcomes).toEqual(['failed']);
+    });
+});
+
+describe('going somewhere', () => {
+    it.each([
+        ['a place', { rest: 'near' }, 'rest'],
+        ['a point', { rest: { x: 1, y: 2 } }, { rest: { x: 1, y: 2 } }],
+    ] as const)('is to %s, as it is now', (_, to, goal) => {
+        const { world, ask, frame } = setup();
+        const way = vi.spyOn(world.climb, 'way');
+        ask({ type: 'go', to });
+        frame();
+        expect(way.mock.calls[0]?.[0]).toEqual(goal);
+    });
+
+    it.each([
+        [undefined, false],
+        ['walk', false],
+        ['run', true],
+    ] as const)('is in a hurry or not: %s', (pace, hurries) => {
+        const { world, ask, frame } = setup();
+        const way = vi.spyOn(world.climb, 'way');
+        ask({ type: 'go', to: { rest: 'near' }, ...(pace && { pace }) });
+        frame();
+        expect(way.mock.calls[0]?.[1]).toMatchObject({ hurries });
+    });
+
+    it('to his cigarette leaves him by his hands there, elsewhere it does not', () => {
+        const settles = (to: 'cigarette' | { rest: 'near' }): boolean => {
+            const { world, ask, frame } = setup();
+            world.loseCigarette(1, 'hit');
+            frame(200);
+            vi.spyOn(world.climb, 'way').mockReturnValue({
+                steps: [],
+                seconds: 0,
+            });
+            const stop = vi.spyOn(world.climb, 'stop');
+            const { outcomes } = ask({ type: 'go', to });
+            frame();
+            expect(outcomes).toEqual(['done']);
+            return stop.mock.calls.length > 0;
+        };
+        expect(settles({ rest: 'near' })).toBe(true);
+        expect(settles('cigarette')).toBe(false);
+    });
+});
+
+describe('from a roof of the picture', () => {
+    const onRoof = (): Harness => {
+        const harness = setup({
+            monkeyAt: 200,
+            backdrop: () => ({ roofs: ROOFS, texts: [] }),
+        });
+        const { climb } = harness.world;
+        const roof = climb.perches.find(({ far }) => far === true);
+        expect(harness.motor.onRoof).toBe(false);
+        expect(
+            harness.carryOut(
+                {
+                    type: 'go',
+                    to: { rest: { x: roof?.x ?? 0, y: roof?.y ?? 0 } },
+                },
+                3000,
+            ),
+        ).toEqual(['done']);
+        expect(harness.motor.onRoof).toBe(true);
+        return harness;
+    };
+
+    it('he goes on without coming back first, unless it is to the road', () => {
+        const stays = onRoof();
+        expect(
+            stays.carryOut({ type: 'go', to: { rest: { x: 0, y: -900 } } }),
+        ).toEqual(['failed']);
+        expect(stays.motor.away).toBe(true);
+
+        const comes = onRoof();
+        expect(comes.carryOut({ type: 'go', to: { x: 300 } }, 3000)).toEqual([
+            'done',
+        ]);
+        expect(comes.motor.away).toBe(false);
+    });
+
+    it('he comes back for anything else', () => {
+        const harness = onRoof();
+        harness.carryOut({ type: 'jump', vx: 0, vy: -5, reach: 10 }, 3000);
+        expect(harness.motor.away).toBe(false);
     });
 });

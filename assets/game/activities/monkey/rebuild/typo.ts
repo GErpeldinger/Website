@@ -40,8 +40,8 @@ function* misspell(act: Act, pieces: readonly LoosePiece[]): Steps<number> {
             pair.reduce((sum, { homeX }) => sum + homeX, 0) / pair.length;
         const isLeft = middle < monkeyX;
         yield {
-            type: 'walk',
-            x: monkeyX + (isLeft ? back : -back),
+            type: 'go',
+            to: { x: monkeyX + (isLeft ? back : -back) },
             through: true,
         };
         yield { type: 'face', direction: isLeft ? 'left' : 'right' };

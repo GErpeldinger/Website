@@ -14,10 +14,12 @@ const pure = `tests/assets/game/{${pureModules.join(',')}}/**/*.test.ts`;
 
 // Vitest fails a test after 5 s, which Stryker counts as a kill. On a busy machine the slow tests of a
 // survivor take that long, so under Stryker only its own, longer timeout (timeoutMS) ends a run.
-const patience =
-    process.env.STRYKER_MUTATOR_WORKER === undefined
-        ? {}
-        : { testTimeout: 300_000, hookTimeout: 300_000 };
+const isMutating = process.env.STRYKER_MUTATOR_WORKER !== undefined;
+const patience = isMutating
+    ? { testTimeout: 300_000, hookTimeout: 300_000 }
+    : {};
+// Whole seeded games: each covers nearly all of the game, so nearly every mutant would replay them all.
+const games = isMutating ? ['tests/assets/game/play/**'] : [];
 
 export default defineConfig({
     root,
@@ -49,7 +51,7 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'happy-dom',
                     include: ['tests/assets/**/*.test.ts'],
-                    exclude: [pure],
+                    exclude: [pure, ...games],
                     setupFiles: ['tests/assets/happy_dom.ts'],
                 },
             },

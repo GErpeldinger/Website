@@ -18,6 +18,9 @@ export interface SensesOptions {
     scenery: () => Scenery | undefined;
 }
 
+// What he sits on up there is no piece.
+const ROOF = -1;
+
 // What his behaviours know of the world at this moment: where he is, the pieces and his cigarette.
 export const senses = ({
     scene,
@@ -26,7 +29,7 @@ export const senses = ({
 }: SensesOptions): ContextSource[] => [
     (): MonkeyWorld => {
         const { world, monkey, bounds } = scene();
-        const { facing, away, perched, seated } = motor();
+        const { facing, away, onRoof, perched, seated } = motor();
         return {
             pageWidth: bounds.width,
             pageInset: bounds.inset ?? 0,
@@ -35,11 +38,14 @@ export const senses = ({
             onFloor: monkey.onFloor,
             grounded: monkey.grounded,
             hanging: monkey.hanging,
+            nearHold: () => world.climb.isNearHold,
             free: world.monkeyFree,
             facing,
             zeroGravity: world.zeroGravity,
             inBackground: away,
-            seats: world.seats,
+            seats: onRoof ? [ROOF] : world.seats,
+            // Worked out again after each change: not for each piece a bomb frees.
+            perches: world.allHome() ? world.climb.perches : [],
             perched,
             seated,
             places: scenery()?.names ?? [],
@@ -62,7 +68,9 @@ export const senses = ({
         return {
             hasCigarette: world.cigaretteState === 'lit',
             cigaretteHeld: world.cigaretteHeld,
-            cigaretteOutOfReach: world.cigaretteOutOfReach,
+            cigaretteOutOfReach: world.quarry.isOutOfReach,
+            cigaretteUp: world.quarry.isUp,
+            cigaretteStill: world.quarry.lies !== undefined,
             ...(cigarette && { cigarette }),
         };
     },

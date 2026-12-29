@@ -1,15 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { senses } from '../../../../assets/game/monkey/senses';
 import type { MonkeyMotor } from '../../../../assets/game/motor/monkey_motor';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import type { PhysicsWorld } from '../../../../assets/game/physics/world';
+import type { MonkeyWorld } from '../../../../assets/game/ports/monkey_world';
 import type { Scenery } from '../../../../assets/game/ports/scenery';
 
 const world = {
     monkeyFree: true,
     zeroGravity: false,
     seats: [4],
+    climb: { perches: [{ x: 1, y: 2 }] },
+    allHome: (): boolean => true,
     loose: (): string[] => ['loose'],
     turned: (): string[] => ['turned'],
     inHisWay: (): number[] => [2],
@@ -18,7 +21,7 @@ const world = {
     cigarette: (): Point => ({ x: 5, y: 6 }),
     cigaretteState: 'dropped',
     cigaretteHeld: true,
-    cigaretteOutOfReach: false,
+    quarry: { isOutOfReach: false, isUp: true, lies: { x: 5, y: 6 } },
 };
 const body = {
     position: { x: 300, y: 660 },
@@ -35,7 +38,11 @@ const motor = {
     carrying: [7],
 };
 
-const told = (over: object = {}, names?: string[]): object =>
+const told = (
+    over: object = {},
+    names?: string[],
+    { onRoof = false } = {},
+): object =>
     Object.assign(
         {},
         ...senses({
@@ -44,7 +51,7 @@ const told = (over: object = {}, names?: string[]): object =>
                 monkey: body as MonkeyBody,
                 bounds: { width: 1000 },
             }),
-            motor: () => motor as unknown as MonkeyMotor,
+            motor: () => ({ ...motor, onRoof }) as unknown as MonkeyMotor,
             scenery: () => names && ({ names } as unknown as Scenery),
         }).map((source) => source()),
     ) as object;
@@ -59,11 +66,13 @@ describe('what the monkey knows of the world', () => {
             onFloor: true,
             grounded: true,
             hanging: false,
+            nearHold: expect.any(Function) as unknown,
             free: true,
             facing: 'left',
             zeroGravity: false,
             inBackground: false,
             seats: [4],
+            perches: [{ x: 1, y: 2 }],
             perched: true,
             seated: false,
             places: ['bench'],
@@ -76,6 +85,8 @@ describe('what the monkey knows of the world', () => {
             hasCigarette: false,
             cigaretteHeld: true,
             cigaretteOutOfReach: false,
+            cigaretteUp: true,
+            cigaretteStill: true,
             cigarette: { x: 5, y: 6 },
         });
     });
@@ -87,6 +98,27 @@ describe('what the monkey knows of the world', () => {
         });
 
         expect(knows).toMatchObject({ places: [], hasCigarette: true });
+        expect(told({ allHome: () => false })).toMatchObject({ perches: [] });
         expect(knows).not.toHaveProperty('cigarette');
+    });
+
+    it('is what he could hold on to, looked for when it is asked for only', () => {
+        const isNearHold = vi.fn(() => true);
+        const climb = Object.defineProperty({ perches: [] }, 'isNearHold', {
+            get: isNearHold,
+        });
+        const { nearHold } = told({ climb }) as Pick<MonkeyWorld, 'nearHold'>;
+        expect(isNearHold).not.toHaveBeenCalled();
+        expect(nearHold()).toBe(true);
+    });
+
+    it('is that his cigarette is still moving', () => {
+        expect(
+            told({ quarry: { ...world.quarry, lies: undefined } }),
+        ).toMatchObject({ cigaretteStill: false });
+    });
+
+    it('is a seat that is no piece, on a roof', () => {
+        expect(told({}, [], { onRoof: true })).toMatchObject({ seats: [-1] });
     });
 });

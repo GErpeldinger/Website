@@ -13,6 +13,7 @@ import {
     loosen,
     positionOf,
     put,
+    setup,
     solid,
     spec,
     withMonkey,
@@ -183,7 +184,7 @@ describe('taking hold of an edge', () => {
     });
 
     it('needs no monkey', () => {
-        const { world, advance } = withMonkey();
+        const { world, advance } = setup();
         expect(world.edgeBelow).toBe(false);
         advance(1);
         expect(world.hang).toBe('failed');
@@ -209,6 +210,11 @@ describe('an edge under his soles', () => {
         // 18 px from its end is the last place for them.
         expect(above(568 + 16, 280)).toBe(false);
         expect(above(532 + 15, 280)).toBe(true);
+    });
+
+    it('is where the page draws it, under the box of its piece', () => {
+        const ink = { top: -8, bottom: 20 };
+        expect(above(500, 280, 35, [spec(1, 500, 300, { ink })])).toBe(true);
     });
 
     it('is none where nothing weighs', () => {
@@ -330,6 +336,14 @@ describe('hanging', () => {
         advance(300);
         world.letGoOfEdge();
         expect(world.resting).toBe(false);
+    });
+
+    it('wakes nothing when his hands hold nothing', () => {
+        const { world, advance } = withMonkey();
+        advance(100);
+        expect(world.resting).toBe(true);
+        world.letGoOfEdge();
+        expect(world.resting).toBe(true);
     });
 });
 

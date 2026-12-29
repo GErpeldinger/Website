@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Edge } from '../../../../assets/game/physics/edges';
 import { roofEdges } from '../../../../assets/game/physics/roof_edges';
 import type { Roof } from '../../../../assets/game/ports/scenery';
-import { byCart, byPipe, EYE, ROOFS } from './roofs';
+import { BY_CART, BY_PIPE, EYE, FURTHER, ROOFS, byCart, byPipe } from './roofs';
 
 type Zones = Parameters<typeof roofEdges>[1];
 
@@ -32,7 +32,11 @@ describe('the roofs as edges', () => {
 
     it('are one for each way, in the pixels of the road, for his feet only', () => {
         const edges = roofEdges(ROOFS, []);
-        expect(edges.map(({ roof }) => roof?.index)).toEqual([0, 1, 2]);
+        expect(edges.map(({ roof }) => roof?.id)).toEqual([
+            BY_PIPE,
+            BY_CART,
+            FURTHER,
+        ]);
         const [edge] = edges;
         expect(edge?.hands).toBeUndefined();
         expect(edge?.feet).toMatchObject({ from: 224, to: 576 });

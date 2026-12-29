@@ -53,8 +53,8 @@ describe('the pose buttons', () => {
                 { type: 'pose', pose: 'transform', ms: 3000 },
                 { type: 'mood', mood: 'proud', ms: 3000 },
                 { type: 'mood', mood: 'burnt', ms: 3000 },
-                { type: 'walk', x: 80, pace: 'run' },
-                { type: 'walk', x: 920, pace: 'walk' },
+                { type: 'go', to: { x: 80 }, pace: 'run' },
+                { type: 'go', to: { x: 920 }, pace: 'walk' },
             ]),
         );
     });

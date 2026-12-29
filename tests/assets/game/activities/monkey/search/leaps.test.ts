@@ -38,22 +38,15 @@ describe('when he jumps', () => {
         expect(isDue({ onFloor: false })).toBe(false);
     });
 
-    it.each([
-        { out: false, near: 389.9, far: 390 },
-        { out: true, near: 310, far: 310.1 },
-    ])(
-        'is from nearer than 90 px, or right under one out of his reach ($out)',
-        ({ out, near, far }) => {
-            const at = (x: number): boolean =>
-                isDue({
-                    cigarette: { x, y: 500 },
-                    cigaretteOutOfReach: out,
-                });
+    it('is from nearer than 90 px', () => {
+        expect(isDue({ cigarette: { x: 389.9, y: 500 } })).toBe(true);
+        expect(isDue({ cigarette: { x: 390, y: 500 } })).toBe(false);
+    });
 
-            expect(at(near)).toBe(true);
-            expect(at(far)).toBe(false);
-        },
-    );
+    it('is never at one a jump doesn’t get: up on the page, or out of his reach', () => {
+        expect(isDue({ cigaretteUp: true })).toBe(false);
+        expect(isDue({ cigaretteOutOfReach: true })).toBe(false);
+    });
 });
 
 // The world says what is out of his arm's reach, the search what he takes: the same height.

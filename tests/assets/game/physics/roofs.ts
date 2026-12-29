@@ -1,3 +1,4 @@
+import { idOf } from '../../../../assets/game/physics/roof_way';
 import type {
     Deep,
     Eye,
@@ -21,6 +22,7 @@ const DOORS = [
 const RIDGE = [deep(200, 460, 500), deep(400, 400, 500), deep(600, 460, 500)];
 export const byPipe: Roof = {
     line: RIDGE,
+    onto: 'barn',
     by: 'barn 1',
     from: DOORS,
     foot: deep(210, 700, 500),
@@ -43,6 +45,7 @@ const onCart: WayLink = {
 };
 export const byCart: Roof = {
     line: EDGE,
+    onto: 'shed',
     by: 'cart',
     from: [{ from: 650, to: 850 }],
     foot: deep(760, 700, 400),
@@ -67,6 +70,7 @@ const AWAY = [deep(976, 480, 600), deep(976, 480, 800), deep(984, 470, 820)];
 const LAST = [deep(960, 470, 820), deep(1200, 470, 820)];
 export const further: Roof = {
     line: LAST,
+    onto: 'mill',
     by: 'cart',
     from: [{ from: 650, to: 850 }],
     foot: byCart.foot,
@@ -82,3 +86,7 @@ export const further: Roof = {
 };
 
 export const ROOFS: Roofs = { eye: EYE, all: [byPipe, byCart, further] };
+
+export const [BY_PIPE, BY_CART, FURTHER] = [byPipe, byCart, further].map(
+    idOf,
+) as [string, string, string];

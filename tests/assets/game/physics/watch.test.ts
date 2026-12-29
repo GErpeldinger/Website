@@ -187,16 +187,16 @@ describe('keeping the cigarette out of his reach', () => {
     };
 
     it('is out of his reach only up there, and no longer once it falls', () => {
-        expect(withMonkey().world.cigaretteOutOfReach).toBe(false);
+        expect(withMonkey().world.quarry.isOutOfReach).toBe(false);
         const h = withCigaretteInHand();
-        expect(h.world.cigaretteOutOfReach).toBe(false);
+        expect(h.world.quarry.isOutOfReach).toBe(false);
         at(h, high);
-        expect(h.world.cigaretteOutOfReach).toBe(true);
+        expect(h.world.quarry.isOutOfReach).toBe(true);
 
         h.world.release({ x: 0, y: 0 });
 
         expect(h.world.cigarette()?.y).toBeLessThan(345);
-        expect(h.world.cigaretteOutOfReach).toBe(false);
+        expect(h.world.quarry.isOutOfReach).toBe(false);
     });
 
     it('is said after 8 s of it, and every 8 s while it lasts', () => {

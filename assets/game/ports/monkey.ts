@@ -2,9 +2,8 @@ import type { CigaretteLoss, ExitSide, Point } from '../events/game_events';
 import type { RestPose } from './scenery';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
-// `strain`, `drag`, `tumble`, `fly` and `hang` follow the body, and `sit` the place he rests at; a behaviour
-// chooses the others. Walking is not a pose: it is
-// the legs, whatever the upper body does.
+// `strain`, `drag`, `tumble`, `fly`, `hang`, `climb`, `pullup` and `shin` follow the body, and `sit` the place he
+// rests at; a behaviour chooses the others. Walking is not a pose: it is the legs, whatever the upper body does.
 export type Pose =
     | 'stand'
     | 'smoke'
@@ -30,10 +29,24 @@ export type Pose =
     | 'tumble'
     | 'fly'
     | 'hang'
+    // From one hold to the next, and over an edge.
+    | 'climb'
+    | 'pullup'
+    // The same up a drain pipe, seen from behind.
+    | 'shin'
     | RestPose;
 export type ChosenPose = Exclude<
     Pose,
-    'carry' | 'strain' | 'drag' | 'tumble' | 'fly' | 'hang' | RestPose
+    | 'carry'
+    | 'strain'
+    | 'drag'
+    | 'tumble'
+    | 'fly'
+    | 'hang'
+    | 'climb'
+    | 'pullup'
+    | 'shin'
+    | RestPose
 >;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
@@ -64,20 +77,26 @@ export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll' | 'hop';
 // How he puts pieces in the wrong place: each in the other's, or in its own but tilted.
 export type Misplaced = 'swapped' | 'crooked';
 
+// Where he can be sent: a point of the road, on his feet up on the page where he covers nothing (at a point, or
+// at the nearest such place; `by` is the way onto a roof he has to take), or where he takes the cigarette he
+// dropped, by his hands or on his feet.
+export type Destination =
+    { x: number } | { rest: Point | 'near'; by?: string } | 'cigarette';
+
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
 // `mood` need `ms`: an overlay must end, or the reflex that asked would wait for ever.
 // In the background (`visit`), what moves him or needs his feet on the ground first brings him back to
 // the road, at the pace of the request, or at a run.
 export type MonkeyRequest =
-    // To a point on the ground, which is `failed` when he is held up (blocked, or something in
-    // the way he cannot climb). Up on the page, he goes down to it from edge to edge.
+    // Goes somewhere by whatever way there is, on foot or from hold to hold. `failed` with none, when he is
+    // held up, taken, or loses his hold: `go.failed` says why.
     // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as the visitor
     // takes him, his cigarette changes hands or, while that lies, he touches a loose piece on its side, or
     // is up there with it: at arm's length, or going away from it.
     | {
-          type: 'walk';
-          x: number;
+          type: 'go';
+          to: Destination;
           pace?: Pace;
           through?: boolean;
           wary?: true;

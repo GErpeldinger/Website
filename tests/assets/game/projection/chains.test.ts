@@ -28,6 +28,7 @@ const edge = (
     over: Partial<Edge> = {},
 ): Edge => ({
     object,
+    name: `${object.name} 1`,
     line: line.map(deep),
     isHouse: object === BARN,
     isAcross: true,
@@ -76,6 +77,7 @@ describe('up a pipe', () => {
         expect(others).toEqual([]);
         expect(chain).toEqual({
             line: roof().line,
+            onto: 'barn 1',
             by: 'barn 1',
             foot: deep([620, 700, 480]),
             links: [

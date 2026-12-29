@@ -2,7 +2,7 @@ import type { Eye, Roof, Roofs } from '../ports/scenery';
 import { MONKEY_HEIGHT, MONKEY_WIDTH, type Zone } from './bodies';
 import type { Edge, Span } from './edges';
 import { HIPS } from './seat';
-import { pointAt, RoofWay, seenFrom, sizeAt, spanOf } from './roof_way';
+import { idOf, pointAt, RoofWay, seenFrom, sizeAt, spanOf } from './roof_way';
 
 // He looks for room this often along a roof, in px of the road, and sits where it is as high under each hip.
 const EVERY = 6;
@@ -78,11 +78,11 @@ export const roofEdges = (
         return rests;
     };
     return roofs
-        ? roofs.all.map((roof, index) => {
+        ? roofs.all.map((roof) => {
               const span = spanOf(roof);
               return {
                   roof: {
-                      index,
+                      id: idOf(roof),
                       roof,
                       eye: roofs.eye,
                       way: new RoofWay(roof, roofs.eye, 0),

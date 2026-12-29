@@ -20,7 +20,7 @@ const EFFORT = 1;
 const FAR = 1.2;
 
 export const alongRoof = (
-    { index, way }: RoofEdge,
+    { id, way }: RoofEdge,
     x: number,
     to: number,
     pace: Pace,
@@ -30,7 +30,7 @@ export const alongRoof = (
         ? [
               {
                   type: 'roof',
-                  index,
+                  id,
                   part,
                   seconds: way.secondsOf(from, part, pace),
               },
@@ -45,12 +45,12 @@ export const upOnto = (
     road: Edge,
     pace: Pace,
 ): Link[] => {
-    const { roof, index, eye } = to.roof;
+    const { roof, id, eye } = to.roof;
     const door = doorOf(roof, spot.x);
     const way = new RoofWay(roof, eye, door);
     const legs = Array.from({ length: way.top }, (_, leg): Step => ({
         type: 'roof',
-        index,
+        id,
         part: leg + 1,
         seconds: way.secondsOf(leg, leg + 1, pace),
     }));
@@ -80,7 +80,7 @@ export const backDown = (
             steps: [
                 {
                     type: 'roof',
-                    index: roof.index,
+                    id: roof.id,
                     part: 0,
                     seconds: way.secondsOf(way.partAt(x), 0, pace),
                 },
@@ -95,7 +95,7 @@ export const onwardTo = (
     to: Edge & { roof: RoofEdge },
     pace: Pace,
 ): Link[] => {
-    const { index, way } = to.roof;
+    const { id, way } = to.roof;
     const part = passOver(from, to.roof, from.way.partAt(x));
     return part === undefined
         ? []
@@ -105,7 +105,7 @@ export const onwardTo = (
                   steps: [
                       {
                           type: 'roof',
-                          index,
+                          id,
                           part: way.top,
                           seconds: way.secondsOf(part, way.top, pace),
                       },

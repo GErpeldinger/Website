@@ -67,8 +67,8 @@ describe('the monkey going to sit down', () => {
         advance(500);
 
         expect(motor.requests.at(-1)).toEqual({
-            type: 'walk',
-            x: 500,
+            type: 'go',
+            to: { x: 500 },
             pace: 'walk',
         });
         motor.finish();

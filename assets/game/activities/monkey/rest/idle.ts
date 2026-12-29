@@ -9,18 +9,27 @@ const RESTS: readonly string[] = [
     'monkey/duck',
     'monkey/watch_squirrel',
 ];
-const SEATED_RESTS: readonly string[] = [...RESTS, 'monkey/sit'];
+// These start with a climb: they are a rest once he sits up there.
+const PERCHED_RESTS: readonly string[] = [...RESTS, 'monkey/climb_up'];
+// On a roof he is both.
+const SEATED_RESTS: readonly string[] = [...PERCHED_RESTS, 'monkey/sit'];
 
 // He is at rest, on his feet or seated, wherever he is, but not hanging from a piece: what passes
 // by may have all his attention.
 export const isIdle = ({
     free,
     grounded,
+    perched,
     seated,
     zeroGravity,
     running = [],
 }: Context): boolean => {
-    const rests = seated === true ? SEATED_RESTS : RESTS;
+    const rests =
+        seated === true
+            ? SEATED_RESTS
+            : perched === true
+              ? PERCHED_RESTS
+              : RESTS;
     return (
         free === true &&
         zeroGravity === false &&

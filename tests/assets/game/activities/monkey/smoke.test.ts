@@ -42,6 +42,8 @@ describe('the monkey smoking', () => {
             { type: 'pose', pose: 'smoke', ms: 6000 },
         ]);
         expect(log).toContain('-monkey/smoke:interrupted');
-        expect(motor.pending).toEqual([{ type: 'walk', x: 960, pace: 'run' }]);
+        expect(motor.pending).toEqual([
+            { type: 'go', to: { x: 960 }, pace: 'run' },
+        ]);
     });
 });

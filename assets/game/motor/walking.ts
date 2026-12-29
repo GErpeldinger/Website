@@ -3,6 +3,7 @@ import { ARRIVED, type MonkeyBody } from '../physics/monkey_body';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
 import { ARM, isLevel } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
+import { journey } from './journey';
 import { hang } from './hanging';
 import type { MoveContext } from './move';
 
@@ -56,8 +57,12 @@ const inPage = ({ world }: MoveContext, { x, y }: Target): Target => {
     };
 };
 
-// One level down: he hangs from the edge under him if there is room for it, and lands on what comes next.
-function* climbDown(context: MoveContext): Generator<void, void> {
+// Down to the floor hold by hold at a calm pace. In a hurry, or with no way, one level down: he hangs from
+// the edge under him if there is room for it, and lands on what comes next.
+function* climbDown(context: MoveContext, pace: Pace): Generator<void, void> {
+    if (pace === 'walk') {
+        yield* journey(context, () => 'down');
+    }
     if (context.world().edgeBelow) {
         yield* hang(context, HANG_MS);
     }
@@ -79,7 +84,7 @@ export function* walkTo(
     context.stance.pace = pace;
     for (;;) {
         if (isUp(context) && (pace === 'run' || isOver(context, goal?.x))) {
-            yield* climbDown(context);
+            yield* climbDown(context, pace);
             goal = undefined;
         }
         const wanted = target();
@@ -96,6 +101,7 @@ export function* walkTo(
         }
         if (body.blocked) {
             body.halt();
+            context.world().climb.lose('blocked');
             return 'failed';
         }
         if (body.destination === undefined) {
@@ -131,8 +137,9 @@ const grabs = ({ world }: MoveContext): (() => boolean) => {
     };
 };
 
-// The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also once a loose piece is in
-// his way (unless he goes `past` them), or he is where he can take it: hanging, or up there with it.
+// The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also
+// once a loose piece is in his way (unless he goes `past` them), or he is where he can take it: hanging, or up
+// there with it.
 export function* warily(
     context: MoveContext,
     walk: Generator<void, Outcome>,
@@ -155,6 +162,8 @@ export function* warily(
         }
         yield;
     }
+    // Climbing, he lets go.
+    walk.return('done');
     body().halt();
     return 'done';
 }

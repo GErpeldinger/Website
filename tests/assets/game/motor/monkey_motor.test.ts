@@ -16,7 +16,7 @@ describe('the loop', () => {
         const { motor, monkey, ask, until } = setup();
         expect(motor.busy).toBe(false);
 
-        ask({ type: 'walk', x: 600 });
+        ask({ type: 'go', to: { x: 600 } });
         expect(motor.busy).toBe(true);
         ask({ type: 'pose', pose: 'smoke', ms: 5000 });
         expect(motor.busy).toBe(false);
@@ -34,14 +34,14 @@ describe('facing', () => {
     it('turns the way he goes, and stays so', () => {
         const { last, frame, ask, until, monkey } = setup();
 
-        ask({ type: 'walk', x: 100 });
+        ask({ type: 'go', to: { x: 100 } });
         frame(2);
         expect(last().facing).toBe('left');
         until(() => monkey.destination === undefined);
         frame();
         expect(last().facing).toBe('left');
 
-        ask({ type: 'walk', x: 500 });
+        ask({ type: 'go', to: { x: 500 } });
         frame(2);
         expect(last().facing).toBe('right');
     });
@@ -78,7 +78,7 @@ describe('the way he faces', () => {
         harness.ask({ type: 'face', direction: 'left' });
         expect(harness.motor.facing).toBe('left');
 
-        harness.ask({ type: 'walk', x: 800 });
+        harness.ask({ type: 'go', to: { x: 800 } });
         harness.frame(2);
         expect(harness.motor.facing).toBe('right');
     });
@@ -87,7 +87,7 @@ describe('the way he faces', () => {
 describe('stopping', () => {
     it('halts him at once, and ends at once', () => {
         const { monkey, ask, frame, motor } = setup();
-        ask({ type: 'walk', x: 800 });
+        ask({ type: 'go', to: { x: 800 } });
         frame(10);
 
         const stop = ask({ type: 'stop' });
@@ -100,7 +100,7 @@ describe('stopping', () => {
 
     it('also cuts the request that was pending, which is told it failed', () => {
         const { ask } = setup();
-        const walk = ask({ type: 'walk', x: 800 });
+        const walk = ask({ type: 'go', to: { x: 800 } });
 
         ask({ type: 'stop' });
 
@@ -178,7 +178,7 @@ describe('a pose or a mood', () => {
 describe('a request that comes while another is pending', () => {
     it('replaces it, whatever the two are', () => {
         const { ask, until, monkey } = setup();
-        ask({ type: 'walk', x: 800 });
+        ask({ type: 'go', to: { x: 800 } });
 
         const mood = ask({ type: 'mood', mood: 'scared', ms: 100 });
 
@@ -192,9 +192,9 @@ describe('a request that comes while another is pending', () => {
 describe('two body requests in a row', () => {
     it('answer the first as failed when the second comes without a cancel', () => {
         const { ask, until } = setup();
-        const first = ask({ type: 'walk', x: 800 });
+        const first = ask({ type: 'go', to: { x: 800 } });
 
-        const second = ask({ type: 'walk', x: 100 });
+        const second = ask({ type: 'go', to: { x: 100 } });
 
         expect(first.outcomes).toEqual(['failed']);
         expect(second.outcomes).toEqual([]);
@@ -207,9 +207,9 @@ describe('two body requests in a row', () => {
 describe('a request that has ended', () => {
     it('is left alone when it is cut short later, so that the next one goes on', () => {
         const { monkey, ask, until } = setup();
-        const first = ask({ type: 'walk', x: 400 });
+        const first = ask({ type: 'go', to: { x: 400 } });
         until(() => first.outcomes.length > 0);
-        const second = ask({ type: 'walk', x: 900 });
+        const second = ask({ type: 'go', to: { x: 900 } });
 
         first.task.cancel();
 

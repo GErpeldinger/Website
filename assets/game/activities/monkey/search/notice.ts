@@ -51,8 +51,8 @@ export function* goTheWrongWay(
     const x = monkeyX + (cigarette.x > monkeyX ? -WRONG_WAY : WRONG_WAY);
     const inset = pageInset + MARGIN;
     yield {
-        type: 'walk',
-        x: Math.max(inset, Math.min(pageWidth - inset, x)),
+        type: 'go',
+        to: { x: Math.max(inset, Math.min(pageWidth - inset, x)) },
         wary: true,
     };
     act.say('search');

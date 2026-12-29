@@ -263,7 +263,7 @@ describe('coming back', () => {
     it('is what a request that needs him on the road starts with, by the way he came', () => {
         const harness = seated();
         const { motor, monkey, last } = harness;
-        const { outcomes } = harness.ask({ type: 'walk', x: 300 });
+        const { outcomes } = harness.ask({ type: 'go', to: { x: 300 } });
         harness.frame(16);
         expect(last()).toMatchObject({
             pose: 'stand',
@@ -290,10 +290,12 @@ describe('coming back', () => {
         };
         const run = back({ type: 'stand' });
 
-        expect(back({ type: 'walk', x: 500, pace: 'run' })).toBe(run);
-        expect(back({ type: 'walk', x: 500, pace: 'chase' })).toBe(run);
+        expect(back({ type: 'go', to: { x: 500 }, pace: 'run' })).toBe(run);
+        expect(back({ type: 'go', to: { x: 500 }, pace: 'chase' })).toBe(run);
         // 60 frames of 5 px, or 20 of 15 px.
-        expect(back({ type: 'walk', x: 500, pace: 'walk' })).toBe(run + 40);
+        expect(back({ type: 'go', to: { x: 500 }, pace: 'walk' })).toBe(
+            run + 40,
+        );
     });
 
     it.each<MonkeyRequest>([
@@ -323,7 +325,7 @@ describe('coming back', () => {
 
     it('cuts what it leads to when something else is asked', () => {
         const harness = seated();
-        const walk = harness.ask({ type: 'walk', x: 300 });
+        const walk = harness.ask({ type: 'go', to: { x: 300 } });
         harness.until(() => !harness.motor.away);
         harness.frame(5);
         expect(harness.monkey.heading).toBe(-1);
@@ -340,7 +342,7 @@ describe('coming back', () => {
         'goes on by itself once nothing else is asked, cut %s',
         (_when, after) => {
             const harness = seated();
-            const walk = harness.ask({ type: 'walk', x: 300 });
+            const walk = harness.ask({ type: 'go', to: { x: 300 } });
             harness.frame(after);
             walk.task.cancel();
             // What he can do there holds him for as long as it lasts, and no longer.
@@ -386,7 +388,7 @@ describe('coming back', () => {
 
     it('waits in the garden while a bomb burns, then goes on', () => {
         const harness = seated();
-        harness.ask({ type: 'walk', x: 300 });
+        harness.ask({ type: 'go', to: { x: 300 } });
         harness.frame(25);
         harness.world.placeBomb({ x: 480, y: 600 });
         harness.frame();
@@ -404,7 +406,7 @@ describe('coming back', () => {
 
     it('waits for the bomb at the very end of the way too', () => {
         const harness = seated();
-        harness.ask({ type: 'walk', x: 300 });
+        harness.ask({ type: 'go', to: { x: 300 } });
         harness.until(() => harness.monkey.size === 1);
         expect(harness.motor.away).toBe(true);
         harness.world.placeBomb({ x: 480, y: 600 });
@@ -415,7 +417,7 @@ describe('coming back', () => {
 
     it('is not waiting for a bomb once he is taken from there', () => {
         const harness = seated();
-        const { outcomes } = harness.ask({ type: 'walk', x: 560 });
+        const { outcomes } = harness.ask({ type: 'go', to: { x: 560 } });
         harness.world.placeBomb({ x: 900, y: 600 });
         harness.frame(20);
         harness.monkey.comeForward();
@@ -429,7 +431,7 @@ describe('coming back', () => {
         const none = { pace: null } as unknown as object;
         const harness = garden();
         expect(harness.carryOut({ ...VISIT, ...none })).toEqual(['done']);
-        const walk: MonkeyRequest = { type: 'walk', x: 300, ...none };
+        const walk: MonkeyRequest = { type: 'go', to: { x: 300 }, ...none };
 
         expect(harness.carryOut(walk)).toEqual(['done']);
         expect(harness.monkey.position.x).toBeLessThan(311);
@@ -527,9 +529,18 @@ describe('while he is there', () => {
         harness.frame(30);
         const before = harness.at(1);
 
-        harness.carryOut({ type: 'walk', x: 300 });
+        harness.carryOut({ type: 'go', to: { x: 300 } });
 
         expect(harness.monkey.position.x).toBeLessThan(311);
         expect(harness.at(1).x).toBeCloseTo(before.x, 0);
+    });
+});
+
+describe('a place that is no roof', () => {
+    it('is told apart from one, and he comes back from it to go anywhere', () => {
+        const harness = seated();
+        expect(harness.motor.onRoof).toBe(false);
+        harness.carryOut({ type: 'go', to: { rest: 'near' } });
+        expect(harness.motor.away).toBe(false);
     });
 });

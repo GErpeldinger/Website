@@ -30,7 +30,7 @@ describe('the crooked letter', () => {
             { type: 'face', direction: 'left' },
             'crooked!',
             { type: 'wait', ms: 250 },
-            { type: 'walk', x: 250, pace: 'run', through: true },
+            { type: 'go', to: { x: 250 }, pace: 'run', through: true },
             ...slapping,
             { type: 'send', pieces: [2], path: 'arc', gap: 0 },
             { type: 'pose', pose: 'swat', ms: 200 },
@@ -46,11 +46,11 @@ describe('the crooked letter', () => {
             { type: 'face', direction: 'right' },
             'crooked!',
             { type: 'wait', ms: 250 },
-            { type: 'walk', x: 600, pace: 'run', through: true },
+            { type: 'go', to: { x: 600 }, pace: 'run', through: true },
         ]);
         expect(run(100)).toContainEqual({
-            type: 'walk',
-            x: 200,
+            type: 'go',
+            to: { x: 200 },
             pace: 'run',
             through: true,
         });

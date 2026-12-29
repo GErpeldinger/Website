@@ -13,7 +13,7 @@ import {
 import { drawnAt } from '../../../../assets/game/physics/holds';
 import { ledge } from './ledges_fixture';
 import { homePage, type PageName } from './home_page';
-import { ROOFS } from './roofs';
+import { BY_PIPE, ROOFS } from './roofs';
 
 const PAGE = { width: 1000, floor: 700 };
 
@@ -134,7 +134,7 @@ const told = (way: Way | undefined): string | undefined => {
             case 'walk':
                 return step.x.toFixed(0);
             case 'roof':
-                return `${String(step.index)} to ${step.part.toFixed(2)}`;
+                return `${step.id} to ${step.part.toFixed(2)}`;
             case 'drop':
             case 'rise':
                 return step.soles ? at(step.soles) : 'down';
@@ -311,7 +311,7 @@ describe('the way to what lies on the page', () => {
     it('is never from a roof: that is far behind it', () => {
         const ways = new Ways([], [], PAGE, { roofs: ROOFS, texts: [] });
         expect(
-            ways.find({ roof: 0, part: 4 }, { reach: { x: 400, y: 380 } })
+            ways.find({ roof: BY_PIPE, part: 4 }, { reach: { x: 400, y: 380 } })
                 ?.steps[0]?.type,
         ).toBeUndefined();
         expect(
@@ -513,15 +513,18 @@ describe('the way onto a roof of the picture', () => {
         expect({
             'from the road': from(floorAt(300)),
             'at a run': from(floorAt(300), { hurries: true }),
-            'on his way': from({ roof: 0, part: 1.5 }),
+            'on his way': from({ roof: BY_PIPE, part: 1.5 }),
             'on his way, at a run': from(
-                { roof: 0, part: 1.5 },
+                { roof: BY_PIPE, part: 1.5 },
                 { hurries: true },
             ),
-            'on it, at its eave': from({ roof: 0, part: 3 }),
-            'on it': from({ roof: 0, part: 3.8 }),
-            'at a run on it': from({ roof: 0, part: 3.8 }, { hurries: true }),
-            'of a roof that is not there': from({ roof: 7, part: 1 }),
+            'on it, at its eave': from({ roof: BY_PIPE, part: 3 }),
+            'on it': from({ roof: BY_PIPE, part: 3.8 }),
+            'at a run on it': from(
+                { roof: BY_PIPE, part: 3.8 },
+                { hurries: true },
+            ),
+            'of a roof that is not there': from({ roof: 'none', part: 1 }),
         }).toMatchSnapshot();
     });
 
@@ -551,9 +554,9 @@ describe('the way onto a roof of the picture', () => {
             two
                 .find(floorAt(300), { rest: ON_BARN }, { tall: true, last })
                 ?.steps.find(({ type }) => type === 'roof');
-        expect(after()).toMatchObject({ index: 0 });
-        expect(after('barn 1')).toMatchObject({ index: 1 });
-        expect(after('barn 2')).toMatchObject({ index: 0 });
+        expect(after()).toMatchObject({ id: BY_PIPE });
+        expect(after('barn 1')).toMatchObject({ id: 'barn by barn 2' });
+        expect(after('barn 2')).toMatchObject({ id: BY_PIPE });
     });
 
     it('is one of the places he can go to, once', () => {

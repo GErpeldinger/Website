@@ -14,6 +14,7 @@ type Link =
 // A line he can stand on: a part of a house or not, and as wide as deep or not.
 export interface Edge {
     object: SceneObject;
+    name: string;
     line: Deep[];
     isHouse: boolean;
     isAcross: boolean;
@@ -28,6 +29,7 @@ export interface Pipe {
 // From the floor to a roof, a move after the other.
 export interface Chain {
     line: Deep[];
+    onto: string;
     by: string;
     foot: Deep;
     links: Link[];
@@ -233,6 +235,7 @@ export const chainsTo = (
             .filter(({ edge: { isHouse, isAcross } }) => isHouse && isAcross)
             .map(({ edge, by, links, seen }) => ({
                 line: edge.line,
+                onto: edge.name,
                 by,
                 foot,
                 links,

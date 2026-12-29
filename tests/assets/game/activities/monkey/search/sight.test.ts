@@ -38,12 +38,17 @@ it.each(Object.keys(world))('is nothing without `%s`', (field) => {
 it('tells who has it, where, and whether super-monkey is to end that', () => {
     const inHand = { ...world, cigaretteHeld: true };
     const able = { reducedMotion: false, deviceTier: 'full' } as const;
-    const tooHigh = { ...inHand, cigaretteOutOfReach: true, ...able };
-    const told = (
-        held: boolean,
-        upThere: boolean,
-        withheld: boolean,
-    ): object => ({ held, upThere, withheld });
+    const tooHigh = {
+        ...inHand,
+        cigaretteOutOfReach: true,
+        cigaretteUp: true,
+        ...able,
+    };
+    const told = (held: boolean, up: boolean, withheld: boolean): object => ({
+        held,
+        up,
+        withheld,
+    });
 
     expect(sight(knowing({ ...world, ...able }))).toMatchObject(
         told(false, false, false),

@@ -1,6 +1,6 @@
 import type { Point } from '../events/game_events';
 import type { Appearance } from '../look/look';
-import type { CigaretteState } from '../physics/world';
+import type { CigaretteState, Climbing } from '../physics/world';
 import type {
     ChosenPose,
     CigaretteLook,
@@ -67,7 +67,7 @@ export interface Situation {
         position: Point;
         angle: number;
     };
-    outing: Pick<Outing, 'pose' | 'walking'>;
+    outing: Pick<Outing, 'limbs' | 'pose' | 'walking'>;
     // The visitor has him in hand.
     held: boolean;
     // How he holds the piece in his hands, if there is one.
@@ -75,7 +75,9 @@ export interface Situation {
     cigarette: CigaretteState;
     // Where his hands hold the page.
     hold: Point | undefined;
-    // How far under his soles what he sits on is drawn: only worked out when he does.
+    // He goes from hold to hold.
+    climbing: Climbing | undefined;
+    // How far under his soles what he stands or sits on is drawn: only worked out when he does.
     sink: () => number;
 }
 
@@ -83,9 +85,19 @@ export interface Situation {
 const isUp = ({ grounded, onFloor }: Situation['body']): boolean =>
     grounded && !onFloor;
 
-const poseIn = ({ stance, overlay, body, outing, grip }: Situation): Pose => {
+const poseIn = ({
+    stance,
+    overlay,
+    body,
+    outing,
+    grip,
+    climbing,
+}: Situation): Pose => {
     if (outing.pose) {
         return outing.pose;
+    }
+    if (climbing) {
+        return climbing.pose;
     }
     if (body.flying) {
         return 'fly';
@@ -113,6 +125,40 @@ const fromHim = ({ position, angle }: Situation['body'], at: Point): Point => {
     return { x: x * cos + y * sin, y: y * cos - x * sin };
 };
 
+// How far under his body he is drawn: his soles are on what the page draws, not on its box. What he carries
+// stays over his head, and he with it.
+const sinkIn = ({
+    body,
+    held,
+    grip,
+    climbing,
+    sink,
+}: Situation): number | undefined => {
+    if (climbing) {
+        return climbing.posture.sink;
+    }
+    const stands = !held && !body.hanging && !body.tumbling && !body.away;
+    return stands && !body.flying && !body.onFloor && !grip
+        ? sink()
+        : undefined;
+};
+
+const limbsOf = ({
+    body,
+    climbing,
+    outing,
+}: Situation): Appearance['limbs'] => {
+    if (!climbing) {
+        return outing.limbs;
+    }
+    const { hands, feet, sink } = climbing.posture;
+    const drawn = ({ x, y }: Point): Point => fromHim(body, { x, y: y - sink });
+    return {
+        hands: [drawn(hands[0]), drawn(hands[1])],
+        feet: [drawn(feet[0]), drawn(feet[1])],
+    };
+};
+
 // What the Look is told to show of him.
 export const appearanceIn = (situation: Situation): Appearance => {
     const { stance, overlay, body, outing, held, cigarette, hold } = situation;
@@ -135,7 +181,8 @@ export const appearanceIn = (situation: Situation): Appearance => {
         cigarette: CIGARETTE_LOOKS[cigarette],
         reach: hold && fromHim(body, hold),
         watch: atEase ? overlay.watch : undefined,
-        sink: pose === 'perch' ? situation.sink() : undefined,
+        sink: sinkIn(situation),
+        limbs: limbsOf(situation),
         ducking: atEase && overlay.duck === true,
     };
 };

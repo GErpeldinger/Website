@@ -13,11 +13,15 @@
   <g class="up-r"><rect x="42" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="46" cy="3" r="3.4" fill="#ddd2c3"/></g>
   <path class="spread" d="M6 1L3 -2M10 -.5V-5M14 1L17 -2M42 1L39 -2M46 -.5V-5M50 1L53 -2" stroke="#ddd2c3" stroke-width="2.2" stroke-linecap="round"/>
 </g>
+<g class="limbs" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <g class="climb-l"><path class="leg" d="M22 58V67" stroke="#6a645d" stroke-width="7.6"/><path class="sleeve" d="M13 43L10 -8" stroke="#2a2e35" stroke-width="8"/><circle cx="10" cy="-8" r="3.6" fill="#ddd2c3"/></g>
+  <g class="climb-r"><path class="leg" d="M34 58V67" stroke="#57524c" stroke-width="7.6"/><path class="sleeve" d="M43 43L46 -8" stroke="#2a2e35" stroke-width="8"/><circle cx="46" cy="-8" r="3.6" fill="#ddd2c3"/></g>
+</g>
 <g class="reach"><line x1="38" y1="42" x2="38" y2="-8" stroke="#2a2e35" stroke-width="8" stroke-linecap="round"/><circle cx="38" cy="-8" r="3.8" fill="#ddd2c3"/></g>
-<ellipse cx="28" cy="39.5" rx="11.5" ry="4.5" fill="#1d2025"/>
+<ellipse class="chest" cx="28" cy="39.5" rx="11.5" ry="4.5" fill="#1d2025"/>
 <rect x="14" y="38" width="28" height="22" rx="8" fill="#2a2e35" stroke="#474c56" stroke-width="1.2"/>
-<path d="M20.5 51.5h15l-1.4 5.5h-12.2z" fill="#1d2025"/>
-<path d="M25.5 40v5M30.5 40v5" stroke="#e9e1d2" stroke-width=".9" stroke-linecap="round"/><circle cx="25.5" cy="45.6" r=".9" fill="#e9e1d2"/><circle cx="30.5" cy="45.6" r=".9" fill="#e9e1d2"/>
+<path class="chest" d="M20.5 51.5h15l-1.4 5.5h-12.2z" fill="#1d2025"/>
+<path class="chest" d="M25.5 40v5M30.5 40v5" stroke="#e9e1d2" stroke-width=".9" stroke-linecap="round"/><circle class="chest" cx="25.5" cy="45.6" r=".9" fill="#e9e1d2"/><circle class="chest" cx="30.5" cy="45.6" r=".9" fill="#e9e1d2"/>
 <g class="smudge" fill="#0d0c0b" opacity=".45"><ellipse cx="33" cy="50" rx="4" ry="2.4"/><ellipse cx="21" cy="56" rx="3" ry="1.8"/></g>
 <circle class="badge" cx="19.6" cy="46.6" r="4.6" fill="#f4b547" stroke="#fff3c4" stroke-width=".8"/>
 <text class="print" x="16.2" y="48.6" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="700" font-size="6" fill="#e9e1d2">&gt;_</text>

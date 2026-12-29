@@ -12,6 +12,7 @@ import {
     CIGARETTE,
     PhysicsWorld,
     STEP,
+    type Backdrop,
     type PieceSpec,
     type Placement,
 } from '../../../../assets/game/physics/world';
@@ -64,7 +65,9 @@ export const openPage = (): Page => {
 
 interface WorldOptions {
     bounds?: Bounds;
+    backdrop?: () => Backdrop;
     calm?: boolean;
+    tall?: boolean;
     random?: () => number;
 }
 
@@ -75,7 +78,9 @@ export const worldOn = (
     {
         bounds = { width: 1000, floor: 700 },
         calm = false,
+        tall = true,
         random = (): number => 0.5,
+        backdrop,
     }: WorldOptions = {},
 ): PhysicsWorld =>
     new PhysicsWorld(bounds, specs, {
@@ -83,6 +88,8 @@ export const worldOn = (
         clock,
         random,
         calm,
+        tall,
+        ...(backdrop && { backdrop }),
     });
 
 interface Options extends WorldOptions {

@@ -36,8 +36,8 @@ describe('the monkey coming back into the page', () => {
         motor.finish();
         // On a phone one fallen piece fills the page: walked against, it kept him out for ever.
         expect(motor.requests.at(-1)).toEqual({
-            type: 'walk',
-            x: 120,
+            type: 'go',
+            to: { x: 120 },
             through: true,
             wary: true,
         });
@@ -55,8 +55,8 @@ describe('the monkey coming back into the page', () => {
         motor.finish();
 
         expect(motor.requests.at(-1)).toEqual({
-            type: 'walk',
-            x: 880,
+            type: 'go',
+            to: { x: 880 },
             through: true,
             wary: true,
         });
@@ -78,8 +78,8 @@ describe('the monkey coming back into the page', () => {
         events.emit('monkey.left', { side: 'left' });
         motor.finish();
         expect(motor.requests.at(-1)).toEqual({
-            type: 'walk',
-            x: 120,
+            type: 'go',
+            to: { x: 120 },
             through: true,
             wary: true,
         });
@@ -87,7 +87,7 @@ describe('the monkey coming back into the page', () => {
         events.emit('monkey.left', { side: 'right' });
 
         expect(motor.cancelled).toEqual([
-            { type: 'walk', x: 120, through: true, wary: true },
+            { type: 'go', to: { x: 120 }, through: true, wary: true },
         ]);
         expect(motor.requests.at(-1)).toEqual({ type: 'enter', from: 'right' });
         expect(log).toEqual([

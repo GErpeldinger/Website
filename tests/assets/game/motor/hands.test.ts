@@ -22,7 +22,7 @@ describe('what he holds', () => {
     it('goes with him, wherever he walks', () => {
         const harness = carrying();
 
-        harness.carryOut({ type: 'walk', x: 100 });
+        harness.carryOut({ type: 'go', to: { x: 100 } });
 
         expectOverhead(harness);
     });
@@ -216,8 +216,8 @@ describe('a stack', () => {
     it('stays out of his way for as long as he walks through the pieces', () => {
         const harness = stacked(2);
         const { outcomes } = harness.ask({
-            type: 'walk',
-            x: 100,
+            type: 'go',
+            to: { x: 100 },
             through: true,
         });
         Body.setVelocity(harness.monkey.body, { x: -8, y: -14 });
@@ -280,7 +280,7 @@ describe('a stack', () => {
 
     it('spills when something sends him tumbling, whatever he was doing', () => {
         const harness = stacked(2);
-        harness.ask({ type: 'walk', x: 900 });
+        harness.ask({ type: 'go', to: { x: 900 } });
         harness.frame(2);
         expect(harness.motor.carrying).toEqual([1, 2]);
 

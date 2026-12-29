@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import flee from '../../../../../../assets/game/activities/monkey/flee';
+import { takeAndLight } from '../../../../../../assets/game/activities/monkey/search/lighting';
+import { answering, type Changing } from '../acting';
 import { fallen, held, searching } from './searching';
 
 const light = { type: 'pose', pose: 'light', ms: 1900 };
@@ -113,7 +115,7 @@ describe('a flee while he lights it', () => {
         expect(next()).toEqual(light);
 
         events.emit('bomb.placed', { id: 1, at: { x: 100, y: 690 } });
-        expect(asked()).toMatchObject({ type: 'walk', pace: 'run' });
+        expect(asked()).toMatchObject({ type: 'go', pace: 'run' });
 
         expect(next()).toEqual(light);
         expect(next()).toEqual({ type: 'relight' });
@@ -194,8 +196,8 @@ describe('the cigarette super-monkey took back', () => {
         expect(next({ cigarette: onTheFloor })).toEqual({ type: 'relight' });
 
         expect(next({}, 'failed')).toEqual({
-            type: 'walk',
-            x: 600,
+            type: 'go',
+            to: { x: 600 },
             wary: true,
         });
     });
@@ -214,9 +216,60 @@ describe('the cigarette super-monkey took back', () => {
         expect(next()).toEqual({ type: 'relight' });
 
         expect(next({ cigarette: onTheFloor }, 'failed')).toEqual({
-            type: 'walk',
-            x: 190,
+            type: 'go',
+            to: { x: 190 },
             wary: true,
         });
+    });
+});
+
+describe('having found it up on the page', () => {
+    const NEAR = { type: 'go', to: { rest: 'near' } };
+    // What he does next, once he has it.
+    const found = (world: Changing): ReturnType<typeof answering> => {
+        const s = answering((act) => takeAndLight(act, 'found'), world);
+        expect(s.next()).toEqual({ type: 'pickup' });
+        return s;
+    };
+
+    it('lights it there when he can sit there, or on the road', () => {
+        expect(found({}).next()).toEqual(light);
+        expect(found({ onFloor: true }).next()).toEqual(light);
+        expect(found({ onFloor: false, seats: [4] }).next()).toEqual(light);
+    });
+
+    it.each([
+        ['hanging', { hanging: true }],
+        ['hanging from where he can sit', { hanging: true, seats: [4] }],
+        ['standing where he can’t', { onFloor: false }],
+        ['standing over a text', { onFloor: false, seats: [] }],
+    ])('goes to where he can stay first: %s', (_, world) => {
+        const s = found(world);
+        expect(s.next()).toEqual(NEAR);
+        expect(s.next()).toEqual(light);
+        expect(s.say).toHaveBeenCalledWith('found', undefined, { force: true });
+    });
+
+    it('goes down with nowhere to stay', () => {
+        const s = found({ hanging: true, monkeyX: 340 });
+        expect(s.next()).toEqual(NEAR);
+        expect(s.next({}, 'failed')).toEqual({
+            type: 'go',
+            to: { x: 340 },
+            pace: 'walk',
+        });
+        expect(s.next()).toEqual(light);
+    });
+
+    it('waits for the visitor to put him down', () => {
+        const s = found({ hanging: true });
+        expect(s.next()).toEqual(NEAR);
+        expect(s.next({ free: false }, 'failed')).toEqual({
+            type: 'wait',
+            ms: 100,
+        });
+        expect(s.next()).toEqual(NEAR);
+        s.next({}, 'failed');
+        expect(s.next({ hanging: false, onFloor: true })).toEqual(light);
     });
 });

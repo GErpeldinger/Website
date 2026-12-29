@@ -63,7 +63,8 @@ export type WayLink = { readonly to: Deep } & (
 export interface Roof {
     // Its edge, from left to right.
     readonly line: readonly Deep[];
-    // What the way goes by: always the same name for the same one.
+    // What it is, and what the way goes by: always the same names for the same ones, at every size.
+    readonly onto: string;
     readonly by: string;
     // Where he can leave the road for it, straight ahead, and where that takes him.
     readonly from: readonly Span[];

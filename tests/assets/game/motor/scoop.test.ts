@@ -26,7 +26,7 @@ describe('scooping pieces up', () => {
         expect(harness.last().pose).toBe('carry');
         expect(harness.monkey.destination).toBeUndefined();
 
-        harness.carryOut({ type: 'walk', x: 100 });
+        harness.carryOut({ type: 'go', to: { x: 100 } });
         expect(heights(harness)).toEqual([52, 76, 100]);
         expect(harness.at(1).x).toBeCloseTo(harness.monkey.position.x);
     });

@@ -74,6 +74,10 @@ export const holdsUp = (
 // Let go at this speed, a piece was thrown rather than put down.
 export const isThrow = (releaseSpeed: number): boolean => releaseSpeed >= 4;
 
+// Let go of slower than this near something to hold, he catches it: at the end of a long drag, a visitor's
+// hand still goes at 12.
+export const canCatch = (releaseSpeed: number): boolean => releaseSpeed < 13;
+
 // Below both limits a body counts as still. Resting on the floor leaves a tiny jitter.
 export const isCalm = (speed: number, angularSpeed: number): boolean =>
     speed < 0.2 && angularSpeed < 0.02;

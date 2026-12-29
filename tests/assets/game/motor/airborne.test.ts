@@ -144,7 +144,7 @@ describe('jumping', () => {
 
     it('stops walking where he was going', () => {
         const harness = setup();
-        const walk = harness.ask({ type: 'walk', x: 800 });
+        const walk = harness.ask({ type: 'go', to: { x: 800 } });
         harness.frame(2);
 
         harness.ask({ type: 'jump', vx: 0, vy: -10 });

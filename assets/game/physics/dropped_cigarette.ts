@@ -1,7 +1,6 @@
 import { Composite, type Body } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
 import type { CigaretteLoss, GameEvents, Point } from '../events/game_events';
-import { isAtArm } from '../ports/monkey_cigarette';
 import type { Bounds } from './bodies';
 import {
     Cigarette,
@@ -56,22 +55,25 @@ export class DroppedCigarette {
         return this.#options.hand.holds(CIGARETTE);
     }
 
-    // The visitor holds it higher than he can jump, or it lies on a piece of the page, in the way of any
-    // jump, and he is not up there beside it, his head at `head`. One on a piece that lies on the floor falls
-    // once he has thrown that home.
-    outOfReach(head: Point | undefined): boolean {
+    // Higher than any jump of his from the road.
+    get isTooHigh(): boolean {
         const view = this.view();
-        const { floor } = this.#options.bounds;
-        if (view && this.held) {
-            return outOfJump(view.y, floor);
-        }
-        const { holder } = this.#options.ledges;
+        return (
+            view !== undefined && outOfJump(view.y, this.#options.bounds.floor)
+        );
+    }
+
+    // It lies on a piece of the page, higher than he takes it from the road: a jump would only strike the
+    // piece. One on a piece that lies on the floor falls once he has thrown that home.
+    get isOutOfArm(): boolean {
+        const { bounds, ledges } = this.#options;
+        const view = this.view();
         return (
             view !== undefined &&
-            holder !== undefined &&
-            outOfArm(view.y, floor) &&
-            !(head && isAtArm(view, head)) &&
-            !isOnFloor(holder.body.bounds.max.y, floor)
+            !this.held &&
+            ledges.holder !== undefined &&
+            outOfArm(view.y, bounds.floor) &&
+            !isOnFloor(ledges.holder.body.bounds.max.y, bounds.floor)
         );
     }
 

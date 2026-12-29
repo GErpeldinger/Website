@@ -348,6 +348,20 @@ describe('his arm, in the hand', () => {
         }
     });
 
+    it('takes his hands back over his head as he goes down with it', () => {
+        const { monkey, world, to, advance } = gripping();
+        to({ x: 530, y: 360 });
+        world.release({ x: 0, y: 0 });
+        loosen(world, 1);
+        advance(12);
+        expect(world.hang).toBe('hanging');
+        const { x, y } = world.holdAt ?? { x: 0, y: 0 };
+        expect(
+            Math.hypot(monkey.position.x - x, monkey.position.y - y),
+        ).toBeCloseTo(44, -0.7);
+        expect(Math.abs(monkey.position.x - x)).toBeLessThan(8);
+    });
+
     it('keeps him upright, whole turns forgotten, though the hand has him by a foot', () => {
         const { world, monkey, advance } = withMonkey({
             specs: [spec(1, 500, 300)],

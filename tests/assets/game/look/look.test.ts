@@ -491,3 +491,54 @@ describe('removing him', () => {
         expect(host.children).toHaveLength(0);
     });
 });
+
+describe('his arms and legs as he climbs', () => {
+    const at = (x: number, y: number): { x: number; y: number } => ({ x, y });
+    const drawn = (
+        hands: NonNullable<Appearance['limbs']>['hands'],
+        facing: Appearance['facing'] = 'right',
+    ): string[] => {
+        const { look } = mount();
+        look.show({
+            ...calm,
+            pose: 'climb',
+            facing,
+            limbs: { hands, feet: [at(-8, 31), at(10, 26)] },
+        });
+        return ['.climb-l', '.climb-r'].flatMap((limb) => [
+            ...['.sleeve', '.leg'].map(
+                (part) =>
+                    look.element
+                        .querySelector(`${limb} ${part}`)
+                        ?.getAttribute('d') ?? '',
+            ),
+            ...['cx', 'cy'].map(
+                (name) =>
+                    look.element
+                        .querySelector(`${limb} circle`)
+                        ?.getAttribute(name) ?? '',
+            ),
+        ]);
+    };
+
+    it('reach where he puts them, bent outwards as they are short, both ways he faces', () => {
+        expect({
+            apart: drawn([at(-24, -20), at(17, -44)]),
+            left: drawn([at(-24, -20), at(17, -44)], 'left'),
+            // As low as his shoulders, and lower.
+            level: drawn([at(-30, 7), at(30, 7)]),
+            low: drawn([at(-26, 24), at(22, 30)]),
+            // Further than his arms are long, and right at his shoulders.
+            far: drawn([at(-30, -60), at(20, -70)]),
+            none: drawn([at(-15, 7), at(15, 7)]),
+        }).toMatchSnapshot();
+    });
+
+    it('stay as they were without a word of them', () => {
+        const { look } = mount();
+        const sleeve = look.element.querySelector('.climb-l .sleeve');
+        const before = sleeve?.getAttribute('d');
+        look.show({ ...calm, pose: 'climb' });
+        expect(sleeve?.getAttribute('d')).toBe(before);
+    });
+});

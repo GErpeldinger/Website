@@ -37,6 +37,7 @@ import { Shake } from './page/shake';
 import { Tornado } from './page/tornado';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
+import type { Backdrop, Perch } from './physics/world';
 import { catches } from './ports/catches';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
@@ -44,6 +45,7 @@ import { stopAll } from './ports/listening';
 import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
+import { measureBackdrop } from './page/backdrop';
 import { sneezes } from './ports/monkey_cigarette';
 import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
@@ -79,6 +81,11 @@ export interface Game {
     // Asks the monkey to carry every broken piece home (`rebuild.requested`), or, if he is
     // already tidying slowly, to hurry. `wish` is the director's: how it should go.
     rebuild(wish?: RebuildWish): void;
+    // Sends the monkey up to the first of these points he has a way to, onto a roof by the one that is said
+    // (`climb.wished`).
+    climb(to: readonly Point[], by?: string): void;
+    // Where he can climb to from the floor and stay, on the page as it is now.
+    readonly perches: readonly Perch[];
     // Changes which elements are pieces, then measures the page again: at once while it is whole and
     // still, or as soon as it is. A later call takes the place of one that waits.
     reshape(change: () => void): void;
@@ -130,7 +137,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const calm = reducedMotion || tier === 'lite';
     const clock = new Clock();
     const now = (): number => clock.now();
-    const visitor = visitorPresence(events);
+    const visitor = visitorPresence(events, clock);
     const shake = new Shake(root, random);
     // What his behaviours know of what happened, from the bus.
     const listening = [
@@ -193,6 +200,8 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     let resizing = false;
     let turning = false;
     let scenery: Scenery | undefined;
+    // Measured when it is asked for, once the page or the picture has changed.
+    let backdrop: Backdrop | undefined;
     let reshaping: (() => void) | undefined;
     let cancelResize: (() => void) | undefined;
 
@@ -206,6 +215,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             clock,
             random,
             calm,
+            tall: !reducedMotion,
+            backdrop: (): Backdrop =>
+                (backdrop ??= measureBackdrop(root, scrollOffset(), scenery)),
         });
         const monkey = world.addMonkey(monkeyX);
         return { world, measured, bounds, monkey };
@@ -396,6 +408,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         reset();
         scene = build(scene.monkey.position.x);
         events.emit('page.measured', undefined);
+        backdrop = undefined;
     };
 
     // What is in play would be lost with the old world, and the monkey starts anew on the floor: he
@@ -458,6 +471,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         engine,
         calm,
         tier,
+        get perches(): readonly Perch[] {
+            return scene.world.climb.perches;
+        },
         get inBackground(): boolean {
             return monkey.motor.away;
         },
@@ -478,6 +494,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         clearScorches: (): void => {
             scorches.clear();
         },
+        climb: live((to: readonly Point[], by?: string) => {
+            events.emit('climb.wished', { to, by });
+        }),
         rebuild: live((wish) => {
             events.emit('rebuild.requested', wish);
         }),
@@ -486,6 +505,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }),
         showScenery: live((shown) => {
             scenery = shown;
+            backdrop = undefined;
         }),
         // Safe to call twice: each step is.
         stop: (): void => {

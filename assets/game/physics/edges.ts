@@ -40,7 +40,7 @@ export interface Hands extends Span {
 }
 
 export interface RoofEdge {
-    readonly index: number;
+    readonly id: string;
     readonly roof: Roof;
     readonly eye: Eye;
     readonly way: RoofWay;

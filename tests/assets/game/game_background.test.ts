@@ -84,9 +84,10 @@ describe('the background', () => {
     });
 
     it('drops him to the ground when it goes, though the loop slept', () => {
-        const { game, run } = seated();
+        const { browser, game, run } = seated();
 
         game.showScenery(undefined);
+        expect(browser.pending).toBe(true);
         run();
 
         expect(monkey().dataset).toMatchObject({

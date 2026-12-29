@@ -12,6 +12,7 @@ import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
     CIGARETTE,
     STEP,
+    type Backdrop,
     type Bounds,
     type PhysicsWorld,
     type PieceSpec,
@@ -33,7 +34,14 @@ import {
     type Page,
 } from '../physics/world_fixture';
 
-export { lay, loosen, put, solid, spec } from '../physics/world_fixture';
+export {
+    cigaretteAt,
+    lay,
+    loosen,
+    put,
+    solid,
+    spec,
+} from '../physics/world_fixture';
 
 // A piece on the floor at 600, to be loosened, and a pinned one up in the page.
 export const pieces = [spec(1, 600, 680), spec(2, 200, 300)];
@@ -51,6 +59,7 @@ interface Options {
     mostFlying?: number;
     // What the background shows at each look.
     scenery?: () => Scenery | undefined;
+    backdrop?: () => Backdrop;
 }
 
 interface Scene {
@@ -92,6 +101,12 @@ export interface Harness {
     rebuild: () => void;
 }
 
+// The roofs that go with the background, if it has any.
+const climbed = (backdrop: Options['backdrop']): Scenery | undefined => {
+    const roofs = backdrop?.().roofs;
+    return roofs && { names: [], roofs, place: () => undefined };
+};
+
 // The monkey, a real body in a real world, driven by the Motor frame by frame.
 export const setup = ({
     specs = [],
@@ -100,11 +115,15 @@ export const setup = ({
     loose = [],
     mostFlying,
     scenery,
+    backdrop,
 }: Options = {}): Harness => {
     const page = openPage();
     const { clock } = page;
     const build = (x: number): Scene => {
-        const world = worldOn(page, specs, bounds && { bounds });
+        const world = worldOn(page, specs, {
+            ...(bounds && { bounds }),
+            ...(backdrop && { backdrop }),
+        });
         return { world, monkey: world.addMonkey(x) };
     };
     let scene = build(monkeyAt);
@@ -121,7 +140,7 @@ export const setup = ({
         clock,
         wake,
         mostFlying,
-        scenery,
+        scenery: scenery ?? ((): Scenery | undefined => climbed(backdrop)),
     });
     const frame = (count = 1, elapsed = STEP): void => {
         for (let i = 0; i < count; i++) {

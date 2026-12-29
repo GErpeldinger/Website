@@ -14,7 +14,7 @@ import {
     upOnto,
 } from '../../../../assets/game/physics/roof_links';
 import type { Link } from '../../../../assets/game/physics/steps';
-import { ROOFS } from './roofs';
+import { BY_PIPE, FURTHER, ROOFS } from './roofs';
 
 type OnRoof = Edge & { roof: RoofEdge; feet: Feet };
 const [barn, cart, last] = roofEdges(ROOFS, []) as [OnRoof, OnRoof, OnRoof];
@@ -36,7 +36,7 @@ describe('along a roof', () => {
         expect(alongRoof(barn.roof, 224, 400, 'walk')).toEqual([
             {
                 type: 'roof',
-                index: 0,
+                id: BY_PIPE,
                 part: 3.5,
                 seconds: way.secondsOf(3, 3.5, 'walk'),
             },
@@ -53,9 +53,9 @@ describe('the way onto a roof', () => {
         expect(link?.spot).toEqual({ edge: barn, by: 'feet', x: 224 });
         expect(link?.steps).toMatchObject([
             { type: 'walk', x: 300 },
-            { type: 'roof', index: 0, part: 1 },
-            { type: 'roof', index: 0, part: 2 },
-            { type: 'roof', index: 0, part: 3 },
+            { type: 'roof', id: BY_PIPE, part: 1 },
+            { type: 'roof', id: BY_PIPE, part: 2 },
+            { type: 'roof', id: BY_PIPE, part: 3 },
         ]);
         expect(link && seconds(link)).toMatchInlineSnapshot(`
           [
@@ -84,7 +84,7 @@ describe('the way down from a roof', () => {
         );
         expect(link?.spot).toEqual({ edge: road, by: 'feet', x: 600 });
         expect(link?.steps).toMatchObject([
-            { type: 'roof', index: 0, part: 0 },
+            { type: 'roof', id: BY_PIPE, part: 0 },
         ]);
         expect(link && seconds(link)).toMatchInlineSnapshot(`
           [
@@ -108,7 +108,7 @@ describe('the way from a roof to the next', () => {
         expect(link?.spot.edge).toBe(last);
         expect(link?.spot.x).toBeCloseTo(984);
         expect(link?.steps).toMatchObject([
-            { type: 'roof', index: 2, part: 7 },
+            { type: 'roof', id: FURTHER, part: 7 },
         ]);
         expect(link && seconds(link)).toMatchInlineSnapshot(`
           [

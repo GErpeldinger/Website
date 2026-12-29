@@ -57,7 +57,7 @@ describe('the typo', () => {
             { type: 'face', direction: 'right' },
             { type: 'send', pieces: [7], path: 'disc', gap: 100, held: true },
             { ...placing, gap: 100 },
-            { type: 'walk', x: 440, through: true },
+            { type: 'go', to: { x: 440 }, through: true },
             { type: 'face', direction: 'left' },
             'typo!',
             { type: 'wait', ms: 700 },
@@ -70,7 +70,7 @@ describe('the typo', () => {
     it('has nothing else to deal when he took no other', () => {
         expect(playing(typo, three.slice(0, 2))?.slice(3, 5)).toEqual([
             { ...placing, gap: 100 },
-            { type: 'walk', x: 440, through: true },
+            { type: 'go', to: { x: 440 }, through: true },
         ]);
     });
 
@@ -78,13 +78,13 @@ describe('the typo', () => {
         // Between the two of them.
         expect(playing(typo, at(150))).toEqual(
             expect.arrayContaining([
-                { type: 'walk', x: 110, through: true },
+                { type: 'go', to: { x: 110 }, through: true },
                 { type: 'face', direction: 'right' },
             ]),
         );
         expect(playing(typo, at(151))).toContainEqual({
-            type: 'walk',
-            x: 191,
+            type: 'go',
+            to: { x: 191 },
             through: true,
         });
     });

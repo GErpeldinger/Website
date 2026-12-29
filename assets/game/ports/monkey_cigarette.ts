@@ -9,8 +9,12 @@ export interface MonkeyCigarette {
     readonly cigarette?: Point;
     // The visitor has the dropped cigarette in hand.
     readonly cigaretteHeld: boolean;
-    // No jump of his gets it: held too high, or lying over his head on a piece of the page.
+    // He can't get it: held higher than he jumps, or up on the page with no way there.
     readonly cigaretteOutOfReach: boolean;
+    // It lies on a piece of the page, higher than his arm goes from the road.
+    readonly cigaretteUp: boolean;
+    // It has lain still for a moment.
+    readonly cigaretteStill: boolean;
 }
 
 declare module '../brain/behaviour' {

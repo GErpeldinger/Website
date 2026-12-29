@@ -1,5 +1,5 @@
 import type { Point } from '../events/game_events';
-import type { Deep, Eye, Roof } from '../ports/scenery';
+import type { Deep, Eye, Roof, Roofs } from '../ports/scenery';
 import type { Pace } from '../ports/monkey';
 import { clamp } from './holds';
 import {
@@ -34,6 +34,12 @@ export const seenFrom = (eye: Eye, { x, y, z }: Deep): Point => {
         y: eye.horizon + (y - eye.horizon) * size,
     };
 };
+
+// A roof and one way onto it, the same at every size of the page: which ways there are changes with it.
+export const idOf = ({ onto, by }: Roof): string => `${onto} by ${by}`;
+
+export const roofOf = ({ all }: Roofs, id: string): Roof | undefined =>
+    all.find((roof) => idOf(roof) === id);
 
 // Along the road, the nearest place he leaves it from.
 export const doorOf = ({ from }: Roof, x: number): number =>

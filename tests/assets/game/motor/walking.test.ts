@@ -1,6 +1,7 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
 import { retargets } from '../../../../assets/game/motor/walking';
+import { ARRIVED } from '../../../../assets/game/physics/monkey_body';
 import { CIGARETTE, MONKEY, STEP } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import {
@@ -19,7 +20,7 @@ describe('walking', () => {
     it('goes to the spot, steps all the way, and ends within 10 px of it', () => {
         const { monkey, last, ask, until, frame } = setup();
 
-        const walk = ask({ type: 'walk', x: 600 });
+        const walk = ask({ type: 'go', to: { x: 600 } });
         frame(5);
         expect(last().gait).toBe('walk');
         expect(walk.outcomes).toEqual([]);
@@ -45,7 +46,7 @@ describe('walking', () => {
             const { monkey, last, ask, frame } = setup();
             const goTo = vi.spyOn(monkey, 'goTo');
 
-            ask({ type: 'walk', x: 800, pace } as MonkeyRequest);
+            ask({ type: 'go', to: { x: 800 }, pace } as MonkeyRequest);
             frame(5);
 
             expect(goTo.mock.calls).toEqual([[800, speed, undefined]]);
@@ -55,9 +56,9 @@ describe('walking', () => {
 
     it('walks again after a run', () => {
         const { last, ask, frame, carryOut } = setup();
-        carryOut({ type: 'walk', x: 500, pace: 'run' });
+        carryOut({ type: 'go', to: { x: 500 }, pace: 'run' });
 
-        ask({ type: 'walk', x: 100 });
+        ask({ type: 'go', to: { x: 100 } });
         frame(5);
 
         expect(last().gait).toBe('walk');
@@ -65,13 +66,13 @@ describe('walking', () => {
 
     it('stays between the walls: he cannot go nearer than his half width', () => {
         const left = setup();
-        const toLeft = left.carryOut({ type: 'walk', x: -50 });
+        const toLeft = left.carryOut({ type: 'go', to: { x: -50 } });
         expect(toLeft).toEqual(['done']);
         expect(left.monkey.position.x).toBeLessThanOrEqual(30);
         expect(left.monkey.position.x).toBeGreaterThanOrEqual(19);
 
         const right = setup();
-        const toRight = right.carryOut({ type: 'walk', x: 2000 });
+        const toRight = right.carryOut({ type: 'go', to: { x: 2000 } });
         expect(toRight).toEqual(['done']);
         expect(right.monkey.position.x).toBeGreaterThanOrEqual(970);
         expect(right.monkey.position.x).toBeLessThanOrEqual(981);
@@ -80,7 +81,7 @@ describe('walking', () => {
     it('is there already when the spot is within 10 px', () => {
         const { motor, carryOut } = setup();
 
-        const walk = carryOut({ type: 'walk', x: 305 });
+        const walk = carryOut({ type: 'go', to: { x: 305 } });
 
         expect(walk).toEqual(['done']);
         expect(motor.busy).toBe(false);
@@ -91,7 +92,7 @@ describe('walking', () => {
             specs: [spec(1, 500, 300, { width: 40, height: 800 })],
         });
 
-        const walk = carryOut({ type: 'walk', x: 800 });
+        const walk = carryOut({ type: 'go', to: { x: 800 } });
 
         expect(walk).toEqual(['failed']);
         expect(monkey.destination).toBeUndefined();
@@ -105,7 +106,7 @@ describe('walking', () => {
             specs: [spec(1, 500, 680, { width: 40, height: 40 })],
         });
 
-        const walk = carryOut({ type: 'walk', x: 800 });
+        const walk = carryOut({ type: 'go', to: { x: 800 } });
 
         expect(walk).toEqual(['done']);
         expect(monkey.position.x).toBeGreaterThan(780);
@@ -113,7 +114,7 @@ describe('walking', () => {
 
     it('waits for the visitor to put him down, then goes on', () => {
         const { world, ask, frame, until, monkey } = setup();
-        const walk = ask({ type: 'walk', x: 800 });
+        const walk = ask({ type: 'go', to: { x: 800 } });
         frame(3);
 
         world.grab(MONKEY, { x: 300, y: 665 });
@@ -128,7 +129,7 @@ describe('walking', () => {
 
     it('is cut short where he is, without an outcome', () => {
         const { monkey, last, ask, frame, motor } = setup();
-        const walk = ask({ type: 'walk', x: 800 });
+        const walk = ask({ type: 'go', to: { x: 800 } });
         frame(10);
 
         walk.task.cancel();
@@ -144,9 +145,9 @@ describe('walking', () => {
 
     it('is cut short for good: cancelling twice, or after the end, does nothing', () => {
         const { ask, until, motor } = setup();
-        const first = ask({ type: 'walk', x: 800 });
+        const first = ask({ type: 'go', to: { x: 800 } });
         first.task.cancel();
-        const second = ask({ type: 'walk', x: 400 });
+        const second = ask({ type: 'go', to: { x: 400 } });
 
         first.task.cancel();
         until(() => second.outcomes.length > 0);
@@ -159,9 +160,9 @@ describe('walking', () => {
 
     it('gives way to the next request, which the old one does not outlive', () => {
         const { monkey, ask, carryOut } = setup();
-        const toRight = ask({ type: 'walk', x: 800 });
+        const toRight = ask({ type: 'go', to: { x: 800 } });
 
-        const toLeft = carryOut({ type: 'walk', x: 100 });
+        const toLeft = carryOut({ type: 'go', to: { x: 100 } });
 
         expect(toRight.outcomes).toEqual(['failed']);
         expect(toLeft).toEqual(['done']);
@@ -170,7 +171,7 @@ describe('walking', () => {
 
     it('goes on in the new world when the page is measured again', () => {
         const harness = setup();
-        const walk = harness.ask({ type: 'walk', x: 800 });
+        const walk = harness.ask({ type: 'go', to: { x: 800 } });
         harness.frame(20);
         const x = harness.monkey.position.x;
 
@@ -191,7 +192,7 @@ describe('walking', () => {
         const harness = setup();
         const goTo = vi.spyOn(harness.monkey, 'goTo');
 
-        harness.ask({ type: 'walk', x: 800 });
+        harness.ask({ type: 'go', to: { x: 800 } });
         harness.frame(30);
 
         expect(goTo).toHaveBeenCalledTimes(1);
@@ -226,7 +227,7 @@ describe('running from the top of a piece', () => {
     it('hangs from it for a moment, drops, and runs on', () => {
         const harness = up();
         const { monkey, ask, heard } = harness;
-        const { outcomes } = ask({ type: 'walk', x: 200, pace: 'run' });
+        const { outcomes } = ask({ type: 'go', to: { x: 200 }, pace: 'run' });
 
         const goes = hangs(harness, outcomes);
 
@@ -242,8 +243,8 @@ describe('running from the top of a piece', () => {
     it('does it once, though he lands on another', () => {
         const harness = up([spec(1, 500, 300), spec(2, 500, 480)]);
         const { outcomes } = harness.ask({
-            type: 'walk',
-            x: 200,
+            type: 'go',
+            to: { x: 200 },
             pace: 'run',
         });
         expect(hangs(harness, outcomes)).toHaveLength(1);
@@ -254,7 +255,11 @@ describe('running from the top of a piece', () => {
         'does not when he goes at a %s: he steps off its end',
         (pace) => {
             const harness = up();
-            const { outcomes } = harness.ask({ type: 'walk', x: 200, pace });
+            const { outcomes } = harness.ask({
+                type: 'go',
+                to: { x: 200 },
+                pace,
+            });
             expect(hangs(harness, outcomes)).toEqual([]);
             expect(outcomes).toEqual(['done']);
         },
@@ -271,8 +276,8 @@ describe('running from the top of a piece', () => {
         harness.frame(20);
         const goTo = vi.spyOn(harness.monkey, 'goTo');
         const { outcomes } = harness.ask({
-            type: 'walk',
-            x: 200,
+            type: 'go',
+            to: { x: 200 },
             pace: 'run',
         });
         expect(hangs(harness, outcomes)).toEqual([]);
@@ -283,7 +288,7 @@ describe('running from the top of a piece', () => {
     it('waits to be on his feet', () => {
         const harness = setup({ specs: [spec(1, 500, 300)] });
         put(harness.monkey, { x: 500, y: 240 }, { x: 0, y: 1 });
-        harness.ask({ type: 'walk', x: 200, pace: 'run' });
+        harness.ask({ type: 'go', to: { x: 200 }, pace: 'run' });
         expect(harness.world.edgeBelow).toBe(true);
         harness.frame();
         expect(harness.world.hang).toBe('failed');
@@ -302,7 +307,7 @@ describe('walking to a spot under what he stands on', () => {
         const { world, monkey, ask, frame } = harness;
         put(monkey, { x: from, y: 280 - 35 });
         frame(30);
-        const { outcomes } = ask({ type: 'walk', x: 500, pace });
+        const { outcomes } = ask({ type: 'go', to: { x: 500 }, pace });
         const stops = new Set<number | undefined>();
         for (let i = 0; i < 600 && outcomes.length === 0; i++) {
             if (monkey.grounded) {
@@ -319,8 +324,23 @@ describe('walking to a spot under what he stands on', () => {
         return [...stops].filter((stop) => stop !== undefined);
     };
 
-    it('goes there first, then down from edge to edge', () => {
-        expect(levels('walk', 380)).toEqual([280, 460, 700]);
+    it('goes there first, then down by his hands, without a stop on the way', () => {
+        expect(levels('walk', 380)).toEqual([280, 700]);
+    });
+
+    it('goes down from as far from it as he may stop', () => {
+        const harness = setup({ specs: [spec(1, 500, 300, { width: 400 })] });
+        put(harness.monkey, { x: 500 + ARRIVED, y: 280 - 35 });
+        harness.frame(30);
+        // He slides by a hair as he settles: only a fixed place is at the limit itself.
+        vi.spyOn(harness.monkey, 'position', 'get').mockReturnValue({
+            ...harness.monkey.position,
+            x: 500 + ARRIVED,
+        });
+        const stepDown = vi.spyOn(harness.world, 'stepDown');
+        harness.ask({ type: 'go', to: { x: 500 }, pace: 'chase' });
+        harness.frame(60);
+        expect(stepDown).toHaveBeenCalled();
     });
 
     it('goes down from where he is, running', () => {
@@ -333,7 +353,7 @@ describe('walking to a spot under what he stands on', () => {
         put(monkey, { x: 490, y: 280 - 35 });
         frame(30);
         put(monkey, { x: 490, y: monkey.position.y });
-        const { outcomes } = ask({ type: 'walk', x: 500 });
+        const { outcomes } = ask({ type: 'go', to: { x: 500 }, pace: 'run' });
         frame();
         put(monkey, { x: 490, y: monkey.position.y });
         motor.step(1);
@@ -356,13 +376,13 @@ describe('walking to a spot under what he stands on', () => {
         frame(60);
         expect(monkey.grounded).toBe(true);
 
-        expect(carryOut({ type: 'walk', x: 500 })).toEqual(['done']);
+        expect(carryOut({ type: 'go', to: { x: 500 } })).toEqual(['done']);
         expect(monkey.onFloor).toBe(true);
     });
 });
 
 describe('walking to his cigarette, wary of what he meets', () => {
-    const wary = { type: 'walk', x: 900, wary: true } as const;
+    const wary = { type: 'go', to: { x: 900 }, wary: true } as const;
     // His cigarette lies at the far side, past a loose block whose near edge is at 550.
     const onHisWay = (): Harness => {
         const harness = setup({
@@ -470,7 +490,7 @@ describe('walking to his cigarette, wary of what he meets', () => {
                 put(monkey, { x: 500 - away, y: 280 - 35 });
                 frame(60);
                 const { x } = cigaretteAt(world);
-                const { outcomes } = ask({ ...wary, x, through });
+                const { outcomes } = ask({ ...wary, to: { x }, through });
                 expect(outcomes).toEqual([]);
                 for (let i = 0; i < 120 && outcomes.length === 0; i++) {
                     frame();
@@ -496,7 +516,7 @@ describe('walking to his cigarette, wary of what he meets', () => {
             frame(60);
             const { x } = cigaretteAt(world);
             put(monkey, { x: x - away, y: monkey.position.y });
-            const { outcomes } = ask({ ...wary, x });
+            const { outcomes } = ask({ ...wary, to: { x } });
             return outcomes;
         };
         expect(from(60)).toEqual(['done']);
@@ -514,7 +534,7 @@ describe('walking to his cigarette, wary of what he meets', () => {
             put(monkey, { x: 500 + away, y: 280 - 35 });
             frame(60);
             const from = monkey.position.x;
-            const { outcomes } = ask({ ...wary, x });
+            const { outcomes } = ask({ ...wary, to: { x } });
             frame(3);
             expect(outcomes).toEqual(['done']);
             frame(60);
@@ -527,7 +547,7 @@ describe('walking to his cigarette, wary of what he meets', () => {
 
     it('is any walk otherwise: it gets there, or not', () => {
         const free = setup();
-        expect(free.carryOut({ ...wary, x: 600 })).toEqual(['done']);
+        expect(free.carryOut({ ...wary, to: { x: 600 } })).toEqual(['done']);
 
         // A pinned block 60 px thick, from the floor up.
         const { carryOut } = setup({
@@ -543,7 +563,7 @@ describe('walking in zero gravity', () => {
         const { monkey, carryOut } = floating(pieces);
         const y = monkey.position.y;
 
-        const walk = carryOut({ type: 'walk', x: 700 });
+        const walk = carryOut({ type: 'go', to: { x: 700 } });
 
         expect(walk).toEqual(['done']);
         expect(Math.abs(monkey.position.x - 700)).toBeLessThanOrEqual(10);
@@ -553,7 +573,7 @@ describe('walking in zero gravity', () => {
     it('swims at 0.6 of his pace: 3.9 px per step at a run', () => {
         const harness = floating([spec(1, 600, 300)]);
         put(harness.monkey, { x: 100, y: 400 });
-        const walk = harness.ask({ type: 'walk', x: 900, pace: 'run' });
+        const walk = harness.ask({ type: 'go', to: { x: 900 }, pace: 'run' });
         const from = harness.monkey.position;
 
         harness.frame(60);
@@ -570,7 +590,7 @@ describe('walking in zero gravity', () => {
         harness.world.restore(3);
         harness.frame(2);
 
-        const walk = harness.carryOut({ type: 'walk', x: 700 }, 3000);
+        const walk = harness.carryOut({ type: 'go', to: { x: 700 } }, 3000);
 
         expect(walk).toEqual(['failed']);
     });
@@ -589,7 +609,7 @@ describe('retargeting', () => {
 describe('standing', () => {
     it('stops walking, and ends once he is upright on his feet', () => {
         const { monkey, ask, frame } = setup();
-        ask({ type: 'walk', x: 800 });
+        ask({ type: 'go', to: { x: 800 } });
         frame(10);
 
         const stand = ask({ type: 'stand' });

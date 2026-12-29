@@ -59,7 +59,7 @@ const carry = (
 const layIt = (playing: Playing): Point => {
     const { game, run } = playing;
     // Far from it, or he would snatch it from the visitor's hand.
-    playing.ask({ type: 'walk', x: 950, pace: 'run' });
+    playing.ask({ type: 'go', to: { x: 950 }, pace: 'run' });
     run(200);
     game.events.emit('monkey.hit', { speed: 9, against: 'piece' });
     run(30);
@@ -84,6 +84,7 @@ const expectTaken = (
     const { heard, run } = playing;
     const { x: hisX, y: hisY } = moved(monkey());
     let lowest = 0;
+    let poses: (string | undefined)[] = [];
 
     carry(
         playing,
@@ -96,6 +97,7 @@ const expectTaken = (
             playing.browser.fireTimeout();
         }
         run(1);
+        poses = [...poses.slice(-60), monkey().dataset.pose];
         lowest = Math.max(lowest, step > 30 ? moved(monkey()).y : 0);
     }
 
@@ -104,7 +106,8 @@ const expectTaken = (
     expect(heard('cig.withheld')).toEqual([]);
     expect(heard('item.freed')).toEqual([]);
     expect(lowest).toBeLessThan(250);
-    expect(monkey().dataset.pose).toBe('perch');
+    // He gets up now and then.
+    expect(poses).toContain('perch');
 };
 
 describe('put down beside his cigarette, which lies on the page', () => {

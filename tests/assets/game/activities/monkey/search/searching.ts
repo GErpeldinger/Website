@@ -20,6 +20,7 @@ export const onStage = (
 ): Searching => {
     const context: LiveContext = {
         cigarette: { x: 600, y: 690 },
+        cigaretteStill: true,
         monkeyX: 300,
         monkeyTop: 630,
         onFloor: true,

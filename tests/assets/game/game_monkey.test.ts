@@ -83,7 +83,7 @@ describe('the monkey', () => {
         const { browser, run, ask } = play();
         expect(browser.pending).toBe(false);
 
-        const outcomes = ask({ type: 'walk', x: 400 });
+        const outcomes = ask({ type: 'go', to: { x: 400 } });
         expect(browser.pending).toBe(true);
         run();
 
@@ -97,7 +97,7 @@ describe('the monkey', () => {
     it('steps while he walks, and faces the way he goes', () => {
         const { run, ask } = play();
 
-        ask({ type: 'walk', x: 400 });
+        ask({ type: 'go', to: { x: 400 } });
         run(10);
 
         expect(monkey().dataset.walking).toBeDefined();
@@ -167,7 +167,7 @@ describe('the monkey', () => {
 
     it('keeps his place when the page is measured again, within the new walls', () => {
         const { run, resize, ask } = play();
-        ask({ type: 'walk', x: 400 });
+        ask({ type: 'go', to: { x: 400 } });
         run();
         const before = moved(monkey());
 

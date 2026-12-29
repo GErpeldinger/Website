@@ -15,16 +15,15 @@ What is left around it. Everything below this section is new.
 
 ## He hangs and climbs
 
-How he moves among the pieces is the most visible gap of version 1, and the cigarette, the hologram and the tornado all need it.
+He goes anywhere he has a way to, on the page and on the house ([architecture.md](architecture.md), Decisions, "A way is found among edges"). What is left:
 
-- He reads the pieces around him: what he can stand on or hold, and the way there. Going down is built, edge after edge under him, with no route. Climbing is written on it. **L**
-- Hanging is built (`physics/grip.ts`): he hangs from an edge, holds on to one the visitor drags him past, slips, and drops. Left on top of a piece, he sits on its edge. Left to do: let go by the visitor, he climbs on it and perches. The projected board is no hold, and no place to stand. **M**
-- Climbing: he pulls himself up, goes from one piece to the next, and climbs down. **M**
-- A grappling hook he takes out now and then, once he climbs by himself: he throws it over a piece and goes up the rope. A gag, not his usual way. **M**
+- A grappling hook he takes out now and then: he throws it over a piece and goes up the rope. One more kind of link. A gag, not his usual way. **M**
+- More steps up in the garden: the bins, and the electricity cabinet by the glass door. Each has to become an object of its own in the scene, with its `holds`. The cabinet is a hop of 0.9 m, and the bins 1.07 m, over his metre. **S**
+- 16 of the 143 sizes of window measured have no way up at all, all of them much taller than wide (375 by 1080, 768 by 1366). Super-monkey gets the cigarette there. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
 
 ## The drone can be caught and broken
 
-Beside the section above if need be: they only share `physics/world.ts`, `game.ts` and the events. It comes before anything that needs the picture to go out.
+It comes before anything that needs the picture to go out.
 
 - The visitor grabs it, throws it, bombs it. The picture follows it, shears, goes out when it falls, and comes back with a sweep. The content's shadows swing with it. A working default, to look at again once built: off its place, it is an ordinary loose body, which strikes pinned pieces by the contact rule, collides with the loose ones, is stopped by the pinned ones, stays within the page and floats in zero gravity; a violent throw knocks it out of its place, and the monkey flinches when it falls on him. **L**
 - The monkey puts it back near the end of the rebuild. While it is up, it projects a ghost outline of each piece's home. **M**
@@ -32,12 +31,10 @@ Beside the section above if need be: they only share `physics/world.ts`, `game.t
 
 ## The cigarette becomes a climb
 
-It joins the two sections above.
+He climbs to it wherever it lies, by the hologram too, and turns super-monkey once he has no way there for 8 s, or after three climbs that the visitor broke by moving it. What is left:
 
-- He jumps and climbs on what the hologram shows (the roof, the car, the letterbox, the bins). A scene says, as data, where he can stand and hold on, as it says where he can sit (`rest`, [hologram.md](hologram.md)). He is the only one it holds: pieces and bombs go through it. When the picture goes out, he falls. **M**
-- He climbs, hangs and jumps from piece to piece to get his cigarette back, by the hologram too. **L**
-- When he turns super-monkey: "out of reach" is one height over the floor today, or his arm's for one that lies on a piece; it becomes "no way there from the pieces still in place", for 8 s. Three failed climbs, the visitor moving the cigarette away each time, also do it: a first value, one named constant, to adjust by playing. **M**
-- Taunting him brings it sooner: the cigarette waved about fast near him, for a while and not in one quick move, counts as a failed climb. Measure the hand's ordinary speeds first, so that a visitor who only carries it away doesn't set it off. **S**
+- When the picture goes out while he is on it, he falls. Today he is put back in front of the page where he is. It needs the drone's section. **M**
+- Taunting him brings super-monkey sooner: the cigarette waved about fast near him, for a while and not in one quick move, counts as a failed climb. Measure the hand's ordinary speeds first, so that a visitor who only carries it away doesn't set it off. **S**
 
 ## The tornado takes him
 

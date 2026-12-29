@@ -1,7 +1,9 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 
-const SCARED_MS = 3000;
+// He is scared for as long as he hangs, and no longer than this many looks.
+const LOOK_MS = 300;
+const LOOKS = 10;
 
 // The visitor drags him past an edge, and he holds on to it. By himself, he knows what he is doing.
 export default defineBehaviour<MonkeyRequest>({
@@ -14,6 +16,11 @@ export default defineBehaviour<MonkeyRequest>({
     lines: ['gripped'],
     *run(_context, act) {
         act.say('gripped');
-        yield { type: 'mood', mood: 'scared', ms: SCARED_MS };
+        for (let look = 0; look < LOOKS; look++) {
+            if (look > 0 && act.context().perched === true) {
+                return;
+            }
+            yield { type: 'mood', mood: 'scared', ms: LOOK_MS };
+        }
     },
 });

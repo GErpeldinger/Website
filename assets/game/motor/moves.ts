@@ -1,10 +1,16 @@
-import type { MonkeyRequest, MonkeyRequestType } from '../ports/monkey';
+import type { Goal } from '../physics/world';
+import type {
+    Destination,
+    MonkeyRequest,
+    MonkeyRequestType,
+} from '../ports/monkey';
 import type { Outcome } from '../ports/motor';
 import { fly, jump } from './airborne';
 import { carry, place } from './carrying';
 import { lose } from './cigarette';
 import { enter } from './enter';
 import { hang } from './hanging';
+import { journey } from './journey';
 import { drag, strain } from './hauling';
 import { kick } from './kick';
 import { misplace } from './misplace';
@@ -35,6 +41,21 @@ const ANYWHERE: ReadonlySet<MonkeyRequestType> = new Set([
     'relight',
 ]);
 
+// What it is on the page now: his cigarette moves, and there is nothing to go for until it lies still.
+const goalOf = (
+    to: Exclude<Destination, { x: number }>,
+    { world }: MoveContext,
+): (() => Goal | undefined) => {
+    if (to === 'cigarette') {
+        return () => {
+            const { lies } = world().quarry;
+            return lies && { reach: { x: lies.x, y: lies.y } };
+        };
+    }
+    const { rest, by } = to;
+    return () => (rest === 'near' ? 'rest' : { rest, by });
+};
+
 // Comes back from the background, then carries out the request as from anywhere.
 const onceBack = (
     request: MonkeyRequest,
@@ -60,8 +81,16 @@ const onceBack = (
     };
 };
 
+// From a roof he goes on to where he wants to be, without coming back first.
+const goesOn = (request: MonkeyRequest, { outing }: MoveContext): boolean =>
+    request.type === 'go' &&
+    outing.roof !== undefined &&
+    !(typeof request.to === 'object' && 'x' in request.to);
+
 export const moveFor = (request: MonkeyRequest, context: MoveContext): Move =>
-    context.outing.away && !ANYWHERE.has(request.type)
+    context.outing.away &&
+    !ANYWHERE.has(request.type) &&
+    !goesOn(request, context)
         ? onceBack(request, context)
         : moveOf(request, context);
 
@@ -109,15 +138,22 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             });
         case 'stand':
             return { steps: stand(context) };
-        case 'walk': {
+        case 'go': {
+            const { to, pace } = request;
+            // The director sends free JSON.
+            if (typeof to !== 'object' || !('x' in to)) {
+                return passingThrough(
+                    journey(context, goalOf(to, context), {
+                        hurries: pace !== undefined && pace !== 'walk',
+                        holds: to === 'cigarette',
+                    }),
+                    halt,
+                );
+            }
             if (request.through === true) {
                 passThrough();
             }
-            const walk = walkTo(
-                context,
-                () => ({ x: request.x }),
-                request.pace,
-            );
+            const walk = walkTo(context, () => ({ x: to.x }), pace);
             return {
                 steps: request.wary
                     ? warily(context, walk, request.through)

@@ -606,6 +606,7 @@ describe('the motor console', () => {
             'enter',
             'face',
             'fly',
+            'go',
             'hang',
             'jump',
             'kick',
@@ -624,7 +625,6 @@ describe('the motor console', () => {
             'strain',
             'topple',
             'visit',
-            'walk',
             'watch',
         ]);
         expect(JSON.parse(field('payload').value)).toEqual(
@@ -661,14 +661,14 @@ describe('the motor console', () => {
     it('sends the request to the Motor, on the body layer, and says how it ended', () => {
         const { motor } = setupWithBody();
 
-        send('walk', '{"type":"walk","x":700}');
+        send('go', '{"type":"go","to":{"x":700}}');
 
-        expect(motor.requests).toEqual([{ type: 'walk', x: 700 }]);
+        expect(motor.requests).toEqual([{ type: 'go', to: { x: 700 } }]);
         expect(motor.layers).toEqual(['body']);
         expect(error().hidden).toBe(true);
         motor.finish('done');
         expect(error().hidden).toBe(false);
-        expect(error().textContent).toBe('monkey walk: done');
+        expect(error().textContent).toBe('monkey go: done');
 
         send('stop', '{"type":"stop"}');
         motor.finish('failed');
@@ -694,11 +694,11 @@ describe('the motor console', () => {
 
     it('clears the last message when it sends, then tells what comes', () => {
         const { motor } = setupWithBody();
-        send('walk', '{"type":"walk","x":700}');
+        send('go', '{"type":"go","to":{"x":700}}');
         motor.finish('done');
         expect(error().hidden).toBe(false);
 
-        send('walk', '{"type":"walk","x":100}');
+        send('go', '{"type":"go","to":{"x":100}}');
 
         expect(error().hidden).toBe(true);
     });
@@ -706,7 +706,7 @@ describe('the motor console', () => {
     it('says when the payload is not JSON, and sends nothing', () => {
         const { motor } = setupWithBody();
 
-        send('walk', '{"type":');
+        send('go', '{"type":');
 
         expect(error().textContent).toMatch(/^Invalid JSON: /);
         expect(motor.requests).toEqual([]);
@@ -1068,7 +1068,9 @@ describe('the poses tab', () => {
 
         buttonIn('poses', 'Run right').click();
 
-        expect(motor.requests).toEqual([{ type: 'walk', x: 920, pace: 'run' }]);
+        expect(motor.requests).toEqual([
+            { type: 'go', to: { x: 920 }, pace: 'run' },
+        ]);
     });
 
     it('says when the monkey has no body', () => {

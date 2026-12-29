@@ -6,7 +6,7 @@ import type {
 } from '../../../../../../assets/game/ports/monkey';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
-import { knowing } from '../acting';
+import { knowing, xOf } from '../acting';
 
 type World = Context & { loosePieces: readonly LoosePiece[] };
 
@@ -30,8 +30,8 @@ const after = (
 ): World => {
     const { loosePieces, carrying = [], monkeyX = 0 } = world;
     switch (request.type) {
-        case 'walk':
-            return { ...world, monkeyX: request.x };
+        case 'go':
+            return { ...world, monkeyX: xOf(request) };
         case 'scoop':
             return {
                 ...world,

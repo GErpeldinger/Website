@@ -15,6 +15,14 @@ export const knowing = (fields: Partial<Context> = {}): Context => ({
     ...fields,
 });
 
+// Where on the road he is sent.
+export const xOf = ({ to }: Extract<MonkeyRequest, { type: 'go' }>): number => {
+    if (typeof to === 'string' || !('x' in to)) {
+        throw new Error('He goes nowhere on the road.');
+    }
+    return to.x;
+};
+
 interface Acting {
     readonly say: Mock<Act['say']>;
     readonly emit: Mock<Act['emit']>;

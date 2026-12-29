@@ -176,7 +176,7 @@ export class Pieces {
 
     // Those the monkey can stand on, or hang from: held still, and not shaking any more.
     edges(): Piece[] {
-        return this.#pinned.filter(
+        return this.pinned.filter(
             ({ planted, traits }) => traits.hangable && !planted?.shaking,
         );
     }
@@ -502,7 +502,8 @@ export class Pieces {
         };
     }
 
-    get #pinned(): Piece[] {
+    // Those held still, at home or in a side of the page.
+    get pinned(): Piece[] {
         return [...this.#pieces.values()].filter(({ pinned }) => pinned);
     }
 

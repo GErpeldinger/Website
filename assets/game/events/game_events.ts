@@ -31,6 +31,10 @@ export type ExitSide = 'top' | 'left' | 'right';
 // blew, or the edge is no hold any more.
 export type SlipCause = 'pulled' | 'broke' | 'hit' | 'blast' | 'gone';
 
+// Why he is not where he was going: nothing leads there, something took him from his way, it lasted too long,
+// what he went for is elsewhere, or something stood in his way.
+export type LostWay = 'no way' | 'taken' | 'too long' | 'moved' | 'blocked';
+
 // Why his cigarette left his mouth: something hit him, he sneezed, or a jet scared him.
 export type CigaretteLoss = 'hit' | 'sneeze' | 'fright';
 
@@ -113,6 +117,8 @@ export interface GameEvents {
     'monkey.landed': { speed: number };
     // His hands closed on the edge of a piece: the visitor drags him past it, or he goes down by it.
     'monkey.gripped': { id: number; by: 'drag' | 'fall' };
+    // On his way onto a roof of the picture he gets on this object of the scene, by a hop or a leap.
+    'monkey.stepped': { on: string };
     // They opened, and not by themselves.
     'monkey.slipped': { cause: SlipCause };
     // A hard collision: a loose piece or a bomb at 7 px per step or more, a fall on the floor at 10.
@@ -130,9 +136,11 @@ export interface GameEvents {
     'cig.discarded': { at: Point };
     // The visitor took the dropped cigarette in hand, at `at`.
     'cig.grabbed': { at: Point };
-    // It has been where no jump of his gets it for 8 s without a break, in the visitor's hand or on a piece. Said again every 8 s
-    // while it lasts: who heard it may have been busy.
+    // It has been where no jump of his gets it for 8 s without a break, in the visitor's hand or on a piece.
+    // Said again every 8 s while it lasts: who heard it may have been busy.
     'cig.withheld': undefined;
+    // He gave up going somewhere.
+    'go.failed': { reason: LostWay };
     // He took it back from the visitor's hand, and it is in his mouth again, unlit.
     'cig.snatched': undefined;
     // The cigarette is lit and in his mouth again.
@@ -169,6 +177,9 @@ export interface GameEvents {
     'squirrel.passing': { at: Point };
     // The director has it come out, on the run of that name or on any. Nothing else says it.
     'squirrel.wished': { run?: string };
+    // The director panel sends the monkey up to the first of these points he has a way to, onto a roof by the one
+    // that is said.
+    'climb.wished': { to: readonly Point[]; by?: string | undefined };
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

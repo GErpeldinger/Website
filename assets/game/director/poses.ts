@@ -83,8 +83,8 @@ export const poseGroups: readonly PoseGroup[] = [
             keys(sides).map((side) => ({
                 label: `${paces[pace]} ${side}`,
                 request: (pageWidth: number): MonkeyRequest => ({
-                    type: 'walk',
-                    x: sides[side](pageWidth),
+                    type: 'go',
+                    to: { x: sides[side](pageWidth) },
                     pace,
                 }),
             })),

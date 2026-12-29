@@ -18,8 +18,8 @@ function* rollOff(act: Act, piece: LoosePiece): Steps<number> {
     act.say('roll');
     if (!isBehind(piece, act.context())) {
         yield {
-            type: 'walk',
-            x: x + Math.sign(x - homeX) * beside,
+            type: 'go',
+            to: { x: x + Math.sign(x - homeX) * beside },
             pace: 'run',
             through: true,
         };

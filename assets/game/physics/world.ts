@@ -16,6 +16,7 @@ import {
     wallBodies,
     type Bounds,
     type PieceSpec,
+    type Backdrop,
 } from './bodies';
 import { Bombs, type BombView } from './bombs';
 import type { CigaretteState, CigaretteView } from './cigarette';
@@ -23,21 +24,27 @@ import { Contacts } from './contacts';
 import type { Spot } from './delivery';
 import { DroppedCigarette } from './dropped_cigarette';
 import { Grip } from './grip';
+import {
+    Climb,
+    type Climbing,
+    type Goal,
+    type Hold,
+    type Out,
+    type RoofSpot,
+    type Way,
+} from './climb';
 import { CIGARETTE, Hand, MONKEY } from './hand';
+import { stayIn } from './in_page';
 import { Ledges } from './ledges';
 import { MonkeyBody } from './monkey_body';
 import { limitSpeed } from './motion';
+import { Quarry } from './quarry';
 import { Pieces, type PieceInfo, type Placement, type Sending } from './pieces';
-import {
-    LEFT_AFTER,
-    WITHHELD_AFTER,
-    Stillness,
-    exitSide,
-    isCalm,
-} from './rules';
+import { Stillness, exitSide, isCalm } from './rules';
 import { seatsUnder, sinkUnder } from './seat';
+import { takeHim } from './take_him';
 import { Tornado, type TornadoView } from './tornado';
-import { Watch } from './watch';
+import { watchHim, type Watch } from './watch';
 
 // The engine runs at a fixed 60 Hz, whatever the display's rate.
 export const STEP = 1000 / 60;
@@ -45,23 +52,32 @@ export const STEP = 1000 / 60;
 // not replayed.
 const MAX_BACKLOG = 50;
 
-const MAX_MONKEY_THROW = 26;
 // Weak enough that everything floats for seconds before it reaches the ceiling.
 const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
 
 export { CIGARETTE, MONKEY };
+export { ontoRoof, onwardFrom, outOf, stillAt } from './courses';
+export type { Course, Limbs, Shown } from './courses';
+export type { Perch } from './climb';
 export type {
+    Backdrop,
     Bounds,
     BombView,
     CigaretteState,
     CigaretteView,
+    Climbing,
+    Goal,
+    Hold,
+    Out,
     PieceInfo,
     PieceSpec,
     Placement,
+    RoofSpot,
     Sending,
     Spot,
     TornadoView,
+    Way,
 };
 
 export interface WorldOptions {
@@ -71,6 +87,10 @@ export interface WorldOptions {
     random: () => number;
     // Reduced motion, or the lite tier: no tornado.
     calm: boolean;
+    // He may jump higher than twice himself. Not under reduced motion.
+    tall: boolean;
+    // What the page shows behind its pieces. Another object once it has changed.
+    backdrop?: () => Backdrop;
 }
 
 // The physics of the page, in one engine: each part has its class, and this one orders the step and
@@ -87,6 +107,10 @@ export class PhysicsWorld {
     readonly #bombs: Bombs;
     readonly #tornado: Tornado;
     readonly #grip: Grip;
+    // His way from hold to hold.
+    readonly climb: Climb;
+    // His way to his cigarette.
+    readonly quarry: Quarry;
     readonly #contacts: Contacts;
     // The monkey out of the page, and his cigarette out of his reach.
     readonly #watches: Watch[];
@@ -124,7 +148,15 @@ export class PhysicsWorld {
             pieces: this.#pieces,
             others: [this.#bombs, this.#cigarette],
         });
-        this.#grip = new Grip({ ...reachable, pieces: this.#pieces, monkey });
+        const holding = { ...reachable, pieces: this.#pieces, monkey };
+        this.#grip = new Grip(holding);
+        this.climb = new Climb({ ...holding, grip: this.#grip });
+        this.quarry = new Quarry({
+            events,
+            monkey,
+            cigarette: this.#cigarette,
+            climb: this.climb,
+        });
         Composite.add(space, wallBodies(bounds));
         this.#contacts = new Contacts(this.#engine, {
             events,
@@ -133,24 +165,10 @@ export class PhysicsWorld {
             hand: this.#hand,
             monkey,
         });
-        this.#watches = [
-            new Watch(clock, LEFT_AFTER, () => {
-                const side = this.monkeyHeld ? undefined : this.#outside();
-                return (
-                    side &&
-                    ((): void => {
-                        events.emit('monkey.left', { side });
-                    })
-                );
-            }),
-            new Watch(clock, WITHHELD_AFTER, () =>
-                this.cigaretteOutOfReach
-                    ? (): void => {
-                          events.emit('cig.withheld', undefined);
-                      }
-                    : undefined,
-            ),
-        ];
+        this.#watches = watchHim(clock, events, {
+            left: () => (this.monkeyHeld ? undefined : this.#outside()),
+            denied: () => this.quarry.isOutOfReach,
+        });
     }
 
     get holding(): boolean {
@@ -169,14 +187,6 @@ export class PhysicsWorld {
     // The visitor has the dropped cigarette in hand.
     get cigaretteHeld(): boolean {
         return this.#cigarette.held;
-    }
-
-    // No jump of his gets it, in the visitor's hand or up on the page.
-    get cigaretteOutOfReach(): boolean {
-        const him = this.#monkey;
-        return this.#cigarette.outOfReach(
-            him && { x: him.position.x, y: him.top },
-        );
     }
 
     // The monkey's body, once he is added.
@@ -202,6 +212,7 @@ export class PhysicsWorld {
             this.#bombs.bodies.length === 0 &&
             this.#pieces.flying.length === 0 &&
             this.#grip.state !== 'hanging' &&
+            this.climb.shown === undefined &&
             !this.#pieces.quivering &&
             !this.#tornado.running &&
             // He falls from the background, or grows back in the hand.
@@ -251,7 +262,13 @@ export class PhysicsWorld {
             return false;
         }
         if (id === MONKEY) {
-            return this.#grabMonkey(at);
+            return takeHim(at, {
+                him: this.#monkey,
+                hand: this.#hand,
+                grip: this.#grip,
+                climb: this.climb,
+                events: this.#options.events,
+            });
         }
         if (id === CIGARETTE) {
             return this.#cigarette.grab(at);
@@ -294,7 +311,11 @@ export class PhysicsWorld {
     // The pieces he can sit on where he stands. None on the floor.
     get seats(): number[] {
         const him = this.#monkey;
-        return him?.grounded && !him.onFloor && !this.#zero && this.monkeyFree
+        return him?.grounded &&
+            !him.away &&
+            !him.onFloor &&
+            !this.#zero &&
+            this.monkeyFree
             ? seatsUnder(this.#pieces.holds(), him.soles)
             : [];
     }
@@ -323,6 +344,7 @@ export class PhysicsWorld {
     // His hands open, or stop looking for an edge, unless the visitor has him: he won't be told then.
     letGoOfEdge(): void {
         if (!this.monkeyHeld) {
+            this.climb.stop();
             this.#grip.open();
         }
     }
@@ -484,20 +506,15 @@ export class PhysicsWorld {
         this.#tornado.blow();
         const held = this.monkeyHeld;
         const monkey = this.#monkey;
-        this.#grip.step({
+        const around = {
             held: this.#hand.pulling(MONKEY),
             weightless: this.#zero,
             windy: this.#tornado.running,
-        });
+        };
+        this.climb.step(around);
+        this.#grip.step(around);
         if (monkey) {
-            monkey.closeIn(
-                this.#zero,
-                isInside(monkey.body, this.#bounds.width),
-            );
-            monkey.rejoin((pinned) =>
-                this.#pieces.overlap(monkey.body, pinned),
-            );
-            monkey.beforeStep(held, this.#zero);
+            this.#ready(monkey, held);
         }
         // A held piece goes as fast as the pointer, and passes it on.
         for (const body of Composite.allBodies(this.#engine.world)) {
@@ -507,6 +524,7 @@ export class PhysicsWorld {
         this.#ledges.follow(this.#zero ? undefined : this.#cigarette.loose);
         Engine.update(this.#engine, STEP);
         const supported = this.#contacts.takeSupport();
+        this.climb.settle();
         monkey?.support(supported);
         if (monkey?.jammed) {
             this.#contacts.letFall();
@@ -528,9 +546,19 @@ export class PhysicsWorld {
             this.#options.events.emit('monkey.landed', landing);
         }
         this.#pieces.deliver(STEP);
+        this.quarry.step();
         for (const watch of this.#watches) {
             watch.step();
         }
+    }
+
+    // Him, before the engine's step.
+    #ready(monkey: MonkeyBody, held: boolean): void {
+        const { width } = this.#bounds;
+        monkey.closeIn(this.#zero, isInside(monkey.body, width));
+        monkey.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
+        monkey.beforeStep(held, this.#zero);
+        stayIn(monkey, width);
     }
 
     #outside(): ExitSide | undefined {
@@ -545,35 +573,5 @@ export class PhysicsWorld {
             ...this.#cigarette.bodies,
             ...this.#pieces.unpinnedBodies,
         ].every((body) => isCalm(body.speed, body.angularSpeed));
-    }
-
-    // The Motor hears whether he was thrown or only put down.
-    #grabMonkey(at: Point): boolean {
-        const monkey = this.#monkey;
-        // Flying, he is too fast for the hand.
-        if (!monkey || monkey.flying) {
-            return false;
-        }
-        const { events } = this.#options;
-        monkey.comeForward();
-        this.#hand.take(
-            {
-                id: MONKEY,
-                body: monkey.body,
-                maxThrow: MAX_MONKEY_THROW,
-                released: (speed, thrown) => {
-                    if (thrown) {
-                        this.#grip.open();
-                        events.emit('monkey.thrown', { speed });
-                    } else {
-                        this.#grip.setDown();
-                        events.emit('monkey.dropped', undefined);
-                    }
-                },
-            },
-            at,
-        );
-        events.emit('monkey.grabbed', { at: { x: at.x, y: at.y } });
-        return true;
     }
 }

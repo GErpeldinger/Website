@@ -1,5 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import { appearanceIn } from '../../../../assets/game/motor/appearance';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import { carrying, pieces, put, setup, spec } from './motor_fixture';
 
@@ -49,7 +50,7 @@ describe('what he looks like', () => {
 
     it('does not step a gait while he tumbles in the middle of a run', () => {
         const { monkey, last, frame, ask } = setup();
-        ask({ type: 'walk', x: 800, pace: 'run' });
+        ask({ type: 'go', to: { x: 800 }, pace: 'run' });
         frame(2);
         expect(last().gait).toBe('run');
 
@@ -62,7 +63,7 @@ describe('what he looks like', () => {
 
     it('says when the visitor has him in hand, and then does not step', () => {
         const { world, monkey, last, frame, ask } = setup();
-        ask({ type: 'walk', x: 800 });
+        ask({ type: 'go', to: { x: 800 } });
         frame(2);
         expect(last().gait).toBe('walk');
 
@@ -181,16 +182,18 @@ describe('seated on the edge of a piece', () => {
         expect(last().pose).toBe('perch');
     });
 
-    it('says how far under his soles it is drawn, only while he sits', () => {
+    it('says how far under his soles it is drawn, seated or on his feet', () => {
         const { monkey, last, frame, ask } = setup({
             specs: [spec(1, 500, 300, { ink: { top: -8, bottom: 20 } })],
         });
         put(monkey, { x: 500, y: 244 });
         frame(20);
-        expect(last().sink).toBeUndefined();
+        expect(last().sink).toBeCloseTo(12, 0);
         ask(PERCH);
         expect(last().sink).toBeCloseTo(12, 0);
-        ask({ type: 'pose', pose: 'smoke' });
+        ask({ type: 'go', to: { x: 200 } });
+        frame(400);
+        expect(monkey.onFloor).toBe(true);
         expect(last().sink).toBeUndefined();
     });
 
@@ -236,5 +239,63 @@ describe('seated on the edge of a piece', () => {
         until(() => monkey.onFloor && last().pose !== 'tumble');
         frame(5);
         expect(last().pose).toBe('stand');
+    });
+});
+
+describe('how far under his body he is drawn', () => {
+    type Situation = Parameters<typeof appearanceIn>[0];
+    const body: Situation['body'] = {
+        flying: false,
+        hanging: false,
+        grounded: true,
+        onFloor: false,
+        tumbling: false,
+        heading: 0,
+        away: false,
+        position: { x: 300, y: 400 },
+        angle: 0,
+    };
+    const situation: Situation = {
+        stance: { pose: 'stand', mood: 'calm', facing: 'right', pace: 'walk' },
+        overlay: {},
+        body,
+        outing: { limbs: undefined, pose: undefined, walking: false },
+        held: false,
+        grip: undefined,
+        cigarette: 'lit',
+        hold: undefined,
+        climbing: undefined,
+        sink: () => 12,
+    };
+
+    it('is as what he stands on up there, in every other case not at all', () => {
+        expect(appearanceIn(situation).sink).toBe(12);
+        for (const over of [
+            { held: true },
+            { grip: 'carry' as const },
+            { body: { ...body, hanging: true } },
+            { body: { ...body, tumbling: true } },
+            { body: { ...body, away: true } },
+            { body: { ...body, flying: true } },
+            { body: { ...body, onFloor: true } },
+        ]) {
+            expect(appearanceIn({ ...situation, ...over }).sink).toBe(
+                undefined,
+            );
+        }
+    });
+
+    it('is as his move says when he climbs, and his hands stay on their hold', () => {
+        const at = { x: 310, y: 350 };
+        const { sink, limbs } = appearanceIn({
+            ...situation,
+            climbing: {
+                pose: 'climb',
+                posture: { sink: 5, hands: [at, at], feet: [at, at] },
+            } as unknown as NonNullable<Situation['climbing']>,
+        });
+        expect(sink).toBe(5);
+        expect(limbs?.hands[0]).toEqual({ x: 10, y: -55 });
+        expect(limbs?.feet[1]).toEqual({ x: 10, y: -55 });
     });
 });

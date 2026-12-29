@@ -15,8 +15,11 @@ export interface Sight {
     readonly cigarette: Point;
     // The visitor has it in hand.
     readonly held: boolean;
-    // It lies on the page, out of his reach.
-    readonly upThere: boolean;
+    // It lies up on the page, higher than his arm goes from the road, and whether he can go there: it lies
+    // still, and there is a way.
+    readonly up: boolean;
+    readonly still: boolean;
+    readonly outOfReach: boolean;
     // Out of his reach, in that hand or up there: super-monkey's to end, no giving up on it.
     readonly withheld: boolean;
     readonly monkeyX: number;
@@ -74,7 +77,9 @@ export const sight = (context: Context): Sight | undefined => {
     return {
         cigarette,
         held,
-        upThere: outOfReach && !held,
+        up: context.cigaretteUp === true && !held,
+        still: context.cigaretteStill === true,
+        outOfReach,
         withheld: outOfReach && superAllowed(context),
         monkeyX,
         monkeyTop,

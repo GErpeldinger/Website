@@ -20,7 +20,8 @@ import type { View } from './view';
 interface Roof {
     // Its edge, from left to right.
     line: Deep[];
-    // What the way goes by: always the same name for the same one.
+    // What it is, and what the way goes by: always the same names for the same ones, at every size.
+    onto: string;
     by: string;
     // Where he can leave the road for it, straight ahead, and where that takes him.
     from: { from: number; to: number }[];
@@ -103,11 +104,12 @@ const holdsOf = (
 ): { edges: Edge[]; pipes: Pipe[] } => {
     const tiles = tilesOf(object);
     return {
-        edges: [...tiles, ...(object.holds ?? [])].map((line) => {
+        edges: [...tiles, ...(object.holds ?? [])].map((line, index) => {
             const points = deep(object, line);
             const [first, last] = [points[0], points.at(-1)] as [Deep, Deep];
             return {
                 object,
+                name: `${object.name} ${String(index + 1)}`,
                 line: points,
                 isHouse: tiles.length > 0,
                 isAcross: last.x - first.x > Math.abs(last.z - first.z),
@@ -170,13 +172,15 @@ export const roofsIn = (scene: Scene, view: View, climber: Jumper): Roof[] => {
                 ),
         },
     );
-    const roofs = chains.flatMap(({ line, by, links, foot, seen, long }) => {
-        const but = seen[0]?.object ?? [];
-        const from = doorsTo(foot, front(foot.z, but), view, climber);
-        return from.length > 0 && seen.every(isShown)
-            ? [{ roof: { line, by, from, foot, links }, long }]
-            : [];
-    });
+    const roofs = chains.flatMap(
+        ({ line, onto, by, links, foot, seen, long }) => {
+            const but = seen[0]?.object ?? [];
+            const from = doorsTo(foot, front(foot.z, but), view, climber);
+            return from.length > 0 && seen.every(isShown)
+                ? [{ roof: { line, onto, by, from, foot, links }, long }]
+                : [];
+        },
+    );
     return roofs
         .filter(({ roof, long }) =>
             roofs.every(

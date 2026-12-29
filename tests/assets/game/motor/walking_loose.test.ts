@@ -37,9 +37,9 @@ describe('walking on what lies on the floor', () => {
                 frame(30);
                 expect(monkey.onFloor).toBe(false);
 
-                expect(carryOut({ type: 'walk', x: 510, pace }, 120)).toEqual([
-                    'done',
-                ]);
+                expect(
+                    carryOut({ type: 'go', to: { x: 510 }, pace }, 120),
+                ).toEqual(['done']);
             }
         },
     );
@@ -58,7 +58,7 @@ describe('walking on what lies on the floor', () => {
         put(monkey, { x: 720, y: FLOOR - 44 - 36 });
         frame(60);
 
-        expect(carryOut({ type: 'walk', x: 900 }, 600)).toEqual(['done']);
+        expect(carryOut({ type: 'go', to: { x: 900 } }, 600)).toEqual(['done']);
         expect(monkey.onFloor).toBe(true);
     });
 
@@ -101,9 +101,9 @@ describe('walking on what lies on the floor', () => {
         'ends in a heap of them at the wall: heap %i',
         (seed) => {
             const { harness, to } = heap(seed);
-            expect(harness.carryOut({ type: 'walk', x: to }, 720)).toHaveLength(
-                1,
-            );
+            expect(
+                harness.carryOut({ type: 'go', to: { x: to } }, 720),
+            ).toHaveLength(1);
         },
     );
 });

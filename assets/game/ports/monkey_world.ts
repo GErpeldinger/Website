@@ -1,3 +1,4 @@
+import type { Point } from '../events/game_events';
 import type { Facing } from './monkey';
 
 // What the game tells the monkey's behaviours of his world: the page's width and where he stands,
@@ -14,6 +15,9 @@ export interface MonkeyWorld {
     readonly grounded: boolean;
     // By his hands, from the edge of a piece.
     readonly hanging: boolean;
+    // Not by his hands, with something to hold or to land on within reach. Asked for only when it matters: his ways
+    // may have to be worked out again for it, and a bomb frees many pieces, one after the other.
+    readonly nearHold: () => boolean;
     // In the page and not in the visitor's hand.
     readonly free: boolean;
     readonly facing: Facing;
@@ -23,6 +27,9 @@ export interface MonkeyWorld {
     readonly inBackground: boolean;
     // The pieces he can sit on where he stands, up in the page.
     readonly seats: readonly number[];
+    // Where he can climb to from the floor, and stay without covering anything, `far` in the background: only
+    // known of a whole page.
+    readonly perches: readonly (Point & { readonly far?: boolean })[];
     readonly perched: boolean;
     // He is at rest there, no longer on his way.
     readonly seated: boolean;

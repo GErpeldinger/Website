@@ -40,7 +40,7 @@ describe('losing the cigarette', () => {
 
     it('is also a reflex’s to ask: it answers on the overlay and leaves the body’s request alone', () => {
         const harness = setup();
-        harness.ask({ type: 'walk', x: 800 });
+        harness.ask({ type: 'go', to: { x: 800 } });
 
         const lose = harness.ask({ type: 'lose', cause: 'hit' }, 'overlay');
 
@@ -64,7 +64,7 @@ describe('losing the cigarette', () => {
         const order: string[] = [];
         harness.events.on('cig.lost', () => {
             order.push('heard');
-            harness.ask({ type: 'walk', x: 800 });
+            harness.ask({ type: 'go', to: { x: 800 } });
         });
 
         harness.motor.perform(
@@ -145,7 +145,7 @@ describe('finding the cigarette again', () => {
         harness.ask({ type: 'pickup' });
         let walk: { outcomes: Outcome[] } | undefined;
         harness.events.on('cig.lit', () => {
-            walk = harness.ask({ type: 'walk', x: 600 });
+            walk = harness.ask({ type: 'go', to: { x: 600 } });
         });
 
         const relight = harness.ask({ type: 'relight' });

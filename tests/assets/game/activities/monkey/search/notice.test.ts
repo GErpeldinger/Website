@@ -48,7 +48,7 @@ describe('noticing and looking', () => {
         advance(359);
         expect(asked()).toBeUndefined();
         advance(1);
-        expect(asked()).toMatchObject({ type: 'walk' });
+        expect(asked()).toMatchObject({ type: 'go' });
     });
 
     it.each([
@@ -74,27 +74,35 @@ describe('going the wrong way first', () => {
     ])('walks 110 px away from a cigarette $side', ({ cigarette, x }) => {
         const { asked } = looked({ cigarette: { x: cigarette, y: 690 } });
 
-        expect(asked()).toEqual({ type: 'walk', x, wary: true });
+        expect(asked()).toEqual({ type: 'go', to: { x }, wary: true });
     });
 
     it('stops 40 px inside the page', () => {
         const atLeft = looked({ monkeyX: 60 });
-        expect(atLeft.asked()).toEqual({ type: 'walk', x: 40, wary: true });
+        expect(atLeft.asked()).toEqual({
+            type: 'go',
+            to: { x: 40 },
+            wary: true,
+        });
 
         const atRight = looked({ monkeyX: 960, cigarette: { x: 100, y: 690 } });
-        expect(atRight.asked()).toEqual({ type: 'walk', x: 960, wary: true });
+        expect(atRight.asked()).toEqual({
+            type: 'go',
+            to: { x: 960 },
+            wary: true,
+        });
     });
 
     it('stops clear of a notch', () => {
         const atLeft = looked({ monkeyX: 100, pageInset: 47 });
-        expect(atLeft.asked()).toMatchObject({ type: 'walk', x: 87 });
+        expect(atLeft.asked()).toMatchObject({ type: 'go', to: { x: 87 } });
 
         const atRight = looked({
             monkeyX: 900,
             cigarette: { x: 100, y: 690 },
             pageInset: 47,
         });
-        expect(atRight.asked()).toMatchObject({ type: 'walk', x: 913 });
+        expect(atRight.asked()).toMatchObject({ type: 'go', to: { x: 913 } });
     });
 
     it('says where is it again once he has gone, if he has not just spoken', () => {
@@ -111,7 +119,7 @@ describe('going the wrong way first', () => {
 });
 
 describe('the visitor taking it meanwhile', () => {
-    const chase = { type: 'walk', x: 340, pace: 'chase', wary: true };
+    const chase = { type: 'go', to: { x: 340 }, pace: 'chase', wary: true };
 
     it('leaves nothing to notice, to look for or to go the wrong way for', () => {
         const { motor, log } = held();

@@ -3,7 +3,7 @@ import { rollHome } from '../../../../../../assets/game/activities/monkey/rebuil
 import type { Context } from '../../../../../../assets/game/brain/behaviour';
 import type { LoosePiece } from '../../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../../assets/game/ports/motor';
-import { acting, knowing } from '../acting';
+import { acting, knowing, xOf } from '../acting';
 import { piece } from '../stage';
 
 const context = (monkeyX?: number, zeroGravity = false): Context =>
@@ -36,9 +36,9 @@ const play = (
         const { value } = step;
         asked.push(value);
         const outcome = outcomes.shift() ?? 'done';
-        if (value.type === 'walk' && outcome === 'done') {
+        if (value.type === 'go' && outcome === 'done') {
             Object.assign(world, {
-                monkeyX: value.x,
+                monkeyX: xOf(value),
                 loosePieces: [piece(1, 500), meanwhile],
             });
         }
@@ -47,8 +47,8 @@ const play = (
     return [...asked, step?.value];
 };
 const walk = (x: number): unknown => ({
-    type: 'walk',
-    x,
+    type: 'go',
+    to: { x },
     pace: 'run',
     through: true,
 });

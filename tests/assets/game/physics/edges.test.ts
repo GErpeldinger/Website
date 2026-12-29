@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { edgesOf, TALL } from '../../../../assets/game/physics/edges';
 import type { Ledge } from '../../../../assets/game/physics/rails';
 import { ledge } from './ledges_fixture';
-import { ROOFS } from './roofs';
+import { BY_CART, BY_PIPE, FURTHER, ROOFS } from './roofs';
 
 const PAGE = { width: 1000, floor: 700 };
 const edges = (...ledges: Ledge[]): ReturnType<typeof edgesOf>['edges'] =>
@@ -101,11 +101,11 @@ describe('the edges of a page', () => {
             roofs: ROOFS,
             texts: [],
         }).edges;
-        expect(all.map(({ roof }) => roof?.index)).toEqual([
+        expect(all.map(({ roof }) => roof?.id)).toEqual([
             undefined,
-            0,
-            1,
-            2,
+            BY_PIPE,
+            BY_CART,
+            FURTHER,
         ]);
     });
 });

@@ -19,9 +19,9 @@ export function* runUp(
     act.say('crooked', undefined, say);
     yield wait(notice);
     yield {
-        type: 'walk',
+        type: 'go',
         // A far one is slapped from a distance rather than run to.
-        x: monkeyX + Math.sign(away) * Math.min(reach, Math.abs(away)),
+        to: { x: monkeyX + Math.sign(away) * Math.min(reach, Math.abs(away)) },
         pace: 'run',
         through: true,
     };

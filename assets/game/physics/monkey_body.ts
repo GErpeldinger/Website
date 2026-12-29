@@ -326,13 +326,14 @@ export class MonkeyBody {
         });
     }
 
-    // Back in the page's own plane where he is, in front of it all until he is on the floor.
-    comeForward(): void {
+    // Back in the page's own plane where he is, in front of it all until he is on the floor, unless his hands
+    // or his feet have something there.
+    comeForward(falls = true): void {
         if (this.#away) {
             this.#away = false;
             Body.setStatic(this.body, false);
             Body.setVelocity(this.body, { x: 0, y: 0 });
-            this.#returning = true;
+            this.#returning = falls;
             this.#through = 'ending';
             this.#filter();
         }

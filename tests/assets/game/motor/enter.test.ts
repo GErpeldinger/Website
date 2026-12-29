@@ -104,7 +104,7 @@ describe('coming back into the page', () => {
 
     it('cuts a walk and stops it', () => {
         const harness = setup();
-        const walk = harness.ask({ type: 'walk', x: 800 });
+        const walk = harness.ask({ type: 'go', to: { x: 800 } });
         harness.frame(5);
 
         const enter = harness.ask({ type: 'enter', from: 'right' });

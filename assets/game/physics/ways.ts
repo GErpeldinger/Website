@@ -27,7 +27,8 @@ export type Start =
     | { id: number; hands: Point };
 
 export interface RoofSpot {
-    readonly roof: number;
+    // As `idOf` names it.
+    readonly roof: string;
     readonly part: number;
 }
 
@@ -391,8 +392,8 @@ export class Ways {
     }
 
     // Not on it yet, he goes on there first.
-    #onRoof({ roof: index, part }: RoofSpot, hurries?: boolean): Link[] {
-        const edge = this.#edges.find(({ roof }) => roof?.index === index);
+    #onRoof({ roof: id, part }: RoofSpot, hurries?: boolean): Link[] {
+        const edge = this.#edges.find(({ roof }) => roof?.id === id);
         if (!edge?.roof) {
             return [];
         }
@@ -405,7 +406,7 @@ export class Ways {
                         ? [
                               {
                                   type: 'roof',
-                                  index,
+                                  id,
                                   part: way.top,
                                   seconds: way.secondsOf(
                                       part,

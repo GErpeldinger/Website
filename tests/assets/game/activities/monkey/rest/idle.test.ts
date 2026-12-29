@@ -21,6 +21,18 @@ describe('having nothing to do', () => {
         ).toBe(true);
     });
 
+    it.each(['monkey/climb_up'])(
+        'is sitting up there after %s, not the climb',
+        (id) => {
+            expect(idle({ perched: true, running: [id] })).toBe(true);
+            // On a roof, he is seated in the picture too.
+            const onRoof = { perched: true, seated: true, inBackground: true };
+            expect(idle({ ...onRoof, running: [id] })).toBe(true);
+            expect(idle({ perched: false, running: [id] })).toBe(false);
+            expect(idle({ running: [id] })).toBe(false);
+        },
+    );
+
     // His feet are on the ground all the way.
     it.each<Changing>([
         { inBackground: false, seated: false },

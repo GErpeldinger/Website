@@ -154,7 +154,7 @@ describe('what the game tells his behaviours', () => {
         run(60);
         lift({ x: 139, y: 770, time: 3000 });
         run();
-        ask({ type: 'walk', x: 800 });
+        ask({ type: 'go', to: { x: 800 } });
         run(40);
         expect(look()?.inHisWay).toEqual([]);
 

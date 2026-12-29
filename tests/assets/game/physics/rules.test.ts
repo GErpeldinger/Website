@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    canCatch,
     blastRadius,
     exitSide,
     LEFT_AFTER,
@@ -78,6 +79,13 @@ describe('isThrow', () => {
     it('counts a release speed of 4 px per step and more', () => {
         expect(isThrow(3.99)).toBe(false);
         expect(isThrow(4)).toBe(true);
+    });
+});
+
+describe('canCatch', () => {
+    it('is under 13 px per step: the end of a long drag, not a throw', () => {
+        expect(canCatch(12.99)).toBe(true);
+        expect(canCatch(13)).toBe(false);
     });
 });
 

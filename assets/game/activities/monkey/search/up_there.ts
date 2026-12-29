@@ -1,0 +1,57 @@
+import { wait, type Act, type Run } from '../../../brain/behaviour';
+import type { MonkeyRequest } from '../../../ports/monkey';
+import { isUnder, type Sight } from './sight';
+
+// He looks up at it before he goes, in ms.
+const LOOK_MS = 350;
+// With no way there, he looks up at it and grumbles this often, for so long.
+const GRUMBLE_EVERY = 3500;
+const GRUMBLE_MS = 900;
+const WAIT = 100;
+
+// What he does about a cigarette that lies up on the page, over one search.
+export class UpThere {
+    #looked = false;
+    #grumbledAt = -Infinity;
+    #wentAt: number | undefined;
+
+    // Not with a piece in his hands: he throws that home first.
+    isDue(act: Act, { up }: Sight): boolean {
+        return up && !act.context().carrying?.length;
+    }
+
+    // Goes and gets it, or, with no way there, stands under it and says so.
+    *seeTo(act: Act, seen: Sight): Run<MonkeyRequest> {
+        // Where it will lie, he can't tell yet.
+        if (!seen.still) {
+            this.#looked = false;
+            yield wait(WAIT);
+        } else if (seen.outOfReach) {
+            yield* this.#grumble(act, seen);
+        } else {
+            if (!this.#looked && seen.onFloor) {
+                this.#looked = true;
+                yield { type: 'pose', pose: 'gaze', ms: LOOK_MS };
+            }
+            const went = yield { type: 'go', to: 'cigarette', pace: 'run' };
+            // He got nowhere: he thinks again.
+            const { now } = act.context();
+            if (went === 'failed' || now === this.#wentAt) {
+                yield wait(WAIT);
+            }
+            this.#wentAt = now;
+        }
+    }
+
+    *#grumble(act: Act, seen: Sight): Run<MonkeyRequest> {
+        if (seen.onFloor && !isUnder(seen)) {
+            yield { type: 'go', to: { x: seen.x }, wary: true };
+        } else if (seen.now - this.#grumbledAt >= GRUMBLE_EVERY) {
+            this.#grumbledAt = seen.now;
+            act.say('upThere', undefined, { force: true });
+            yield { type: 'pose', pose: 'gaze', ms: GRUMBLE_MS };
+        } else {
+            yield wait(WAIT);
+        }
+    }
+}

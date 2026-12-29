@@ -13,6 +13,7 @@ import type {
 import type { MonkeyRequest } from '../../../../../assets/game/ports/monkey';
 import type { LoosePiece } from '../../../../../assets/game/ports/monkey_pieces';
 import type { Outcome } from '../../../../../assets/game/ports/motor';
+import { xOf } from './acting';
 import { piece, pieces, stage, type LiveContext, type Stage } from './stage';
 
 // Rebuild pressed, on a world a test may change. The director's `wish` says how it goes.
@@ -486,8 +487,8 @@ describe('a bomb in the middle of a number', () => {
         };
         const carryOut = (request: MonkeyRequest): Outcome => {
             switch (request.type) {
-                case 'walk':
-                    context.monkeyX = request.x;
+                case 'go':
+                    context.monkeyX = xOf(request);
                     return 'done';
                 case 'scoop': {
                     const outcome = leave(request.pieces);
@@ -556,7 +557,7 @@ describe('a bomb in the middle of a number', () => {
         ['armful', 'scoop', letters],
         ['armful', 'send', letters],
         ['kick', 'kick', letters],
-        ['roll', 'walk', [photo]],
+        ['roll', 'go', [photo]],
         ['roll', 'kick', [photo]],
     ])(
         'has every piece home in the end, a %s cut as he is told to %s',
@@ -585,7 +586,7 @@ describe('a bomb in the middle of a number', () => {
 
     it.each<[Surprise, MonkeyRequest['type']]>([
         ['typo', 'misplace'],
-        ['typo', 'walk'],
+        ['typo', 'go'],
         ['crooked', 'jump'],
         ['topple', 'topple'],
         ['whistle', 'pose'],

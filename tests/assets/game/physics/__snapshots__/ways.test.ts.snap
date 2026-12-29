@@ -29,14 +29,14 @@ exports[`the way from the air > is by what is within his reach, his legs with ro
 
 exports[`the way onto a roof of the picture > is from the road, or from a part of the way 1`] = `
 {
-  "at a run": "roof 0 to 1.00 > roof 0 to 2.00 > roof 0 to 3.00 > roof 0 to 3.49 > 2.440 s",
-  "at a run on it": "roof 0 to 3.49 > 0.199 s",
-  "from the road": "roof 0 to 1.00 > roof 0 to 2.00 > roof 0 to 3.00 > roof 0 to 3.49 > 5.209 s",
+  "at a run": "roof barn by barn 1 to 1.00 > roof barn by barn 1 to 2.00 > roof barn by barn 1 to 3.00 > roof barn by barn 1 to 3.49 > 2.440 s",
+  "at a run on it": "roof barn by barn 1 to 3.49 > 0.199 s",
+  "from the road": "roof barn by barn 1 to 1.00 > roof barn by barn 1 to 2.00 > roof barn by barn 1 to 3.00 > roof barn by barn 1 to 3.49 > 5.209 s",
   "of a roof that is not there": undefined,
-  "on his way": "roof 0 to 3.00 > roof 0 to 3.49 > 2.991 s",
-  "on his way, at a run": "roof 0 to 3.00 > roof 0 to 3.49 > 1.624 s",
-  "on it": "roof 0 to 3.49 > 0.598 s",
-  "on it, at its eave": "roof 0 to 3.49 > 0.967 s",
+  "on his way": "roof barn by barn 1 to 3.00 > roof barn by barn 1 to 3.49 > 2.991 s",
+  "on his way, at a run": "roof barn by barn 1 to 3.00 > roof barn by barn 1 to 3.49 > 1.624 s",
+  "on it": "roof barn by barn 1 to 3.49 > 0.598 s",
+  "on it, at its eave": "roof barn by barn 1 to 3.49 > 0.967 s",
 }
 `;
 

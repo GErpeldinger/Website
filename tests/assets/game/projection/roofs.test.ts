@@ -65,13 +65,14 @@ describe('the roofs of a scene', () => {
     });
 
     it('are the top of the tiles, in the pixels of the road, by a pipe from the floor to its bend', () => {
-        const { line, by, foot, links, from } = onlyRoof(barn());
+        const { line, onto, by, foot, links, from } = onlyRoof(barn());
         const near = (x: number, y: number, z: number): object => ({
             x: expect.closeTo(x) as number,
             y: expect.closeTo(y) as number,
             z: expect.closeTo(z) as number,
         });
         expect(line).toEqual([near(600, 500, 500), near(900, 500, 500)]);
+        expect(onto).toBe('barn 1');
         expect(by).toBe('barn 1');
         expect(foot).toEqual(near(620, 700, 480));
         expect(links).toEqual([

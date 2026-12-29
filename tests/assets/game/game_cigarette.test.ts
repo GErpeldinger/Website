@@ -191,9 +191,9 @@ describe('the cigarette', () => {
         const { x, y } = lying();
         take(select('main'), { x, y }, { x: 600, y });
         playing.run(5);
-        move({ x: 600, y: 120, time: 3100 });
+        move({ x: 600, y: 610, time: 3100 });
         playing.run(8);
-        move({ x: 500, y: 120, time: 3200 });
+        move({ x: 500, y: 610, time: 3200 });
         playing.run(300);
 
         const said = playing.heard('line.said') as { key: string }[];
@@ -276,8 +276,7 @@ describe('the cigarette', () => {
         expect(heard('cig.withheld')).toEqual([]);
         run(60);
         expect(heard('cig.withheld')).toHaveLength(1);
-        // In the middle of a jump, he lands first.
-        run(60);
+        run(5);
         expect(monkey().dataset.pose).toBe('transform');
         run(60);
         expect(monkey().dataset.pose).toBe('fly');

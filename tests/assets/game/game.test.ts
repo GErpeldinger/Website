@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
+import type { Outcome } from '../../../assets/game/ports/motor';
 import type { Spot } from '../../../assets/game/ports/scenery';
 import { visitorActions } from '../../../assets/game/ports/visitor_actions';
 import { byId, lift, move, press, select, selectAll, take } from './dom';
@@ -495,5 +496,34 @@ describe('stopping', () => {
             'tornado.ended',
             'gravity.changed',
         ]);
+    });
+});
+
+describe('climbing', () => {
+    it('is asked for by its points, and the way if there is one to go by', () => {
+        const { game, heard } = play();
+        const to = [{ x: 500, y: 280 }];
+        game.climb(to);
+        game.climb(to, 'pipe');
+        expect(heard('climb.wished')).toEqual([
+            { to, by: undefined },
+            { to, by: 'pipe' },
+        ]);
+    });
+
+    it('is no higher than twice himself under reduced motion', () => {
+        const goes = (reducedMotion: boolean): Outcome[] => {
+            const { ask, resize, run } = play({ reducedMotion });
+            resize({ floor: 870 });
+            run();
+            const outcomes = ask({
+                type: 'go',
+                to: { rest: { x: 500, y: 590 } },
+            });
+            run(20);
+            return outcomes;
+        };
+        expect(goes(false)).toEqual([]);
+        expect(goes(true)).toEqual(['failed']);
     });
 });

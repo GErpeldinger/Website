@@ -32,6 +32,7 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'enter',
         'face',
         'fly',
+        'go',
         'hang',
         'jump',
         'kick',
@@ -50,7 +51,6 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'strain',
         'topple',
         'visit',
-        'walk',
         'watch',
     ]);
     for (const [type, request] of Object.entries(requests)) {

@@ -64,6 +64,8 @@ const directed = (
             restore: vi.fn(),
             rebuild: vi.fn(),
             inBackground: false,
+            perches: [],
+            climb: vi.fn(),
         },
     };
 };

@@ -1,7 +1,7 @@
 import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
-import { climbs } from './climbs';
+import { climbs, type ClimbGame } from './climbs';
 import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
@@ -14,17 +14,17 @@ import { squirrel } from './squirrel';
 
 // What the scenarios call: the game's own actions, so the whole chain runs (physics, events,
 // Brain, look).
-export type ScenarioGame = Pick<
-    Game,
-    | 'events'
-    | 'engine'
-    | 'bomb'
-    | 'tornado'
-    | 'setZeroGravity'
-    | 'restore'
-    | 'rebuild'
-    | 'inBackground'
->;
+export type ScenarioGame = ClimbGame &
+    Pick<
+        Game,
+        | 'events'
+        | 'engine'
+        | 'tornado'
+        | 'setZeroGravity'
+        | 'restore'
+        | 'rebuild'
+        | 'inBackground'
+    >;
 
 export interface Scenario {
     label: string;

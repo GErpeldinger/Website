@@ -1,4 +1,6 @@
 import type { Point } from '../events/game_events';
+import type { Game } from '../game';
+import type { Perch } from '../physics/world';
 import { after, centre, glide, letGo, slide, take } from './hand';
 
 // How far under its place the letter is let go, clear of the text on every width, and how long it is
@@ -19,12 +21,17 @@ const HELD_MS = 1000;
 // He hangs by himself when it blows: a fuse is 1.5 s, and he drops after 0.6 s.
 const FUSE_LEFT_MS = 1250;
 
+export type ClimbGame = Pick<Game, 'bomb' | 'climb' | 'perches'>;
+
 interface Climb {
     label: string;
     note: string;
     // On a page put back.
-    run: (game: { bomb: (at: Point) => void }) => string | undefined;
+    run: (game: ClimbGame) => string | undefined;
 }
+
+const picture = (): Element | null => document.querySelector('[data-pose]');
+const isHere = (): boolean => picture() !== null;
 
 // The pieces that match, the widest first.
 const widest = (selector: string): Element[] =>
@@ -45,7 +52,7 @@ const withHim =
         ) => void,
     ): Climb['run'] =>
     (game) => {
-        const him = document.querySelector('[data-pose]');
+        const him = picture();
         if (!him) {
             return 'The monkey is not on the page.';
         }
@@ -73,8 +80,104 @@ const hangHim = (
     });
 };
 
+// A point is at a place this near it, as the ways have it.
+const NEAR = 40;
+
+const isAt = ({ from, to, y }: Perch, point: Point): boolean =>
+    Math.abs(y - point.y) <= NEAR &&
+    point.x >= from - NEAR &&
+    point.x <= to + NEAR;
+
+// What a place is the top of.
+const nameOf = ({ x, y }: Perch): string => {
+    const under = [
+        ...document.querySelectorAll('[data-physics]:not([data-projected])'),
+    ].find((element) => {
+        const { left, right, top } = element.getBoundingClientRect();
+        return (
+            x >= left + window.scrollX &&
+            x <= right + window.scrollX &&
+            Math.abs(top + window.scrollY - y) <= NEAR
+        );
+    });
+    if (!under) {
+        return 'the house';
+    }
+    return `"${under.textContent.trim() || 'the photo'}"`;
+};
+
+const byHeight = (perches: readonly Perch[]): Perch[] =>
+    perches.toSorted((a, b) => a.y - b.y);
+
+// Sends him to the first of these points he has a way to, or else as high as he can go, and says so.
+const send = (
+    { climb, perches }: ClimbGame,
+    to: readonly Point[],
+    what: string,
+): string | undefined => {
+    const highest = byHeight(perches);
+    climb([...to, ...highest.map(({ x, y }) => ({ x, y }))]);
+    if (to.some((point) => perches.some((perch) => isAt(perch, point)))) {
+        return undefined;
+    }
+    return highest[0]
+        ? `No way to ${what} on a page this size: he goes as high as he can, to ${nameOf(highest[0])}.`
+        : 'There is nothing low enough to climb on this page.';
+};
+
+// Up there by the nearest way, or by the one that is said.
+const onRoof = (
+    { climb, perches }: ClimbGame,
+    by?: string,
+): string | undefined => {
+    const roofs = byHeight(perches).filter(
+        ({ far, by: ways }) =>
+            far === true && (by === undefined || ways?.includes(by) === true),
+    );
+    if (isHere() && roofs.length > 0) {
+        climb(
+            roofs.map(({ x, y }) => ({ x, y })),
+            by,
+        );
+        return undefined;
+    }
+    return by === undefined
+        ? 'There is nobody to climb, or no roof in sight with room for him.'
+        : 'There is nobody to climb, or no such way onto a roof on a page this size.';
+};
+
 // The ways he holds on to the page, for the Scenarios.
 export const climbs: readonly Climb[] = [
+    {
+        label: 'Climb to the name',
+        note: 'Puts the page back and has him climb, hold by hold, to the nearest place on the name where he covers nothing, and sit there.',
+        run: (game): string | undefined => {
+            const letters = [
+                ...document.querySelectorAll('[data-physics="letter"]'),
+            ];
+            if (!isHere() || letters.length === 0) {
+                return 'There is nobody to climb, or no name on the page.';
+            }
+            // The end of the first line has the most room over it.
+            const tops = letters
+                .map((letter) => ({
+                    x: window.scrollX + centre(letter).x,
+                    y: window.scrollY + letter.getBoundingClientRect().top,
+                }))
+                .sort((a, b) => a.y - b.y || b.x - a.x);
+            return send(game, tops, 'the name');
+        },
+    },
+    {
+        label: 'Climb onto the roof',
+        note: 'Puts the page back and has him go through the garden of the hologram, up by a pipe or by the car, never the same way twice in a row, and sit on the roof.',
+        run: (game): string | undefined => onRoof(game),
+    },
+    {
+        label: 'Climb onto the roof by the car',
+        note: 'Puts the page back and has him hop onto the bonnet of the car, then onto its roof, leap to the awning over the front door, and step up to the eave.',
+        run: (game): string | undefined => onRoof(game, 'car awning'),
+    },
     {
         label: 'Slide him into a hole in the name',
         note: 'Puts the page back, pulls a letter out with the hand, then slides him in its place and lets go: he stands on the line below, and gets down by himself.',

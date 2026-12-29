@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { climbs } from '../../../../assets/game/director/climbs';
+import type { Point } from '../../../../assets/game/events/game_events';
+import type { Perch } from '../../../../assets/game/physics/world';
 import { rect } from '../dom';
 import {
     cleanUpAfterEach,
@@ -20,8 +22,22 @@ beforeEach(() => {
 cleanUpAfterEach();
 
 const bomb = vi.fn();
+let perches: Perch[] = [];
+const perch = (from: number, to: number, y: number): Perch => ({
+    x: (from + to) / 2,
+    y,
+    from,
+    to,
+});
+const climb = vi.fn();
 const run = (label: string): string | undefined =>
-    climbs.find((climb) => climb.label === label)?.run({ bomb });
+    climbs
+        .find((each) => each.label === label)
+        ?.run({
+            bomb,
+            climb,
+            perches,
+        });
 const slideIntoName = (): string | undefined =>
     run('Slide him into a hole in the name');
 
@@ -69,6 +85,160 @@ describe('sliding him into a hole in the name', () => {
         place({ physics: 'letter' });
         expect(slideIntoName()).toBe('The monkey is not on the page.');
         expect(seen).toEqual([]);
+    });
+});
+
+describe('climbing', () => {
+    beforeEach(() => {
+        climb.mockClear();
+        perches = [];
+        perches = [];
+        vi.stubGlobal('scrollX', 0);
+        vi.stubGlobal('scrollY', 0);
+    });
+
+    it('is to the end of the first line of the name, or to the next letter there is a way to', () => {
+        place({ pose: 'stand' });
+        place({ physics: 'letter' }, rect(0, 100, 40, 80));
+        place({ physics: 'letter' }, rect(40, 100, 90, 80));
+        place({ physics: 'letter' }, rect(0, 200, 90, 80));
+        perches = [perch(0, 60, 500), perch(20, 60, 210)];
+
+        expect(run('Climb to the name')).toBeUndefined();
+
+        const to = [
+            { x: 85, y: 100 },
+            { x: 20, y: 100 },
+            { x: 45, y: 200 },
+            { x: 40, y: 210 },
+            { x: 30, y: 500 },
+        ];
+        expect(climb.mock.calls).toEqual([[to]]);
+    });
+
+    it('is to the highest place of the roof there is a way to', () => {
+        place({ pose: 'stand' });
+        perches = [
+            perch(120, 160, 300),
+            { ...perch(200, 240, 400), far: true },
+            { ...perch(20, 60, 320), far: true },
+        ];
+        expect(run('Climb onto the roof')).toBeUndefined();
+
+        const [to] = climb.mock.calls[0] as [Point[]];
+        expect(to.slice(0, 2)).toMatchObject([
+            { x: 40, y: 320 },
+            { x: 220, y: 400 },
+        ]);
+    });
+
+    it.each([
+        ['"the photo"', { physics: 'block' }],
+        ['the house', { quiet: '' }],
+    ])(
+        'is as high as he can go with no way there, and says so: %s',
+        (what, data) => {
+            place({ pose: 'stand' });
+            place({ physics: 'letter' }, rect(0, 100, 40, 80));
+            place(data, rect(200, 400, 100, 80));
+            perches = [perch(200, 300, 600), perch(210, 290, 400)];
+
+            expect(run('Climb to the name')).toBe(
+                `No way to the name on a page this size: he goes as high as he can, to ${what}.`,
+            );
+            expect(climb.mock.calls).toEqual([
+                [
+                    [
+                        { x: 20, y: 100 },
+                        { x: 250, y: 400 },
+                        { x: 250, y: 600 },
+                    ],
+                ],
+            ]);
+        },
+    );
+
+    it('takes him where there is a way within 40 px of it', () => {
+        const isThere = (from: number, to: number, y: number): boolean => {
+            document.body.innerHTML = '';
+            place({ pose: 'stand' });
+            place({ physics: 'letter' }, rect(180, 100, 40, 80));
+            perches = [perch(from, to, y)];
+            return run('Climb to the name') === undefined;
+        };
+        expect(isThere(240, 400, 140)).toBe(true);
+        expect(isThere(241, 400, 100)).toBe(false);
+        expect(isThere(20, 160, 60)).toBe(true);
+        expect(isThere(20, 159, 100)).toBe(false);
+        expect(isThere(180, 220, 141)).toBe(false);
+        expect(isThere(180, 220, 59)).toBe(false);
+    });
+
+    it('names what he goes to by what has its top there, on a page scrolled away', () => {
+        const nameAt = (x: number, y: number): string => {
+            document.body.innerHTML = '';
+            vi.stubGlobal('scrollX', 10);
+            vi.stubGlobal('scrollY', 1000);
+            place({ pose: 'stand' });
+            place({ physics: 'letter' }, rect(0, -900, 40, 80));
+            place({ physics: 'link' }, rect(190, -600, 100, 40)).textContent =
+                ' Mail ';
+            perches = [perch(x, x, y)];
+            return (
+                run('Climb to the name')?.replace(/^.* can, to /, '') ?? 'there'
+            );
+        };
+        expect(nameAt(200, 440)).toBe('"Mail".');
+        expect(nameAt(300, 360)).toBe('"Mail".');
+        expect(nameAt(199, 400)).toBe('the house.');
+        expect(nameAt(301, 400)).toBe('the house.');
+        expect(nameAt(250, 441)).toBe('the house.');
+        expect(nameAt(250, 359)).toBe('the house.');
+    });
+
+    it('is onto the roof by the way that is asked for, if it has it', () => {
+        place({ pose: 'stand' });
+        const byCar = 'Climb onto the roof by the car';
+        const none =
+            'There is nobody to climb, or no such way onto a roof on a page this size.';
+        const pipe = { ...perch(20, 60, 320), far: true };
+        perches = [
+            pipe,
+            { ...pipe, by: ['pipe'] },
+            { ...perch(200, 240, 400), far: true, by: ['pipe', 'car awning'] },
+        ];
+        expect(run(byCar)).toBeUndefined();
+        const [to, by] = climb.mock.calls[0] as [Point[], string];
+        expect(to[0]).toMatchObject({ x: 220, y: 400 });
+        expect(by).toBe('car awning');
+
+        perches = [pipe];
+        expect(run(byCar)).toBe(none);
+    });
+
+    it('says so when there is nothing he can climb', () => {
+        place({ pose: 'stand' });
+        place({ physics: 'letter' }, rect(0, 100, 40, 80));
+        expect(run('Climb to the name')).toBe(
+            'There is nothing low enough to climb on this page.',
+        );
+    });
+
+    it('says so when he, the name or the hologram is missing', () => {
+        const noName = 'There is nobody to climb, or no name on the page.';
+        const noRoof =
+            'There is nobody to climb, or no roof in sight with room for him.';
+        place({ physics: 'letter' });
+        perches = [perch(0, 60, 500)];
+        expect(run('Climb to the name')).toBe(noName);
+        expect(run('Climb onto the roof')).toBe(noRoof);
+
+        document.body.innerHTML = '';
+        place({ pose: 'stand' });
+        perches = [];
+        expect(run('Climb to the name')).toBe(noName);
+        expect(run('Climb onto the roof')).toBe(noRoof);
+        expect(climb).not.toHaveBeenCalled();
     });
 });
 

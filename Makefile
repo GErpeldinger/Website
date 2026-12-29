@@ -40,7 +40,7 @@ ROOT := .claude .dockerignore .editorconfig .env .env.dev .env.test .gitattribut
 ROLES := Controller|Enum|Exception|Form|Repository|Service|Twig
 
 .DEFAULT_GOAL := help
-.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test mutation-stamp-test audit audit-test
+.PHONY: help up down prune-images run check layout layout-test php js phpstan rector ecs twig tsc eslint stylelint knip clones sidecar test mutate mutate-php mutate-ts mutate-all prettier fmt hooks clean-tree fold prod-test e2e pictures deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test audit audit-test
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{ printf "  %-14s %s\n", $$1, $$2 }'
@@ -104,7 +104,7 @@ node_modules: package.json pnpm-lock.yaml $(IMAGES) | $(CACHE)
 	$(NODE) sh -c 'pnpm install --frozen-lockfile && touch node_modules'
 
 # Mutation testing comes last: it takes minutes, and a quick check that fails must not wait for it.
-check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test changed-lines-test mutation-stamp-test audit-test mutate ## Run every check CI runs, tests and mutation testing included
+check: layout layout-test php js tsc eslint stylelint knip clones sidecar prettier deploy-test ports-test shard-test changed-lines-test mutation-stamp-test heavy-run-test audit-test mutate ## Run every check CI runs, tests and mutation testing included
 
 layout:
 	@extra=$$(git ls-files | cut -d/ -f1 | sort -u | grep -vxF $(addprefix -e ,$(ROOT)) || :); \
@@ -222,10 +222,14 @@ test: vendor node_modules ## Run the PHP and JavaScript tests
 	$(PHP) $(PEST)
 	$(NODE) $(VITEST)
 
+# Two at once take longer than one after the other, and the slow tests of a survivor may then run out
+# of time, which counts as a kill. The two mutation runs of a target take the lock in turn.
+HEAVY := sh $(TOOLS)/heavy-run.sh
+
 # The commands are part of the stamp of a full run (config/tools/mutation-stamp.sh), word for word:
 # the changed files and every option are in them. No single quote in them.
-MUTATE_CHANGED = $(if $(CHANGED_CLASSES),$(PHP) $(PEST) $(MUTATE) --class="$(CHANGED_CLASSES)",echo "Mutation testing: no PHP class changed since $(BASE).") \
-	&& $(if $(MUTATED_TS),$(NODE) $(STRYKER) --mutate "$(MUTATED_TS)",echo "Mutation testing: no TypeScript source changed since $(BASE).")
+MUTATE_CHANGED = $(if $(CHANGED_CLASSES),$(HEAVY) "mutate PHP" $(PHP) $(PEST) $(MUTATE) --class="$(CHANGED_CLASSES)",echo "Mutation testing: no PHP class changed since $(BASE).") \
+	&& $(if $(MUTATED_TS),$(HEAVY) "mutate TypeScript" $(NODE) $(STRYKER) --mutate "$(MUTATED_TS)",echo "Mutation testing: no TypeScript source changed since $(BASE).")
 # REUSE_STAMP=1, for a push, runs nothing when a full run passed on this exact state.
 mutate: vendor node_modules ## Mutation-test the PHP classes and TypeScript sources changed since BASE (origin/main)
 	@$(if $(ONLY_LINES),sh -c,sh $(TOOLS)/mutation-stamp.sh $(if $(REUSE_STAMP),reuse,record) $(BASE)) '$(MUTATE_CHANGED)'
@@ -237,10 +241,10 @@ mutate: vendor node_modules ## Mutation-test the PHP classes and TypeScript sour
 mutate-all: mutate-php mutate-ts
 
 mutate-php: vendor
-	$(PHP) $(PEST) $(MUTATE) --everything
+	$(HEAVY) $@ $(PHP) $(PEST) $(MUTATE) --everything
 
 mutate-ts: node_modules
-	$(NODE) sh -c '$(if $(SHARD),files=$$(sh $(TOOLS)/shard.sh $(SHARD) $(SHARDS)) && [ -n "$$files" ] && )$(STRYKER) --incremental --incrementalFile $(CACHE)/stryker/incremental$(if $(SHARD),-$(SHARD)).json$(if $(FORCE), --force)$(if $(SHARD), --mutate "$$files")'
+	$(HEAVY) $@ $(NODE) sh -c '$(if $(SHARD),files=$$(sh $(TOOLS)/shard.sh $(SHARD) $(SHARDS)) && [ -n "$$files" ] && )$(STRYKER) --incremental --incrementalFile $(CACHE)/stryker/incremental$(if $(SHARD),-$(SHARD)).json$(if $(FORCE), --force)$(if $(SHARD), --mutate "$$files")'
 
 # The shard script, against a temporary tree of sources.
 shard-test: $(IMAGES)
@@ -250,9 +254,12 @@ shard-test: $(IMAGES)
 changed-lines-test:
 	sh $(TOOLS)/changed-lines-test.sh
 
-# On the host too.
+# On the host too, like the next.
 mutation-stamp-test:
 	sh $(TOOLS)/mutation-stamp-test.sh
+
+heavy-run-test:
+	sh $(TOOLS)/heavy-run-test.sh
 
 # The advisories of the production dependencies: it needs the network and answers differently from
 # one day to the next, so it is not in `check`. CI runs it in its own job, which doesn't gate the

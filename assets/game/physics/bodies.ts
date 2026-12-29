@@ -1,5 +1,6 @@
 import { Bodies, Body, type ICollisionFilter } from 'matter-js';
 import type { PieceKind, Point } from '../events/game_events';
+import type { Roofs } from '../ports/scenery';
 import { densityOf, type Traits } from './kinds';
 
 export interface Bounds {
@@ -10,6 +11,19 @@ export interface Bounds {
     // How far from both sides the monkey stays when he chooses his place: a notch covers less.
     // The pieces go to the edge, and he follows them there.
     inset?: number;
+}
+
+export interface Zone {
+    readonly min: Point;
+    readonly max: Point;
+}
+
+// What the page shows behind its pieces.
+export interface Backdrop {
+    // Where he can climb in the picture, behind all of the page.
+    readonly roofs?: Roofs | undefined;
+    // The text he may not rest over, besides the pieces.
+    readonly texts: readonly Zone[];
 }
 
 // One element of the page, measured: its centre and size in page coordinates.

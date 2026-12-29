@@ -1,11 +1,10 @@
 import { Bodies, Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import type { Edge } from '../../../../assets/game/physics/holds';
+import type { Drawn, Edge } from '../../../../assets/game/physics/holds';
 import {
     edgeUnder,
     seatsUnder,
     sinkUnder,
-    type Drawn,
 } from '../../../../assets/game/physics/seat';
 
 const TOP = 280;

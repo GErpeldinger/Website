@@ -24,13 +24,13 @@ export interface Place {
 }
 
 // A point in the pixels of the road: `x` and `y` as on the page, and how far it is behind it.
-interface Deep extends Point {
+export interface Deep extends Point {
     readonly z: number;
 }
 
 // Where the page is looked at from: the point straight ahead, and how far the eye is from the road. What is
 // `z` behind the page looks `focal / (focal + z)` as big.
-interface Eye {
+export interface Eye {
     readonly center: number;
     readonly horizon: number;
     readonly focal: number;
@@ -44,7 +44,7 @@ interface Span {
 // One move of a way up, from where the one before ends: up a pipe and onto an edge, along what he stands on, a hop
 // from his feet to his feet on an object of the scene, or a leap to an edge that his hands take. `line` is that
 // edge.
-type WayLink = { readonly to: Deep } & (
+export type WayLink = { readonly to: Deep } & (
     | {
           readonly kind: 'pipe';
           readonly pipe: readonly Deep[];
@@ -60,7 +60,7 @@ type WayLink = { readonly to: Deep } & (
 );
 
 // A roof he gets onto, and one way to do it. A roof with several ways is as many of them.
-interface Roof {
+export interface Roof {
     // Its edge, from left to right.
     readonly line: readonly Deep[];
     // What the way goes by: always the same name for the same one.
@@ -71,7 +71,7 @@ interface Roof {
     readonly links: readonly WayLink[];
 }
 
-interface Roofs {
+export interface Roofs {
     readonly eye: Eye;
     readonly all: readonly Roof[];
 }

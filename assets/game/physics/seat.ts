@@ -1,10 +1,10 @@
-import { Vector, type Body } from 'matter-js';
+import type { Body } from 'matter-js';
 import type { Point } from '../events/game_events';
-import { MONKEY_WIDTH, type PieceSpec } from './bodies';
-import { clamp, topAt, topOf, type Edge } from './holds';
+import { MONKEY_WIDTH } from './bodies';
+import { clamp, shapeOf, topAt, topOf, type Drawn, type Edge } from './holds';
 
 // His hips, from his middle to each side.
-const HIPS = 10;
+export const HIPS = 10;
 // Bodies at rest sink a little in one another, and he may sit on what leans, or on a disc.
 const LEVEL = 6;
 
@@ -26,28 +26,6 @@ type Shape = Pick<Body, 'vertices'>;
 const crestOf = (shape: Shape, x: number, side: number): number => {
     const [peak] = [...shape.vertices].sort((a, b) => a.y - b.y);
     return topOf(shape, clamp(peak?.x ?? x, x - side, x + side));
-};
-
-// A piece as the page draws it, which may be lower than its body, or higher.
-export interface Drawn extends Edge {
-    readonly width: number;
-    readonly ink?: PieceSpec['ink'];
-}
-
-const shapeOf = ({ body, width, ink }: Drawn): Shape => {
-    if (!ink) {
-        return body;
-    }
-    const { angle, position } = body;
-    const side = width / 2;
-    return {
-        vertices: [
-            { x: -side, y: ink.top },
-            { x: side, y: ink.top },
-            { x: side, y: ink.bottom },
-            { x: -side, y: ink.bottom },
-        ].map((corner) => Vector.add(position, Vector.rotate(corner, angle))),
-    };
 };
 
 // How far under his soles the highest thing under his hips is drawn, less than 0 when it is over them.

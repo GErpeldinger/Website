@@ -1,0 +1,125 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the way from the air > is as long as what he reaches for is far from his body 1`] = `
+{
+  "as far as he reaches": "drop 513,400 > 0.642 s",
+  "aside and over him": "leap 518,400 > rise 518,400 > 1.795 s",
+  "beside him": "drop 513,400 > 0.542 s",
+  "on his other side": "drop 687,400 > 0.642 s",
+  "too far": undefined,
+  "too far there": undefined,
+}
+`;
+
+exports[`the way from the air > is by what is within his reach, his legs with room under it 1`] = `
+{
+  "as far over it as he reaches": "leap 450,300 > rise 450,300 > 1.842 s",
+  "as far under them as he reaches": "drop 450,500 > 0.642 s",
+  "at his middle": "drop 450,400 > 0.500 s",
+  "further": undefined,
+  "just over his middle": "leap 450,399 > rise 450,399 > 1.700 s",
+  "over his head": "leap 450,350 > rise 450,350 > 1.700 s",
+  "too far under them": undefined,
+  "too low for that, over his middle": "drop 450,625 > 0.500 s",
+  "under his feet": "drop 450,470 > 0.500 s",
+  "with just room for his legs": "leap 450,621 > rise 450,621 > 1.700 s",
+  "with none": "drop 450,622 > 0.500 s",
+}
+`;
+
+exports[`the way onto a roof of the picture > is from the road, or from a part of the way 1`] = `
+{
+  "at a run": "roof 0 to 1.00 > roof 0 to 2.00 > roof 0 to 3.00 > roof 0 to 3.49 > 2.440 s",
+  "at a run on it": "roof 0 to 3.49 > 0.199 s",
+  "from the road": "roof 0 to 1.00 > roof 0 to 2.00 > roof 0 to 3.00 > roof 0 to 3.49 > 5.209 s",
+  "of a roof that is not there": undefined,
+  "on his way": "roof 0 to 3.00 > roof 0 to 3.49 > 2.991 s",
+  "on his way, at a run": "roof 0 to 3.00 > roof 0 to 3.49 > 1.624 s",
+  "on it": "roof 0 to 3.49 > 0.598 s",
+  "on it, at its eave": "roof 0 to 3.49 > 0.967 s",
+}
+`;
+
+exports[`the way to what lies on the page > ends beside it, as far as his arm goes 1`] = `
+{
+  "as far past it as he takes": "leap 500,500 > rise 500,500 > walk 587 > 3.084 s",
+  "beside him already": "0.000 s",
+  "on an edge": "leap 500,500 > 1.500 s",
+  "on his left": "walk 540 > 2.000 s",
+  "on the road, on his right": "walk 460 > 2.000 s",
+  "past its end": "leap 500,500 > reach 541,500 > reach 582,500 > 2.300 s",
+  "past its other end": "leap 500,500 > rise 500,500 > walk 413 > 3.084 s",
+  "too far past it": undefined,
+  "too far past that": undefined,
+  "too high for it": undefined,
+  "under his hand": "0.000 s",
+}
+`;
+
+exports[`the way to what lies on the page > is by his hands where he can’t stand 1`] = `
+{
+  "as far over his head as it goes": "0.000 s",
+  "as low as it goes": "0.000 s",
+  "too far over it": "reach 500,440 > 0.500 s",
+  "too low for it": "drop down > 0.902 s",
+}
+`;
+
+exports[`the way to what lies on the page > starts from past the end of what he stands on 1`] = `
+{
+  "a little over it": "walk 547 > 0.261 s",
+  "a little under it": "walk 547 > 0.261 s",
+  "all of him": "walk 587 > 0.222 s",
+  "half of him": "walk 587 > 0.072 s",
+  "no more": "0.000 s",
+  "too far over it": undefined,
+  "too far under it": undefined,
+}
+`;
+
+exports[`the way to where he can stay > is down by no leap, if he can 1`] = `
+{
+  "high": "lower 700,330 > drop down > 4.285 s",
+  "low": "lower 500,400 > drop down > 4.168 s",
+}
+`;
+
+exports[`the way to where he can stay > is from what he holds, as it hangs, or from the bare hold 1`] = `
+{
+  "another one": "rise 800,400 > 1.100 s",
+  "as near as he takes": "reach 418,400 > rise 418,400 > 1.500 s",
+  "its edge": "rise 500,400 > 1.100 s",
+  "near its end": "reach 418,400 > rise 413,400 > 1.500 s",
+  "past it": "reach 418,400 > rise 418,400 > 1.500 s",
+  "the edge of something else": undefined,
+}
+`;
+
+exports[`the way to where he can stay > is no lower than his feet as he hangs, when there is one 1`] = `
+{
+  "at his feet": "spring 658,379 > rise 658,379 > 2.988 s",
+  "under them": "reach 459,300 > reach 418,300 > spring 262,250 > rise 262,250 > 3.806 s",
+  "with nothing else": "spring 658,380 > rise 658,380 > 2.990 s",
+}
+`;
+
+exports[`the way to where he can stay > is the one nearest to the point he is told, though it takes longer 1`] = `
+{
+  "between": "leap 450,500 > reach 528,480 > rise 528,480 > 3.272 s",
+  "just nearer to the other": "leap 450,500 > rise 450,500 > walk 487 > 2.806 s",
+  "one": "leap 450,500 > rise 450,500 > walk 470 > 2.712 s",
+  "other": "leap 450,500 > reach 528,480 > rise 528,480 > 3.272 s",
+}
+`;
+
+exports[`the way to where he can stay > is to the nearest of the places of an edge 1`] = `
+{
+  "just over it": "walk 600 > 1.500 s",
+  "left": "0.000 s",
+  "near the end of one": "walk 687 > 1.983 s",
+  "right": "0.000 s",
+  "the one he is told, from the other side": "walk 600 > 1.500 s",
+  "too far from it": undefined,
+  "too far over it": undefined,
+}
+`;

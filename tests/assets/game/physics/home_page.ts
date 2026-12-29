@@ -1,5 +1,10 @@
 import { traitsOf } from '../../../../assets/game/physics/kinds';
-import type { Bounds, PieceSpec } from '../../../../assets/game/physics/world';
+import type {
+    Backdrop,
+    Bounds,
+    PieceSpec,
+} from '../../../../assets/game/physics/bodies';
+import { pictureOn } from '../play/picture';
 import type { PieceKind } from '../../../../assets/game/events/game_events';
 
 // The French home page as the game measures it, without the board, at 1280 by 720, 375 by 812 and
@@ -113,12 +118,31 @@ const PAGES: Record<
 
 export type PageName = keyof typeof PAGES;
 
+// Its height, and the board in the hologram's light: left, top, width and height.
+const BOARDS: Record<PageName, readonly number[]> = {
+    desktop: [720, 829.1, 281, 360, 175.3],
+    phone: [812, 16, 403.6, 343, 158.3],
+    small: [568, 16, 377.8, 288, 82.5],
+};
+
+// What the hologram shows there.
+const pictureOf = (name: PageName): Backdrop => {
+    const [height = 0, x = 0, y = 0, wide = 0, high = 0] = BOARDS[name];
+    const { width, floor } = PAGES[name].bounds;
+    return {
+        ...pictureOn({ width, height, ground: floor }),
+        texts: [{ min: { x, y }, max: { x: x + wide, y: y + high } }],
+    };
+};
+
 export const homePage = (
     name: PageName,
-): { bounds: Bounds; specs: PieceSpec[] } => {
+): { bounds: Bounds; specs: PieceSpec[]; backdrop: () => Backdrop } => {
     const { bounds, pieces } = PAGES[name];
+    const backdrop = pictureOf(name);
     return {
         bounds,
+        backdrop: () => backdrop,
         specs: pieces.map(([kind, left, top, width, height], id) => ({
             id,
             kind,

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     isBeyond,
     nearestHold,
-    type Edge,
+    type Drawn,
     type Hold,
 } from '../../../../assets/game/physics/holds';
 
@@ -16,20 +16,20 @@ const piece = (
     width: number,
     height: number,
     { round = false, angle = 0 } = {},
-): Edge => {
+): Drawn => {
     const body = Bodies.rectangle(x, y, width, height);
     Body.setAngle(body, angle);
-    return { body, traits: { round } };
+    return { body, width, traits: { round } };
 };
 
 const from = (
-    edge: Edge,
+    edge: Drawn,
     x: number,
     y: number,
     reach = 1000,
-): Hold<Edge> | undefined => nearestHold([edge], { x, y }, reach, PAGE);
+): Hold<Drawn> | undefined => nearestHold([edge], { x, y }, reach, PAGE);
 
-const at = (edge: Edge, x: number, y = 0): number[] => {
+const at = (edge: Drawn, x: number, y = 0): number[] => {
     const hold = from(edge, x, y);
     return hold ? [hold.at.x, hold.at.y] : [];
 };
@@ -78,6 +78,7 @@ describe('the hold nearest to his hands', () => {
         ];
         const diamond = {
             body: Bodies.fromVertices(500, 300, [corners]),
+            width: 24,
             traits: { round: false },
         };
         expect(diamond.body.vertices[0]?.x).toBe(500);

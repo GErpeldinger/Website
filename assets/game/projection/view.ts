@@ -31,42 +31,57 @@ const NARROW = 860;
 // The page this was drawn on by eye: 1440 by 900 pixels, and this focal length.
 const DRAWN = { width: 1440, height: 900, focal: 1173 };
 
+// What `viewOf` is told of the page: its size, and where its road starts.
+interface Page {
+    width: number;
+    height: number;
+    ground: number;
+}
+
+type Framing = Pick<View, 'focal' | 'center' | 'quiet' | 'drone'>;
+
+const wide = ({ width, height }: Page): Framing => {
+    const size = Math.min(width / DRAWN.width, height / DRAWN.height);
+    return {
+        focal: DRAWN.focal * size,
+        center: width / 2 + 106 * size,
+        quiet: 0.16,
+        drone: { x: width / 2, y: 62 * size, size: 150 * size },
+    };
+};
+
+const tall = ({ width, height }: Page): Framing => ({
+    focal: Math.min(width * 1.2587, height * 0.7),
+    center: width * 0.515,
+    quiet: 0.1,
+    drone: { x: width - 69, y: 52, size: 104 },
+});
+
 // Few steps, so that a resize rarely draws the scene again.
 const densityOf = (focal: number): number =>
     focal < 600 ? 0.4 : focal < 1000 ? 0.7 : focal < 1600 ? 1 : 1.6;
 
 export const viewOf = (
-    {
-        width,
-        height,
-        ground,
-    }: { width: number; height: number; ground: number },
+    page: Page,
     { camera, floor, road }: Pick<Scene, 'camera' | 'floor' | 'road'>,
 ): View => {
+    const { width, height, ground } = page;
     const narrow = width <= NARROW;
-    const focal = narrow
-        ? Math.min(width * 1.2587, height * 0.7)
-        : DRAWN.focal * Math.min(width / DRAWN.width, height / DRAWN.height);
-    const size = focal / DRAWN.focal;
+    const framing = narrow ? tall(page) : wide(page);
+    const { focal, drone } = framing;
     // The farthest floor in sight, at the foot of the page, is where the page's road starts.
     const horizon = ground - (focal * (camera.eye[1] - floor)) / road;
-    const drone = narrow
-        ? { x: width - 69, y: 52, size: 104 }
-        : { x: width / 2, y: 62 * size, size: 150 * size };
     const lens = [drone.x, drone.y + drone.size * 0.107] as const;
     return {
+        ...framing,
         width,
         height,
-        center: narrow ? width * 0.515 : width / 2 + 106 * size,
         horizon,
-        focal,
         base: horizon + focal * 0.063,
         ground,
-        grain: clamp(size ** 0.36, 0.7, 1.5),
-        quiet: narrow ? 0.1 : 0.16,
+        grain: clamp((focal / DRAWN.focal) ** 0.36, 0.7, 1.5),
         density: densityOf(focal),
         narrow,
-        drone,
         lens,
         spread:
             1.19 *

@@ -34,6 +34,8 @@ The sky already follows the visitor's hour; the seasons don't exist yet. When th
 - **By car:** he gets in, speeds up along the road to 88 mph and disappears, two lines of fire left behind him. The sky or the season changes, then he comes back in a flash and parks. It needs the car that drives off ("He has a life and a temper"), and no franchise names or marks.
 - **By hand:** he goes up to the sun or the moon, takes it down and puts the other in its place, or pushes it along its course and the light follows. It needs the climb and the leap towards the sky. It suits the hour better than the season. A colleague's idea.
 
+The winter is a mild one: bare trees, rain, fog, frost in the morning. Snow is a rare event that surprises even him.
+
 ## The hologram and the dock
 
 - The dock, reworked: it was drawn for five tools and will have more to offer. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button. After the drone, and before the first-visit tutorial, which would otherwise be written twice.

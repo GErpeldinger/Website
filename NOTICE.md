@@ -6,7 +6,7 @@ This site, its code and its artwork are all rights reserved: see [LICENSE](LICEN
 
 - **[Impeccable](https://github.com/pbakaus/impeccable)**, Apache License 2.0 ([text and copyright](.claude/skills/impeccable/LICENSE)): `.claude/skills/impeccable/` and `.claude/agents/impeccable-*.md`.
 - **[modern-screenshot](https://github.com/qq15725/modern-screenshot)**, MIT, Copyright (c) 2021-present wxm: `.claude/skills/impeccable/scripts/modern-screenshot.umd.js`.
-- **[Lucide](https://lucide.dev)**, ISC: `templates/partials/icons/grab.html.twig` (its `hand`) and the handle in `rebuild.html.twig` (from its `hammer`).
+- **[Lucide](https://lucide.dev)**, ISC: `templates/partials/icons/grab.html.twig` (its “hand”) and the handle in `templates/partials/icons/rebuild.html.twig` (from its “hammer”).
 
 ## Starting points, changed since
 
@@ -15,11 +15,21 @@ This site, its code and its artwork are all rights reserved: see [LICENSE](LICEN
 
 ## Shipped with the site
 
-- **[Matter.js](https://github.com/liabru/matter-js)**, MIT, Copyright (c) Liam Brummitt and contributors.
-- **[Stimulus](https://github.com/hotwired/stimulus)**, MIT, Copyright © 2021 Basecamp, LLC.
-- **[Baloo 2](https://github.com/EkType/Baloo2)**, SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors ([text](public/licenses/baloo-2.txt)).
+In the browser:
+
+- **[Matter.js](https://github.com/liabru/matter-js)**, MIT, Copyright (c) Liam Brummitt and contributors: `matter-js`.
+- **[Stimulus](https://github.com/hotwired/stimulus)**, MIT, Copyright © 2021 Basecamp, LLC: `@hotwired/stimulus`.
+- **[Baloo 2](https://github.com/EkType/Baloo2)**, SIL Open Font License 1.1, Copyright 2019 The Baloo 2 Project Authors ([text](public/licenses/baloo-2.txt)): `@fontsource/baloo-2`.
 
 The build writes the notices of the bundled packages in `public/build/licenses.md`.
+
+On the server:
+
+- **[Symfony](https://github.com/symfony/symfony)**, MIT, Copyright (c) 2004-present Fabien Potencier: `symfony/*`.
+- **[Doctrine](https://github.com/doctrine)**, MIT, Copyright (c) 2006-2018 Doctrine Project, and 2011 Fabien Potencier for its bundle: `doctrine/*`.
+- **[Vite bundle](https://github.com/lhapaipai/vite-bundle)**, MIT, Copyright (c) 2021-present Hugues Tavernier: `pentatrion/vite-bundle`.
+
+The production image keeps the licence of each of these, and of the packages they bring, in `vendor/`.
 
 ## Licence texts
 

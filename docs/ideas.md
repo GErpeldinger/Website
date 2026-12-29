@@ -36,6 +36,8 @@ The sky already follows the visitor's hour; the seasons don't exist yet. When th
 
 The winter is a mild one: bare trees, rain, fog, frost in the morning. Snow is a rare event that surprises even him.
 
+For the weather, a ritual: he dances in the road, chants and blows his smoke at the sky, until it gathers into clouds and the rain, the fog or the storm comes. Sometimes he gets another weather than the one he called: snow, or a single cloud over his head that puts his cigarette out. A ritual of his own, made up around his cigarette and his keyboard, that borrows from no real people. It needs the weather first: rain, fog, wind and storm in the sky.
+
 ## The hologram and the dock
 
 - The dock, reworked: it was drawn for five tools and will have more to offer. A phone's width only takes five icons, so the rework decides first what stays in sight and what goes behind one button. After the drone, and before the first-visit tutorial, which would otherwise be written twice.

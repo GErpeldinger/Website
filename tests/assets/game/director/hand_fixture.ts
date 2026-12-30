@@ -1,4 +1,4 @@
-import { afterEach, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, onTestFinished, vi } from 'vitest';
 
 // For a file whose tests put elements on the page and take the browser's frames over: the next
 // one starts from an empty page and the browser's own.
@@ -21,10 +21,13 @@ export const place = (data: DOMStringMap, box?: DOMRect): HTMLElement => {
     return element;
 };
 
+interface Frames {
+    pending: () => number;
+    step: (count: number) => void;
+}
+
 // The browser's frames, run by hand, `ms` apart on a clock of their own.
-export const framesEvery = (
-    ms: number,
-): { pending: () => number; step: (count: number) => void } => {
+export const framesEvery = (ms: number): Frames => {
     const callbacks: (() => void)[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) =>
         callbacks.push(callback),
@@ -46,9 +49,7 @@ export const framesEvery = (
 
 export type Seen = [type: string, clientX: number, clientY: number][];
 
-// What the window hears from the pointer until the end of the test.
-export const pointerLog = (...types: string[]): Seen => {
-    const seen: Seen = [];
+const listen = (seen: Seen, types: string[]): Seen => {
     const stop = new AbortController();
     onTestFinished(() => {
         stop.abort();
@@ -64,4 +65,29 @@ export const pointerLog = (...types: string[]): Seen => {
         );
     }
     return seen;
+};
+
+// What the window hears from the pointer until the end of the test.
+export const pointerLog = (...types: string[]): Seen => listen([], types);
+
+// For a file whose tests all watch the hand: the frames, 100 ms apart, and what is pressed and let go of, afresh
+// in each.
+export const watchTheHand = (): { frames: Frames; seen: Seen } => {
+    const seen: Seen = [];
+    let frames: Frames;
+    beforeEach(() => {
+        frames = framesEvery(100);
+        seen.length = 0;
+        listen(seen, ['pointerdown', 'pointerup']);
+    });
+    cleanUpAfterEach();
+    return {
+        frames: {
+            pending: () => frames.pending(),
+            step: (count): void => {
+                frames.step(count);
+            },
+        },
+        seen,
+    };
 };

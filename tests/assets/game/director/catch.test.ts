@@ -3,13 +3,7 @@ import { catchFlying } from '../../../../assets/game/director/catch';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { rect } from '../dom';
-import {
-    cleanUpAfterEach,
-    framesEvery,
-    place,
-    pointerLog,
-    type Seen,
-} from './hand_fixture';
+import { place, watchTheHand } from './hand_fixture';
 
 // A piece of the page 20 px wide, its middle at (x, 500) to begin with, that moves up by `rise` px a
 // frame. The world says it is caught when the hand presses on it, unless he carries it.
@@ -31,16 +25,11 @@ const piece = (
 };
 
 let events: EventBus<GameEvents>;
-let frames: ReturnType<typeof framesEvery>;
-let seen: Seen;
+const { frames, seen } = watchTheHand();
 
 beforeEach(() => {
     events = new EventBus<GameEvents>();
-    frames = framesEvery(100);
-    seen = pointerLog('pointerdown', 'pointerup');
 });
-
-cleanUpAfterEach();
 
 describe('the hand that catches pieces in the air', () => {
     it('takes one that rises, from the second look on, and keeps it for 1.2 s', () => {

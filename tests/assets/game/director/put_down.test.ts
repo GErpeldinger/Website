@@ -4,26 +4,15 @@ import {
     putOnName,
 } from '../../../../assets/game/director/put_down';
 import { rect } from '../dom';
-import {
-    cleanUpAfterEach,
-    framesEvery,
-    place,
-    pointerLog,
-    type Seen,
-} from './hand_fixture';
+import { place, watchTheHand } from './hand_fixture';
 
-let frames: ReturnType<typeof framesEvery>;
-let seen: Seen;
+const { frames, seen } = watchTheHand();
 
 beforeEach(() => {
-    frames = framesEvery(100);
-    seen = pointerLog('pointerdown', 'pointerup');
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
         1000,
     );
 });
-
-cleanUpAfterEach();
 
 // It falls from his mouth: a stick at (300, 690).
 const knockOff = (then: () => void): undefined => {

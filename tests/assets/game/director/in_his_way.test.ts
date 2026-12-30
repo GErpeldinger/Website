@@ -1,23 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { blockHisWay } from '../../../../assets/game/director/in_his_way';
 import { rect } from '../dom';
-import {
-    cleanUpAfterEach,
-    framesEvery,
-    place,
-    pointerLog,
-    type Seen,
-} from './hand_fixture';
+import { place, watchTheHand, type Seen } from './hand_fixture';
 
-let frames: ReturnType<typeof framesEvery>;
-let seen: Seen;
-
-beforeEach(() => {
-    frames = framesEvery(100);
-    seen = pointerLog('pointerdown', 'pointerup');
-});
-
-cleanUpAfterEach();
+const { frames, seen } = watchTheHand();
 
 const screen = (width: number): void => {
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(

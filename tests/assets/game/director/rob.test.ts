@@ -1,22 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { robTwice } from '../../../../assets/game/director/rob';
 import { rect } from '../dom';
-import {
-    cleanUpAfterEach,
-    framesEvery,
-    pointerLog,
-    type Seen,
-} from './hand_fixture';
+import { watchTheHand } from './hand_fixture';
 
-let frames: ReturnType<typeof framesEvery>;
-let seen: Seen;
-
-beforeEach(() => {
-    frames = framesEvery(100);
-    seen = pointerLog('pointerdown', 'pointerup');
-});
-
-cleanUpAfterEach();
+const { frames, seen } = watchTheHand();
 
 const NONE = 'He has no lit cigarette in sight to take.';
 

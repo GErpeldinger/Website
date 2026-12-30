@@ -3,23 +3,9 @@ import { climbs } from '../../../../assets/game/director/climbs';
 import type { Point } from '../../../../assets/game/events/game_events';
 import type { Perch } from '../../../../assets/game/physics/world';
 import { rect } from '../dom';
-import {
-    cleanUpAfterEach,
-    framesEvery,
-    place,
-    pointerLog,
-    type Seen,
-} from './hand_fixture';
+import { place, pointerLog, watchTheHand } from './hand_fixture';
 
-let frames: ReturnType<typeof framesEvery>;
-let seen: Seen;
-
-beforeEach(() => {
-    frames = framesEvery(100);
-    seen = pointerLog('pointerdown', 'pointerup');
-});
-
-cleanUpAfterEach();
+const { frames, seen } = watchTheHand();
 
 const bomb = vi.fn();
 let perches: Perch[] = [];

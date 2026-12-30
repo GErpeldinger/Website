@@ -10,6 +10,10 @@ import type {
 import { CutShort } from './cut_short';
 import { isWait, type Behaviour, type Run, type Step } from './behaviour';
 
+// Requests may end at once: a loop of them that never waits would go on until the call stack overflows. The most
+// a behaviour asks for in one instant is a dozen.
+const MOST_AT_ONCE = 100;
+
 export interface PlaybackOptions<Request extends MotorRequest> {
     motor: Motor<Request>;
     clock: ClockView;
@@ -33,6 +37,9 @@ export class Playback<Request extends MotorRequest> {
     #current: Step<Request> | undefined;
     #stop: (() => void) | undefined;
     #live = true;
+    // How many requests it has made since the game clock last moved.
+    #atOnce = 0;
+    #askedAt: number | undefined;
     #suspended = false;
     // True while the generator itself runs: it cannot be closed from inside.
     // Stryker disable next-line BooleanLiteral: a generator that has not started has nothing to clean up
@@ -96,6 +103,17 @@ export class Playback<Request extends MotorRequest> {
         }
     }
 
+    #fail(error: unknown): void {
+        this.#options.over(this, 'failed', error);
+    }
+
+    #isRunaway(): boolean {
+        const now = this.#options.clock.now();
+        this.#atOnce = now === this.#askedAt ? this.#atOnce + 1 : 1;
+        this.#askedAt = now;
+        return this.#atOnce > MOST_AT_ONCE;
+    }
+
     #cancel(): void {
         this.#stop?.();
         this.#stop = undefined;
@@ -115,7 +133,7 @@ export class Playback<Request extends MotorRequest> {
             if (this.#suspended) {
                 this.#options.dropped(this);
             } else if (this.#live) {
-                this.#options.over(this, 'failed', error);
+                this.#fail(error);
                 return;
             }
             // Suspended, or ended or cut short while it ran: it already ended once, say nothing more.
@@ -161,19 +179,20 @@ export class Playback<Request extends MotorRequest> {
             });
             return;
         }
-        if (this.behaviour.kind === 'line') {
-            this.#options.over(
-                this,
-                'failed',
-                new Error(`The line "${this.behaviour.id}" can only wait.`),
-            );
+        const { id, kind } = this.behaviour;
+        if (kind === 'line') {
+            this.#fail(new Error(`The line "${id}" can only wait.`));
+            return;
+        }
+        if (this.#isRunaway()) {
+            this.#fail(new Error(`"${id}" never stops asking in one instant.`));
             return;
         }
         let task: MotorTask;
         try {
             task = this.#options.motor.perform(step, answer, this.#layer);
         } catch (error) {
-            this.#options.over(this, 'failed', error);
+            this.#fail(error);
             return;
         }
         if (this.#live && this.#step === token) {

@@ -152,6 +152,55 @@ describe('failures', () => {
         expect(s.brain.busy).toBe(false);
     });
 
+    // Asks for so many walks, in rounds with a pause in between.
+    const asking = (walks: number, rounds = 1): Setup => {
+        const s = setup(
+            [
+                behaviour('restless', {
+                    *run(): Run<Walk> {
+                        for (let round = 0; round < rounds; round++) {
+                            for (let to = 1; to <= walks; to++) {
+                                yield walk(to);
+                            }
+                            yield wait(1);
+                        }
+                    },
+                }),
+                behaviour('next', { priority: 5, triggers: ['item.thrown'] }),
+            ],
+            { motor: new FakeMotor({ instant: true }) },
+        );
+        fire(s);
+        return s;
+    };
+
+    it('end a behaviour that asks again and again in the same instant, and free the body', () => {
+        const s = asking(101);
+
+        expect(s.motor.requests).toHaveLength(100);
+        expect(s.log).toEqual(['+restless', '-restless:failed']);
+        expect(s.errors).toEqual([
+            {
+                id: 'restless',
+                error: new Error(
+                    '"restless" never stops asking in one instant.',
+                ),
+            },
+        ]);
+        fire(s, 'item.thrown');
+        expect(s.log.slice(2)).toEqual(['+next', '-next:done']);
+    });
+
+    it('let it ask for as many again once time has passed', () => {
+        const s = asking(100, 2);
+        s.advance(1);
+        s.advance(1);
+
+        expect(s.motor.requests).toHaveLength(200);
+        expect(s.log).toEqual(['+restless', '-restless:done']);
+        expect(s.errors).toEqual([]);
+    });
+
     it('reports a generator that throws while closing', () => {
         const s = setup([
             behaviour('walker', {

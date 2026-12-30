@@ -16,6 +16,8 @@ board:
     empty: '—'
     unknown: pas encore de valeur
     read: Montrer les compteurs sur la ligne électrique
+    alone: 'Un visiteur en ce moment : toi'
+    several: '%count% visiteurs en ce moment, dont toi'
     note: Compteurs anonymes, partagés entre tous les visiteurs.
 dock:
     label: Outils

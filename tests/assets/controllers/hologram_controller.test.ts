@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
         callSquirrel: vi.fn(),
         place: vi.fn(),
         jolt: vi.fn(),
+        gather: vi.fn(),
     };
     return {
         hologram,
@@ -67,9 +68,9 @@ beforeEach(async () => {
     html.dataset.timeOfDay = 'dusk';
     document.body.innerHTML = `
         <div class="backdrop" data-controller="hologram"
-            data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt"></div>
+            data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt board:online@window->hologram#gather"></div>
         <div data-ground></div>
-        <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p>Rest</p>
+        <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p data-clear="9">Rest</p>
         <section data-projectable><i data-meter></i></section><footer data-meter></footer>`;
     application = Application.start();
     application.register('hologram', HologramController);
@@ -93,6 +94,7 @@ describe('the hologram controller', () => {
             backdrop: select('.backdrop'),
             ground: select('[data-ground]'),
             texts: [...document.querySelectorAll('[data-quiet]')],
+            clear: [select('[data-clear]')],
             meters: [select('i'), select('footer')],
             board: select('section'),
             time: 'dusk',
@@ -289,6 +291,27 @@ describe('the hologram controller', () => {
             ['box', ['bombs']],
             ['edge', ['throws', 'repairs']],
         ]);
+    });
+
+    it('tells it how many visitors are online, said before it came too', async () => {
+        const { gather } = mocks.hologram;
+        say('board:online', { online: 2 });
+        say('board:online', { online: 3 });
+        play();
+        await settle();
+        expect(gather.mock.calls).toEqual([[3]]);
+        say('board:online', { online: null });
+        expect(gather).toHaveBeenLastCalledWith(null);
+        say('game:stopped');
+        play();
+        await settle();
+        expect(gather.mock.calls).toEqual([[3], [null], [null]]);
+    });
+
+    it('says that nobody knows until the board does', async () => {
+        play();
+        await settle();
+        expect(mocks.hologram.gather.mock.calls).toEqual([[null]]);
     });
 
     it('shows the monkey the places of the picture, for as long as it is there', async () => {

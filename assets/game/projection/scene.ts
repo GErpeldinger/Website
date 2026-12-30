@@ -35,7 +35,9 @@ export interface Line {
     // The colors of a jolt: what glows, and what is white hot.
     glow: string;
     core: string;
-    // Where a bird sits, as `x`, the first taken first.
+    // The colors of a bird.
+    birds: { body: string; back: string; throat: string };
+    // Where one sits, as `x`, the first taken first.
     seats: [number, ...number[]];
 }
 

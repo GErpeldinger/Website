@@ -88,6 +88,12 @@
        electricity's box. */
     --figure: #7fdcff;
     --figure-shade: rgb(8 40 80);
+    --halo:
+        0 0 3px var(--figure-shade), 0 0 5px var(--figure-shade),
+        0 0 8px var(--figure-shade), 0 0 12px var(--figure-shade);
+
+    /* Behind what the birds of the line say, and the figures under it: the trees or the roof can be there. */
+    --words-shade: rgb(8 40 80 / 80%);
     --bolt: #ffd84d;
     --bolt-lit: #ffe88f;
     --bolt-edge: #a87a12;
@@ -105,6 +111,7 @@
     --step-2: clamp(26px, 3.2vw, 40px);
     --step-legal: 13.5px;
     --step-figure: 21px;
+    --words-beside: var(--space-2xs);
 
     /* The error pages: their text follows the drawing's width (cqw), within a readable range. */
     --step-error-title: clamp(22px, 7.2cqw, 48px);
@@ -267,16 +274,27 @@
 @media (width <= 860px) {
     :root {
         --aside: max(0px, 50vw - 240px);
+
+        /* The lowest the cards can be: over the road, the birds of the power line stand 0.426 of the picture's
+           focal length high (`tall`, projection/view.ts), and a row of figures stands over them. */
+        --page-height: max(100svh, var(--page-low));
+        --cards-low: calc(
+            var(--page-height) - var(--ground-size) - 73px -
+                min(53.6vw, 0.298 * var(--page-height))
+        );
+
+        /* What a higher page adds between the lines of the text, up to the cards. */
+        --loose: calc(var(--cards-y) - 236px);
         --name-size: min(15.5vw, 60px);
         --first-x: calc(var(--aside) + 12px);
-        --first-y: 128px;
+        --first-y: calc(108px + 0.152 * var(--loose));
         --last-x: calc(100vw - var(--aside) - 5.338 * var(--name-size) - 12px);
-        --last-y: 234px;
+        --last-y: calc(168px + 0.5 * var(--loose));
         --role-size: min(8.6vw, 32px);
         --role-x: calc(var(--last-x) + 3px);
-        --role-y: 308px;
+        --role-y: calc(214px + 0.712 * var(--loose));
         --cards-x: calc(50vw + 12px);
-        --cards-y: 368px;
+        --cards-y: clamp(236px, var(--cards-low), 368px);
         --page-low: 540px;
         --step-legal: 13px;
         --legal-width: 58px;
@@ -301,25 +319,17 @@
     }
 }
 
-@media (width <= 860px) and (height <= 720px) {
-    :root {
-        --first-y: 118px;
-        --last-y: 210px;
-        --role-y: 260px;
-        --cards-y: 281px;
-    }
-}
-
 /* A short phone, whose picture needs the room more than its road. */
 @media (width <= 860px) and (height <= 600px) {
     :root {
         --name-size: 46px;
         --last-x: calc(var(--first-x) + 8px);
-        --first-y: 108px;
-        --last-y: 166px;
-        --role-y: 204px;
+        --first-y: calc(98px + 0.48 * var(--loose));
+        --last-y: calc(150px + 0.76 * var(--loose));
+        --role-y: calc(184px + 0.95 * var(--loose));
         --role-size: 26px;
-        --cards-y: 225px;
+        --cards-y: clamp(204px, var(--cards-low), 225px);
+        --loose: calc(var(--cards-y) - 204px);
         --ground-size: 102px;
         --dock-low: 27px;
     }
@@ -351,6 +361,11 @@
             clamp(20px, 100svh - 294px, 46px) + var(--safe-bottom)
         );
         --step-figure: 17px;
+
+        /* The tools are beside them. */
+        --words-beside: calc(
+            var(--dock-side) + var(--tool-size) + var(--space-2xs)
+        );
         --meter-gap: 7px;
         --electricity-width: 48px;
         --electricity-height: 46px;

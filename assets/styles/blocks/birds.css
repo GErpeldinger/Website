@@ -1,0 +1,47 @@
+/* How many visitors are online, over the birds of the power line: seen when they are pointed at
+   (`data-pointed`) or have the focus, and read out all the time. The hologram places it. The page takes the
+   pointer before it, so that a piece can pass there and a bomb be dropped. */
+.birds {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-s);
+}
+
+.birds > .words {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding-inline: var(--space-2xs);
+    color: var(--figure);
+    font-size: var(--step-0);
+    font-weight: var(--weight-bold);
+    white-space: nowrap;
+    background: var(--words-shade);
+    border-radius: var(--space-2xs);
+    opacity: 0;
+    text-shadow: var(--halo);
+    box-shadow: 0 0 var(--space-2xs) var(--space-2xs) var(--words-shade);
+    pointer-events: none;
+
+    /* In the middle of the birds, but inside the page: the line gives where they start, how wide they are, and
+       how high it is free (`--at`). */
+    transform: translate(
+        clamp(
+            var(--space-2xs) - var(--from),
+            (var(--wide) - 100%) / 2,
+            100vw - var(--words-beside) - var(--from) - 100%
+        ),
+        var(--at, 0)
+    );
+    transition: opacity 200ms;
+}
+
+.birds[data-pointed] > .words,
+.birds:focus-visible > .words {
+    opacity: var(--light, 1);
+}

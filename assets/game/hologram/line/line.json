@@ -1,4 +1,6 @@
 {
+    "gap": 4,
+    "aside": { "step": 0.25, "most": 4 },
     "jolt": {
         "lasts": 1000,
         "tail": 150,
@@ -8,10 +10,40 @@
     },
     "figure": {
         "stays": 3000,
+        "first": 6500,
         "least": 84,
+        "plate": 96,
         "most": 150,
         "margin": 8,
         "trees": 24
     },
-    "bird": { "high": 0.45 }
+    "bird": {
+        "high": 0.45,
+        "long": 0.42,
+        "hop": 0.12,
+        "hops": 320,
+        "grace": 5000
+    },
+    "flight": {
+        "lasts": 1900,
+        "apart": 260,
+        "out": 40,
+        "high": { "least": 60, "most": 150 },
+        "bounce": 14
+    },
+    "flock": {
+        "steps": [
+            { "from": 11, "birds": 5 },
+            { "from": 20, "birds": 9 },
+            { "from": 50, "birds": 16 },
+            { "from": 100, "birds": 26 }
+        ],
+        "lasts": 11000,
+        "rest": { "least": 24000, "most": 45000 },
+        "late": 0.14,
+        "spread": 34,
+        "small": 0.7,
+        "over": 105,
+        "sky": 230
+    }
 }

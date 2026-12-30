@@ -4,7 +4,7 @@ import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
 import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
-import type { Moved } from './board_controller';
+import type { Audience, Moved } from './board_controller';
 
 type Playing = Pick<Game, 'tier' | 'events' | 'showScenery' | 'inBackground'>;
 
@@ -16,6 +16,8 @@ const VISIT = 'monkey/sit';
 export default class extends Controller<HTMLElement> {
     #left = new AbortController();
     #hologram: Hologram | undefined;
+    // Told before the hologram is there, too.
+    #online: number | null = null;
 
     override disconnect(): void {
         this.stop();
@@ -43,6 +45,12 @@ export default class extends Controller<HTMLElement> {
     // Some counts moved: his own from the box by the road, another visitor's from the far end of the line.
     jolt({ detail: { actions, own } }: CustomEvent<Moved>): void {
         this.#hologram?.jolt(own ? 'box' : 'edge', actions);
+    }
+
+    // How many visitors are online now, or null while nobody knows.
+    gather({ detail: { online } }: CustomEvent<Audience>): void {
+        this.#online = online;
+        this.#hologram?.gather(online);
     }
 
     get #time(): TimeOfDay {
@@ -96,6 +104,9 @@ export default class extends Controller<HTMLElement> {
                 texts: [
                     ...document.querySelectorAll<HTMLElement>('[data-quiet]'),
                 ],
+                clear: [
+                    ...document.querySelectorAll<HTMLElement>('[data-clear]'),
+                ],
                 meters: [
                     ...document.querySelectorAll<HTMLElement>('[data-meter]'),
                 ],
@@ -119,6 +130,7 @@ export default class extends Controller<HTMLElement> {
                     game.events.emit('squirrel.passing', { at });
                 },
             });
+            this.#hologram?.gather(this.#online);
             this.#tell(game.events, left);
         } catch (error) {
             console.warn(error);

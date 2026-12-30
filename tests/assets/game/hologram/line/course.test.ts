@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
     courseOf,
     farAt,
+    hopAt,
     litAt,
     passesAt,
     placeOn,
     seatsOf,
-    stationsOf,
-    type Course,
 } from '../../../../../assets/game/hologram/line/course';
 import { HOUSE } from '../../../../../assets/game/projection/house';
 import { viewOf } from '../../../../../assets/game/projection/view';
@@ -65,6 +64,12 @@ describe('the way of a jolt', () => {
         expect(farAt(short, 100)).toBeCloseTo(short.long);
         expect(farAt(short, 20)).toBeCloseTo(short.long);
         expect(farAt(short, 1100)).toBeCloseTo(short.long - 1000);
+    });
+
+    it('passes at the top of the pole what stands there, or at its right', () => {
+        expect(farAt(course, 899)).toBeCloseTo(301);
+        expect(farAt(course, 900)).toBe(course.top);
+        expect(farAt(course, 950)).toBe(course.top);
     });
 
     it('goes on past the very edge it leaves by', () => {
@@ -126,67 +131,20 @@ describe('the way of a jolt', () => {
 
 describe('the seats of the birds', () => {
     it('are on the wire, with the size of a metre there', () => {
-        const [first, second, ...more] = seatsOf(lineScene, line, view);
+        const [first, second, ...more] = seatsOf(lineScene, line, view) ?? [];
         expect(more).toEqual([]);
         near(first ?? { x: 0, y: 0 }, 800, 300);
         near(second ?? { x: 0, y: 0 }, 700, 300);
         expect(first?.metre).toBeCloseTo(100);
     });
-});
-
-describe('the places of the figures', () => {
-    const seats = seatsOf(lineScene, line, view);
-    const places = (
-        count: number,
-        width = 1000,
-        from: Course = course,
-    ): number[][] =>
-        stationsOf(from, seats, count, { ...view, width }).map(({ x, y }) =>
-            [x, y].map(Math.round),
+    it('may be some metres aside, but none past the pole', () => {
+        const [first, second] = seatsOf(lineScene, line, view, -1.5) ?? [];
+        near(first ?? { x: 0, y: 0 }, 650, 300);
+        near(second ?? { x: 0, y: 0 }, 550, 300);
+        expect(seatsOf(lineScene, line, view, 0.875)?.[0]?.x).toBeCloseTo(
+            887.5,
         );
-
-    it('are side by side at the left of the birds, no further apart than needed', () => {
-        // The birds start at 700: a figure takes 150 at most.
-        expect(places(4)).toEqual([
-            [83, 300],
-            [233, 300],
-            [383, 300],
-            [533, 300],
-        ]);
-        expect(places(6).at(-1)).toEqual([635, 300]);
-    });
-
-    it('are over the birds where these leave them no room', () => {
-        expect(places(10)).toEqual([
-            ...[50, 134, 218, 302, 386, 470, 554, 638].map((x) => [x, 300]),
-            [722, 255],
-            [806, 255],
-        ]);
-    });
-
-    it('stay on the wire up to the first bird, and on to the end of the wire', () => {
-        const first = { x: 92, y: 300, metre: 100 };
-        expect(
-            stationsOf(course, [first], 2, view).map(({ y }) => Math.round(y)),
-        ).toEqual([300, 255]);
-        const whole = courseOf(
-            lineScene,
-            line,
-            lineView({ center: 1683 }),
-            Infinity,
-        );
-        const [last] = stationsOf(whole, seats, 4, view);
-        expect(last?.x).toBe(83);
-        expect(last?.far).toBeCloseTo(whole.long);
-    });
-
-    it('all fit in the page, however little it has', () => {
-        expect(places(4, 232).map(([x]) => x)).toEqual([33, 83, 133, 183]);
-    });
-
-    it('know how far along the way they are', () => {
-        const [first] = stationsOf(course, seats, 4, view);
-        near(placeOn(course, first?.far ?? 0), 83, 300);
+        expect(seatsOf(lineScene, line, view, 0.88)).toBeUndefined();
     });
 });
 
@@ -198,6 +156,14 @@ describe('the time of a jolt', () => {
         expect(passesAt(course, 'box', long / 4)).toBeCloseTo(250);
         expect(passesAt(course, 'edge', long / 4)).toBeCloseTo(750);
         expect(passesAt(course, 'edge', long)).toBe(0);
+    });
+
+    it('gives a bird a jump of a third of a second as it passes', () => {
+        const short = { points: [], top: 0, long: 100 };
+        expect(hopAt(short, 'box', 50, 340)).toBe(-0.5);
+        expect(hopAt(short, 'edge', 50, 660)).toBe(0.5);
+        expect(hopAt(short, 'edge', 50, 819)).toBeCloseTo(1);
+        expect(hopAt(short, 'edge', 50, 820)).toBeUndefined();
     });
 
     it('lights the way behind it, from the box to the edge of the page', () => {

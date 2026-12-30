@@ -19,6 +19,7 @@
 @import url('./blocks/legal.css') layer(blocks);
 @import url('./blocks/meter.css') layer(blocks);
 @import url('./blocks/figure.css') layer(blocks);
+@import url('./blocks/birds.css') layer(blocks);
 @import url('./blocks/dock.css') layer(blocks);
 @import url('./blocks/notice.css') layer(blocks);
 @import url('./exceptions.css') layer(exceptions);

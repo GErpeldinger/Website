@@ -39,6 +39,8 @@ const mocks = vi.hoisted(() => ({
 interface FakeLine {
     options: LineOptions;
     place: Mock;
+    arrive: Mock;
+    gather: Mock;
     jolt: Mock;
     vanish: Mock;
     stop: Mock;
@@ -49,6 +51,8 @@ vi.mock('../../../../assets/game/projection/project', { spy: true });
 vi.mock('../../../../assets/game/hologram/line/line', () => ({
     PowerLine: class implements FakeLine {
         place = vi.fn();
+        arrive = vi.fn();
+        gather = vi.fn();
         jolt = vi.fn();
         vanish = vi.fn();
         stop = vi.fn();
@@ -688,7 +692,13 @@ describe('what the page has in the picture', () => {
             deep: 1,
             lid: { high: 6, over: 3 },
         },
-        line: { object: 'pole', glow: 'blue', core: 'blue', seats: [0] },
+        line: {
+            object: 'pole',
+            glow: 'blue',
+            core: 'blue',
+            birds: { body: 'blue', back: 'blue', throat: 'blue' },
+            seats: [0],
+        },
     };
     const hang = (
         options: Partial<HologramOptions> = {},
@@ -708,7 +718,7 @@ describe('what the page has in the picture', () => {
     beforeEach(() => {
         board = document.createElement('section');
         board.innerHTML =
-            '<p data-figure="bombs"></p><i data-meter="electricity"></i><i data-meter="water"></i>';
+            '<button data-birds></button><p data-figure="bombs"></p><i data-meter="electricity"></i><i data-meter="water"></i>';
         box = { x: 900, y: 750, width: 60, height: 58 };
         // The second is 10 px taller.
         for (const [i, meter] of board
@@ -767,6 +777,7 @@ describe('what the page has in the picture', () => {
             line: wired.line,
             canvas: canvas(),
             figures: [board.querySelector('p')],
+            words: board.querySelector('button'),
             reducedMotion: false,
             random,
             environment: browser,
@@ -775,6 +786,21 @@ describe('what the page has in the picture', () => {
         expect(options.quiet().slice(0, 5)).toEqual([10, 20, 30, 40, 0]);
         // The taller box.
         expect(options.foot()).toBe(740);
+        const role = { left: 10, top: 20, right: 40, bottom: 60, opens: 0 };
+        expect(options.page()).toEqual([role]);
+    });
+
+    it('tells the line where the cards are, and how much wider they open', () => {
+        const cards = document.createElement('nav');
+        cards.dataset.clear = '7';
+        layout(cards, { offsetParent: () => null });
+        vi.spyOn(cards, 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(100, 200, 30, 40),
+        );
+        const [, { options }] = hang({ texts: [], clear: [cards] });
+        expect(options.page()).toEqual([
+            { left: 100, top: 200, right: 130, bottom: 240, opens: 7 },
+        ]);
     });
 
     it('has a line without the page’s board, with dice of its own', () => {
@@ -784,6 +810,7 @@ describe('what the page has in the picture', () => {
             reducedMotion: true,
         });
         expect(options.figures).toEqual([]);
+        expect(options.words).toBeUndefined();
         expect(options.foot()).toBe(Infinity);
         expect(options.random).toBe(Math.random);
         expect(options.reducedMotion).toBe(true);
@@ -795,35 +822,54 @@ describe('what the page has in the picture', () => {
         expect(() => {
             rest();
             hologram.jolt('box');
+            hologram.gather(3);
             hologram.place();
         }).not.toThrow();
     });
 
-    it('shows every figure once the picture is whole, each time it comes', () => {
+    it('tells the line once the picture is whole, each time it comes', () => {
         const [, line] = hang();
         browser.pass(1690);
-        expect(line.jolt).not.toHaveBeenCalled();
+        expect(line.arrive).not.toHaveBeenCalled();
         browser.pass(30);
-        expect(line.jolt.mock.calls).toEqual([['box', undefined]]);
+        expect(line.arrive).toHaveBeenCalledTimes(1);
 
         const lost = canvas();
         context('lost', lost);
         expect(line.vanish).toHaveBeenCalledTimes(1);
         context('restored', lost);
         browser.pass(1800);
-        expect(line.jolt).toHaveBeenCalledTimes(2);
+        expect(line.arrive).toHaveBeenCalledTimes(2);
     });
 
-    it('shows them as soon under reduced motion', () => {
+    it('tells it nothing of a picture that is lost on its way', () => {
+        const [, line] = hang();
+        browser.pass(800);
+        const lost = canvas();
+        context('lost', lost);
+        browser.pass(3000);
+        expect(line.arrive).not.toHaveBeenCalled();
+
+        context('restored', lost);
+        browser.pass(1690);
+        expect(line.arrive).not.toHaveBeenCalled();
+        browser.pass(30);
+        expect(line.arrive).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells it as soon under reduced motion', () => {
         const [, line] = hang({ reducedMotion: true });
         browser.pass(370);
-        expect(line.jolt).toHaveBeenCalledTimes(1);
+        expect(line.arrive).toHaveBeenCalledTimes(1);
     });
 
-    it('passes on the jolts, places the line with the page, and stops it', () => {
+    it('passes on the jolts and the visitors, places the line with the page, and stops it', () => {
         const [hologram, line] = hang();
         hologram.jolt('edge', ['bombs']);
         expect(line.jolt.mock.calls).toEqual([['edge', ['bombs']]]);
+        hologram.gather(null);
+        hologram.gather(3);
+        expect(line.gather.mock.calls).toEqual([[null], [3]]);
         hologram.place();
         expect(line.place).toHaveBeenCalledTimes(1);
         sizes.change();

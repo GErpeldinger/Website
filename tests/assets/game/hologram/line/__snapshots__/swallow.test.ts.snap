@@ -1,0 +1,470 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`flies with one wing behind it and one before 1`] = `
+[
+  {
+    "does": "fill",
+    "ink": "rgb(106 121 152 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        509.24,
+        297.48,
+      ],
+      [
+        "quadraticCurveTo",
+        507.14,
+        282.15,
+        487.86,
+        269.3,
+      ],
+      [
+        "quadraticCurveTo",
+        496.43,
+        289.29,
+        494.96,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        502.52,
+        300.84,
+        509.24,
+        297.48,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(255 255 255 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        521,
+        299.16,
+      ],
+      [
+        "quadraticCurveTo",
+        515.12,
+        292.44,
+        506.72,
+        294.12,
+      ],
+      [
+        "quadraticCurveTo",
+        495.8,
+        294.96,
+        487.4,
+        298.74,
+      ],
+      [
+        "quadraticCurveTo",
+        479,
+        296.64,
+        467.24,
+        294.96,
+      ],
+      [
+        "quadraticCurveTo",
+        476.48,
+        300,
+        481.52,
+        300.42,
+      ],
+      [
+        "quadraticCurveTo",
+        476.48,
+        301.68,
+        468.08,
+        304.2,
+      ],
+      [
+        "quadraticCurveTo",
+        479,
+        303.36,
+        487.4,
+        302.1,
+      ],
+      [
+        "quadraticCurveTo",
+        504.2,
+        308.4,
+        515.12,
+        303.36,
+      ],
+      [
+        "quadraticCurveTo",
+        517.64,
+        301.68,
+        521,
+        299.16,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(246 106 74 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        516.8,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        515.12,
+        305.04,
+        509.24,
+        305.04,
+      ],
+      [
+        "quadraticCurveTo",
+        510.92,
+        300,
+        516.8,
+        300,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(106 121 152 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        509.24,
+        297.48,
+      ],
+      [
+        "quadraticCurveTo",
+        508.4,
+        279,
+        485.72,
+        263.88,
+      ],
+      [
+        "quadraticCurveTo",
+        495.8,
+        287.4,
+        494.96,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        502.52,
+        300.84,
+        509.24,
+        297.48,
+      ],
+    ],
+  },
+]
+`;
+
+exports[`folds its wings as they go through the middle 1`] = `
+[
+  {
+    "does": "fill",
+    "ink": "rgb(106 121 152 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        509.24,
+        297.48,
+      ],
+      [
+        "quadraticCurveTo",
+        507.14,
+        291.08,
+        487.86,
+        284.65,
+      ],
+      [
+        "quadraticCurveTo",
+        496.43,
+        294.65,
+        494.96,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        502.52,
+        300.84,
+        509.24,
+        297.48,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(255 255 255 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        521,
+        299.16,
+      ],
+      [
+        "quadraticCurveTo",
+        515.12,
+        292.44,
+        506.72,
+        294.12,
+      ],
+      [
+        "quadraticCurveTo",
+        495.8,
+        294.96,
+        487.4,
+        298.74,
+      ],
+      [
+        "quadraticCurveTo",
+        479,
+        296.64,
+        467.24,
+        294.96,
+      ],
+      [
+        "quadraticCurveTo",
+        476.48,
+        300,
+        481.52,
+        300.42,
+      ],
+      [
+        "quadraticCurveTo",
+        476.48,
+        301.68,
+        468.08,
+        304.2,
+      ],
+      [
+        "quadraticCurveTo",
+        479,
+        303.36,
+        487.4,
+        302.1,
+      ],
+      [
+        "quadraticCurveTo",
+        504.2,
+        308.4,
+        515.12,
+        303.36,
+      ],
+      [
+        "quadraticCurveTo",
+        517.64,
+        301.68,
+        521,
+        299.16,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(246 106 74 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        516.8,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        515.12,
+        305.04,
+        509.24,
+        305.04,
+      ],
+      [
+        "quadraticCurveTo",
+        510.92,
+        300,
+        516.8,
+        300,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(106 121 152 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        509.24,
+        297.48,
+      ],
+      [
+        "quadraticCurveTo",
+        508.4,
+        289.5,
+        485.72,
+        281.94,
+      ],
+      [
+        "quadraticCurveTo",
+        495.8,
+        293.7,
+        494.96,
+        300,
+      ],
+      [
+        "quadraticCurveTo",
+        502.52,
+        300.84,
+        509.24,
+        297.48,
+      ],
+    ],
+  },
+]
+`;
+
+exports[`sits with its feet on the wire, its tail under it 1`] = `
+[
+  {
+    "does": "fill",
+    "ink": "rgb(255 255 255 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        493.28,
+        302.1,
+      ],
+      [
+        "quadraticCurveTo",
+        491.6,
+        281.1,
+        500.84,
+        267.24,
+      ],
+      [
+        "quadraticCurveTo",
+        505.04,
+        260.1,
+        510.5,
+        266.4,
+      ],
+      [
+        "quadraticCurveTo",
+        512.6,
+        267.66,
+        517.64,
+        269.76,
+      ],
+      [
+        "quadraticCurveTo",
+        512.6,
+        271.44,
+        511.34,
+        274.8,
+      ],
+      [
+        "quadraticCurveTo",
+        512.6,
+        291.6,
+        500.84,
+        300.84,
+      ],
+      [
+        "quadraticCurveTo",
+        497.48,
+        312.6,
+        496.64,
+        327.72,
+      ],
+      [
+        "quadraticCurveTo",
+        494.54,
+        316.8,
+        493.7,
+        312.6,
+      ],
+      [
+        "quadraticCurveTo",
+        491.6,
+        317.64,
+        488.66,
+        325.2,
+      ],
+      [
+        "quadraticCurveTo",
+        490.76,
+        312.6,
+        493.28,
+        302.1,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(106 121 152 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        500,
+        273.96,
+      ],
+      [
+        "quadraticCurveTo",
+        490.76,
+        283.2,
+        487.4,
+        309.24,
+      ],
+      [
+        "quadraticCurveTo",
+        500,
+        300,
+        502.52,
+        282.36,
+      ],
+      [
+        "quadraticCurveTo",
+        502.52,
+        276.48,
+        500,
+        273.96,
+      ],
+    ],
+  },
+  {
+    "does": "fill",
+    "ink": "rgb(246 106 74 / 1)",
+    "mode": "source-over",
+    "path": [
+      [
+        "moveTo",
+        508.4,
+        270.6,
+      ],
+      [
+        "quadraticCurveTo",
+        514.28,
+        272.28,
+        511.34,
+        278.16,
+      ],
+      [
+        "quadraticCurveTo",
+        505.88,
+        277.32,
+        508.4,
+        270.6,
+      ],
+    ],
+  },
+]
+`;

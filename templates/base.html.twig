@@ -46,7 +46,7 @@
                 class="backdrop"
                 aria-hidden="true"
                 data-controller="hologram"
-                data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt"
+                data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt board:online@window->hologram#gather"
             >{{ include('partials/sky.html.twig') }}</div>
             <div class="ground" aria-hidden="true" data-ground></div>
             {% block body %}{% endblock %}

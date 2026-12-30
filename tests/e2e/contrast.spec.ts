@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { homes, onStrongDevice, open } from './pages.ts';
 
 // Axe can't judge text over a picture: this reads the pixels behind the text that sits right on
-// the sky, at each time of day, with whatever is drawn there. The
-// figures of the power line count too.
+// the sky, at each time of day, with whatever is drawn there. The figures of the power line and what its
+// birds say count too.
 
 const HOUR = 3_600_000;
 const sizes = [
@@ -66,7 +66,7 @@ const contrasts = async (
     // it stays.
     await page.evaluate(() => {
         for (const element of document.querySelectorAll<HTMLElement>(
-            'main *, .legal, .legal > a, .figure',
+            'main *, .legal, .legal > a, .figure, .birds > .words',
         )) {
             element.style.transition = 'none';
             element.style.setProperty('color', 'transparent', 'important');
@@ -143,20 +143,33 @@ for (const time of ['night', 'dusk', 'day']) {
             await page.waitForTimeout(2500);
             const found = await contrasts(page, 'h1 > span, .role, .legal > a');
             expect(found).toHaveLength(2 + 1 + 1);
-            // The figures pass behind the page: against the scene alone.
+            // The figures pass behind the page: against the scene alone, without what crosses it for a moment
+            // on the line (a bird that lands, a jolt).
             await page.locator('main').evaluate((main) => {
                 main.style.visibility = 'hidden';
+                document.styleSheets[0]?.insertRule(
+                    '.power-line { visibility: hidden; }',
+                );
             });
-            await page.locator('.figure').evaluateAll((figures) => {
-                for (const { style } of figures as HTMLElement[]) {
-                    style.removeProperty('color');
-                    style.visibility = 'visible';
-                    style.opacity = '1';
-                }
-            });
+            const reveal = (selector: string): Promise<void> =>
+                page.locator(selector).evaluateAll((all) => {
+                    for (const { style } of all as HTMLElement[]) {
+                        style.removeProperty('color');
+                        style.visibility = 'visible';
+                        style.opacity = '1';
+                    }
+                });
+            await reveal('.figure');
             const figures = await contrasts(page, '.figure > span');
             expect(figures).toHaveLength(4);
-            found.push(...figures);
+            // What the birds of the wire say, once they are there.
+            await expect(page.locator('.birds')).toBeVisible({
+                timeout: 20_000,
+            });
+            await reveal('.birds > .words');
+            const words = await contrasts(page, '.birds > .words');
+            expect(words).toHaveLength(1);
+            found.push(...figures, ...words);
             for (const { text, contrast, needed } of found) {
                 expect(contrast, text).toBeGreaterThanOrEqual(needed);
             }

@@ -208,7 +208,7 @@ The home page is a picture with a few things placed in it, not a column of text:
 
 - **A wide page** (over 860 px and at least as wide as high): the name on one line at the top left, the role under its first word, the cards after the role. It is drawn on 1280 by 800 px and grows with the window, as large as it fits; the width that is left goes to both sides, a part of the height above the name.
 - **A page higher than wide** (over 860 px): the name on two lines, the second one further right and the role under it, the cards at the right. All of it follows the width, from a page of 887 px.
-- **A phone** (up to 860 px): the same two lines, the second one against the right edge, then the role and the cards one under the other. The name is 15.5 % of the width, 60 px at most, in a column of 480 px. Up to 720 px high it is tighter, and up to 600 px the name is 46 px.
+- **A phone** (up to 860 px): the same two lines, the second one against the right edge, then the role and the cards one under the other. The name is 15.5 % of the width, 60 px at most, in a column of 480 px. Under about 790 px high the lines come closer, little by little, so that the cards leave the birds of the power line and a row of figures their height over the wire. Up to 600 px high the name is 46 px.
 
 Its height is that of the window, and never under 540 px on a phone, where it then scrolls. A press goes through the page where it is empty. The pages of text are a panel of at most 720 px. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
@@ -289,6 +289,7 @@ What visitors have done to the site, counted live, in the hologram and with it o
 - **Figure:** the tool's own icon and its total on the power line, 21 px bold (17 px on a phone), in the light of the moment: pale cyan at night, cream by day and at dusk (`figure`), with a dark halo. Side by side from the left edge, clear of the right of the wire; over what is there where the page is too narrow. It lights as a jolt passes, stays 3 s and fades in half a second.
 - **Jolt:** a white core in two yellow glows that zigzags along the wire for a second. None under reduced motion: the figures only show.
 - **Electricity box:** drawn by the hologram, low, with a round yellow bolt button on it that shows the four totals. The button is a key: a 3 px edge under it, that a press flattens. The whole box takes the press.
+- **Swallow:** one for each visitor online, up to ten, on the wire: a pale body, a slate back and a russet throat, drawn flat, 42 cm in the scene. How many they are shows over them in the figures' ink and halo, 18 px bold, when they are pointed at or focused.
 - **Water box:** a little taller, at its right: drawn around the legal notice, whose dark front is its door.
 
 ### The dock

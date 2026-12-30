@@ -182,6 +182,8 @@ test('a count that another visitor moves shows alone, then goes', async ({
     page,
     browser,
 }) => {
+    // Several seconds go by twice before the figures do.
+    test.slow();
     await openWithFigures(page, '/fr/');
     const other = await browser.newPage();
     await open(other, '/en/');
@@ -196,35 +198,209 @@ test('a count that another visitor moves shows alone, then goes', async ({
     await other.close();
 });
 
+const openWithBirds = async (page: Page, path: string): Promise<void> => {
+    await onStrongDevice(page);
+    await open(page, path);
+    await expect(page.locator('.birds')).toBeVisible({ timeout: 20_000 });
+};
+
+test('the birds of the wire say how many visitors there are, one more when another comes', async ({
+    page,
+    browser,
+}) => {
+    await openWithBirds(page, '/fr/');
+    const birds = page.locator('.birds');
+    const words = birds.locator('.words');
+    await expect(birds).toHaveAccessibleName(
+        /^(Un visiteur en ce moment\u{A0}: toi|\d+ visiteurs en ce moment, dont toi)$/u,
+    );
+    await expect(words).toHaveCSS('opacity', '0');
+    await birds.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(birds).toBeFocused();
+    await expect(words).not.toHaveCSS('opacity', '0');
+    await birds.blur();
+    await expect(words).toHaveCSS('opacity', '0');
+
+    const before = await online(page);
+    const other = await browser.newPage();
+    await open(other, '/en/');
+    await expect.poll(() => online(page)).toBeGreaterThan(before);
+    // Read together: the pages of the other tests come and go.
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const [said, count] = [
+                    '.birds .words',
+                    '[data-board-target="online"]',
+                ].map((one) => document.querySelector(one)?.textContent);
+                return (
+                    said === `${String(count)} visiteurs en ce moment, dont toi`
+                );
+            }),
+        )
+        .toBe(true);
+    await other.close();
+});
+
+test('the birds say it to a pointer, but not through a piece', async ({
+    page,
+}) => {
+    await openWithBirds(page, '/fr/');
+    const birds = page.locator('.birds');
+    const words = birds.locator('.words');
+    // The last bird of the wire is clear of the content at this size.
+    const point = await birds.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        for (let part = 0.02; part < 1; part += 0.02) {
+            const at = [left + width * part, top + height * part] as const;
+            const piece = document
+                .elementFromPoint(...at)
+                ?.closest('[data-physics], a, button');
+            if (!piece) {
+                return at;
+            }
+        }
+        return undefined;
+    });
+    expect(point).toBeDefined();
+    await page.mouse.move(...(point ?? [0, 0]));
+    await expect(words).not.toHaveCSS('opacity', '0');
+    const name = await page.locator('h1 [data-physics]').first().boundingBox();
+    await page.mouse.move((name?.x ?? 0) + 5, (name?.y ?? 0) + 5);
+    await expect(words).toHaveCSS('opacity', '0');
+});
+
+// As many visitors as there are seats, and four totals of six digits: the most there is on the wire.
+const crowd = async (page: Page): Promise<void> => {
+    await page.addInitScript(() => {
+        class Hub extends EventTarget {
+            static readonly CLOSED = 2;
+            readonly readyState = 1;
+            constructor() {
+                super();
+                setTimeout(() => {
+                    const [bombs, tornadoes, throws, repairs] =
+                        Array<number>(4).fill(888_888);
+                    for (const data of [
+                        { online: 10 },
+                        { bombs, tornadoes, throws, repairs },
+                    ]) {
+                        const message = { data: JSON.stringify(data) };
+                        this.dispatchEvent(
+                            new MessageEvent('message', message),
+                        );
+                    }
+                }, 100);
+            }
+            close(): void {
+                // Nothing to close.
+            }
+        }
+        Object.assign(window, { EventSource: Hub });
+    });
+};
+
 for (const [width, height] of [
     [320, 568],
+    [320, 640],
+    [375, 667],
     [375, 812],
+    [412, 730],
+    [430, 601],
+    [568, 320],
+    [640, 340],
+    [667, 375],
+    [740, 360],
     [844, 390],
+    [887, 941],
     [1280, 800],
     [2560, 480],
 ] as const) {
-    test(`the wire holds four totals of six digits at ${String(width)} px`, async ({
+    test(`what is on the wire has its own room at ${String(width)} by ${String(height)}`, async ({
         page,
     }) => {
         await page.setViewportSize({ width, height });
-        await openWithFigures(page, '/fr/');
-        const boxes = await page.locator('.figure').evaluateAll((all) =>
-            all.map((figure) => {
-                const value = figure.querySelector('[data-board-target]');
-                if (value) {
-                    value.textContent = new Intl.NumberFormat('fr').format(
-                        888_888,
-                    );
-                }
-                const { left, right, height } = figure.getBoundingClientRect();
-                return { left, right, height };
-            }),
-        );
-        for (const [i, { left, right, height }] of boxes.entries()) {
-            expect(left).toBeGreaterThanOrEqual(boxes[i - 1]?.right ?? 0);
+        await crowd(page);
+        await openWithBirds(page, '/fr/');
+        await expect(page.locator('.figure').last()).toHaveText(/888.888/u);
+        await expect(page.locator('.birds > .words')).toHaveText(/^10 /u);
+        const boxes = await page.evaluate(() => {
+            interface Named {
+                name: string;
+                left: number;
+                top: number;
+                right: number;
+                bottom: number;
+            }
+            const boxOf = (
+                name: string,
+                element: Element,
+                opens: number,
+            ): Named => {
+                const { left, top, right, bottom } =
+                    element.getBoundingClientRect();
+                return {
+                    name,
+                    left: left - opens,
+                    top,
+                    right: right + opens,
+                    bottom,
+                };
+            };
+            const all = (name: string, selector: string, opens = 0): Named[] =>
+                [...document.querySelectorAll(selector)].map((element, i) =>
+                    boxOf(`${name} ${String(i)}`, element, opens),
+                );
+            return {
+                figures: all('figure', '.figure'),
+                words: all('words', '.birds > .words'),
+                birds: all('birds', '.birds'),
+                page: [
+                    ...all('name', 'h1 > span'),
+                    ...all('role', '.role'),
+                    ...all('tools', '.dock-tools'),
+                    ...all('box', '[data-meter]'),
+                ],
+                cards: all('cards', '.cards'),
+                open: all('open cards', '.cards', 100),
+            };
+        });
+        const { figures, words, birds, cards, open } = boxes;
+        expect([figures.length, words.length, cards.length]).toEqual([4, 1, 1]);
+        const met = (
+            some: typeof words,
+            others: typeof words,
+        ): readonly string[] =>
+            some.flatMap((a) =>
+                others
+                    .filter(
+                        (b) =>
+                            a !== b &&
+                            a.left < b.right &&
+                            b.left < a.right &&
+                            a.top < b.bottom &&
+                            b.top < a.bottom,
+                    )
+                    .map((b) => `${a.name} on ${b.name}`),
+            );
+        const shown = [...figures, ...words];
+        // A phone held upright keeps the height for them between its cards and the wire.
+        if (width < 480) {
+            await expect(page.locator('.figure[data-under]')).toHaveCount(0);
+        }
+        expect([
+            ...met(shown, [...shown, ...birds, ...boxes.page, ...open]),
+            ...met(birds, [...boxes.page, ...cards]),
+        ]).toEqual([]);
+        for (const { left, right } of [...shown, ...birds]) {
+            expect(left).toBeGreaterThanOrEqual(0);
             expect(right).toBeLessThanOrEqual(width);
+        }
+        for (const { top, bottom } of figures) {
             // On one line.
-            expect(height).toBeLessThan(40);
+            expect(bottom - top).toBeLessThan(40);
         }
     });
 }

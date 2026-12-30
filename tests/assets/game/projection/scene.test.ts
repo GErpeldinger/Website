@@ -91,7 +91,12 @@ describe.each(scenes)('the scene of %s', (_name, scene) => {
     it('has the colors of its boxes and of its line, and a wire for the birds', () => {
         const { meters, line } = scene;
         expect(Object.keys(scene.colors)).toEqual(
-            expect.arrayContaining([meters?.color, line?.glow, line?.core]),
+            expect.arrayContaining([
+                meters?.color,
+                line?.glow,
+                line?.core,
+                ...Object.values(line?.birds ?? { missing: '' }),
+            ]),
         );
         expect(Object.keys(materials)).toContain(meters?.material);
         const { shapes: parts = [] } =

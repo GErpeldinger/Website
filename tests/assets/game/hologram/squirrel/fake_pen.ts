@@ -14,6 +14,9 @@ class FakePath {
     arc(...values: number[]): void {
         this.calls.push(['arc', ...values.map(round)]);
     }
+    quadraticCurveTo(...values: number[]): void {
+        this.calls.push(['quadraticCurveTo', ...values.map(round)]);
+    }
     closePath(): void {
         this.calls.push(['closePath']);
     }
@@ -62,6 +65,7 @@ export class FakePen {
         this.log.push({
             does: 'fill',
             ink: this.fillStyle,
+            ...(this.globalAlpha < 1 && { strong: this.globalAlpha }),
             mode: this.globalCompositeOperation,
             path: calls,
         });

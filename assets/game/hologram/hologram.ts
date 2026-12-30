@@ -18,7 +18,8 @@ import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import type { Origin } from './line/course';
 import { PowerLine } from './line/line';
-import { boxOf, quietOf } from './page_text';
+import type { Taken } from './line/room';
+import { boxOf, placeOf, quietOf } from './page_text';
 import { Projector } from './projector';
 import { Squirrel } from './squirrel/squirrel';
 
@@ -28,6 +29,9 @@ export interface HologramOptions {
     ground: HTMLElement;
     // The text that the picture dims behind.
     texts: readonly HTMLElement[];
+    // What else nothing of the power line may be behind. Its `data-clear` is how much wider it may get on each
+    // side, in px.
+    clear?: readonly HTMLElement[];
     // The places of the boxes by the road, that the picture draws around.
     meters: readonly HTMLElement[];
     // What the page has in the picture: the figures that show on the power line (`data-figure`).
@@ -98,6 +102,8 @@ export class Hologram {
     #loaded: string | undefined;
     #climbed: { key: string; roofs: Scenery['roofs'] } | undefined;
     #appeared = 0;
+    // For a picture that is lost before it is whole.
+    #cancelArrival: (() => void) | undefined;
     #turned = 0;
     #disturbance = new Disturbance();
     #from: Look;
@@ -167,6 +173,11 @@ export class Hologram {
         this.#line?.jolt(from, names);
     }
 
+    // How many visitors are online, or null while nobody knows.
+    gather(online: number | null): void {
+        this.#line?.gather(online);
+    }
+
     // The squirrel comes out now, if it may.
     callSquirrel(run?: string): void {
         this.#squirrel?.come(run);
@@ -207,8 +218,8 @@ export class Hologram {
     // It is on the page, from nothing. Once it is whole, the figures show for the first time.
     #arrive(): void {
         this.#appeared = this.#clock.now();
-        this.#clock.after(this.#arrival, () => {
-            this.jolt('box');
+        this.#cancelArrival = this.#clock.after(this.#arrival, () => {
+            this.#line?.arrive();
         });
         this.#frame.wake();
         this.#options.onShown(this.#scenery);
@@ -233,6 +244,31 @@ export class Hologram {
             );
             return { x, y, width, height };
         });
+    }
+
+    // What the page has that the power line keeps clear of.
+    get #taken(): Taken[] {
+        const { backdrop, texts, clear = [] } = this.#options;
+        const { offsetParent } = backdrop;
+        const taken = (box: readonly number[], opens: number): Taken => {
+            const [left = 0, top = 0, width = 0, height = 0] = box;
+            return {
+                left,
+                top,
+                right: left + width,
+                bottom: top + height,
+                opens,
+            };
+        };
+        return [
+            ...texts.map((text) => taken(boxOf(text, offsetParent), 0)),
+            ...clear.map((element) =>
+                taken(
+                    placeOf(element, offsetParent),
+                    Number(element.dataset.clear),
+                ),
+            ),
+        ];
     }
 
     // From 0 to 1, how far the light has turned. At once under reduced motion.
@@ -332,10 +368,14 @@ export class Hologram {
                     ...(board?.querySelectorAll<HTMLElement>('[data-figure]') ??
                         []),
                 ],
+                words:
+                    board?.querySelector<HTMLElement>('[data-birds]') ??
+                    undefined,
                 view: (): View => this.#view,
                 quiet: (): number[] => quietOf(texts, backdrop.offsetParent),
                 foot: (): number =>
                     Math.min(Infinity, ...this.#boxes.map(({ y }) => y)),
+                page: (): Taken[] => this.#taken,
                 reducedMotion,
                 random: this.#options.random ?? Math.random,
                 environment,
@@ -344,6 +384,7 @@ export class Hologram {
     }
 
     #remove(): void {
+        this.#cancelArrival?.();
         this.#squirrel?.vanish();
         this.#line?.vanish();
         this.#canvas.remove();

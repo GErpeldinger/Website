@@ -285,6 +285,19 @@ it('has a button on the electricity box, that shows and describes the totals', f
     'en' => ['en', 'Show the counters on the power line'],
 ]);
 
+it('has a button over the birds, hidden until they come, and the words it will have', function (string $locale, string $alone, string $several): void {
+    $board = homePage(static::createClient(), $locale)->filter('section[data-controller="board"]');
+    $birds = $board->filter('button[data-birds][data-board-target="birds"]');
+
+    expect($birds->attr('hidden'))->not->toBeNull()
+        ->and($birds->filter('[data-board-target="words"]')->count())->toBe(1)
+        ->and($board->attr('data-board-alone-value'))->toBe($alone)
+        ->and($board->attr('data-board-several-value'))->toBe($several);
+})->with([
+    'fr' => ['fr', "Un visiteur en ce moment\u{A0}: toi", '%count% visiteurs en ce moment, dont toi'],
+    'en' => ['en', 'One visitor right now: you', '%count% visitors right now, you included'],
+]);
+
 it('says that a counter without a value has none, and shows a dash', function (string $locale, string $spoken): void {
     $client = static::createClient();
     counters(static::getContainer(), emptyDatabase('/nowhere/app.sqlite'));
@@ -344,7 +357,7 @@ it('tells the board where its totals come from', function (): void {
 
     expect($board->attr('data-board-url-value'))->toBe('/counts')
         ->and($board->attr('data-board-stream-value'))->toBe('/.well-known/mercure?match=board')
-        ->and($board->attr('data-action'))->toBe('game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send');
+        ->and($board->attr('data-action'))->toBe('game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send pointermove@window->board#point pointerdown@window->board#point');
 });
 
 it('uses only known physics values, and properties only on bodies', function (string $locale): void {

@@ -17,15 +17,19 @@
     white-space: nowrap;
     visibility: hidden;
     opacity: 0;
-    text-shadow:
-        0 0 3px var(--figure-shade),
-        0 0 5px var(--figure-shade),
-        0 0 8px var(--figure-shade),
-        0 0 12px var(--figure-shade);
+    text-shadow: var(--halo);
     pointer-events: none;
     transition:
         opacity 500ms,
         visibility 500ms;
+}
+
+/* Under the wire, with the roof or the trees behind it. Its shadow covers its corners too. */
+.figure[data-under] {
+    padding-block: calc(var(--space-2xs) / 2);
+    background: var(--words-shade);
+    border-radius: var(--space-2xs);
+    box-shadow: 0 0 var(--space-2xs) var(--space-2xs) var(--words-shade);
 }
 
 .figure > svg {

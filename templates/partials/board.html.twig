@@ -7,7 +7,9 @@
     data-controller="board"
     data-board-url-value="{{ path('counts') }}"
     data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\Service\\LiveBoard::TOPIC') }}"
-    data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send"
+    data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send pointermove@window->board#point pointerdown@window->board#point"
+    data-board-alone-value="{{ 'board.alone'|trans }}"
+    data-board-several-value="{{ 'board.several'|trans }}"
 >
     {% set counters = [
         {action: 'bombs', label: 'board.bombs'|trans, icon: 'bomb'},
@@ -35,6 +37,11 @@
         <p>{{ 'board.note'|trans }}</p>
     </div>
     {{ include('partials/figures.html.twig') }}
+    {# The birds of the wire, one for each visitor online: the hologram puts it over them, the controller writes
+       how many they are, and it shows when it is pointed at or has the focus. #}
+    <button class="birds" type="button" data-birds data-board-target="birds" hidden>
+        <span class="words" data-board-target="words"></span>
+    </button>
     {# The electricity's box, a button. The water's is the legal notice's. #}
     <button class="meter" type="button" data-meter="electricity" data-out-of-play data-action="board#read" aria-describedby="board-totals">
         <span class="bolt">{{ include('partials/icons/bolt.html.twig') }}</span>

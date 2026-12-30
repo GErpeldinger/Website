@@ -16,6 +16,8 @@ board:
     empty: '—'
     unknown: no value yet
     read: Show the counters on the power line
+    alone: 'One visitor right now: you'
+    several: '%count% visitors right now, you included'
     note: Anonymous counters, shared by every visitor.
 dock:
     label: Tools

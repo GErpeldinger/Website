@@ -9,6 +9,8 @@ export const lineScene: Scene = {
     road: 5,
     colors: {
         yellow: { light: '#ffcc00', strength: 0 },
+        slate: { light: '#334466', strength: 0 },
+        red: { light: '#cc3311', strength: 0 },
         white: { light: '#ffffff', strength: 0 },
     },
     objects: [
@@ -46,6 +48,7 @@ export const line: Line = {
     object: 'line',
     glow: 'yellow',
     core: 'white',
+    birds: { body: 'white', back: 'slate', throat: 'red' },
     seats: [3, 2],
 };
 

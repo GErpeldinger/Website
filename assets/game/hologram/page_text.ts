@@ -19,6 +19,23 @@ export const boxOf = (
     return [x, y, element.offsetWidth, element.offsetHeight];
 };
 
+// The same box as the stylesheet moves it, which its layout doesn't tell: the row of cards is centred on a
+// point. Next to its own parent, as a blast shakes both.
+export const placeOf = (
+    element: HTMLElement,
+    frame: Element | null,
+): number[] => {
+    const { offsetParent } = element;
+    const [x = 0, y = 0] =
+        offsetParent instanceof HTMLElement ? boxOf(offsetParent, frame) : [];
+    const own = element.getBoundingClientRect();
+    const { left, top } = offsetParent?.getBoundingClientRect() ?? {
+        left: 0,
+        top: 0,
+    };
+    return [x + own.left - left, y + own.top - top, own.width, own.height];
+};
+
 // Where the text is, as x, y, width and height, one after the other, for the first BOXES of them. The
 // boxes left are empty.
 export const quietOf = (

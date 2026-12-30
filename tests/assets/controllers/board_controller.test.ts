@@ -8,18 +8,22 @@ import { select } from '../game/dom';
 
 const request = vi.fn<typeof fetch>();
 const moved = vi.fn<(detail: unknown) => void>();
+const counted = vi.fn<(detail: unknown) => void>();
 let left: AbortController;
 let application: Application;
 let events: EventBus<GameEvents>;
 
 const markup = `
     <section data-controller="board" data-board-url-value="/counts" data-board-stream-value="/hub"
-        data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send">
+        data-board-alone-value="Only you" data-board-several-value="%count% visitors"
+        data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send pointermove@window->board#point">
         <b data-board-target="total" data-action-name="bombs" data-total="1200">1,200</b>
         <b data-board-target="total" data-action-name="throws"><i>—</i></b>
         <b data-board-target="online"><i>—</i></b>
         <span data-board-target="total" data-action-name="bombs" data-total="1200">1,200</span>
         <button data-action="board#read">Read</button>
+        <i data-board-target="birds"><u data-board-target="words"></u></i>
+        <p data-physics="letter"><s>G</s></p><a>Link</a>
     </section>`;
 
 const bombs = (): HTMLElement => select('[data-action-name="bombs"]');
@@ -47,7 +51,15 @@ beforeEach(async () => {
     request.mockReset();
     request.mockResolvedValue(Response.json({ throws: 5 }));
     moved.mockReset();
+    counted.mockReset();
     left = new AbortController();
+    window.addEventListener(
+        'board:online',
+        (event) => {
+            counted((event as CustomEvent).detail);
+        },
+        { signal: left.signal },
+    );
     window.addEventListener(
         'board:moved',
         (event) => {
@@ -146,6 +158,58 @@ it('shows how many are online, up and down, and tells of no total', () => {
     expect(online().textContent).toBe('3');
     expect(bombs().textContent).toBe('1,200');
     expect(moved).not.toHaveBeenCalled();
+});
+
+it('says how many they are over the birds, and to the hologram', () => {
+    const words = (): string => select('u').textContent;
+    expect(words()).toBe('');
+    hub()?.say('{"online":1}');
+    expect(words()).toBe('Only you');
+    hub()?.say('{"online":2}');
+    expect(words()).toBe('2 visitors');
+    hub()?.say('{"online":1200}');
+    expect(words()).toBe('1,200 visitors');
+    hub()?.drop();
+    // The birds stay a while: so do their words.
+    expect(words()).toBe('1,200 visitors');
+    expect(counted.mock.calls).toEqual([
+        [{ online: 1 }],
+        [{ online: 2 }],
+        [{ online: 1200 }],
+        [{ online: null }],
+    ]);
+});
+
+it('shows it while the birds are pointed at, but not through a piece or a link', () => {
+    const birds = select('[data-board-target="birds"]');
+    vi.spyOn(birds, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(100, 200, 50, 30),
+    );
+    const point = (x: number, y: number, on: EventTarget = window): boolean => {
+        on.dispatchEvent(
+            new MouseEvent('pointermove', {
+                clientX: x,
+                clientY: y,
+                bubbles: true,
+            }),
+        );
+        return birds.hasAttribute('data-pointed');
+    };
+    expect(point(125, 215)).toBe(true);
+    expect(point(101, 201)).toBe(true);
+    expect(point(149, 229)).toBe(true);
+    for (const [x, y] of [
+        [100, 215],
+        [150, 215],
+        [125, 200],
+        [125, 230],
+    ] as const) {
+        expect(point(x, y)).toBe(false);
+    }
+    expect(point(125, 215, document.body)).toBe(true);
+    for (const closer of ['s', 'a', 'button']) {
+        expect(point(125, 215, select(closer))).toBe(false);
+    }
 });
 
 it('shows the dash again while the stream is lost', () => {

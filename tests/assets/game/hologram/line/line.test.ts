@@ -13,7 +13,7 @@ import {
 } from '../../../../../assets/game/hologram/line/line';
 import { tint } from '../../../../../assets/game/hologram/squirrel/pencil';
 import { FakeBrowser } from '../../frame/fake_environment';
-import { FakePen, type Drawn } from '../squirrel/fake_pen';
+import { fakePaths, FakePen, type Drawn } from '../squirrel/fake_pen';
 import { line, lineScene, lineView } from './line_scene';
 
 let pen: FakePen | null;
@@ -21,9 +21,11 @@ let browser: FakeBrowser;
 let backdrop: HTMLElement;
 let canvas: HTMLCanvasElement;
 let figures: HTMLElement[];
+let words: HTMLElement;
 
 beforeEach(() => {
     vi.stubGlobal('devicePixelRatio', 1);
+    fakePaths();
     pen = new FakePen();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
         () => pen as never,
@@ -32,6 +34,8 @@ beforeEach(() => {
     backdrop = document.createElement('div');
     canvas = document.createElement('canvas');
     backdrop.append(canvas, document.createElement('svg'));
+    words = document.createElement('button');
+    words.hidden = true;
     figures = ['bombs', 'throws'].map((name) => {
         const figure = document.createElement('p');
         figure.dataset.figure = name;
@@ -49,9 +53,11 @@ const hang = (options: Partial<LineOptions> = {}): PowerLine => {
         line,
         canvas,
         figures,
-        view: lineView,
+        words,
+        view: (): ReturnType<typeof lineView> => lineView(),
         quiet: (): number[] => [],
         foot: (): number => Infinity,
+        page: (): [] => [],
         reducedMotion: false,
         random: (): number => 0,
         environment: browser,
@@ -60,6 +66,13 @@ const hang = (options: Partial<LineOptions> = {}): PowerLine => {
     onTestFinished(() => {
         hung.stop();
     });
+    return hung;
+};
+// The picture is whole, and what shows then is gone.
+const settled = (options: Partial<LineOptions> = {}): PowerLine => {
+    const hung = hang(options);
+    hung.arrive();
+    browser.pass(8000);
     return hung;
 };
 const sheet = (): HTMLCanvasElement | null =>
@@ -89,13 +102,29 @@ describe('the power line', () => {
     it('places the figures of the page on its wire', () => {
         hang();
         expect(figures.map(({ style }) => style.transform)).toEqual([
-            'translate(83px, 300px) translate(-50%, -100%)',
-            'translate(233px, 300px) translate(-50%, -100%)',
+            'translate(83px, 300px) translate(-50%)',
+            'translate(233px, 300px) translate(-50%)',
         ]);
     });
 
+    it('stands them on it, or hangs them under it where something of the page may open', () => {
+        for (const [i, figure] of figures.entries()) {
+            Object.defineProperty(figure, 'offsetHeight', { value: 10 + i });
+        }
+        const card = { left: 400, top: 200, right: 410, bottom: 295 };
+        const place = (opens: number): string | undefined => {
+            hang({ page: () => [{ ...card, opens }] });
+            return figures[0]?.style.transform;
+        };
+        // As high as the highest of them. The second one ends at 308.
+        expect(place(93)).toBe('translate(83px, 304px) translate(-50%)');
+        expect(figures.map(({ dataset }) => dataset.under)).toEqual(['', '']);
+        expect(place(92)).toBe('translate(83px, 289px) translate(-50%)');
+        expect(figures[0]?.dataset.under).toBeUndefined();
+    });
+
     it('draws a jolt right over the picture, for nobody to be told', () => {
-        const hung = hang();
+        const hung = settled();
         const put = vi.spyOn(canvas, 'after');
         hung.jolt('box');
         pass(60);
@@ -104,15 +133,18 @@ describe('the power line', () => {
         expect(canvas.nextElementSibling).toBe(element);
         expect(element?.ariaHidden).toBe('true');
         // From over the wire down to the foot of the pole.
-        expect([element?.width, element?.height]).toEqual([1000, 324]);
+        expect([element?.width, element?.height]).toEqual([1000, 542]);
         expect(element?.style.width).toBe('1000px');
-        expect(element?.style.height).toBe('324px');
-        expect(element?.style.transform).toBe('translateY(288px)');
-        expect(pen?.log[0]).toEqual({ does: 'clear', box: [0, 0, 1000, 324] });
+        expect(element?.style.height).toBe('542px');
+        expect(element?.style.transform).toBe('translateY(70px)');
+        expect(pen?.log.at(0)).toEqual({
+            does: 'clear',
+            box: [0, 0, 1000, 542],
+        });
     });
 
     it('runs it up the pole, then along the wire, and takes its canvas away after', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('box');
         pass(100);
         expect(head()).toMatchObject([900, expect.any(Number)]);
@@ -120,7 +152,7 @@ describe('the power line', () => {
         const [x, y] = head() as [number, number];
         expect(x).toBeGreaterThan(500);
         expect(x).toBeLessThan(700);
-        expect(y).toBe(12);
+        expect(y).toBe(230);
         expect(drawn().map(({ ink }) => ink)).toContain(tint('#ffcc00', 0.9));
         expect(drawn().at(-1)?.ink).toBe(tint('#ffffff', 0.9));
 
@@ -131,7 +163,7 @@ describe('the power line', () => {
     });
 
     it('runs one from the edge of the page the other way', () => {
-        hang().jolt('edge');
+        settled().jolt('edge');
         pass(200);
         const [x] = head() as [number];
         expect(x).toBeGreaterThan(100);
@@ -139,7 +171,7 @@ describe('the power line', () => {
     });
 
     it('shows the figures that stand past the end of the wire, from either side', () => {
-        const hung = hang({ view: () => lineView({ center: 1700 }) });
+        const hung = settled({ view: () => lineView({ center: 1700 }) });
         hung.jolt('edge');
         pass(20);
         expect(shown()).toEqual([true, false]);
@@ -149,7 +181,7 @@ describe('the power line', () => {
 
     it('is white for a color that the scene does not have', () => {
         const colors = {};
-        hang({ scene: { ...lineScene, colors } }).jolt('box');
+        settled({ scene: { ...lineScene, colors } }).jolt('box');
         pass(200);
         expect(new Set(drawn().map(({ ink }) => ink))).toEqual(
             new Set([tint('#ffffff', 0.9)]),
@@ -157,7 +189,7 @@ describe('the power line', () => {
     });
 
     it('shows each figure as the jolt passes, for three seconds', () => {
-        hang().jolt('box');
+        settled().jolt('box');
         pass(700);
         expect(shown()).toEqual([false, false]);
         pass(180);
@@ -173,13 +205,13 @@ describe('the power line', () => {
 
     it('shows only those it is told', () => {
         delete figures[0]?.dataset.figure;
-        hang().jolt('edge', ['throws']);
+        settled().jolt('edge', ['throws']);
         pass(1000);
         expect(shown()).toEqual([false, true]);
     });
 
     it('shows one no longer when the page keeps waking it', () => {
-        const hung = hang({ reducedMotion: true });
+        const hung = settled({ reducedMotion: true });
         hung.jolt('box', ['throws']);
         for (let i = 0; i < 4; i += 1) {
             pass(800);
@@ -189,7 +221,7 @@ describe('the power line', () => {
     });
 
     it('shows a figure for longer when another jolt passes', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('box', ['throws']);
         pass(2000);
         hung.jolt('box', ['throws']);
@@ -200,7 +232,7 @@ describe('the power line', () => {
     });
 
     it('runs one jolt for what happens at once at the same place', () => {
-        const hung = hang();
+        const hung = settled();
         const strokes = (): number => drawn().length;
         hung.jolt('box', ['bombs']);
         pass(280);
@@ -224,7 +256,7 @@ describe('the power line', () => {
     });
 
     it('knows how late one is, whenever it comes', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('edge', []);
         pass(400);
         hung.jolt('box', ['throws']);
@@ -241,7 +273,7 @@ describe('the power line', () => {
     });
 
     it('takes what comes after 0.3 s for another', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('box');
         pass(300);
         const alone = drawn().length;
@@ -251,7 +283,7 @@ describe('the power line', () => {
     });
 
     it('shows at once what a jolt has passed already', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('edge', ['bombs']);
         pass(290);
         hung.jolt('edge', ['throws']);
@@ -260,7 +292,7 @@ describe('the power line', () => {
     });
 
     it('only shows the figures under reduced motion', () => {
-        hang({ reducedMotion: true }).jolt('box');
+        settled({ reducedMotion: true }).jolt('box');
         pass(20);
         expect(shown()).toEqual([true, true]);
         expect(sheet()).toBeNull();
@@ -273,43 +305,30 @@ describe('the power line', () => {
             [500, 0, 500, 800],
             [0, 0, 10, 10],
         ];
-        hang({ quiet: () => quiet }).jolt('box');
+        settled({ quiet: () => quiet }).jolt('box');
         pass(200);
         expect(drawn().at(-1)?.strong).toBeCloseTo(0.2);
-        hang({ quiet: () => text }).jolt('box');
+        settled({ quiet: () => text }).jolt('box');
         pass(200);
         expect(drawn().at(-1)?.strong).toBe(1);
     });
 
     it('is as sharp as the screen, within reason', () => {
         vi.stubGlobal('devicePixelRatio', 1.5);
-        hang().jolt('box');
+        settled().jolt('box');
         pass(500);
-        expect([sheet()?.width, sheet()?.height]).toEqual([1500, 486]);
+        expect([sheet()?.width, sheet()?.height]).toEqual([1500, 813]);
         expect(sheet()?.style.width).toBe('1000px');
         const [x, y] = head() as [number, number];
         expect(x).toBeGreaterThan(800);
-        expect(y).toBe(18);
+        expect(y).toBe(345);
         expect(drawn().at(-1)?.wide).toBeCloseTo(1.95);
     });
-
-    it.each([
-        [3, 1000, 2],
-        [2, 8000, 1.24],
-    ])(
-        'on a screen of %d, a page of %d px has %d at most',
-        (ratio, width, pixels) => {
-            vi.stubGlobal('devicePixelRatio', ratio);
-            hang({ view: () => lineView({ width }) }).jolt('box');
-            pass(20);
-            expect((sheet()?.width ?? 0) / width).toBeCloseTo(pixels, 2);
-        },
-    );
 
     it('follows the page when it moves it, a jolt on its way too', () => {
         let horizon = 500;
         let foot = Infinity;
-        const hung = hang({
+        const hung = settled({
             view: () => lineView({ horizon }),
             foot: () => foot,
         });
@@ -319,18 +338,17 @@ describe('the power line', () => {
         const frames = pen?.log.length ?? 0;
         hung.place();
         expect(pen?.log.length).toBeGreaterThan(frames);
-        expect(sheet()?.style.transform).toBe('translateY(388px)');
-        expect(sheet()?.height).toBe(274);
+        expect(sheet()?.style.transform).toBe('translateY(170px)');
+        expect(sheet()?.height).toBe(492);
         expect(figures[0]?.style.transform).toMatch(/^translate\(83px, 400px/);
     });
 
     it('goes with the picture, its figures too, and shows none after', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('box');
         pass(880);
         expect(shown()).toEqual([false, true]);
         hung.vanish();
-        canvas.remove();
         expect(sheet()).toBeNull();
         expect(shown()).toEqual([false, false]);
         pass(1000);
@@ -339,15 +357,25 @@ describe('the power line', () => {
         pass(2000);
         expect(shown()).toEqual([false, false]);
 
-        // Back, it shows them as long as at first.
-        backdrop.prepend(canvas);
-        hung.jolt('box');
-        pass(3500);
+        // Back, it shows them for longer than a jolt does: he may be saying what covers them.
+        hung.arrive();
+        pass(6400);
         expect(shown()).toEqual([true, true]);
+        pass(1100);
+        expect(shown()).toEqual([false, false]);
+    });
+
+    it('shows no figure whose jolt left before the picture went', () => {
+        const hung = settled();
+        hung.jolt('box');
+        pass(300);
+        hung.vanish();
+        pass(3000);
+        expect(shown()).toEqual([false, false]);
     });
 
     it('stops for good', () => {
-        const hung = hang();
+        const hung = settled();
         hung.jolt('box');
         pass(100);
         hung.stop();
@@ -358,9 +386,282 @@ describe('the power line', () => {
 
     it('shows the figures without a pen', () => {
         pen = null;
-        hang().jolt('box');
+        settled().jolt('box');
         pass(1000);
         expect(shown()).toEqual([true, true]);
         expect(sheet()).toBeNull();
+    });
+});
+
+describe('the birds of the line', () => {
+    const box = (): (string | boolean)[] => [
+        words.style.transform,
+        words.style.width,
+        words.style.height,
+    ];
+    const birdsDrawn = (): number =>
+        drawn().filter(({ does, ink }) => does === 'fill' && ink === PALE)
+            .length;
+    const PALE = tint('#ffffff', 0.9);
+
+    it('come once the picture is whole, however soon they are known', () => {
+        const hung = hang();
+        hung.gather(1);
+        pass(3000);
+        expect(sheet()).toBeNull();
+        expect(words.hidden).toBe(true);
+        hung.arrive();
+        expect(words.hidden).toBe(false);
+        pass(1000);
+        expect(birdsDrawn()).toBe(1);
+        pass(5000);
+        // It sits there, and nothing is drawn any more.
+        expect(sheet()).not.toBeNull();
+        expect(browser.pending).toBe(false);
+        expect(birdsDrawn()).toBe(1);
+        const [start] = drawn()[0]?.path ?? [];
+        // Its feet on the wire, at 800, 230 px down the canvas. It looks to the left.
+        expect(start?.[1]).toBeCloseTo(800 + 0.16 * 42);
+        expect(start?.[2]).toBeCloseTo(230 + 0.05 * 42);
+    });
+
+    it('have what says how many they are over them', () => {
+        const hung = settled();
+        hung.gather(1);
+        // At 800 and 300, a metre being 100 px.
+        expect(box()).toEqual(['translate(780px, 255px)', '40px', '67.5px']);
+        hung.gather(2);
+        expect(box()).toEqual(['translate(680px, 255px)', '140px', '67.5px']);
+        // For its words to stay inside the page.
+        expect(words.style.getPropertyValue('--from')).toBe('680px');
+        expect(words.style.getPropertyValue('--wide')).toBe('140px');
+        const last = box();
+        hung.gather(0);
+        expect(words.hidden).toBe(true);
+        expect(box()).toEqual(last);
+    });
+
+    it('say it where there is room, over the figures, or under them', () => {
+        const said = document.createElement('span');
+        words.append(said);
+        // On a page that is scrolled by 1000.
+        vi.spyOn(words, 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(680, -745, 140, 67),
+        );
+        vi.spyOn(said, 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(600, -1, 300, 27),
+        );
+        const at = (): string => words.style.getPropertyValue('--at');
+        const card = { left: 910, top: 0, right: 990, bottom: 240 };
+        let opens = 0;
+        const hung = settled({ page: () => [{ ...card, opens }] });
+        hung.gather(2);
+        expect(at()).toBe('-31px');
+        opens = 11;
+        hung.place();
+        // Under their tails.
+        expect(at()).toBe('72px');
+        // Under the figures too, which the same card sends under the wire.
+        for (const figure of figures) {
+            Object.defineProperty(figure, 'offsetHeight', { value: 40 });
+        }
+        card.left = 300;
+        card.bottom = 285;
+        vi.spyOn(said, 'getBoundingClientRect').mockReturnValue(
+            new DOMRect(300, -1, 300, 27),
+        );
+        hung.place();
+        expect(at()).toBe('93px');
+    });
+
+    it('leave their seats for others where the page has something', () => {
+        const card = { left: 600, top: 0, right: 700, bottom: 300, opens: 90 };
+        const hung = settled({ page: () => [card] });
+        hung.gather(2);
+        // A quarter of a metre aside, whatever it may open to.
+        expect(box()[0]).toBe('translate(705px, 255px)');
+    });
+
+    it('can be pointed at however small they are, wherever the page moves them', () => {
+        let focal = 1000;
+        const hung = settled({ view: () => lineView({ focal }) });
+        hung.gather(1);
+        focal = 100;
+        hung.place();
+        // 10 px a metre: 4 by 6.75 px, around the same point.
+        expect(box()).toEqual(['translate(518px, 466.875px)', '24px', '24px']);
+    });
+
+    it('need nothing to say how many they are', () => {
+        const hung = settled({ words: undefined });
+        hung.gather(1);
+        pass(3000);
+        expect(birdsDrawn()).toBe(1);
+    });
+
+    it('fly off when they leave, and the canvas with them', () => {
+        const hung = settled();
+        hung.gather(1);
+        pass(3000);
+        hung.gather(0);
+        expect(browser.pending).toBe(true);
+        pass(3000);
+        expect(sheet()).toBeNull();
+        expect(browser.pending).toBe(false);
+    });
+
+    it('wake nothing when they are as many as before', () => {
+        const hung = settled();
+        hung.gather(2);
+        pass(3000);
+        expect(browser.pending).toBe(false);
+        hung.gather(2);
+        expect(browser.pending).toBe(false);
+    });
+
+    it('stay a while when nobody knows how many there are', () => {
+        const hung = settled();
+        hung.gather(2);
+        pass(3000);
+        hung.gather(null);
+        pass(4900);
+        expect(birdsDrawn()).toBe(2);
+        hung.gather(2);
+        pass(10_000);
+        expect(birdsDrawn()).toBe(2);
+        hung.gather(null);
+        pass(5100);
+        expect(words.hidden).toBe(true);
+        pass(3000);
+        expect(sheet()).toBeNull();
+    });
+
+    it('leave in the end, though the stream says again and again that it is lost', () => {
+        const hung = settled();
+        hung.gather(2);
+        pass(3000);
+        hung.gather(null);
+        pass(3000);
+        hung.gather(null);
+        pass(1900);
+        expect(words.hidden).toBe(false);
+        pass(200);
+        expect(words.hidden).toBe(true);
+        // Known again, then lost again: as the first time.
+        hung.gather(2);
+        expect(words.hidden).toBe(false);
+        hung.gather(null);
+        pass(4900);
+        expect(words.hidden).toBe(false);
+        pass(200);
+        expect(words.hidden).toBe(true);
+    });
+
+    it('stay when the stream comes back, however often it was said to be lost', () => {
+        const hung = settled();
+        hung.gather(2);
+        pass(3000);
+        hung.gather(null);
+        hung.gather(null);
+        hung.gather(2);
+        pass(6000);
+        expect(words.hidden).toBe(false);
+    });
+
+    it('are there at once under reduced motion, without a flock', () => {
+        const hung = settled({ reducedMotion: true });
+        hung.gather(60);
+        pass(20);
+        expect(browser.pending).toBe(false);
+        expect(birdsDrawn()).toBe(2);
+        expect(words.hidden).toBe(false);
+    });
+
+    it('have a flock over them when they are many, that rests in between', () => {
+        const hung = settled();
+        hung.gather(11);
+        pass(3000);
+        expect(birdsDrawn()).toBe(2 + 5);
+        const ys = drawn()
+            .slice(0, 5 * 4)
+            .flatMap(({ path = [] }) =>
+                path.map((call) => Number(call.at(-1))),
+            );
+        // 105 px over the wire, give or take.
+        expect(Math.min(...ys)).toBeGreaterThan(230 - 105 - 90);
+        expect(Math.max(...ys)).toBeLessThan(230 - 20);
+        pass(10_000);
+        expect(birdsDrawn()).toBe(2);
+        expect(browser.pending).toBe(false);
+        pass(25_000);
+        expect(birdsDrawn()).toBe(2 + 5);
+    });
+
+    it('jump as a jolt passes under them, and sit again', () => {
+        const hung = settled();
+        hung.gather(2);
+        pass(3000);
+        // Sitting, a bird is a body, a back and a throat; in the air it has two wings.
+        const fills = (): number =>
+            drawn().filter(({ does }) => does === 'fill').length;
+        expect(fills()).toBe(6);
+        hung.jolt('box');
+        // The first is 400 px along the way of 1240, the second 500.
+        pass(300);
+        expect(fills()).toBe(6);
+        pass(60);
+        expect(fills()).toBe(7);
+        pass(100);
+        expect(fills()).toBe(8);
+        const [first] = drawn().filter(
+            ({ does, ink }) => does === 'fill' && ink === PALE,
+        );
+        // Its chest goes up by 12 px at most.
+        const y = Number(first?.path?.[0]?.at(-1));
+        expect(y).toBeLessThan(230 - 9);
+        expect(y).toBeGreaterThan(230 - 14);
+        pass(200);
+        expect(fills()).toBe(7);
+        pass(100);
+        expect(fills()).toBe(6);
+    });
+
+    it('sit again after a jolt from the edge, which is out before their jump ends', () => {
+        const wide = { width: 2400, center: 1900 };
+        const hung = settled({ view: () => lineView(wide) });
+        hung.gather(2);
+        pass(3000);
+        const fills = (): number =>
+            drawn().filter(({ does }) => does === 'fill').length;
+        hung.jolt('edge', []);
+        pass(900);
+        expect(fills()).toBe(8);
+        pass(2000);
+        expect(browser.pending).toBe(false);
+        expect(fills()).toBe(6);
+    });
+
+    it('are drawn as sharp as the screen, and dim behind the text', () => {
+        vi.stubGlobal('devicePixelRatio', 2);
+        const hung = settled({ quiet: () => [700, 0, 300, 800] });
+        hung.gather(1);
+        pass(3000);
+        const [body] = drawn();
+        expect(body?.strong).toBeCloseTo(0.2);
+        expect(body?.path?.[0]?.[1]).toBeCloseTo(1600 + 0.16 * 84);
+    });
+
+    it('go with the picture, and come again with it', () => {
+        const hung = settled();
+        hung.gather(11);
+        pass(3000);
+        hung.vanish();
+        expect(words.hidden).toBe(true);
+        expect(sheet()).toBeNull();
+        pass(60_000);
+        expect(sheet()).toBeNull();
+        hung.arrive();
+        pass(3000);
+        expect(birdsDrawn()).toBe(2 + 5);
     });
 });

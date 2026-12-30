@@ -81,6 +81,8 @@ const SHOWN = [
     '375x812',
     '844x390',
     '320x568',
+    '360x640',
+    '412x730',
     '768x1080',
 ];
 
@@ -324,7 +326,15 @@ const reached = (size: string, picture: boolean): string => {
 describe('the ways up, by the size of the window', LONG, () => {
     // The page is too far over the roof there: these windows are higher than any screen shows.
     const CUT_OFF = ['960x1366'];
-    const LOW_ENOUGH = ['320x568', '375x812', '480x667', '700x812', '844x390'];
+    const LOW_ENOUGH = [
+        '320x568',
+        '360x640',
+        '412x730',
+        '375x812',
+        '480x667',
+        '700x812',
+        '844x390',
+    ];
 
     it('lead to every piece with the hologram', () => {
         const none = sizes.filter((size) => reached(size, true) === 'none');

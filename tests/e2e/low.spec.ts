@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { homes, open } from './pages.ts';
+import { homes, open, withoutPictures } from './pages.ts';
 
 // A phone held sideways: a low page, where everything is on the first screen.
 test.use({ hasTouch: true, isMobile: true });
@@ -20,7 +20,8 @@ const under = async (page: Page, notch: number): Promise<void> => {
     });
 };
 
-// Such a phone turned over: the notch goes to the other side, and the page keeps its size.
+// Such a phone turned over: the notch goes to the other side, and the page keeps its size. The browser
+// says where the notch is well after the turn, as nothing holds it to a time.
 const turnOver = async (
     page: Page,
     size: { width: number; height: number },
@@ -37,6 +38,7 @@ const turnOver = async (
             angle: from === 'landscapePrimary' ? 90 : 270,
         },
     });
+    await page.waitForTimeout(500);
     await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
 };
 
@@ -139,6 +141,7 @@ test('turning the device puts the page back in its new layout, and the game goes
         await page.touchscreen.tap(100, y);
         await expect.poll(() => loose.count()).toBeGreaterThan(3);
     };
+    await withoutPictures(page);
     await page.setViewportSize(across);
     await open(page, '/fr/');
     await bomb(40);
@@ -167,6 +170,7 @@ test('turning it over, its notch on the other side, puts the pieces back beside 
             .first()
             .boundingBox()
             .then((box) => box?.x);
+    await withoutPictures(page);
     await page.setViewportSize(size);
     await turnOver(page, size, 'landscapePrimary', { left: 47, right: 0 });
     await open(page, '/fr/');

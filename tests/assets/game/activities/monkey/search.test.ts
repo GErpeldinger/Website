@@ -505,6 +505,71 @@ describe('giving up after 12 s', () => {
         expect(next()).toEqual(discard);
     });
 
+    // The 12 s are over as he walks to it, and it has rolled away meanwhile: what he does where he gets to.
+    const late = (
+        at: LiveContext,
+        s = searching(),
+    ): ReturnType<typeof searching> => {
+        s.advance(12_100);
+        s.next({ cigarette: { x: 620, y: 690 }, ...at });
+        return s;
+    };
+
+    it('goes on once the walk he was on has brought him nearer', () => {
+        const s = late({ monkeyX: 580 });
+
+        expect(s.asked()).toEqual(walk(620));
+        expect(s.next({ monkeyX: 615 })).toEqual(pickup);
+    });
+
+    it.each<[string, LiveContext]>([
+        ['no nearer', { monkeyX: 580 }],
+        ['by less than a pixel', { monkeyX: 580.9 }],
+        ['farther', { monkeyX: 400 }],
+        ['farther, over it', { monkeyX: 580, monkeyTop: 600 }],
+    ])('does so then once a move has brought him %s', (_, at) => {
+        expect(late({ monkeyX: 580 }).next(at)).toEqual(discard);
+    });
+
+    it('goes on for a pixel nearer', () => {
+        // 75 px from the top of his head, then 74.
+        const s = late({ monkeyX: 575 });
+
+        expect(s.next({ monkeyX: 596, monkeyTop: 620 })).toEqual(walk(620));
+    });
+
+    it('does so when it is only as near as he has been before', () => {
+        const s = searching();
+        s.next({ monkeyX: 580 });
+        s.next({ monkeyX: 400 });
+
+        expect(late({ monkeyX: 560 }, s).asked()).toEqual(discard);
+    });
+
+    it('forgets how near he was before it changed hands', () => {
+        const s = searching();
+        s.next({ monkeyX: 580 });
+        s.next({ cigaretteHeld: true });
+        s.next({ cigaretteHeld: false, monkeyX: 300 });
+
+        expect(late({ monkeyX: 500 }, s).asked()).toEqual(walk(620));
+    });
+
+    it('does so however near he gets to one in the visitor’s hand', () => {
+        const s = searching({ cigaretteHeld: true });
+
+        expect(late({ monkeyX: 500 }, s).asked()).toEqual(discard);
+    });
+
+    it('does so however near he gets to one he has no way to', () => {
+        const s = searching({
+            cigaretteOutOfReach: true,
+            reducedMotion: true,
+        });
+
+        expect(late({ monkeyX: 500 }, s).asked()).toEqual(discard);
+    });
+
     it('counts only the time he searched, not the time the search was suspended', () => {
         const s = searching(far);
         s.context.away = { 'monkey/search': 5000 };

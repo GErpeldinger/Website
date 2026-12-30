@@ -32,6 +32,8 @@ const WAIT_UNDER = 100;
 const GIVE_UP_AFTER = 12_000;
 // Sooner when there is no way up to it, and no super-monkey to come.
 const GIVE_UP_THERE = 4500;
+// A move that brings him less than this nearer brings him nowhere.
+const NEARER = 1;
 // He walks after the visitor's hand this far at a time, to read where it went again.
 const CHASE_STEP = 40;
 // Taken right from him, it is within his reach: he stands there this long before he goes for it.
@@ -78,6 +80,15 @@ const isHopeless = (seen: Sight, since: Sight): boolean =>
             ? GIVE_UP_THERE
             : GIVE_UP_AFTER);
 
+// How far it is from the top of his head.
+const farFrom = ({ cigarette, monkeyX, monkeyTop }: Sight): number =>
+    Math.hypot(cigarette.x - monkeyX, cigarette.y - monkeyTop);
+
+// His last move brought him nearer to one that lies than he had come, `nearest`: he is on a way that leads to
+// it, and it may only have rolled a little. As he can't come nearer for ever, it ends.
+const isGettingThere = (seen: Sight, nearest: number): boolean =>
+    !seen.held && !seen.outOfReach && farFrom(seen) <= nearest - NEARER;
+
 const isLostUpThere = ({ up, outOfReach }: Sight): boolean => up && outOfReach;
 
 // It went from hand to hand, or in or out of his reach, or up on the page, or his way there came or went. Or he
@@ -89,11 +100,17 @@ const hasChanged = (seen: Sight, since: Sight): boolean =>
     seen.away !== since.away ||
     isLostUpThere(seen) !== isLostUpThere(since);
 
-const takingOf = (seen: Sight, since: Sight): Taking | undefined => {
+const takingOf = (
+    seen: Sight,
+    since: Sight,
+    nearest: number,
+): Taking | undefined => {
     if (canTake(seen)) {
         return seen.held ? 'snatched' : 'found';
     }
-    return isHopeless(seen, since) ? 'gave up' : undefined;
+    return isHopeless(seen, since) && !isGettingThere(seen, nearest)
+        ? 'gave up'
+        : undefined;
 };
 
 // Floating up to it, a walk would stop him in the air.
@@ -136,13 +153,15 @@ function* find(
 }
 
 // He goes to it, jumps at it or waits under it until he has it, or gives up on it, and lights it. The 12 s are
-// counted from `first`, and again from each time it changes hands or goes in or out of his reach.
+// counted from `first`, and again from each time it changes hands or goes in or out of his reach. Over, they let
+// him finish the way he is on.
 function* goAfterIt(
     act: Act,
     first: Sight,
     isRobbed: boolean,
 ): Run<MonkeyRequest> {
     let since = first;
+    let nearest = Infinity;
     // Held up by fallen pieces he can't throw out of his way, he squeezes past them from then on.
     let squeeze = false;
     const leaps = new Leaps();
@@ -152,11 +171,13 @@ function* goAfterIt(
     for (let seen = yield* find(act); seen; seen = yield* find(act)) {
         if (hasChanged(seen, since)) {
             since = seen;
+            nearest = Infinity;
             heldOver = new HeldOver();
             // Lying again, it is worth another throw.
             squeeze &&= seen.held;
         }
-        const taking = takingOf(seen, since);
+        const taking = takingOf(seen, since, nearest);
+        nearest = Math.min(nearest, farFrom(seen));
         if (taking) {
             yield* takeAndLight(act, taking, isRobbed);
             yield wait(WAIT_UNDER);

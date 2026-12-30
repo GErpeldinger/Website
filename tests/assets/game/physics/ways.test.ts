@@ -268,6 +268,37 @@ describe('the way to what lies on the page', () => {
         }).toMatchSnapshot();
     });
 
+    it('ends on a letter by his hands, not in the gap before it', () => {
+        const word = over([
+            ledge(1, [250, 500, 100]),
+            ledge(2, [350, 500, 100]),
+        ]);
+        const ends = (start: Start, reach: Point): number | undefined => {
+            const step = word.find(start, { reach })?.steps.at(-1);
+            return step?.type === 'reach' ? step.to.at.x : undefined;
+        };
+        const hanging = (x: number, reach: number): number | undefined =>
+            ends({ id: 2, hands: { x, y: 500 } }, { x: reach, y: 590 });
+        expect({
+            'too far across from the end of his': hanging(368, 314),
+            'too far across from all of his': hanging(430, 314),
+            'near enough from the end of his': hanging(430, 325),
+            'on his': hanging(430, 380),
+        }).toEqual({
+            'too far across from the end of his': 314,
+            'too far across from all of his': 314,
+            'near enough from the end of his': 368,
+            'on his': 420,
+        });
+        // On his feet, he stands between two as well as anywhere.
+        expect(
+            word.find(
+                { soles: { x: 430, y: 500 } },
+                { reach: { x: 314, y: 490 } },
+            )?.steps,
+        ).toMatchObject([{ type: 'walk', x: 354 }]);
+    });
+
     it('starts from past the end of what he stands on', () => {
         const ways = over([ledge(1, [400, 500, 200])]);
         const from = (

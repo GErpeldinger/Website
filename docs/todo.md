@@ -43,6 +43,7 @@ He climbs to it wherever it lies, by the hologram too, and turns super-monkey on
 - When the picture goes out while he is on it, he falls. Today he is put back in front of the page where he is. It needs the drone's section. **M**
 - Taunting him brings super-monkey sooner: the cigarette waved about fast near him, for a while and not in one quick move, counts as a failed climb. Measure the hand's ordinary speeds first, so that a visitor who only carries it away doesn't set it off. **S**
 - Held still beside him at chest height, on the road, he stands there until he gives up: too low for the 30 px he snatches from, and what he picks up at hand excludes a held one. Seen at 320 by 568. **S**
+- With two fallen letters one on the other beside the links, he stands there for 3 to 4.5 s asking for a way that he is told he has and that can't be found, 26 to 36 times, before he goes. Seen at 844 by 390. **S**
 - Caught in a leap over a broken page, he may land on a fallen piece, where he can't sit, and still go far away to light it: 2 of 240 games with fallen pieces. **S**
 
 ## The tornado takes him

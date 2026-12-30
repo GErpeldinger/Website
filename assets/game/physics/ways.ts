@@ -114,11 +114,15 @@ const reaching =
         }
         const near = clamp(point.x, span.from, span.to);
         const x = clamp(spot.x, near - BESIDE, near + BESIDE);
-        const at = [clamp(x, span.from, span.to), near].find(
-            (each) =>
-                Math.abs(point.x - each) <= ARM - THERE &&
-                isAtArm(point, { x: each, y: headAt(spot, each) }),
-        );
+        // Between two letters there is nothing to hold: his hands stay on the nearest one.
+        const hands = spot.by === 'hands' ? spot.edge.hands : undefined;
+        const at = [clamp(x, span.from, span.to), near]
+            .map((each) => hands?.grip(each).at.x ?? each)
+            .find(
+                (each) =>
+                    Math.abs(point.x - each) <= ARM - THERE &&
+                    isAtArm(point, { x: each, y: headAt(spot, each) }),
+            );
         return at === undefined ? undefined : { x: at, off: 0 };
     };
 

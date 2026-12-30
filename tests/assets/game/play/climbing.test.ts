@@ -114,6 +114,45 @@ describe('the cigarette laid on any piece', LONG, () => {
         },
     );
 
+    // By his hands over it, he may hold the title on either side of a gap: how far he is depends on where it rolled.
+    it('is taken from the word under the title, from the far end of it, not given up on', () => {
+        const page = pageOf('1440x790');
+        const word = 'Développe';
+        const first = page.specs.findIndex(
+            (_, at) =>
+                page.specs
+                    .slice(at, at + word.length)
+                    .map(({ text }) => text)
+                    .join('') === word,
+        );
+        const letters = page.specs.slice(first, first + word.length);
+        expect(letters).toHaveLength(word.length);
+        for (const letter of letters) {
+            for (const seed of [1, 2, 3, 4]) {
+                const game = playOn(page, seed);
+                const { drag, monkey, names, tick, until, world } = game;
+                const [end] = world.climb.perches
+                    .filter(({ far }) => !far)
+                    .toSorted((a, b) => b.x - a.x);
+                put(monkey, { x: end?.x ?? 0, y: (end?.y ?? 0) - 36 });
+                tick(60);
+                world.loseCigarette(1, 'taken');
+                const from = world.cigarette() ?? { x: 0, y: 0 };
+                drag(
+                    CIGARETTE,
+                    from,
+                    { x: letter.x, y: topOf(letter) - 8 },
+                    25,
+                );
+                const what = `${letter.text}, seed ${String(seed)}`;
+                expect(world.cigarette(), what).toBeDefined();
+
+                expect(until(has(game), 10), what).toBe(true);
+                expect(names('cig.discarded'), what).toEqual([]);
+            }
+        }
+    });
+
     it('is super-monkey’s where there is no way, after he has said so, without a jump', () => {
         const game = layOn('960x1366', 25);
         const { until, world, names } = game;

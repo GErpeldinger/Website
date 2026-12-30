@@ -11,8 +11,32 @@ export interface Scene {
     road: number;
     colors: Record<string, Color>;
     objects: SceneObject[];
+    // How the boxes that the page places by its road are drawn (meters.ts).
+    meters?: Meters;
+    // The line that carries the counts and the birds (hologram/line/).
+    line?: Line;
     // What moves in it by itself, over the picture.
     life?: { squirrel: Habitat };
+}
+
+// A box with its lid, whose size is the page's, so in its pixels.
+interface Meters {
+    color: string;
+    material: Material;
+    // How far back their fronts are, and how deep they go.
+    z: number;
+    deep: number;
+    lid: { high: number; over: number };
+}
+
+export interface Line {
+    // The object it is: its pole, then its first wire.
+    object: string;
+    // The colors of a jolt: what glows, and what is white hot.
+    glow: string;
+    core: string;
+    // Where a bird sits, as `x`, the first taken first.
+    seats: [number, ...number[]];
 }
 
 // Where a small animal lives in the scene, and how it is drawn.

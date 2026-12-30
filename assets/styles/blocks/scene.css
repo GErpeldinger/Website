@@ -30,8 +30,8 @@
     }
 }
 
-/* A short phone (board.css): less above the content, or the board covers the tip of the gable. A low
-   page has no height to share at all. */
+/* A short phone: less above the content, which leaves the house its room. A low page has no height to
+   share at all. */
 @media (width <= 480px) and (height <= 780px),
     (width >= 640px) and (height <= 500px) {
     .scene {

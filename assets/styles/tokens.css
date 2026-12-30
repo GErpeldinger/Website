@@ -84,14 +84,13 @@
     --lamp-starboard: #45e08a;
     --lamp-white: #fff;
 
-    /* What the hologram shows of the page: written in its light, on a dark haze. */
-    --beam: #8fe6ff;
-    --beam-soft: #c4ecfa;
-    --beam-white: #f2fcff;
-    --haze: rgb(5 22 40 / 68%);
-
-    /* Along a side of its frame: the two corners. */
-    --corners: var(--beam) 18px, transparent 0 calc(100% - 18px), var(--beam) 0;
+    /* What the page has in the hologram: the figures of the power line, and the bolt of the
+       electricity's box. */
+    --figure: #7fdcff;
+    --figure-shade: rgb(8 40 80);
+    --bolt: #ffd84d;
+    --bolt-lit: #ffe88f;
+    --bolt-edge: #a87a12;
 
     /* Type */
     --font:
@@ -105,6 +104,7 @@
     --step-tool: 19px;
     --step-2: clamp(26px, 3.2vw, 40px);
     --step-legal: 13.5px;
+    --step-figure: 21px;
 
     /* The error pages: their text follows the drawing's width (cqw), within a readable range. */
     --step-error-title: clamp(22px, 7.2cqw, 48px);
@@ -165,10 +165,6 @@
         var(--role-x) + var(--role-long) * var(--role-size) + 156px
     );
     --cards-y: calc(var(--role-y) - 12 * var(--unit) - 22px);
-    --board-left: auto;
-    --board-right: calc(var(--aside) + 85px);
-    --board-y: var(--cards-y);
-    --board-width: min(360px, 33vw);
     --page-low: 100svh;
 
     /* In it: from the top of a line to its baseline, the i in two, a card, and the notice on its box. */
@@ -194,6 +190,12 @@
     --cigarette-width: 16px;
     --cigarette-height: 24px;
     --tornado-width: 500px;
+
+    /* The electricity's box by the road, at the left of the legal notice's. */
+    --meter-gap: 9px;
+    --electricity-width: 58px;
+    --electricity-height: 56px;
+    --bolt-size: 33px;
 
     /* What a notch and the bar of a phone cover (the pages are drawn under them). */
     --safe-left: env(safe-area-inset-left, 0px);
@@ -224,6 +226,7 @@
     --airliner-wing: #d3a3a0;
     --airliner-shade: #6d5a80;
     --contrail: #ffb995;
+    --figure: #fff6cf;
 }
 
 :root[data-time-of-day='day'] {
@@ -235,6 +238,7 @@
     --notice-ink: #14406e;
     --notice-front: rgb(12 54 104 / 84%);
     --card-pale: #fff;
+    --figure: #fff6cf;
 }
 
 /* "Web developer" is shorter. */
@@ -256,9 +260,6 @@
         --role-y: calc(430 * var(--unit));
         --cards-x: calc(640 * var(--unit));
         --cards-y: calc(462 * var(--unit));
-        --board-left: var(--first-x);
-        --board-right: auto;
-        --board-width: min(320px, 33vw);
     }
 }
 
@@ -276,10 +277,6 @@
         --role-y: 308px;
         --cards-x: calc(50vw + 12px);
         --cards-y: 368px;
-        --board-left: var(--first-x);
-        --board-right: auto;
-        --board-y: 428px;
-        --board-width: calc(100vw - 2 * var(--first-x));
         --page-low: 540px;
         --step-legal: 13px;
         --legal-width: 58px;
@@ -288,6 +285,13 @@
         --ground-size: 112px;
         --dock-low: 32px;
         --step-tool: 17px;
+
+        /* Six digits each, on the narrowest. */
+        --step-figure: clamp(14px, 4.4vw, 17px);
+        --meter-gap: 5px;
+        --electricity-width: 38px;
+        --electricity-height: 42px;
+        --bolt-size: 27px;
         --sky-glow: radial-gradient(
             61% 16% at 72% 86%,
             #ff9a55a3,
@@ -303,7 +307,6 @@
         --last-y: 210px;
         --role-y: 260px;
         --cards-y: 281px;
-        --board-y: 337px;
     }
 }
 
@@ -317,7 +320,6 @@
         --role-y: 204px;
         --role-size: 26px;
         --cards-y: 225px;
-        --board-y: 281px;
         --ground-size: 102px;
         --dock-low: 27px;
     }
@@ -341,13 +343,6 @@
             100vw - var(--dock-side) - 128px
         );
         --cards-y: 74px;
-        --board-left: auto;
-        --board-right: calc(var(--dock-side) + 131px);
-        --board-y: 128px;
-        --board-width: min(
-            360px,
-            100vw - var(--last-x) - var(--dock-side) - 131px
-        );
         --page-low: 290px;
         --legal-width: 57px;
         --legal-height: 58px;
@@ -355,6 +350,10 @@
         --ground-size: calc(
             clamp(20px, 100svh - 294px, 46px) + var(--safe-bottom)
         );
+        --step-figure: 17px;
+        --meter-gap: 7px;
+        --electricity-width: 48px;
+        --electricity-height: 46px;
     }
 }
 
@@ -366,7 +365,6 @@
         --role-y: 128px;
         --cards-x: calc(var(--last-x) + 70px);
         --cards-y: 103px;
-        --board-y: 153px;
     }
 }
 

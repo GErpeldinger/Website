@@ -79,29 +79,8 @@ const x = (): number =>
     Number(
         /translate\((-?[\d.]+)px/.exec(sheet()?.style.transform ?? '')?.[1],
     ) + 64;
-// When each real timeout goes off.
-const dues = new WeakMap<object, number>();
-// One frame, or the real timeout it sleeps through.
 const pass = (ms: number): void => {
-    const end = browser.time + ms;
-    while (browser.time < end) {
-        if (browser.pending) {
-            browser.frame(Math.min(end, browser.time + 10));
-            continue;
-        }
-        const [timeout] = browser.timeouts.values();
-        if (!timeout) {
-            browser.time = end;
-            return;
-        }
-        const due = dues.get(timeout) ?? browser.time + timeout.delay;
-        dues.set(timeout, due);
-        browser.time = Math.min(end, due);
-        if (due > end) {
-            return;
-        }
-        browser.fireTimeout();
-    }
+    browser.pass(ms);
 };
 const drawings = (): number =>
     pen.log.filter(({ does }) => does === 'save').length;

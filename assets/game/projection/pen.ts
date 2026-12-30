@@ -115,3 +115,14 @@ export class Pen {
         };
     }
 }
+
+// Two pictures in one.
+export const joined = (one: Picture, other: Picture): Picture => {
+    const both = (layer: keyof Picture): Float32Array => {
+        const all = new Float32Array(one[layer].length + other[layer].length);
+        all.set(one[layer]);
+        all.set(other[layer], one[layer].length);
+        return all;
+    };
+    return { dots: both('dots'), lines: both('lines'), hull: both('hull') };
+};

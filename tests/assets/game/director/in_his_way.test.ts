@@ -11,7 +11,7 @@ const screen = (width: number): void => {
     );
 };
 
-// His picture, with its middle at (x, 650), and two links 100 px wide and a board of 300 above him.
+// His picture, with its middle at (x, 650), and two links 100 px wide and a block of 300 above him.
 const stage = (x: number): void => {
     place({ pose: 'stand' }, rect(x - 28, 614, 56, 72));
     place({ physics: 'block' }, rect(0, 0, 10, 10));

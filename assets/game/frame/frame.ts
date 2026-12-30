@@ -71,7 +71,7 @@ export class Frame {
         }
         this.#wakeUp();
         this.#running = true;
-        // Time asleep past the next timer is not game time: measure from now.
+        // The clock has the time slept: measure from now.
         this.#last = this.#environment.now();
         this.#schedule();
     }
@@ -91,31 +91,36 @@ export class Frame {
         if (this.#sleeping !== undefined) {
             this.#environment.clearTimeout(this.#sleeping);
             this.#sleeping = undefined;
+            this.#options.clock.wake();
         }
     }
 
     // The loop stopped with a timer of the game pending (a behaviour's idle time): the clock only
-    // moves with the loop, so one real timeout carries the game to that timer and wakes the loop.
+    // moves with the loop, so one real timeout carries the game to that timer and wakes the loop. A wake
+    // before it counts the time slept, but never past that timer.
     #sleep(): void {
         const { clock } = this.#options;
         const due = clock.next();
         if (due === undefined || this.#abort.signal.aborted) {
             return;
         }
+        const [now, from] = [clock.now(), this.#environment.now()];
         this.#sleeping = this.#environment.timeout(
             () => {
                 this.#sleeping = undefined;
+                clock.wake();
                 try {
                     // A tick is capped, so a long wait takes a few.
-                    while (clock.now() < due) {
+                    do {
                         clock.tick(due - clock.now());
-                    }
+                    } while (clock.now() < due);
                 } finally {
                     this.wake();
                 }
             },
-            Math.max(0, due - clock.now()),
+            Math.max(0, due - now),
         );
+        clock.sleep(() => Math.min(due, now + this.#environment.now() - from));
     }
 
     #pause(): void {

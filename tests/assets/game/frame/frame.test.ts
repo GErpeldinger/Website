@@ -207,6 +207,81 @@ describe('sleeping with a timer pending', () => {
         ]);
     });
 
+    it('counts the time slept when the loop wakes for another reason', () => {
+        const h = sleeper();
+        const fired = vi.fn();
+        h.clock.after(5000, fired);
+        h.browser.frame(16);
+
+        // A wake a second, each followed by one quiet frame.
+        for (const at of [1000, 2000, 3000, 4000]) {
+            h.browser.time = at;
+            h.frame.wake();
+            h.browser.frame(at + 10);
+            expect(h.clock.now()).toBe(at + 10);
+        }
+        expect([...h.browser.timeouts.values()].map((t) => t.delay)).toEqual([
+            990,
+        ]);
+        expect(fired).not.toHaveBeenCalled();
+        h.browser.pass(990);
+        expect(fired).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts none past the next timer, however late the wake', () => {
+        const h = sleeper();
+        const fired = vi.fn();
+        h.clock.after(5000, fired);
+        h.clock.after(6000, fired);
+        h.browser.frame(16);
+
+        h.browser.time = 60_000;
+        h.frame.wake();
+        expect(h.clock.now()).toBe(5000);
+        h.browser.frame(60_010);
+        expect(h.clock.now()).toBe(5010);
+        expect(fired).toHaveBeenCalledTimes(1);
+    });
+
+    it('fires the timer from a timeout that goes off in time', () => {
+        const h = sleeper();
+        const fired = vi.fn();
+        h.clock.after(5000, fired);
+        h.browser.frame(16);
+
+        h.browser.time = 5000;
+        h.browser.fireTimeout();
+        expect(fired).toHaveBeenCalledTimes(1);
+        expect(h.clock.now()).toBe(5000);
+    });
+
+    it('gives its whole delay to a timer set before the wake', () => {
+        const h = sleeper();
+        const fired = vi.fn();
+        h.clock.after(5000, vi.fn());
+        h.browser.frame(16);
+
+        h.browser.time = 3000;
+        h.clock.after(100, fired);
+        h.frame.wake();
+        h.browser.frame(3090);
+        expect(fired).not.toHaveBeenCalled();
+        h.browser.pass(10);
+        expect(fired).toHaveBeenCalledTimes(1);
+    });
+
+    it('counts the time slept until the tab is hidden, and none after', () => {
+        const h = sleeper();
+        h.clock.after(5000, vi.fn());
+        h.browser.frame(16);
+
+        h.browser.time = 2000;
+        h.browser.changeVisibility(true);
+        h.browser.time = 60_000;
+        h.browser.changeVisibility(false);
+        expect(h.clock.now()).toBe(2000);
+    });
+
     it('is cleared when the loop wakes for another reason', () => {
         const h = sleeper();
         h.clock.after(5000, vi.fn());

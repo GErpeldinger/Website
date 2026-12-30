@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { land } from '../../../../assets/game/projection/land';
+import { land, pointAt } from '../../../../assets/game/projection/land';
 
 const view = { center: 500, horizon: 300, focal: 100 };
 
@@ -34,5 +34,25 @@ describe('where a point of the scene lands', () => {
         expect(depth).toBeCloseTo(2);
         expect(x).toBeCloseTo(500 + (100 * 4 * Math.cos(Math.PI / 6)) / 2);
         expect(y).toBeCloseTo(250);
+    });
+});
+
+describe('the point that lands somewhere', () => {
+    it('is the one that lands there, as far back as asked', () => {
+        const camera = { eye: [8, 1, -16], yaw: -0.2 } as const;
+        for (const point of [
+            [12, 0.5, -8],
+            [3, 4, -2],
+        ] as const) {
+            const found = pointAt(
+                land(point, camera, view),
+                point[2],
+                camera,
+                view,
+            );
+            expect(found[0]).toBeCloseTo(point[0]);
+            expect(found[1]).toBeCloseTo(point[1]);
+            expect(found[2]).toBe(point[2]);
+        }
     });
 });

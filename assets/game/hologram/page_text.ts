@@ -5,7 +5,10 @@ const BOXES = 5;
 
 // The box of an element in the page's frame, in CSS pixels. From its layout: the game moves pieces
 // with transforms, and the picture dims where the text belongs, not where it was thrown.
-const boxOf = (element: HTMLElement, frame: Element | null): number[] => {
+export const boxOf = (
+    element: HTMLElement,
+    frame: Element | null,
+): number[] => {
     let [x, y] = [0, 0];
     let at: Element | null = element;
     while (at instanceof HTMLElement && at !== frame) {

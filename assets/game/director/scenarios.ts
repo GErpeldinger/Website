@@ -430,7 +430,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         label: 'Pieces between him and his cigarette',
-        note: 'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
+        note: 'Puts the page back, lays the links in front of him, and the last block where it fits, then throws his cigarette over them: he throws home the ones he meets.',
         run: blockIt(),
     },
     {

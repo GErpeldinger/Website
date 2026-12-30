@@ -13,8 +13,10 @@ import {
     type Hologram,
     type HologramOptions,
 } from '../../../../assets/game/hologram/hologram';
+import type { LineOptions } from '../../../../assets/game/hologram/line/line';
 import type { SquirrelOptions } from '../../../../assets/game/hologram/squirrel/squirrel';
 import type { Shot } from '../../../../assets/game/hologram/projector';
+import { project } from '../../../../assets/game/projection/project';
 import { blend, looks } from '../../../../assets/game/projection/looks';
 import { LOW_PAGE } from '../../../../assets/game/projection/view';
 import type { Picture } from '../../../../assets/game/projection/pen';
@@ -32,6 +34,28 @@ const mocks = vi.hoisted(() => ({
     shots: [] as Shot[],
     refused: undefined as Error | undefined,
     squirrels: [] as FakeSquirrel[],
+    lines: [] as FakeLine[],
+}));
+interface FakeLine {
+    options: LineOptions;
+    place: Mock;
+    jolt: Mock;
+    vanish: Mock;
+    stop: Mock;
+}
+// It is the real one: this counts its calls.
+vi.mock('../../../../assets/game/projection/project', { spy: true });
+// So do the power line and the squirrel.
+vi.mock('../../../../assets/game/hologram/line/line', () => ({
+    PowerLine: class implements FakeLine {
+        place = vi.fn();
+        jolt = vi.fn();
+        vanish = vi.fn();
+        stop = vi.fn();
+        constructor(readonly options: LineOptions) {
+            mocks.lines.push(this);
+        }
+    },
 }));
 interface FakeSquirrel {
     options: SquirrelOptions;
@@ -42,7 +66,6 @@ interface FakeSquirrel {
     vanish: Mock;
     stop: Mock;
 }
-// So does the squirrel.
 vi.mock('../../../../assets/game/hologram/squirrel/squirrel', () => ({
     Squirrel: class implements FakeSquirrel {
         asleep: boolean | undefined;
@@ -140,6 +163,7 @@ beforeEach(() => {
     mocks.loads.length = 0;
     mocks.shots.length = 0;
     mocks.squirrels.length = 0;
+    mocks.lines.length = 0;
     mocks.refused = undefined;
     screen.asked = [];
     screen.queries = [];
@@ -214,6 +238,7 @@ const start = (options: Partial<HologramOptions> = {}): Hologram => {
         backdrop,
         ground,
         texts: [text],
+        meters: [],
         time: 'night',
         reducedMotion: false,
         onShown,
@@ -260,6 +285,7 @@ describe('the hologram', () => {
                 backdrop,
                 ground,
                 texts: [],
+                meters: [],
                 time: 'day',
                 reducedMotion: false,
                 onShown,
@@ -647,6 +673,182 @@ describe('the hologram', () => {
         expect(() => {
             hologram.stop();
         }).not.toThrow();
+    });
+});
+
+describe('what the page has in the picture', () => {
+    let board: HTMLElement;
+    let box: { x: number; y: number; width: number; height: number };
+    const wired: Scene = {
+        ...scene,
+        meters: {
+            color: 'blue',
+            material: 'enamel',
+            z: 2,
+            deep: 1,
+            lid: { high: 6, over: 3 },
+        },
+        line: { object: 'pole', glow: 'blue', core: 'blue', seats: [0] },
+    };
+    const hang = (
+        options: Partial<HologramOptions> = {},
+    ): [Hologram, FakeLine] => {
+        const hologram = start({
+            scene: wired,
+            board,
+            meters: [...board.querySelectorAll('i')],
+            ...options,
+        });
+        const [line] = mocks.lines;
+        if (!line) {
+            throw new Error('No line.');
+        }
+        return [hologram, line];
+    };
+    beforeEach(() => {
+        board = document.createElement('section');
+        board.innerHTML =
+            '<p data-figure="bombs"></p><i data-meter="electricity"></i><i data-meter="water"></i>';
+        box = { x: 900, y: 750, width: 60, height: 58 };
+        // The second is 10 px taller.
+        for (const [i, meter] of board
+            .querySelectorAll<HTMLElement>('i')
+            .entries()) {
+            const up = i * 10;
+            layout(meter, {
+                offsetLeft: () => box.x,
+                offsetTop: () => box.y - up,
+                offsetWidth: () => box.width,
+                offsetHeight: () => box.height,
+                offsetParent: () => backdrop.offsetParent,
+            });
+        }
+    });
+
+    it('draws a box around each place, again when one moves only', () => {
+        start({ scene: wired });
+        sizes.change();
+        const without = mocks.loads[0]?.lines.length ?? 0;
+        mocks.loads.length = 0;
+
+        hang();
+        const [low, tall] = board.querySelectorAll('i');
+        expect(sizes.watched.slice(-4)).toEqual([backdrop, text, low, tall]);
+        sizes.change();
+        sizes.change();
+        expect(mocks.loads).toHaveLength(1);
+        const [drawn] = mocks.loads;
+        expect(drawn?.lines.length).toBeGreaterThan(without);
+        // The scene comes first, as it was.
+        expect(drawn?.lines[0]).toBe(0);
+
+        box.width = 80;
+        sizes.change();
+        expect(mocks.loads).toHaveLength(2);
+        expect(mocks.loads[1]?.lines.length).toBe(drawn?.lines.length);
+        expect(mocks.loads[1]?.lines).not.toEqual(drawn?.lines);
+        // The scene itself is only worked out for another kind of page.
+        const scenes = (): number =>
+            vi
+                .mocked(project)
+                .mock.calls.filter(([{ objects }]) => objects === wired.objects)
+                .length;
+        expect(scenes()).toBe(2);
+        page = { width: 375, height: 812 };
+        sizes.change();
+        expect(scenes()).toBe(3);
+    });
+
+    it('gives the line what it needs of the page', () => {
+        const random = (): number => 0.3;
+        const [, { options }] = hang({ random });
+        expect(options).toMatchObject({
+            scene: wired,
+            line: wired.line,
+            canvas: canvas(),
+            figures: [board.querySelector('p')],
+            reducedMotion: false,
+            random,
+            environment: browser,
+        });
+        expect(options.view()).toMatchObject({ width: 1440, height: 900 });
+        expect(options.quiet().slice(0, 5)).toEqual([10, 20, 30, 40, 0]);
+        // The taller box.
+        expect(options.foot()).toBe(740);
+    });
+
+    it('has a line without the page’s board, with dice of its own', () => {
+        const [, { options }] = hang({
+            board: undefined,
+            meters: [],
+            reducedMotion: true,
+        });
+        expect(options.figures).toEqual([]);
+        expect(options.foot()).toBe(Infinity);
+        expect(options.random).toBe(Math.random);
+        expect(options.reducedMotion).toBe(true);
+    });
+
+    it('is nothing in a scene without a line', () => {
+        const hologram = start({ board });
+        expect(mocks.lines).toHaveLength(0);
+        expect(() => {
+            rest();
+            hologram.jolt('box');
+            hologram.place();
+        }).not.toThrow();
+    });
+
+    it('shows every figure once the picture is whole, each time it comes', () => {
+        const [, line] = hang();
+        browser.pass(1690);
+        expect(line.jolt).not.toHaveBeenCalled();
+        browser.pass(30);
+        expect(line.jolt.mock.calls).toEqual([['box', undefined]]);
+
+        const lost = canvas();
+        context('lost', lost);
+        expect(line.vanish).toHaveBeenCalledTimes(1);
+        context('restored', lost);
+        browser.pass(1800);
+        expect(line.jolt).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows them as soon under reduced motion', () => {
+        const [, line] = hang({ reducedMotion: true });
+        browser.pass(370);
+        expect(line.jolt).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes on the jolts, places the line with the page, and stops it', () => {
+        const [hologram, line] = hang();
+        hologram.jolt('edge', ['bombs']);
+        expect(line.jolt.mock.calls).toEqual([['edge', ['bombs']]]);
+        hologram.place();
+        expect(line.place).toHaveBeenCalledTimes(1);
+        sizes.change();
+        expect(line.place).toHaveBeenCalledTimes(2);
+        hologram.stop();
+        expect(line.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('dims with the picture as it tears', () => {
+        const lights = (): number[] =>
+            [backdrop, board].map(({ style }) =>
+                Number(style.getPropertyValue('--light')),
+            );
+        const [hologram] = hang();
+        rest();
+        expect(lights()).toEqual([1, 1]);
+        hologram.disturb({ x: 700, y: 300 });
+        browser.frame(browser.time + 75);
+        const torn = 1 - 0.6 * last().tear[0];
+        expect(torn).toBeLessThan(0.6);
+        for (const light of lights()) {
+            expect(light).toBeCloseTo(torn);
+        }
+        rest();
+        expect(lights()).toEqual([1, 1]);
     });
 });
 

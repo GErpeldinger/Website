@@ -26,8 +26,6 @@ interface Measured {
             floor: number;
             role: 'letters' | 'words';
             boxes: Box[];
-            board: Box;
-            texts: Box[];
         }
     >;
 }
@@ -45,22 +43,19 @@ export interface Page {
     backdrop: Backdrop;
 }
 
-// The page in a window of that size, with the hologram or, where it can't run, the board as a piece.
+// The page in a window of that size, with the hologram or without.
 export const pageOf = (size: string, picture = true): Page => {
     const page = pages[size];
     if (!page) {
         throw new Error(`No page was measured at ${size}.`);
     }
-    const { width, height, floor, role, boxes, board, texts } = page;
+    const { width, height, floor, role, boxes } = page;
     const low =
         width >= 640 && height <= 500 ? { left: 0, right: 0 } : undefined;
     const all = pieces[role].flatMap(([kind, text, more], index) => {
         const box = boxes[index];
         return box ? [{ kind, text: text || 'a dot', more, box }] : [];
     });
-    if (!picture) {
-        all.push({ kind: 'block', text: 'the board', more: {}, box: board });
-    }
     return {
         bounds: { width, floor },
         specs: all.map(
@@ -78,10 +73,8 @@ export const pageOf = (size: string, picture = true): Page => {
         ),
         backdrop: {
             ...(picture && pictureOn({ width, height, ground: floor, low })),
-            texts: texts.map(([x, y, wide, high]) => ({
-                min: { x, y },
-                max: { x: x + wide, y: y + high },
-            })),
+            // The page has no text but its pieces.
+            texts: [],
         },
     };
 };

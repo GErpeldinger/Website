@@ -3,7 +3,7 @@ import { onStrongDevice, open, withoutPictures } from './pages.ts';
 
 const total = (page: Page, action: string): Promise<number> =>
     page
-        .locator(`[data-action-name="${action}"]`)
+        .locator(`dd[data-action-name="${action}"]`)
         .evaluate((element) => Number((element as HTMLElement).dataset.total));
 
 test('what one visitor does moves the number of another, and stays', async ({
@@ -87,7 +87,7 @@ test('the visitor’s own number moves with the blast, however slow the server',
     // In the page, so that the test's own round trips are not in the delay.
     await page.evaluate(() => {
         const number = document.querySelector<HTMLElement>(
-            '[data-action-name="bombs"]',
+            'dd[data-action-name="bombs"]',
         );
         const seen = { blast: 0, moved: 0, values: [] as string[] };
         Object.assign(window, { seen });
@@ -147,151 +147,110 @@ test('the policy lets the page reach its server and its hub', async ({
     expect(refused).toEqual([]);
 });
 
-// At 861 px the page has just taken its two columns, and the board is at its narrowest.
-for (const width of [320, 861, 1280]) {
-    for (const look of ['on the page', 'projected']) {
-        test(`the board holds eight-digit totals at ${String(width)} px, ${look}`, async ({
-            page,
-        }) => {
-            await page.setViewportSize({ width, height: 800 });
-            if (look === 'projected') {
-                await onStrongDevice(page);
-            }
-            // The language that writes the longest labels.
-            await open(page, '/fr/');
-            const board = page.locator(
-                look === 'projected' ? '.board[data-projected]' : '.board',
-            );
-            const height = await board.evaluate(
-                (element) => element.getBoundingClientRect().height,
-            );
-            const spilled = await board.evaluate((element) => {
-                const lang = document.documentElement.lang;
-                const rows = [
-                    ...element.querySelectorAll('.board-head, dl > div'),
-                ];
-                const grouped = new Intl.NumberFormat(lang);
-                for (const value of element.querySelectorAll<HTMLElement>(
-                    '[data-board-target]',
-                )) {
-                    value.textContent = grouped.format(
-                        // The hub takes 2,000 streams.
-                        value.dataset.boardTarget === 'online'
-                            ? 2000
-                            : 88_888_888,
-                    );
-                }
-                return rows.filter(
-                    (row) =>
-                        row.scrollWidth > row.clientWidth ||
-                        [...row.children].some(
-                            (part) =>
-                                part.getClientRects().length !== 1 ||
-                                part.getBoundingClientRect().height > 40,
-                        ),
-                ).length;
-            });
+const figures = (page: Page): ReturnType<Page['locator']> =>
+    page.locator('.figure[data-shown]');
 
-            expect(spilled).toBe(0);
-            // A number that grows must not move the page under the game, which has measured it.
-            expect(
-                await board.evaluate(
-                    (element) => element.getBoundingClientRect().height,
-                ),
-            ).toBe(height);
-        });
-    }
-}
+// The page with the hologram, once the figures of its arrival are gone.
+const openWithFigures = async (page: Page, path: string): Promise<void> => {
+    await onStrongDevice(page);
+    await open(page, path);
+    await expect(figures(page)).toHaveCount(4, { timeout: 20_000 });
+    await expect(figures(page)).toHaveCount(0, { timeout: 20_000 });
+};
 
-// How many lines the counters are on, once each has a number of five digits, and what is wrong.
-const laidOut = (
-    page: Page,
-): Promise<{ lines: number; spilled: string[]; height: number }> =>
-    page.locator('.board').evaluate((board) => {
-        const grouped = new Intl.NumberFormat(document.documentElement.lang);
-        const totals = [...board.querySelectorAll('dl')].at(-1);
-        const counters = [...(totals?.children ?? [])];
-        for (const value of board.querySelectorAll<HTMLElement>(
-            '[data-board-target]',
-        )) {
-            value.textContent = grouped.format(
-                // The hub takes 2,000 streams.
-                value.dataset.boardTarget === 'online' ? 2000 : 88_888,
-            );
-        }
-        const inside = totals?.getBoundingClientRect();
-        const written = (part: Element): Range => {
-            const text = document.createRange();
-            text.selectNodeContents(part);
-            return text;
-        };
-        const parts = [
-            ...counters.flatMap((counter) =>
-                [...counter.children].map((part) => ({ counter, part })),
-            ),
-            // The title and the visitors online, each next to the other.
-            ...[...board.querySelectorAll('h2, .board-head :is(dt, dd)')].map(
-                (part) => ({ counter: part, part }),
-            ),
-        ].map(({ counter, part }) => ({ counter, text: written(part) }));
-        return {
-            lines: new Set(
-                counters.map((counter) => counter.getBoundingClientRect().top),
-            ).size,
-            spilled: parts
-                .filter(({ counter, text }) => {
-                    const next = counter.nextElementSibling;
-                    const { right } = text.getBoundingClientRect();
-                    const sameLine =
-                        next?.getBoundingClientRect().top ===
-                        counter.getBoundingClientRect().top;
-                    return (
-                        text.getClientRects().length !== 1 ||
-                        right > (inside?.right ?? 0) ||
-                        // Words that touch read as one.
-                        (sameLine &&
-                            right + 4 > next.getBoundingClientRect().left)
-                    );
-                })
-                .map(({ text }) => text.toString()),
-            height: board.getBoundingClientRect().height,
-        };
-    });
-
-for (const path of ['/fr/', '/en/']) {
-    test(`${path} keeps the board low on a short phone`, async ({ page }) => {
-        for (const [width, height] of [
-            [430, 714],
-            [375, 553],
-            [320, 568],
-        ] as const) {
-            await page.setViewportSize({ width, height });
-            await open(page, path);
-            const { lines, spilled, height: high } = await laidOut(page);
-            const at = `${String(width)} x ${String(height)}`;
-            expect(lines, at).toBe(1);
-            expect(spilled, at).toEqual([]);
-            expect(high, at).toBeLessThanOrEqual(85);
-        }
-        await page.setViewportSize({ width: 430, height: 714 });
-        const box = await page.locator('.board').boundingBox();
-        // The tip of the house's gable, there.
-        expect((box?.y ?? NaN) + (box?.height ?? NaN)).toBeLessThan(455);
-        // Out of sight, not out of hearing.
-        const note = path === '/fr/' ? /Compteurs anonymes/ : /Anonymous/;
-        await expect(page.locator('.board')).toMatchAriaSnapshot(
-            `- paragraph: ${String(note)}`,
-        );
-    });
-}
-
-test('a taller phone has room for two counters a line and the note', async ({
+test('the counts show as the hologram comes, and when the electricity box is pressed', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await open(page, '/fr/');
+    await openWithFigures(page, '/fr/');
+    const box = page.getByRole('button', {
+        name: 'Montrer les compteurs sur la ligne électrique',
+    });
+    await expect(box).toHaveAccessibleDescription(/Bombes \d.*Réparations \d/);
+    await box.focus();
+    await page.keyboard.press('Enter');
+    await expect(figures(page)).toHaveCount(4);
+    // What the tests that run meanwhile count keeps one lit.
+    await expect(figures(page)).toHaveCount(0, { timeout: 20_000 });
+    // No tool takes it from the visitor.
+    await page.getByRole('button', { name: 'Bombe' }).click();
+    await box.click();
+    await expect(figures(page)).toHaveCount(4);
+    await expect(page.locator('.bomb')).toHaveCount(0);
+});
 
-    expect(await laidOut(page)).toMatchObject({ lines: 2, spilled: [] });
-    const note = await page.locator('.board p').boundingBox();
-    expect(note?.height).toBeGreaterThan(10);
+test('a count that another visitor moves shows alone, then goes', async ({
+    page,
+    browser,
+}) => {
+    await openWithFigures(page, '/fr/');
+    const other = await browser.newPage();
+    await open(other, '/en/');
+    // The tests that run meanwhile move the counts too, but none takes off.
+    await other.getByRole('button', { name: 'Tornado' }).focus();
+    await other.keyboard.press('Enter');
+
+    const tornadoes = page.locator('[data-figure="tornadoes"]');
+    await expect(tornadoes).toHaveAttribute('data-shown', { timeout: 15_000 });
+    await expect(tornadoes).toHaveText(String(await total(page, 'tornadoes')));
+    await expect(tornadoes).not.toHaveAttribute('data-shown');
+    await other.close();
+});
+
+for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [844, 390],
+    [1280, 800],
+    [2560, 480],
+] as const) {
+    test(`the wire holds four totals of six digits at ${String(width)} px`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height });
+        await openWithFigures(page, '/fr/');
+        const boxes = await page.locator('.figure').evaluateAll((all) =>
+            all.map((figure) => {
+                const value = figure.querySelector('[data-board-target]');
+                if (value) {
+                    value.textContent = new Intl.NumberFormat('fr').format(
+                        888_888,
+                    );
+                }
+                const { left, right, height } = figure.getBoundingClientRect();
+                return { left, right, height };
+            }),
+        );
+        for (const [i, { left, right, height }] of boxes.entries()) {
+            expect(left).toBeGreaterThanOrEqual(boxes[i - 1]?.right ?? 0);
+            expect(right).toBeLessThanOrEqual(width);
+            // On one line.
+            expect(height).toBeLessThan(40);
+        }
+    });
+}
+
+test('a page without the hologram shows no count, and says them all', async ({
+    page,
+}) => {
+    await withoutPictures(page);
+    await open(page, '/en/');
+    await expect(page.locator('.figure').first()).toBeHidden();
+    await expect(
+        page.getByRole('button', { name: 'Show the counters' }),
+    ).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'The site, live' }))
+        .toMatchAriaSnapshot(`
+        - heading "The site, live" [level=2]
+        - term: Bombs
+        - definition: /\\d/
+        - term: Tornadoes
+        - definition: /\\d/
+        - term: Throws
+        - definition: /\\d/
+        - term: Repairs
+        - definition: /\\d/
+        - term: Online
+        - definition
+        - paragraph: /Anonymous/
+    `);
 });

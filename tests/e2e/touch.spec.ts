@@ -8,7 +8,7 @@ import { onStrongDevice, open } from './pages.ts';
 test.use({
     hasTouch: true,
     isMobile: true,
-    viewport: { width: 390, height: 480 },
+    viewport: { width: 390, height: 450 },
 });
 
 interface Place {
@@ -275,21 +275,17 @@ test.describe('a finger', () => {
                 .locator(selector)
                 .first()
                 .evaluate((element) => getComputedStyle(element).userSelect);
-        await onStrongDevice(page);
         await open(page, '/fr/');
-        // Projected, the board is no piece, whose text can never be selected.
-        await page.locator('.board[data-projected]').waitFor();
         const fingers = await Fingers.on(page);
-        const text = await middle(page, '.board h2');
-        expect(await selectable('.board h2')).toBe('auto');
+        expect(await selectable('.scene')).toBe('auto');
         await pick(page, fingers, 'bomb');
-        expect(await selectable('.board h2')).toBe('none');
+        expect(await selectable('.scene')).toBe('none');
         await expect(page.locator('.scene')).toHaveCSS(
             'touch-action',
             'manipulation',
         );
 
-        await fingers.down(text);
+        await fingers.down(MARGIN);
         await page.waitForTimeout(1200);
         await expect(page.locator('.bomb')).toHaveCount(0);
         expect(
@@ -326,7 +322,7 @@ test.describe('a finger', () => {
             isMobile: true,
             ignoreHTTPSErrors: true,
             javaScriptEnabled: false,
-            viewport: { width: 390, height: 480 },
+            viewport: { width: 390, height: 450 },
         });
         const page = await context.newPage();
         await page.goto('/fr/');

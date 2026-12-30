@@ -97,6 +97,19 @@
             "strength": 1
         }
     },
+    "meters": {
+        "color": "cream",
+        "material": "enamel",
+        "z": -8.02,
+        "deep": 0.34,
+        "lid": { "high": 6, "over": 3 }
+    },
+    "line": {
+        "object": "power line",
+        "glow": "yellow",
+        "core": "led",
+        "seats": [9.35, 8.85, 10.35, 9.9, 11.35, 8.4, 10.9, 7.9, 11.8, 12.3]
+    },
     "life": {
         "squirrel": {
             "coat": "russet",

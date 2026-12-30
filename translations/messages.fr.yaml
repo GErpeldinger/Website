@@ -15,6 +15,7 @@ board:
     online: En ligne
     empty: '—'
     unknown: pas encore de valeur
+    read: Montrer les compteurs sur la ligne électrique
     note: Compteurs anonymes, partagés entre tous les visiteurs.
 dock:
     label: Outils

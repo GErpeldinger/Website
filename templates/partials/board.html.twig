@@ -1,0 +1,43 @@
+{# The live board. Its totals are in the page, for who hears it; the controller then counts what this visitor
+   does, and follows the hub. The hologram shows them on its power line, and draws the boxes by the road where
+   they are here: what is seen only comes with it. Outside the game's root, which shakes: this is scenery. #}
+<section
+    aria-labelledby="board-title"
+    data-projectable
+    data-controller="board"
+    data-board-url-value="{{ path('counts') }}"
+    data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\Service\\LiveBoard::TOPIC') }}"
+    data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send"
+>
+    {% set counters = [
+        {action: 'bombs', label: 'board.bombs'|trans, icon: 'bomb'},
+        {action: 'tornadoes', label: 'board.tornadoes'|trans, icon: 'tornado'},
+        {action: 'throws', label: 'board.throws'|trans, icon: 'grab'},
+        {action: 'repairs', label: 'board.repairs'|trans, icon: 'rebuild'},
+    ] %}
+    <div class="u-visually-hidden">
+        <h2 id="board-title">{{ 'board.title'|trans }}</h2>
+        <dl id="board-totals">
+            {% for counter in counters %}
+                <div>
+                    <dt>{{ counter.label }}</dt>
+                    {{ include('partials/total.html.twig', {tag: 'dd', action: counter.action, total: totals[counter.action] ?? null}) }}
+                </div>
+            {% endfor %}
+        </dl>
+        {# Always a dash from the server: a visitor is online once his page follows the hub. #}
+        <dl>
+            <div>
+                <dt>{{ 'board.online'|trans }}</dt>
+                <dd data-board-target="online">{{ include('partials/unknown.html.twig') }}</dd>
+            </div>
+        </dl>
+        <p>{{ 'board.note'|trans }}</p>
+    </div>
+    {{ include('partials/figures.html.twig') }}
+    {# The electricity's box, a button. The water's is the legal notice's. #}
+    <button class="meter" type="button" data-meter="electricity" data-out-of-play data-action="board#read" aria-describedby="board-totals">
+        <span class="bolt">{{ include('partials/icons/bolt.html.twig') }}</span>
+        <span class="u-visually-hidden">{{ 'board.read'|trans }}</span>
+    </button>
+</section>

@@ -52,7 +52,7 @@ writeFileSync('public/favicon.ico', Buffer.concat([header, ...pictures]));
 const width = 960;
 const height = 504;
 const stage = `<style>
-    .cards, .l-board, .legal, .dock { display: none !important; }
+    .cards, [data-projectable], .legal, .dock { display: none !important; }
     :root {
         --name-size: 82px; --first-x: 264px; --first-y: 152px; --last-x: 264px; --last-y: 230px;
         --role-size: 32px; --role-x: 266px; --role-y: 280px;

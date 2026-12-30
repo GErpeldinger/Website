@@ -1028,7 +1028,7 @@ describe('the list', () => {
             'Fires visitor.idle instead of waiting 15 s.',
             'What he does half of the time once he has tidied up by himself: he walks to the armchair of the hologram and smokes there for 90 s, or until something calls him. With no hologram, he only says so.',
             'Starts the reflex that makes it fall, ignoring the dice and the conditions.',
-            'Puts the page back, lays the links in front of him, and the board where it fits, then throws his cigarette over them: he throws home the ones he meets.',
+            'Puts the page back, lays the links in front of him, and the last block where it fits, then throws his cigarette over them: he throws home the ones he meets.',
             'Where the page has room, he plants them in its side; elsewhere, and under reduced motion, they go home.',
             'Upside down, then crooked, by turns, but where one would hang over his head. They stay so until Rebuild, or until he tidies up by himself.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',

@@ -280,8 +280,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         window.addEventListener(
             type,
             () => {
-                // The game clock stands still while the loop sleeps: catch it up first, or the
-                // silence would be measured from a stale time.
+                // The loop runs once, then sleeps to the end of this silence.
                 wake();
                 visitor.touch();
                 quiet.touch();

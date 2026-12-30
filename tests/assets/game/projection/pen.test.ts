@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { diceOf } from '../../../../assets/game/projection/dice';
-import { Pen } from '../../../../assets/game/projection/pen';
+import {
+    joined,
+    Pen,
+    type Picture,
+} from '../../../../assets/game/projection/pen';
 import { dotsOf, hullOf, linesOf, penOf } from './picture';
 
 describe('Pen', () => {
@@ -122,5 +126,21 @@ describe('Pen', () => {
         expect([picture.dots[6], picture.dots[15], picture.lines[9]]).toEqual(
             rolled,
         );
+    });
+});
+
+describe('joined', () => {
+    it('puts one picture after the other, layer by layer', () => {
+        const [one, other] = [1, 2].map((n) => ({
+            dots: new Float32Array([n]),
+            lines: new Float32Array([n, n]),
+            hull: new Float32Array([n, n, n]),
+        })) as [Picture, Picture];
+
+        expect(joined(one, other)).toEqual({
+            dots: new Float32Array([1, 2]),
+            lines: new Float32Array([1, 1, 2, 2]),
+            hull: new Float32Array([1, 1, 1, 2, 2, 2]),
+        });
     });
 });

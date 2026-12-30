@@ -9,6 +9,8 @@ export class FakeBrowser implements FrameEnvironment {
     timeouts = new Map<number, { callback: () => void; delay: number }>();
     clearedTimeouts: number[] = [];
     #timeoutHandle = 0;
+    // When each real timeout goes off.
+    readonly #dues = new WeakMap<object, number>();
     #callback: ((time: number) => void) | undefined;
     #handle = 0;
     #visibility: (() => void) | undefined;
@@ -68,6 +70,29 @@ export class FakeBrowser implements FrameEnvironment {
         this.#callback = undefined;
         this.time = at;
         callback?.(at);
+    }
+
+    // Lets that much time go by, in frames of 10 ms and in the real timeouts slept through.
+    pass(ms: number): void {
+        const end = this.time + ms;
+        while (this.time < end) {
+            if (this.pending) {
+                this.frame(Math.min(end, this.time + 10));
+                continue;
+            }
+            const [timeout] = this.timeouts.values();
+            if (!timeout) {
+                this.time = end;
+                return;
+            }
+            const due = this.#dues.get(timeout) ?? this.time + timeout.delay;
+            this.#dues.set(timeout, due);
+            this.time = Math.min(end, due);
+            if (due > end) {
+                return;
+            }
+            this.fireTimeout();
+        }
     }
 
     changeVisibility(hidden: boolean): void {

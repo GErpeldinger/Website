@@ -54,12 +54,12 @@ const faults = (page: Page, notch: number): Promise<string[]> =>
             b.left < a.right &&
             a.top < b.bottom &&
             b.top < a.bottom;
-        const pieces = boxes('[data-physics], .legal, .board');
+        const pieces = boxes('[data-physics], .legal, .meter');
         const tools = boxes('.dock-tool');
         const [floor] = boxes('.ground');
         const monkey = boxes('svg.monkey');
         const apart = [
-            ...boxes('h1 > span, .role, .cards, .legal, .board, .dock-tools'),
+            ...boxes('h1 > span, .role, .cards, .legal, .meter, .dock-tools'),
             ...monkey,
         ];
         return [

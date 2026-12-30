@@ -88,6 +88,26 @@ describe.each(scenes)('the scene of %s', (_name, scene) => {
         }
     });
 
+    it('has the colors of its boxes and of its line, and a wire for the birds', () => {
+        const { meters, line } = scene;
+        expect(Object.keys(scene.colors)).toEqual(
+            expect.arrayContaining([meters?.color, line?.glow, line?.core]),
+        );
+        expect(Object.keys(materials)).toContain(meters?.material);
+        const { shapes: parts = [] } =
+            scene.objects.find(({ name }) => name === line?.object) ?? {};
+        expect(parts.map(({ kind }) => kind)).toEqual(
+            expect.arrayContaining(['pole', 'wire']),
+        );
+        const seats = line?.seats ?? [];
+        expect(seats).toHaveLength(10);
+        // Two birds don't touch.
+        const inOrder = seats.toSorted((a, b) => a - b);
+        for (const [i, seat] of inOrder.slice(1).entries()) {
+            expect(seat - (inOrder[i] ?? NaN)).toBeGreaterThan(0.4);
+        }
+    });
+
     it('gives its squirrel a coat, and runs with places to stop at', () => {
         const squirrel = scene.life?.squirrel;
         const {

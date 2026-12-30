@@ -1,0 +1,9 @@
+{# The same totals, for who sees the hologram: it shows each on its power line for a while. #}
+<div class="figures" aria-hidden="true">
+    {% for counter in counters %}
+        <p class="figure" data-figure="{{ counter.action }}">
+            {{ include('partials/icons/' ~ counter.icon ~ '.html.twig') }}
+            {{ include('partials/total.html.twig', {tag: 'span', action: counter.action, total: totals[counter.action] ?? null}) }}
+        </p>
+    {% endfor %}
+</div>

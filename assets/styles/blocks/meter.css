@@ -1,0 +1,65 @@
+/* The electricity's box by the road, at the left of the legal notice's: the whole box takes the press, for a
+   round button on it. The hologram draws it where this is, so it only shows with it, and dims as it tears
+   (`--light`, the module's). Behind the pieces, like all that is projected. */
+.meter {
+    position: absolute;
+    z-index: -1;
+    right: calc(var(--legal-side) + var(--legal-width) + var(--meter-gap));
+    bottom: calc(var(--ground-size) + var(--road-depth));
+    display: grid;
+    place-items: center;
+    width: var(--electricity-width);
+    height: var(--electricity-height);
+    padding: var(--space-2xs) 0 0;
+    color: inherit;
+    visibility: hidden;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    opacity: var(--light, 1);
+}
+
+[data-projected] > .meter {
+    visibility: visible;
+    animation: meter-arrive 1.1s ease;
+}
+
+@keyframes meter-arrive {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Wide enough for a finger where it is drawn small. */
+.meter::before {
+    position: absolute;
+    inset: calc(-1 * var(--space-3xs)) calc(-1 * var(--space-3xs)) 0;
+    content: '';
+}
+
+.bolt {
+    display: grid;
+    place-items: center;
+    width: var(--bolt-size);
+    height: var(--bolt-size);
+    color: var(--on-hat);
+    background: var(--bolt);
+    border-radius: var(--radius-round);
+    box-shadow: 0 3px 0 var(--bolt-edge);
+}
+
+.bolt > svg {
+    width: 62%;
+    height: 62%;
+}
+
+@media (hover: hover) {
+    .meter:hover > .bolt {
+        background: var(--bolt-lit);
+    }
+}
+
+.meter:active > .bolt {
+    box-shadow: 0 1px 0 var(--bolt-edge);
+    transform: translateY(2px);
+}

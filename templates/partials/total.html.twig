@@ -1,0 +1,8 @@
+{# A total of the live board, in an element of that `tag`. `total` is null while the server has none. #}
+<{{ tag }} data-board-target="total" data-action-name="{{ action }}"{% if total is not null %} data-total="{{ total }}"{% endif %}>
+    {%- if total is null -%}
+        {{- include('partials/unknown.html.twig') -}}
+    {%- else -%}
+        {{ total|grouped(app.locale) }}
+    {%- endif -%}
+</{{ tag }}>

@@ -85,12 +85,9 @@ components:
     rounded: '{rounded.s}'
     width: '51px'
     height: '44px'
-  board:
-    backgroundColor: '{colors.ground}'
-    textColor: '{colors.fg}'
-    rounded: '{rounded.s}'
-    padding: '10px 16px'
-    width: '360px'
+  figure:
+    textColor: '#7fdcff'
+    typography: '{typography.title}'
   dock-tool:
     textColor: '{colors.fg}'
     fontSize: '19px'
@@ -112,9 +109,9 @@ components:
 
 **Creative North Star: "The Night Workshop"**
 
-A dark bench after hours. The light comes from a screen (the cyan of the name) and from a gold Zippo (the board); a monkey in a hoodie smokes at the edge of the floor. The room is quiet so that what happens in it can be loud.
+A dark bench after hours. The light comes from a screen (the cyan of the name) and from a gold Zippo (the contact card); a monkey in a hoodie smokes at the edge of the floor. The room is quiet so that what happens in it can be loud.
 
-The content is a calm frame for a loud toy. The name, the role, three cards and a board: a single rounded typeface and few colours, which stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, a few words in the sky over a house and a road, and nothing on the page asks for attention except the name.
+The content is a calm frame for a loud toy. The name, the role, and three cards: a single rounded typeface and few colours, which stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, a few words in the sky over a house and a road, and nothing on the page asks for attention except the name.
 
 Behind the content, a drone projects a hologram: a house and its garden, drawn in lines and dots of blue light, with a part of their own colors ([docs/hologram.md](docs/hologram.md)). It dims behind the text and stops at the road. It is decoration: without it the page is complete.
 
@@ -123,7 +120,7 @@ Behind the content, a drone projects a hologram: a house and its garden, drawn i
 - Flat: nothing floats, and only the cards have an edge under them.
 - One typeface, Baloo 2, from 13 px captions to the name in weight 800, as large as the page lets it.
 - The tools are signs on the road, not a panel over it.
-- Thin 1 px steel borders on panels; the board alone has a 2 px coloured one.
+- Thin 1 px steel borders on panels.
 - Content always legible; effects live under it or around it, never across it.
 
 ## Colors
@@ -136,7 +133,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 ### Secondary
 
-- **Zippo Gold** (`hat`): the live board's border and title, and a page's one action. On a fill it takes **Umber Ink** (`on-hat`).
+- **Zippo Gold** (`hat`): a page's one action. On a fill it takes **Umber Ink** (`on-hat`).
 - **The three cards** (`card-blue`, `card-pale`, `card-gold`): the colours of the site's own hand, the cyan of the name, white (paler at night) and the gold, with **Card Ink** (`card-ink`) on them.
 
 ### Tertiary (effects only)
@@ -150,15 +147,15 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 ### Neutral
 
 - **Workshop Night** (`bg`): the page.
-- **Floor Black** (`ground`): the live board's inside, and the `html` background a phone's toolbar reveals.
+- **Floor Black** (`ground`): the contact form's fields and the `html` background a phone's toolbar reveals.
 - **Bench Slate** (`panel`): pills, the pages of text, the director panel.
 - **Steel Seam** (`line`): every 1–2 px border, the road's edge and its dashed line at night.
 - **Chalk** (`fg`): text, and the speech bubble's fill.
-- **Ash** (`muted`): the board's labels and note.
+- **Ash** (`muted`): the secondary text of the pages.
 
 ### By time of day
 
-The sky behind the page is France's of the moment, and what sits right on it follows. Panels, the board, the dock and the monkey never change.
+The sky behind the page is France's of the moment, and what sits right on it follows. Panels, the dock and the monkey never change.
 
 - **Night:** near-black with a few stars. The name and the role in Screen-Light Cyan, the road in Floor Black.
 - **Dusk:** indigo to orange, a glow low on the right. The name and the role turn to a paler cyan (`#8fd9ff`), the road to a violet black.
@@ -192,10 +189,10 @@ Self-hosted woff2, latin subset, three weights (400, 700 and 800, 55 KB in all),
 
 - **Display** (800, 85 px on a page of 1280 by 800, 0.96): the name only. One line on a wide page, two on the others, and never broken inside a word. Each letter is a physics piece, and an i is two: a stem and its dot.
 - **Headline** (700, 38 px on that page, 1.05): the role. The title of a page of text is one too, clamp(26px, 3.2vw, 40px).
-- **Title** (700, 18px): section headings such as the board's, in gold there.
+- **Title** (700, 18px): section headings.
 - **Body** (400, 18px, 1.5): running text.
-- **Label** (700, 15px, 1.25): the speech bubble, and the dock tools at 19 px; the board's labels at 400.
-- **Caption** (400, 13px, 1.25): the board's note, the legal notice, the director panel.
+- **Label** (700, 15px, 1.25): the speech bubble, and the dock tools at 19 px.
+- **Caption** (400, 13px, 1.25): the legal notice, the director panel.
 
 ### Named Rules
 
@@ -209,15 +206,15 @@ Self-hosted woff2, latin subset, three weights (400, 700 and 800, 55 KB in all),
 
 The home page is a picture with a few things placed in it, not a column of text: each has its place in the tokens (`--first-x`, `--cards-y`…), a line of text by its baseline. Its three compositions:
 
-- **A wide page** (over 860 px and at least as wide as high): the name on one line at the top left, the role under its first word, the cards after the role, the board at the right. It is drawn on 1280 by 800 px and grows with the window, as large as it fits; the width that is left goes to both sides, a part of the height above the name.
-- **A page higher than wide** (over 860 px): the name on two lines, the second one further right and the role under it, the cards at the right, the board at the left. All of it follows the width, from a page of 887 px.
-- **A phone** (up to 860 px): the same two lines, the second one against the right edge, then the role, the cards and the board one under the other. The name is 15.5 % of the width, 60 px at most, in a column of 480 px. Up to 720 px high it is tighter, and up to 600 px the name is 46 px.
+- **A wide page** (over 860 px and at least as wide as high): the name on one line at the top left, the role under its first word, the cards after the role. It is drawn on 1280 by 800 px and grows with the window, as large as it fits; the width that is left goes to both sides, a part of the height above the name.
+- **A page higher than wide** (over 860 px): the name on two lines, the second one further right and the role under it, the cards at the right. All of it follows the width, from a page of 887 px.
+- **A phone** (up to 860 px): the same two lines, the second one against the right edge, then the role and the cards one under the other. The name is 15.5 % of the width, 60 px at most, in a column of 480 px. Up to 720 px high it is tighter, and up to 600 px the name is 46 px.
 
 Its height is that of the window, and never under 540 px on a phone, where it then scrolls. A press goes through the page where it is empty. The pages of text are a panel of at most 720 px. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
 The road is 104 px high under the line he walks on (112 px on a phone, where the thumb and the bar are), and goes on for 22 px behind his feet, over the foot of the hologram: he walks on it, not on its edge. The tools stand on it, centred, 27 px above the bottom of the page or over the bar of the phone (`blocks/dock.css`). They belong to the road: on a page higher than its window, one scrolls down to them.
 
-**A low page**, from 640 px wide and up to 500 px high (a phone held sideways, or a window as flat), holds everything on one screen, down to 290 px high: the name on two lines of 46 px, the second one beside the end of the first, the role under it, the cards and the board at the right, the dock as a column of icons at the right edge, and a road of 20 to 46 px by the height, plus the bar of the phone. Under 740 px the cards stand beside the role and the board has two counters a line. The page has a sun and a cloud of its own, smaller, clear of the text.
+**A low page**, from 640 px wide and up to 500 px high (a phone held sideways, or a window as flat), holds everything on one screen, down to 290 px high: the name on two lines of 46 px, the second one beside the end of the first, the role under it, the cards at the right, the dock as a column of icons at the right edge, and a road of 20 to 46 px by the height, plus the bar of the phone. Under 740 px the cards stand beside the role. The page has a sun and a cloud of its own, smaller, clear of the text.
 
 Every page is drawn under the notch of a phone (`viewport-fit=cover`), and its text, its tools and the monkey at rest stay clear of it (`--safe-left`, `--safe-right`, `--safe-bottom`).
 
@@ -239,7 +236,7 @@ Flat by construction: the one `box-shadow` of the system is the edge under a car
 
 ## Shapes
 
-Gently rounded rectangles throughout: 10 px for small pieces (pills, cards, the board, the director panel) and 12 px for containers (a page of text, the bubble). The circles are the dots of the two i. Borders are 1 px Steel Seam on panels, 2 px for the board's gold and the road's far edge. The road carries a dashed line (28 px dash, 28 px gap, 4 px high) just under that edge.
+Gently rounded rectangles throughout: 10 px for small pieces (pills, cards, the director panel) and 12 px for containers (a page of text, the bubble). The circles are the dots of the two i. Borders are 1 px Steel Seam on panels, 2 px for the road's far edge. The road carries a dashed line (28 px dash, 28 px gap, 4 px high) just under that edge.
 
 ## Components
 
@@ -287,15 +284,12 @@ On a Document. One field under the other, each with its label above in bold.
 
 ### The live board
 
-What visitors have done to the site, counted live. It has two looks of the same size: a gold box on the page, and a panel of the hologram's light while the hologram is there (`data-projected`).
+What visitors have done to the site, counted live, in the hologram and with it only: no panel. Each count is read in hidden text all the time.
 
-- **Shape:** 10px corners, 2 px Zippo Gold border, Floor Black inside, at most 360 px wide.
-- **Projected:** no box, only the corners of a frame in Beam (`beam`), over a dark haze (`haze`) that keeps the text readable by day. Title in Beam, labels and note in its soft tint, values almost white. It fades from one look to the other in 0.7 s.
-- **On a phone** (up to 860 px): two counters a line, the label over the value, which leaves the house its room.
-- **On a short phone** (up to 480 px wide and 780 px high): the four counters on one line, their labels at 13 px, and the note only read out by a screen reader. About half as high (83 px instead of 158), so the roof of the house shows. Five digits a counter fit at 320 px, six from 360 px: a longer number overflows.
-- **On a low page:** the four counters on one line as well, or two lines of two under 740 px, the label and the value side by side; at most 360 px wide.
-- **Content:** a title, then one counter a line, its label at the left and its value at the right (Ash labels at 15 px, Chalk values at 18 px bold, tabular, grouped as the language does), 2 px apart, then a 13 px Ash note. A number of any length fits its line, so none changes the board's height (but on a short phone).
-- **Change:** a value that goes up flashes in the color of the title and swells by a fifth for 450 ms, from its outer edge. Under reduced motion only the text changes. No screen reader announces it; a counter without a value shows a dash and says so in hidden text.
+- **Figure:** the tool's own icon and its total on the power line, 21 px bold (17 px on a phone), in the light of the moment: pale cyan at night, cream by day and at dusk (`figure`), with a dark halo. Side by side from the left edge, clear of the right of the wire; over what is there where the page is too narrow. It lights as a jolt passes, stays 3 s and fades in half a second.
+- **Jolt:** a white core in two yellow glows that zigzags along the wire for a second. None under reduced motion: the figures only show.
+- **Electricity box:** drawn by the hologram, low, with a round yellow bolt button on it that shows the four totals. The button is a key: a 3 px edge under it, that a press flattens. The whole box takes the press.
+- **Water box:** a little taller, at its right: drawn around the legal notice, whose dark front is its door.
 
 ### The dock
 

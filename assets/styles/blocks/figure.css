@@ -1,0 +1,41 @@
+/* A count on the power line: the tool's own icon, and its total. The hologram places it, and shows it for a
+   while when a jolt passes (`data-shown`). Behind the pieces, like all that is projected. */
+.figure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    display: flex;
+    gap: var(--space-2xs);
+    align-items: center;
+    padding-block-end: var(--space-2xs);
+    color: var(--figure);
+    font-size: var(--step-figure);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    text-shadow:
+        0 0 3px var(--figure-shade),
+        0 0 5px var(--figure-shade),
+        0 0 8px var(--figure-shade),
+        0 0 12px var(--figure-shade);
+    pointer-events: none;
+    transition:
+        opacity 500ms,
+        visibility 500ms;
+}
+
+.figure > svg {
+    width: 1em;
+    height: 1em;
+    stroke-width: 2.4;
+}
+
+.figure[data-shown] {
+    visibility: visible;
+    opacity: var(--light, 1);
+    transition-duration: 80ms;
+}

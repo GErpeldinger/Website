@@ -152,7 +152,7 @@ it('writes the role a span per word and per letter, whose words are whole pieces
 
 it('shows every piece of content, in each language', function (string $locale, array $texts): void {
     $crawler = homePage(static::createClient(), $locale);
-    $page = $crawler->filter('main')->text();
+    $page = $crawler->filter('body')->text();
 
     foreach ($texts as $text) {
         expect($page)->toContain($text);
@@ -219,9 +219,11 @@ it('offers the dock as five labelled buttons, Grab pressed first, outside the ga
 
 it('presents the live board as a titled section of four counters and the visitors online', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
-    $board = $crawler->filter('main section');
+    $board = $crawler->filter('section[data-controller="board"]');
 
     expect($board->count())->toBe(1)
+        // Out of the game's root, which shakes: it is scenery.
+        ->and($crawler->filter('main section')->count())->toBe(0)
         ->and($board->attr('aria-labelledby'))->toBe('board-title')
         ->and($board->filter('h2')->attr('id'))->toBe('board-title')
         ->and($board->filter('dl > div > dt')->count())->toBe(5)
@@ -250,10 +252,43 @@ it('writes the totals in the page, grouped as the language does', function (stri
     'en' => ['en', '12,345'],
 ]);
 
+it('shows the same totals on the power line, to who sees it only', function (): void {
+    $client = static::createClient();
+    counters(static::getContainer())->add([
+        'throws' => 12_345,
+    ]);
+    $figures = homePage($client, 'en')->filter('section [aria-hidden="true"] > .figure');
+
+    expect($figures->each(static fn (Crawler $figure): array => [
+        $figure->attr('data-figure'), $figure->filter('svg')->count(), $figure->filter('[data-board-target="total"]')->text(),
+    ]))->toBe([
+        ['bombs', 1, '0'],
+        ['tornadoes', 1, '0'],
+        ['throws', 1, '12,345'],
+        ['repairs', 1, '0'],
+    ]);
+});
+
+it('has a button on the electricity box, that shows and describes the totals', function (string $locale, string $name): void {
+    $page = homePage(static::createClient(), $locale);
+    $board = $page->filter('section[data-controller="board"]');
+    $button = $board->filter('button[data-meter="electricity"]');
+
+    expect($button->text())->toBe($name)
+        ->and($button->attr('data-action'))->toBe('board#read')
+        ->and($button->attr('aria-describedby'))->toBe('board-totals')
+        ->and($button->attr('data-out-of-play'))->not->toBeNull()
+        ->and($board->filter('dl#board-totals dd')->count())->toBe(4)
+        ->and($page->filter('footer.legal[data-meter="water"]')->count())->toBe(1);
+})->with([
+    'fr' => ['fr', 'Montrer les compteurs sur la ligne électrique'],
+    'en' => ['en', 'Show the counters on the power line'],
+]);
+
 it('says that a counter without a value has none, and shows a dash', function (string $locale, string $spoken): void {
     $client = static::createClient();
     counters(static::getContainer(), emptyDatabase('/nowhere/app.sqlite'));
-    $counter = homePage($client, $locale)->filter('section dd')->last();
+    $counter = homePage($client, $locale)->filter('section dd[data-board-target="online"]');
 
     expect($counter->filter('[aria-hidden="true"]')->text())->toBe('—')
         ->and($counter->filter('.u-visually-hidden')->text())->toBe($spoken);
@@ -343,12 +378,12 @@ it('uses only known physics values, and properties only on bodies', function (st
     }
 })->with(['fr', 'en']);
 
-it('marks the letters, the links, the words and the board as bodies', function (): void {
+it('marks the letters, the links and the words as bodies', function (): void {
     $crawler = homePage(static::createClient(), 'en');
 
     expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(18)
         ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(3)
-        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(7);
+        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(6);
 });
 
 it('marks no more text than the hologram can dim behind', function (string $locale): void {

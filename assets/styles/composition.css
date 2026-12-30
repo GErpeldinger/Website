@@ -12,13 +12,6 @@
     pointer-events: auto;
 }
 
-/* It holds the place of the board, which is a piece: those have no position of their own. Nor has this
-   one, the only thing in the flow: it would pass in front of the pieces flying over the board. */
-.l-board {
-    width: var(--board-width);
-    margin: var(--board-y) var(--board-right) 0 var(--board-left);
-}
-
 /* Children side by side, wrapping when the line is full. */
 .l-cluster {
     display: flex;

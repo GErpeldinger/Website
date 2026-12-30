@@ -1,0 +1,17 @@
+{
+    "jolt": {
+        "lasts": 1000,
+        "tail": 150,
+        "every": 9,
+        "aside": 3.4,
+        "merge": 300
+    },
+    "figure": {
+        "stays": 3000,
+        "least": 84,
+        "most": 150,
+        "margin": 8,
+        "trees": 24
+    },
+    "bird": { "high": 0.45 }
+}

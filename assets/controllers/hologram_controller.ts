@@ -4,62 +4,12 @@ import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
 import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
+import type { Moved } from './board_controller';
 
-type Playing = Pick<
-    Game,
-    'tier' | 'reshape' | 'events' | 'showScenery' | 'inBackground'
->;
+type Playing = Pick<Game, 'tier' | 'events' | 'showScenery' | 'inBackground'>;
 
 // What takes the monkey into the background.
 const VISIT = 'monkey/sit';
-
-// What the page shows in the hologram's light while it is there. It waits, unseen, until it is
-// projected or settled: nothing more to wait for, it shows as the page's own (board_wait.css).
-const projectable = (): HTMLElement[] => [
-    ...document.querySelectorAll<HTMLElement>('[data-projectable]'),
-];
-
-const settle = (): void => {
-    for (const element of projectable()) {
-        element.dataset.settled = 'true';
-    }
-};
-
-// Knocked or taken out of its place, the board is seen for good: put back, it must not vanish again.
-// The game shows a piece's state on its element before anyone else hears of it.
-const settleMoved = (): void => {
-    for (const element of projectable()) {
-        if (element.matches('[data-state]:not([data-state="pinned"])')) {
-            element.dataset.settled = 'true';
-        }
-    }
-};
-
-// Projected, it is no longer a piece of the game, which the visitor could take or break. Without
-// the light, it is back at once.
-const project = (game: Playing, shown: boolean): void => {
-    const projected = projectable();
-    if (shown) {
-        game.reshape(() => {
-            for (const element of projected) {
-                // Still unseen, it comes with the picture. Otherwise nothing settles it: a fade
-                // half way through finishes, where settling would jump to its end.
-                element.dataset.projected =
-                    getComputedStyle(element).opacity === '0'
-                        ? 'arriving'
-                        : 'true';
-                element.removeAttribute('data-physics');
-            }
-        });
-        return;
-    }
-    for (const element of projected) {
-        delete element.dataset.projected;
-        element.dataset.physics = element.dataset.projectable;
-    }
-    settle();
-    game.reshape(() => undefined);
-};
 
 // The hologram behind the page. It comes last: once the content shows and the game runs, on a
 // device that has power to spare. Without it, the page is complete.
@@ -75,16 +25,7 @@ export default class extends Controller<HTMLElement> {
         if (game.tier === 'full') {
             this.#left = new AbortController();
             const { signal } = this.#left;
-            // Watched from here: the board can be moved before the hologram's code comes.
-            for (const name of ['item.freed', 'item.grabbed'] as const) {
-                signal.addEventListener(
-                    'abort',
-                    game.events.on(name, settleMoved),
-                );
-            }
             void this.#start(game, signal);
-        } else {
-            settle();
         }
     }
 
@@ -97,6 +38,11 @@ export default class extends Controller<HTMLElement> {
     // The sky changed.
     turn(): void {
         this.#hologram?.turn(this.#time);
+    }
+
+    // Some counts moved: his own from the box by the road, another visitor's from the far end of the line.
+    jolt({ detail: { actions, own } }: CustomEvent<Moved>): void {
+        this.#hologram?.jolt(own ? 'box' : 'edge', actions);
     }
 
     get #time(): TimeOfDay {
@@ -138,19 +84,22 @@ export default class extends Controller<HTMLElement> {
         try {
             const { startHologram } = await import('../game/hologram/hologram');
             const ground = document.querySelector<HTMLElement>('[data-ground]');
-            if (left.aborted) {
+            if (left.aborted || !ground) {
                 return;
             }
-            if (!ground) {
-                settle();
-                return;
-            }
+            const board =
+                document.querySelector<HTMLElement>('[data-projectable]') ??
+                undefined;
             this.#hologram = startHologram({
                 backdrop: this.element,
                 ground,
                 texts: [
                     ...document.querySelectorAll<HTMLElement>('[data-quiet]'),
                 ],
+                meters: [
+                    ...document.querySelectorAll<HTMLElement>('[data-meter]'),
+                ],
+                board,
                 time: this.#time,
                 reducedMotion: prefersReducedMotion(),
                 onShown: (scenery): void => {
@@ -159,19 +108,19 @@ export default class extends Controller<HTMLElement> {
                         scenery !== undefined,
                     );
                     game.showScenery(scenery);
-                    project(game, scenery !== undefined);
+                    // What the page has in the picture shows with it, and goes with it.
+                    board?.toggleAttribute(
+                        'data-projected',
+                        scenery !== undefined,
+                    );
                 },
                 occupied: (): boolean => game.inBackground,
                 onSquirrel: (at): void => {
                     game.events.emit('squirrel.passing', { at });
                 },
             });
-            if (!this.#hologram) {
-                settle();
-            }
             this.#tell(game.events, left);
         } catch (error) {
-            settle();
             console.warn(error);
         }
     }

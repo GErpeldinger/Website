@@ -64,8 +64,7 @@ const STEPPED: Record<string, string[]> = {
 };
 
 describe('the ways onto the roof', () => {
-    // Not on a phone, where the board lies over the roof.
-    it.each(['887x941', '1280x800', '768x941@1.5', '1920x1080'])(
+    it.each(['375x812', '887x941', '1280x800', '768x941@1.5', '1920x1080'])(
         'are the car, the awning from it, and every pipe in sight (%s)',
         (size) => {
             const { by = [] } = roofsOf(playOn(pageOf(size)))[0] ?? {};

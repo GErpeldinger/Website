@@ -9,10 +9,16 @@
     }
 
     /* The module gives its size, its place and how much of it shows. */
-    .squirrel {
+    .squirrel,
+    .power-line {
         position: absolute;
         top: 0;
         left: 0;
+    }
+
+    /* It dims as the picture tears. */
+    .power-line {
+        opacity: var(--light, 1);
     }
 
     /* The module gives its width and its place, by its top left corner. */

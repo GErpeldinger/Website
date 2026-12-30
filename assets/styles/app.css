@@ -17,8 +17,8 @@
 @import url('./blocks/contact.css') layer(blocks);
 @import url('./blocks/card.css') layer(blocks);
 @import url('./blocks/legal.css') layer(blocks);
-@import url('./blocks/board.css') layer(blocks);
-@import url('./blocks/board_wait.css') layer(blocks);
+@import url('./blocks/meter.css') layer(blocks);
+@import url('./blocks/figure.css') layer(blocks);
 @import url('./blocks/dock.css') layer(blocks);
 @import url('./blocks/notice.css') layer(blocks);
 @import url('./exceptions.css') layer(exceptions);

@@ -20,7 +20,10 @@ class FakePath {
 }
 
 export interface Drawn {
-    does: 'fill' | 'clip' | 'clear' | 'save' | 'restore';
+    does: 'fill' | 'clip' | 'clear' | 'save' | 'restore' | 'stroke';
+    // How wide and how strong a stroke is.
+    wide?: number;
+    strong?: number;
     ink?: string;
     mode?: string;
     path?: Call[];
@@ -30,8 +33,31 @@ export interface Drawn {
 // happy-dom draws nothing: this pen says what it was asked for, in order.
 export class FakePen {
     fillStyle = '';
+    strokeStyle = '';
+    lineWidth = 1;
+    lineCap = 'butt';
+    globalAlpha = 1;
     globalCompositeOperation = 'source-over';
     log: Drawn[] = [];
+    #line: Call[] = [];
+    beginPath(): void {
+        this.#line = [];
+    }
+    moveTo(...values: number[]): void {
+        this.#line.push(['moveTo', ...values.map(round)]);
+    }
+    lineTo(...values: number[]): void {
+        this.#line.push(['lineTo', ...values.map(round)]);
+    }
+    stroke(): void {
+        this.log.push({
+            does: 'stroke',
+            ink: this.strokeStyle,
+            wide: this.lineWidth,
+            strong: this.globalAlpha,
+            path: this.#line,
+        });
+    }
     fill({ calls }: FakePath): void {
         this.log.push({
             does: 'fill',

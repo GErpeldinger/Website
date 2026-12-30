@@ -6,6 +6,7 @@ import type { Counts } from '../board/totals';
 import { whileSeen } from '../board/while_seen';
 import type { Game } from '../game/game';
 import {
+    visitorActionNames,
     visitorActions,
     type VisitorAction,
 } from '../game/ports/visitor_actions';
@@ -13,8 +14,15 @@ import {
 const grouped = (number: number): string =>
     new Intl.NumberFormat(document.documentElement.lang).format(number);
 
+// What the hologram shows of a change: which counts, and whether the visitor who sees it made it.
+export interface Moved {
+    actions: readonly VisitorAction[];
+    own: boolean;
+}
+
 // The live board. The server rendered its totals in the page: this sends what the visitor does in
-// the game, and shows the totals as every visitor moves them, his own at once, and who is online.
+// the game, and keeps the totals as every visitor moves them, his own at once, and who is online. The
+// numbers are read in the page, and seen on the power line of the hologram, which is told what moved.
 export default class extends Controller<HTMLElement> {
     static override targets = ['total', 'online'];
     static override values = { url: String, stream: String };
@@ -25,6 +33,8 @@ export default class extends Controller<HTMLElement> {
 
     #batch: Batch | undefined;
     #tally: Tally | undefined;
+    // What moves now is what the visitor just did.
+    #own = false;
     // The dash the server wrote for the visitors online: only an open stream has their number.
     #unknown: readonly ChildNode[] = [];
     #leave: (() => void) | undefined;
@@ -64,7 +74,9 @@ export default class extends Controller<HTMLElement> {
     start({ detail }: CustomEvent<{ game: Pick<Game, 'events'> }>): void {
         this.#stopCounting = visitorActions(detail.game.events, (action) => {
             this.#batch?.add(action);
+            this.#own = true;
             this.#tally?.did(action);
+            this.#own = false;
         });
     }
 
@@ -76,6 +88,15 @@ export default class extends Controller<HTMLElement> {
     // Also when the page is hidden: it may never be seen again.
     send(): void {
         this.#batch?.flush();
+    }
+
+    // The box by the road is pressed: every count shows.
+    read(): void {
+        this.#tell({ actions: visitorActionNames, own: true });
+    }
+
+    #tell(detail: Moved): void {
+        this.dispatch('moved', { target: window, detail });
     }
 
     // The totals the server wrote in the page. A counter it had none for shows a dash.
@@ -91,9 +112,7 @@ export default class extends Controller<HTMLElement> {
         return totals;
     }
 
-    // Without a flash: it moves by itself, as often as every 2 s when many come and go.
     #showOnline(online: number | null): void {
-        this.element.toggleAttribute('data-live', online !== null);
         if (online === null) {
             this.onlineTarget.replaceChildren(...this.#unknown);
         } else {
@@ -103,28 +122,25 @@ export default class extends Controller<HTMLElement> {
 
     // The text changes in silence: the board is no live region, or it would talk over the monkey.
     #show(totals: Counts): void {
+        const moved = new Set<VisitorAction>();
         for (const element of this.totalTargets) {
-            const total = totals[element.dataset.actionName as VisitorAction];
+            const action = element.dataset.actionName as VisitorAction;
+            const total = totals[action];
             const shown = Number(element.dataset.total ?? -1);
             if (total === undefined) {
                 continue;
             }
-            const way = Math.sign(total - shown);
-            if (way === 0) {
-                continue;
+            if (total !== shown) {
+                element.dataset.total = String(total);
+                element.textContent = grouped(total);
             }
-            element.dataset.total = String(total);
-            element.textContent = grouped(total);
             // Not when it goes back, as his action was not counted.
-            if (
-                way === 1 &&
-                !matchMedia('(prefers-reduced-motion: reduce)').matches
-            ) {
-                element.animate([{ color: 'var(--flash)', scale: '1.2' }, {}], {
-                    duration: 450,
-                    easing: 'ease-out',
-                });
+            if (total > shown) {
+                moved.add(action);
             }
+        }
+        if (moved.size > 0) {
+            this.#tell({ actions: [...moved], own: this.#own });
         }
     }
 }

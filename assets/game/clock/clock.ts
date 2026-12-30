@@ -29,6 +29,7 @@ export class Clock implements ClockView {
     // Insertion order is scheduling order, which breaks ties between equal due times.
     readonly #timers = new Set<Timer>();
     #now = 0;
+    #asleep: (() => number) | undefined;
 
     // A hidden tab hands the next tick a huge delta: the default cap keeps it from fast-forwarding the game.
     constructor({ maxStep = 250 }: ClockOptions = {}) {
@@ -58,7 +59,17 @@ export class Clock implements ClockView {
     }
 
     now(): number {
-        return this.#now;
+        return this.#asleep?.() ?? this.#now;
+    }
+
+    // The loop sleeps: until it wakes, this is the time for who reads or schedules. It fires nothing.
+    sleep(now: () => number): void {
+        this.#asleep = now;
+    }
+
+    wake(): void {
+        this.#now = this.now();
+        this.#asleep = undefined;
     }
 
     // When the next timer is due, in game time, or undefined when none is pending.
@@ -72,7 +83,7 @@ export class Clock implements ClockView {
 
     after(delay: number, callback: () => void): () => void {
         assertDuration('delay', delay);
-        const timer = { due: this.#now + delay, callback };
+        const timer = { due: this.now() + delay, callback };
         this.#timers.add(timer);
         return () => {
             this.#timers.delete(timer);

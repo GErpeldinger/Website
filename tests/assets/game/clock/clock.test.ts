@@ -269,6 +269,41 @@ describe('the read-only view', () => {
     });
 });
 
+describe('asleep', () => {
+    it('reads the time slept without firing anything, and keeps it once awake', () => {
+        const clock = new Clock();
+        const callback = vi.fn();
+        clock.after(400, callback);
+        clock.tick(100);
+        let slept = 0;
+        clock.sleep(() => 100 + slept);
+        expect(clock.now()).toBe(100);
+        slept = 300;
+        expect(clock.now()).toBe(400);
+        expect(callback).not.toHaveBeenCalled();
+
+        clock.wake();
+        slept = 5000;
+        expect(clock.now()).toBe(400);
+        clock.tick(0);
+        expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives what is scheduled then its whole delay', () => {
+        const clock = new Clock();
+        clock.sleep(() => 300);
+        clock.after(100, vi.fn());
+        expect(clock.next()).toBe(400);
+    });
+
+    it('wakes from no sleep without a change', () => {
+        const clock = new Clock();
+        clock.tick(40);
+        clock.wake();
+        expect(clock.now()).toBe(40);
+    });
+});
+
 describe('next', () => {
     it('is undefined with no timer', () => {
         expect(new Clock().next()).toBeUndefined();

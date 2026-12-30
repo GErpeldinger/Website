@@ -15,6 +15,7 @@ board:
     online: Online
     empty: '—'
     unknown: no value yet
+    read: Show the counters on the power line
     note: Anonymous counters, shared by every visitor.
 dock:
     label: Tools

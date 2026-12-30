@@ -45,10 +45,15 @@ export const components: Record<string, ComponentConfig> = {
             '.cards': ['position', 'top', 'left', 'translate'],
         },
     },
-    'Live Board': {
-        file: 'board.css',
-        // The browser's h2 size, which elements.css sets.
-        preamble: `${base('.ds-board')} .ds-board h2 { font-size: var(--step-0); font-weight: var(--weight-bold); }`,
+    'Power Line Figure': {
+        file: 'figure.css',
+        preamble: base('.ds-figure'),
+        // Placed and revealed by the hologram: the specimen sits in the flow, visible.
+        dropDeclarations: {
+            '.figure': ['position', 'z-index', 'visibility', 'opacity'],
+        },
+        setDeclarations: { '.figure': { display: 'inline-flex' } },
+        dropRules: ['.figure[data-shown]'],
     },
     Dock: {
         file: 'dock.css',

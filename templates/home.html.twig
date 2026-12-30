@@ -18,45 +18,13 @@
                 {{ include('partials/card.html.twig', {href: path('contact'), icon: 'mail', label: 'contact.title'|trans}) }}
             </ul>
         </nav>
-
-        <div class="l-board">
-            {# Its totals are in the page; the controller then counts what this visitor does, and follows the hub.
-               The hologram projects it while it is there: it is then no piece of the game. #}
-            <section
-                class="board"
-                aria-labelledby="board-title"
-                data-physics="block"
-                data-breakable="true"
-                data-projectable="block"
-                data-quiet
-                data-controller="board"
-                data-board-url-value="{{ path('counts') }}"
-                data-board-stream-value="/.well-known/mercure?match={{ constant('App\\Board\\Service\\LiveBoard::TOPIC') }}"
-                data-action="game:started@window->board#start game:stopped@window->board#stop visibilitychange@document->board#send"
-            >
-                <div class="board-head">
-                    <h2 id="board-title">{{ 'board.title'|trans }}</h2>
-                    {# Always a dash from the server: a visitor is online once his page follows the hub. #}
-                    <dl>
-                        <div>
-                            <dt>{{ 'board.online'|trans }}</dt>
-                            <dd data-board-target="online">{{ include('partials/unknown.html.twig') }}</dd>
-                        </div>
-                    </dl>
-                </div>
-                <dl>
-                    {{ include('partials/counter.html.twig', {label: 'board.bombs'|trans, action: 'bombs', total: totals.bombs ?? null}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.tornadoes'|trans, action: 'tornadoes', total: totals.tornadoes ?? null}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.throws'|trans, action: 'throws', total: totals.throws ?? null}) }}
-                    {{ include('partials/counter.html.twig', {label: 'board.repairs'|trans, action: 'repairs', total: totals.repairs ?? null}) }}
-                </dl>
-                <p>{{ 'board.note'|trans }}</p>
-            </section>
-        </div>
     </main>
 
-    {# Scenery, on the box at the end of the garden: no piece of the game, and under those that fall there. #}
-    <footer class="legal">
+    {{ include('partials/board.html.twig') }}
+
+    {# Scenery, on the box at the end of the garden, that the hologram draws around it: no piece of the game, and
+       under those that fall there. #}
+    <footer class="legal" data-meter="water">
         <a href="{{ path('legal') }}" data-out-of-play>{{ 'legal.link'|trans }}</a>
     </footer>
 

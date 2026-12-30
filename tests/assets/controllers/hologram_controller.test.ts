@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
         visited: vi.fn(),
         callSquirrel: vi.fn(),
         place: vi.fn(),
+        jolt: vi.fn(),
     };
     return {
         hologram,
@@ -39,9 +40,8 @@ const html = document.documentElement;
 const say = (name: string, detail?: unknown): void => {
     window.dispatchEvent(new CustomEvent(name, { detail }));
 };
-const reshape = vi.fn<(change: () => void) => void>();
 const showScenery = vi.fn();
-const game = { reshape, showScenery, inBackground: false };
+const game = { showScenery, inBackground: false };
 const play = (tier = 'full'): void => {
     say('game:started', { game: Object.assign(game, { tier, events }) });
 };
@@ -67,10 +67,10 @@ beforeEach(async () => {
     html.dataset.timeOfDay = 'dusk';
     document.body.innerHTML = `
         <div class="backdrop" data-controller="hologram"
-            data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn"></div>
+            data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt"></div>
         <div data-ground></div>
         <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p>Rest</p>
-        <section data-projectable="block" data-physics="block"></section>`;
+        <section data-projectable><i data-meter></i></section><footer data-meter></footer>`;
     application = Application.start();
     application.register('hologram', HologramController);
     await Promise.resolve();
@@ -93,6 +93,8 @@ describe('the hologram controller', () => {
             backdrop: select('.backdrop'),
             ground: select('[data-ground]'),
             texts: [...document.querySelectorAll('[data-quiet]')],
+            meters: [select('i'), select('footer')],
+            board: select('section'),
             time: 'dusk',
             reducedMotion: false,
             onShown: expect.any(Function) as unknown,
@@ -238,33 +240,17 @@ describe('the hologram controller', () => {
         expect(mocks.startHologram).toHaveBeenCalledTimes(2);
     });
 
-    it('projects the board once the game lets go of it, and gives it back', async () => {
+    it('has the page show what it has in the picture, for as long as it is there', async () => {
         play();
         await settle();
         const board = select('section');
-        shown(true);
-        expect(board.dataset).toMatchObject({ physics: 'block' });
         expect(board.dataset.projected).toBeUndefined();
-        reshape.mock.lastCall?.[0]();
-        expect(board.dataset.projected).toBe('true');
-        expect(board.dataset.physics).toBeUndefined();
-
+        shown(true);
+        expect(board.dataset.projected).toBe('');
+        shown(true);
+        expect(board.dataset.projected).toBe('');
         shown(false);
         expect(board.dataset.projected).toBeUndefined();
-        expect(board.dataset.physics).toBe('block');
-        // The game measures it again, with nothing left to change.
-        expect(reshape).toHaveBeenCalledTimes(2);
-        reshape.mock.lastCall?.[0]();
-        expect(board.dataset.physics).toBe('block');
-    });
-
-    it('shows the monkey the places of the picture, for as long as it is there', async () => {
-        play();
-        await settle();
-        shown(true);
-        expect(showScenery).toHaveBeenCalledExactlyOnceWith(scenery);
-        shown(false);
-        expect(showScenery).toHaveBeenLastCalledWith(undefined);
     });
 
     it('says on the page that it is there, for what lies in its light', async () => {
@@ -279,108 +265,39 @@ describe('the hologram controller', () => {
         expect(isLit()).toBe(false);
     });
 
-    it('brings in a board that was not seen yet, as part of the picture', async () => {
+    it('goes without a board', async () => {
+        select('section').remove();
         play();
         await settle();
-        const board = select('section');
-        // What the stylesheet gives a board that still waits for the hologram.
-        board.style.opacity = '0';
+        expect(mocks.startHologram).toHaveBeenCalledWith(
+            expect.objectContaining({ board: undefined }),
+        );
+        expect(() => {
+            shown(true);
+        }).not.toThrow();
+    });
+
+    it('has a jolt run for each count that moves, from where it was moved', async () => {
+        say('board:moved', { actions: ['bombs'], own: true });
+        play();
+        await settle();
+        const { jolt } = mocks.hologram;
+        expect(jolt).not.toHaveBeenCalled();
+        say('board:moved', { actions: ['bombs'], own: true });
+        say('board:moved', { actions: ['throws', 'repairs'], own: false });
+        expect(jolt.mock.calls).toEqual([
+            ['box', ['bombs']],
+            ['edge', ['throws', 'repairs']],
+        ]);
+    });
+
+    it('shows the monkey the places of the picture, for as long as it is there', async () => {
+        play();
+        await settle();
         shown(true);
-        reshape.mock.lastCall?.[0]();
-        expect(board.dataset.projected).toBe('arriving');
-    });
-
-    it('lets a board half faded in finish, rather than jump', async () => {
-        play();
-        await settle();
-        const board = select('section');
-        board.style.opacity = '0.5';
-        shown(true);
-        reshape.mock.lastCall?.[0]();
-        expect(board.dataset.projected).toBe('true');
-        // Settling would drop the fade where it is.
-        expect(board.dataset.settled).toBeUndefined();
-    });
-
-    it('leaves the board waiting until it is projected', async () => {
-        play();
-        await settle();
-        shown(true);
-        expect(select('section').dataset.settled).toBeUndefined();
-    });
-
-    it.each(['item.freed', 'item.grabbed'] as const)(
-        'ends the wait for good when the game takes the board out of its place (%s)',
-        async (name) => {
-            play();
-            const board = select('section');
-            // The game shows the state on the element before anyone else hears of it.
-            const move = (state: string): void => {
-                board.dataset.state = state;
-                events.emit(name, {
-                    id: 1,
-                    kind: 'block',
-                    by: 'bomb',
-                    at: { x: 0, y: 0 },
-                });
-            };
-            // Another piece moved: the board still waits.
-            move('pinned');
-            expect(board.dataset.settled).toBeUndefined();
-            move('loose');
-            expect(board.dataset.settled).toBe('true');
-            await settle();
-        },
-    );
-
-    it('no longer watches the pieces once the game stops', async () => {
-        play();
-        await settle();
-        say('game:stopped');
-        const board = select('section');
-        board.dataset.state = 'loose';
-        events.emit('item.freed', { id: 1, kind: 'block', by: 'bomb' });
-        expect(board.dataset.settled).toBeUndefined();
-    });
-
-    it('stops the wait as soon as the hologram goes', async () => {
-        play();
-        await settle();
+        expect(showScenery).toHaveBeenCalledExactlyOnceWith(scenery);
         shown(false);
-        expect(select('section').dataset.settled).toBe('true');
-    });
-
-    it.each([
-        ['on a slow device', 'lite', (): void => undefined],
-        [
-            'without WebGL2',
-            'full',
-            (): void => {
-                mocks.startHologram.mockReturnValue(undefined);
-            },
-        ],
-        [
-            'when the hologram fails',
-            'full',
-            (): void => {
-                vi.spyOn(console, 'warn').mockReturnValue();
-                mocks.startHologram.mockImplementation(() => {
-                    throw new Error('Shader: no');
-                });
-            },
-        ],
-        [
-            'without the ground',
-            'full',
-            (): void => {
-                select('[data-ground]').remove();
-            },
-        ],
-    ])('stops the wait %s', async (_, tier, spoil) => {
-        spoil();
-        play(tier);
-        await settle();
-        expect(select('section').dataset.settled).toBe('true');
+        expect(showScenery).toHaveBeenLastCalledWith(undefined);
     });
 
     it('stops with the page', async () => {

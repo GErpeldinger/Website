@@ -18,6 +18,7 @@ export class Airtime {
     #standing = 0;
     #tumbling = false;
     #leaping = false;
+    #thrown = false;
 
     // Off the ground since the last step at least.
     get began(): boolean {
@@ -38,12 +39,18 @@ export class Airtime {
         return this.#leaping;
     }
 
+    // By the hand or a blast, until he touches the ground.
+    get isThrown(): boolean {
+        return this.#thrown;
+    }
+
     leap(): void {
         this.#leaping = true;
     }
 
     // By something other than his legs.
     thrown(): void {
+        this.#thrown = true;
         this.#leaping = false;
     }
 
@@ -63,12 +70,14 @@ export class Airtime {
         this.#fall = Math.max(this.#fall, velocity.y);
     }
 
-    // One more step on something, or `held`. The landing, if he just touched down from a fall.
-    land(held: boolean): Landing | undefined {
+    // One more step on something, or `held`: `inHand`, or else by an edge. The landing, if he just touched down
+    // from a fall.
+    land(held: boolean, inHand = false): Landing | undefined {
         const landed = !held && this.isLong ? { speed: this.#fall } : undefined;
         this.#steps = 0;
         this.#fall = 0;
         this.#leaping = false;
+        this.#thrown = inHand;
         this.#standing++;
         this.#tumbling &&= !held && this.#standing < SETTLE_STEPS;
         return landed;

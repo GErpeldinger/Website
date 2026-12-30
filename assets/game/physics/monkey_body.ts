@@ -10,6 +10,7 @@ import {
     monkeyPassingFilter,
 } from './bodies';
 import { Flight, flightLean } from './flight';
+import { Headway } from './headway';
 import { tilt } from './motion';
 import { Progress } from './progress';
 import { isGrounded, isStride, LOW } from './rules';
@@ -54,6 +55,7 @@ export class MonkeyBody {
     readonly #floor: number;
     #goal: Goal | undefined;
     readonly #progress = new Progress();
+    readonly #headway = new Headway();
     // Carried away in zero gravity: the swim waits, and starts its count again after.
     #flung = false;
     // The way he faces for a goal: it only turns once the goal is further than he can arrive
@@ -149,6 +151,15 @@ export class MonkeyBody {
             : !this.#air.isLong && isStride(velocity, top, HOP * this.spring);
     }
 
+    // Not on his own legs: thrown, on his way down from the page, or faster than he goes.
+    get #isCarried(): boolean {
+        return (
+            (this.#air.isThrown && !this.#weightless) ||
+            this.#left > -Infinity ||
+            Math.abs(this.body.velocity.x) > (this.#goal?.speed ?? 0)
+        );
+    }
+
     // The y of the top of his head.
     get top(): number {
         return this.body.position.y - this.#half;
@@ -228,6 +239,11 @@ export class MonkeyBody {
         return this.#progress.isBlocked;
     }
 
+    // Something in his way gives, but so little that he hardly gets anywhere.
+    get heldUp(): boolean {
+        return this.#headway.isHeldUp;
+    }
+
     // The world says whether a piece holds him up from under, after each step.
     support(on: boolean): void {
         this.#supported = on;
@@ -303,6 +319,7 @@ export class MonkeyBody {
         this.#goal = { x, y, speed: speed * this.scale };
         const at = this.body.position;
         this.#facing = x > at.x ? 1 : -1;
+        this.#headway.forget();
         this.#progress.start(at, x, Math.hypot(x - at.x, (y ?? at.y) - at.y));
     }
 
@@ -388,6 +405,7 @@ export class MonkeyBody {
         this.#hanging = false;
         this.#air.thrown();
         this.#flight = undefined;
+        this.#headway.forget();
     }
 
     // Stops walking, or flying, where he is.
@@ -410,6 +428,9 @@ export class MonkeyBody {
         const held = inHand || this.#hanging;
         this.#size = Math.min(1, this.#size + GROWTH);
         this.#count(!held && !weightless);
+        if (held || this.#isCarried) {
+            this.#headway.forget();
+        }
         if (held) {
             return;
         }
@@ -436,6 +457,7 @@ export class MonkeyBody {
             this.#swim(goal);
             return;
         }
+        this.#headway.step(Math.abs(goal.x - this.body.position.x), goal.speed);
         if (grounded) {
             this.#walk(goal);
         } else {
@@ -463,7 +485,7 @@ export class MonkeyBody {
         const held = inHand || this.#hanging;
         this.#comeBack(inHand || this.#walled || this.flying);
         if (held || this.grounded) {
-            return this.#air.land(held);
+            return this.#air.land(held, inHand);
         }
         this.#air.fly(this.body, this.spring);
         this.#clearing();
@@ -530,6 +552,7 @@ export class MonkeyBody {
             y: (dy / distance) * speed,
         });
         this.#progress.swim(distance);
+        this.#headway.step(distance, speed);
     }
 
     // In the air his legs don't steer: over the spot he goes to, he drops straight, or he would land

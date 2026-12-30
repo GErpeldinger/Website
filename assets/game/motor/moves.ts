@@ -9,6 +9,7 @@ import { fly, jump } from './airborne';
 import { carry, place } from './carrying';
 import { lose } from './cigarette';
 import { enter } from './enter';
+import { fleeing } from './fleeing';
 import { hang } from './hanging';
 import { journey } from './journey';
 import { kick } from './kick';
@@ -167,6 +168,9 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             }
             const x = request.stays ? world().climb.alongFooting(to.x) : to.x;
             const walk = walkTo(context, () => ({ x }), pace, request);
+            if (request.flees) {
+                return { steps: fleeing(context, walk), cut: halt };
+            }
             return {
                 steps: request.wary
                     ? warily(context, walk, request.through)

@@ -23,7 +23,7 @@ describe('the monkey fleeing a bomb', () => {
 
         expect(log).toEqual(['+monkey/flee', 'run']);
         expect(motor.requests).toEqual([
-            { type: 'go', to: { x: 960 }, pace: 'run' },
+            { type: 'go', to: { x: 960 }, pace: 'run', flees: true },
         ]);
         expect(motor.layers).toEqual(['body']);
 
@@ -33,7 +33,7 @@ describe('the monkey fleeing a bomb', () => {
 
     it('runs left when the bomb is on his right', () => {
         expect(fleeing(700).motor.requests).toEqual([
-            { type: 'go', to: { x: 40 }, pace: 'run' },
+            { type: 'go', to: { x: 40 }, pace: 'run', flees: true },
         ]);
     });
 
@@ -69,7 +69,7 @@ describe('the monkey fleeing a bomb', () => {
             const { motor } = fleeing(monkeyX, { pageWidth: 1000, monkeyX });
 
             expect(motor.requests).toEqual([
-                { type: 'go', to: { x }, pace: 'run' },
+                { type: 'go', to: { x }, pace: 'run', flees: true },
             ]);
         },
     );

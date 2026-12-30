@@ -113,6 +113,7 @@ describe('the monkey requests', () => {
             pace?: Pace;
             through?: boolean;
             wary?: true;
+            flees?: true;
             stays?: true;
         }>();
         expectTypeOf<

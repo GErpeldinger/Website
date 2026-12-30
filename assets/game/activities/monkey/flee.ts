@@ -38,6 +38,6 @@ export default defineBehaviour<MonkeyRequest>({
         }
         act.say('run', undefined, { force: true });
         // However the walk ends, so does he: a blocked way is not tried again.
-        yield { type: 'go', to: { x }, pace: 'run' };
+        yield { type: 'go', to: { x }, pace: 'run', flees: true };
     },
 });

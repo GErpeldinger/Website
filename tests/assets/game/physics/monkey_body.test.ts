@@ -844,6 +844,52 @@ describe('being stuck', () => {
     });
 });
 
+describe('being held up', () => {
+    // On the spot for so long, going at his full speed all the same.
+    const heldUp = (): MonkeyBody => {
+        const monkey = walkingTo(900);
+        step(monkey, 62);
+        return monkey;
+    };
+
+    it('is getting nowhere for a second', () => {
+        expect(heldUp().heldUp).toBe(true);
+
+        const monkey = walkingTo(900);
+        step(monkey, 61);
+        expect(monkey.heldUp).toBe(false);
+    });
+
+    it.each<[string, (monkey: MonkeyBody) => void]>([
+        [
+            'he goes somewhere else',
+            (monkey): void => {
+                monkey.goTo(100, 3);
+            },
+        ],
+        // At once: a fast screen draws a frame before the engine's next step.
+        [
+            'a blast throws him',
+            (monkey): void => {
+                monkey.struck();
+            },
+        ],
+        [
+            'something carries him faster than he goes, either way',
+            (monkey): void => {
+                lift(monkey, 0, -3.1);
+                step(monkey);
+            },
+        ],
+    ])('is over when %s', (_, happens) => {
+        const monkey = heldUp();
+
+        happens(monkey);
+
+        expect(monkey.heldUp).toBe(false);
+    });
+});
+
 describe('standing up', () => {
     it('straightens out quickly on his feet: the angle by a fifth and the spin by 3 tenths each step', () => {
         const monkey = standing();

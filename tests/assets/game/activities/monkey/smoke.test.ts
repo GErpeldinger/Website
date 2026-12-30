@@ -43,7 +43,7 @@ describe('the monkey smoking', () => {
         ]);
         expect(log).toContain('-monkey/smoke:interrupted');
         expect(motor.pending).toEqual([
-            { type: 'go', to: { x: 960 }, pace: 'run' },
+            { type: 'go', to: { x: 960 }, pace: 'run', flees: true },
         ]);
     });
 });

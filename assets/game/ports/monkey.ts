@@ -96,6 +96,7 @@ export type MonkeyRequest =
     // `through` lets him past the loose pieces. `wary`, it is also `done` as soon as the visitor
     // takes him, his cigarette changes hands or, while that lies, he touches a loose piece on its side, or
     // is up there with it: at arm's length, or going away from it.
+    // `flees`: with no bomb left, it is also `done` once something on the way holds him up.
     // `stays`: towards a point of the road, he goes no further than the end of what he stands on.
     | {
           type: 'go';
@@ -103,6 +104,7 @@ export type MonkeyRequest =
           pace?: Pace;
           through?: boolean;
           wary?: true;
+          flees?: true;
           stays?: true;
       }
     // Leaves what he stands on and hangs from the first edge his hands pass, for `ms`, then drops.

@@ -85,4 +85,21 @@ describe('his time in the air', () => {
         air.land(false);
         expect(air.leaping).toBe(false);
     });
+
+    it('is a throw from a blast or the hand until he lands, not from an edge', () => {
+        const air = new Airtime();
+        expect(air.isThrown).toBe(false);
+        air.thrown();
+        fly(air, 9);
+        expect(air.isThrown).toBe(true);
+        air.land(false);
+        expect(air.isThrown).toBe(false);
+
+        air.land(true, true);
+        fly(air, 9);
+        expect(air.isThrown).toBe(true);
+
+        air.land(true);
+        expect(air.isThrown).toBe(false);
+    });
 });

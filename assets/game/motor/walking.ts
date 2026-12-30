@@ -182,22 +182,13 @@ const grabs = ({ world }: MoveContext): (() => boolean) => {
     };
 };
 
-// The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also
-// once a loose piece is in his way (unless he goes `past` them), or he is where he can take it.
-export function* warily(
+// The same walk, cut short where he is as soon as `isOver`.
+export function* unless(
     context: MoveContext,
     walk: Generator<void, Outcome>,
-    past = false,
+    isOver: () => boolean,
 ): Generator<void, Outcome> {
-    const { world, body } = context;
-    const held = world().cigaretteHeld;
-    const isGrabbed = grabs(context);
-    while (
-        !isGrabbed() &&
-        world().cigaretteHeld === held &&
-        (held ||
-            ((past || world().inHisWay().length === 0) && !isAtHand(context)))
-    ) {
+    while (!isOver()) {
         const step = walk.next();
         if (step.done) {
             return step.value;
@@ -206,8 +197,30 @@ export function* warily(
     }
     // Climbing, he lets go.
     walk.return('done');
-    body().halt();
+    context.body().halt();
     return 'done';
+}
+
+// The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also
+// once a loose piece is in his way (unless he goes `past` them), or he is where he can take it.
+export function* warily(
+    context: MoveContext,
+    walk: Generator<void, Outcome>,
+    past = false,
+): Generator<void, Outcome> {
+    const { world } = context;
+    const held = world().cigaretteHeld;
+    const isGrabbed = grabs(context);
+    return yield* unless(
+        context,
+        walk,
+        () =>
+            isGrabbed() ||
+            world().cigaretteHeld !== held ||
+            (!held &&
+                ((!past && world().inHisWay().length > 0) ||
+                    isAtHand(context))),
+    );
 }
 
 // Waits until he is upright on his feet, and out of the visitor's hand.

@@ -135,7 +135,7 @@ function* find(
     return sight(act.context());
 }
 
-// He goes to it, jumps at it or waits under it until he has it, or gives up on it. The 12 s are
+// He goes to it, jumps at it or waits under it until he has it, or gives up on it, and lights it. The 12 s are
 // counted from `first`, and again from each time it changes hands or goes in or out of his reach.
 function* goAfterIt(
     act: Act,
@@ -158,9 +158,9 @@ function* goAfterIt(
         }
         const taking = takingOf(seen, since);
         if (taking) {
-            // Lit, it is gone from the page; lost again meanwhile, he goes after it again.
             yield* takeAndLight(act, taking, isRobbed);
             yield wait(WAIT_UNDER);
+            return;
         } else if (upThere.isDue(act, seen)) {
             yield* upThere.seeTo(act, seen);
         } else if (isWaiting(act, seen)) {
@@ -207,6 +207,7 @@ export default defineBehaviour<MonkeyRequest>({
         'upThere',
         'found',
         'snatched',
+        'fedUp',
         'giveUp',
         'inTheWay',
         'missed',
@@ -230,7 +231,14 @@ export default defineBehaviour<MonkeyRequest>({
             if (!isTaken && !first.up && !staysUp(act, first)) {
                 yield* goTheWrongWay(act, first);
             }
-            yield* goAfterIt(act, first, isTaken);
+            // Lit, it is gone from the page. Lost again meanwhile, he starts afresh.
+            for (
+                let seen: Sight | undefined = first;
+                seen;
+                seen = yield* find(act)
+            ) {
+                yield* goAfterIt(act, seen, isTaken);
+            }
         }
     },
 });

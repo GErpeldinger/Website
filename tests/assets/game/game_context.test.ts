@@ -236,6 +236,22 @@ describe('what the game tells his behaviours', () => {
         expect(look()?.visitorBreaking).toBe(false);
     });
 
+    it('is whether his cigarette was taken from him twice in a minute, by the game’s clock', () => {
+        const { game, run, look } = watch();
+        const rob = (): unknown => {
+            game.events.emit('cig.lost', {
+                cause: 'taken',
+                at: { x: 0, y: 0 },
+            });
+            game.setZeroGravity(true);
+            game.setZeroGravity(false);
+            return look()?.robbedAgain;
+        };
+        expect(rob()).toBe(false);
+        run(60);
+        expect(rob()).toBe(true);
+    });
+
     it('is how often the visitor caught a piece since each of them began', () => {
         const seen: unknown[] = [];
         const catcher: Behaviour = {

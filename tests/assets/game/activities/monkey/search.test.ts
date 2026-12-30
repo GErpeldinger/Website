@@ -1026,3 +1026,17 @@ describe('the cigarette the visitor took right from him', () => {
         expect(asked()).toBeUndefined();
     });
 });
+
+describe('losing it again before he is done with it', () => {
+    it('has him look for that one as long as for the first', () => {
+        const s = searching({ monkeyX: 600 });
+        const { advance, next } = s;
+        // It takes him long to light it: he was at work meanwhile.
+        expect(next({ cigarette: undefined })).toMatchObject({ pose: 'light' });
+        advance(20_000);
+        next({ ...far, monkeyX: 300 }, 'failed');
+        next({}, 'failed');
+        advance(100);
+        expectToGiveUpWalkingIn12s(s);
+    });
+});

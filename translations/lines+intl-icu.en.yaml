@@ -225,6 +225,10 @@ super:
 snatched:
     - 'Ha! Got it back.'
     - 'Too slow.'
+fedUp:
+    - 'That’s it, I’m smoking somewhere else.'
+    - 'Can’t a monkey smoke in peace?'
+    - 'I’m going up. Don’t follow me.'
 jet:
     - 'My ears!'
     - 'Too low. Way too low.'

@@ -21,7 +21,7 @@ describe('having nothing to do', () => {
         ).toBe(true);
     });
 
-    it.each(['monkey/climb_up', 'monkey/stroll'])(
+    it.each(['monkey/climb_up', 'monkey/stroll', 'monkey/retreat'])(
         'is sitting up there after %s, not the climb',
         (id) => {
             expect(idle({ perched: true, running: [id] })).toBe(true);

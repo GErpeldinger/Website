@@ -21,6 +21,10 @@ declare module '../brain/behaviour' {
     interface ContextFields extends MonkeyCigarette {
         // Time for the next sneeze (it never comes in the first interval).
         readonly sneezeDue: boolean;
+        // The last cigarette he lost was taken right from him, and so was one shortly before.
+        readonly robbedAgain: boolean;
+        // He said, as he took it back, that he goes and smokes it elsewhere, and nothing sent him to another place.
+        readonly saidHeLeaves: boolean;
     }
 }
 
@@ -68,5 +72,40 @@ export const sneezes = (
         stop: events.on('cig.lost', () => {
             sneezeAt = next();
         }),
+    };
+};
+
+// Taken from him twice within this long, it is too much.
+const ROBBED_WITHIN = 60_000;
+
+// How the visitor teases him with it. One he loses by himself is no theft, and has him forget nothing.
+export const thefts = (
+    events: EventBus<GameEvents>,
+    now: () => number,
+): Listening => {
+    let last = -Infinity;
+    let robbedAgain = false;
+    let saidHeLeaves = false;
+    const stops = [
+        events.on('cig.lost', ({ cause }) => {
+            const isTheft = cause === 'taken';
+            robbedAgain = isTheft && now() - last <= ROBBED_WITHIN;
+            last = isTheft ? now() : last;
+            saidHeLeaves = false;
+        }),
+        events.on('line.said', ({ key }) => {
+            saidHeLeaves ||= key === 'fedUp';
+        }),
+        events.on('climb.wished', () => {
+            saidHeLeaves = false;
+        }),
+    ];
+    return {
+        source: () => ({ robbedAgain, saidHeLeaves }),
+        stop: (): void => {
+            for (const stop of stops) {
+                stop();
+            }
+        },
     };
 };

@@ -1,6 +1,6 @@
 import { defineBehaviour, type Context } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
-import { sitThere } from './rest/seat';
+import { sitAWhile } from './rest/seat';
 
 // Asked about every 11 s while he has nothing to do: a visitor who only looks sees it within a minute, then
 // every 3 minutes or so.
@@ -52,11 +52,7 @@ export default defineBehaviour<MonkeyRequest>({
         const { perches = [], roll = 0 } = act.context();
         const to = pick(perches, roll);
         if (to && (yield { type: 'go', to: { rest: to } }) === 'done') {
-            yield* sitThere(act);
-            const { monkeyX, onFloor } = act.context();
-            if (monkeyX !== undefined && onFloor === false) {
-                yield { type: 'go', to: { x: monkeyX }, pace: 'walk' };
-            }
+            yield* sitAWhile(act);
         }
     },
 });

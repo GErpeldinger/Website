@@ -1,6 +1,7 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { isRebuilding } from './rebuild/state';
+import { isFedUp } from './search/fed_up';
 import { superAllowed } from './super/allowed';
 import { landed } from './super/landed';
 
@@ -21,7 +22,7 @@ export default defineBehaviour<MonkeyRequest>({
         context.cigaretteOutOfReach === true &&
         superAllowed(context) &&
         (context.cigaretteHeld === true || !isRebuilding(context)),
-    lines: ['super', 'found'],
+    lines: ['super', 'found', 'fedUp'],
     *run(_context, act) {
         yield* landed(act);
         // A carry cut short may have left a piece overhead, which would fly with him.
@@ -35,7 +36,8 @@ export default defineBehaviour<MonkeyRequest>({
         const held = act.context().cigaretteHeld;
         yield { type: 'pickup' };
         if (held !== true) {
-            act.say('found', undefined, { force: true });
+            const line = isFedUp(act.context()) ? 'fedUp' : 'found';
+            act.say(line, undefined, { force: true });
         }
     },
 });

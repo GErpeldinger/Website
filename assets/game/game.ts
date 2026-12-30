@@ -46,7 +46,7 @@ import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
 import { measureBackdrop } from './page/backdrop';
-import { sneezes } from './ports/monkey_cigarette';
+import { sneezes, thefts } from './ports/monkey_cigarette';
 import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
@@ -152,6 +152,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         aim(events),
         catches(events),
         sneezes(events, now, random),
+        thefts(events, now),
         planes({
             sky: () => measureSky(root),
             events,

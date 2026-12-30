@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
-import { CIGARETTE } from '../../../../assets/game/physics/world';
-import { pageOf, playOn, type Played } from './playing';
+import { SMOKED } from '../../../../assets/game/physics/world';
+import { pageOf, playOn, rob, type Played } from './playing';
 
 // What he says of his cigarette once he has it.
 const SAID = ['found', 'snatched', 'giveUp'];
@@ -11,20 +11,10 @@ const saidOf = ({ names }: Played): string[] =>
         .map((payload) => (payload as { key: string }).key)
         .filter((key) => SAID.includes(key));
 
-// The visitor takes it right from him and carries it off that far, then lets go of it, or keeps it there.
-const rob = (game: Played, { x, y }: Point, isKept = false): void => {
-    const { world, tick, drag } = game;
-    world.loseCigarette(1, 'taken');
-    const from = world.cigarette();
-    if (!from) {
-        throw new Error('He had none.');
-    }
-    const to = { x: from.x + x, y: from.y + y };
-    if (!isKept) {
-        drag(CIGARETTE, from, to, 30);
-        return;
-    }
-    world.grab(CIGARETTE, from);
+// The same, but the visitor keeps it in hand there.
+const teaseWith = ({ world, monkey, tick }: Played, { x, y }: Point): void => {
+    const from = { ...monkey.position };
+    world.grab(SMOKED, from);
     for (let step = 1; step <= 30; step++) {
         world.drag({
             x: from.x + (x * step) / 30,
@@ -40,15 +30,15 @@ describe('his cigarette, taken right from him and caught in a leap', () => {
         (size) => {
             for (const isKept of [false, true]) {
                 for (const [index, at] of [
-                    { x: 0, y: -90 },
-                    { x: 20, y: -120 },
-                    { x: 60, y: -140 },
+                    { x: 17, y: -120 },
+                    { x: 30, y: -130 },
+                    { x: 70, y: -140 },
                     { x: 0, y: -160 },
                 ].entries()) {
                     const game = playOn(pageOf(size), 5 + index);
                     const { world, monkey, until, errors } = game;
                     until(() => monkey.grounded, 2);
-                    rob(game, at, isKept);
+                    (isKept ? teaseWith : rob)(game, at);
                     let wasInTheAir = false;
 
                     const isBack = until(() => {

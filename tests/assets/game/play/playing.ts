@@ -13,9 +13,11 @@ import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
     CIGARETTE,
     PhysicsWorld,
+    SMOKED,
     STEP,
     type Backdrop,
     type Bounds,
+    type CigaretteView,
     type PieceSpec,
 } from '../../../../assets/game/physics/world';
 import { aim } from '../../../../assets/game/ports/aim';
@@ -25,7 +27,10 @@ import { deviceTier } from '../../../../assets/game/ports/device_tier';
 import { mischief } from '../../../../assets/game/ports/mischief';
 import type { Pose } from '../../../../assets/game/ports/monkey';
 import { monkeyActivity } from '../../../../assets/game/ports/monkey_activity';
-import { sneezes } from '../../../../assets/game/ports/monkey_cigarette';
+import {
+    sneezes,
+    thefts,
+} from '../../../../assets/game/ports/monkey_cigarette';
 import { monkeyWreck } from '../../../../assets/game/ports/monkey_wreck';
 import { variety } from '../../../../assets/game/ports/variety';
 import { visitorPresence } from '../../../../assets/game/ports/visitor';
@@ -181,8 +186,15 @@ export const playOn = (
             calm: false,
             tall: !calm,
             backdrop: (): Backdrop => backdrop,
+            // At his mouth, whatever he does.
+            smoked: (): CigaretteView => ({
+                x: monkey.position.x + 17,
+                y: monkey.position.y - 2,
+                angle: 0,
+            }),
         });
-        return { world, monkey: world.addMonkey(x), bounds };
+        const monkey = world.addMonkey(x);
+        return { world, monkey, bounds };
     };
     let scene = build(page, 64);
     let { roofs } = page.backdrop;
@@ -213,6 +225,7 @@ export const playOn = (
         aim(events),
         catches(events),
         sneezes(events, now, random),
+        thefts(events, now),
     ];
     const errors: unknown[] = [];
     const engine = new Engine({
@@ -301,6 +314,14 @@ export const playOn = (
             events.emit('page.measured', undefined);
         },
     };
+};
+
+// The visitor takes his cigarette right from him, lit or not, and lets go of it that far from there.
+export const rob = ({ monkey, drag }: Played, { x, y }: Point): void => {
+    const from = { ...monkey.position };
+    if (!drag(SMOKED, from, { x: from.x + x, y: from.y + y }, 30)) {
+        throw new Error('He had none.');
+    }
 };
 
 export const topOf = ({ y, height }: Named): number => y - height / 2;

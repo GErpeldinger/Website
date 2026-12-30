@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import flee from '../../../../../../assets/game/activities/monkey/flee';
-import { takeAndLight } from '../../../../../../assets/game/activities/monkey/search/lighting';
+import {
+    lightWhatCameBack,
+    takeAndLight,
+} from '../../../../../../assets/game/activities/monkey/search/lighting';
 import { answering, type Changing } from '../acting';
 import { fallen, held, searching } from './searching';
 
@@ -225,6 +228,12 @@ describe('the cigarette super-monkey took back', () => {
 
 describe('having found it up on the page', () => {
     const NEAR = { type: 'go', to: { rest: 'near' } };
+    const DOWN = {
+        type: 'go',
+        to: { x: 340 },
+        pace: 'walk',
+        wary: true,
+    };
     // What he does next, once he has it.
     const found = (world: Changing): ReturnType<typeof answering> => {
         const s = answering((act) => takeAndLight(act, 'found'), world);
@@ -257,12 +266,18 @@ describe('having found it up on the page', () => {
     it('goes down with nowhere to stay', () => {
         const s = found({ hanging: true, monkeyX: 340 });
         expect(s.next()).toEqual(NEAR);
-        expect(s.next({}, 'failed')).toEqual({
-            type: 'go',
-            to: { x: 340 },
-            pace: 'walk',
-        });
+        expect(s.next({}, 'failed')).toEqual(DOWN);
         expect(s.next()).toEqual(light);
+    });
+
+    it('starts again when the visitor takes him on his way down', () => {
+        const s = found({ hanging: true, monkeyX: 340, free: true });
+        s.next();
+        expect(s.next({}, 'failed')).toEqual(DOWN);
+        expect(s.next({ free: false })).toEqual({ type: 'wait', ms: 100 });
+        expect(s.next({ hanging: false, onFloor: true, free: true })).toEqual(
+            light,
+        );
     });
 
     it('waits for the visitor to put him down', () => {
@@ -336,5 +351,151 @@ describe('having caught it in a leap', () => {
                 [line, undefined, { force: true }],
             ]);
         }
+    });
+});
+
+describe('having had enough of being robbed', () => {
+    const tired: Changing = {
+        robbedAgain: true,
+        reducedMotion: false,
+        zeroGravity: false,
+        perches: [{ x: 100, y: 200, far: true }],
+        onFloor: true,
+        monkeyX: 480,
+        now: 0,
+    };
+    const upThere: Changing = { onFloor: false, seats: [-1] };
+    const GO = { type: 'go', to: { rest: { x: 100, y: 200 } } };
+    const gone = { cigarette: { x: 5, y: 690 } };
+    const taking = (
+        how: 'found' | 'snatched' | 'gave up',
+        over: Changing = {},
+    ): ReturnType<typeof answering> => {
+        const s = answering((act) => takeAndLight(act, how, true), {
+            ...tired,
+            ...over,
+        });
+        s.next();
+        return s;
+    };
+
+    it('says so, goes up with it unlit, lights it there, and says he is there', () => {
+        const s = taking('found');
+        expect(s.next()).toEqual(GO);
+        expect(s.say.mock.calls).toEqual([
+            ['fedUp', undefined, { force: true }],
+        ]);
+        expect(s.next(upThere)).toEqual(light);
+        expect(s.next()).toEqual({ type: 'relight' });
+        expect(s.emit).not.toHaveBeenCalled();
+        expect(s.next()).toBe('end');
+        expect(s.emit.mock.calls).toEqual([['retreat.reached', undefined]]);
+        expect(s.say).toHaveBeenCalledOnce();
+    });
+
+    it('goes up too with the one he snatched, whose line is the snatch’s', () => {
+        const s = taking('snatched');
+        expect(s.next()).toEqual(GO);
+        expect(s.say).not.toHaveBeenCalled();
+    });
+
+    it('lights it on the spot, with the usual line, when he can’t leave or gave up on it', () => {
+        const s = taking('found', { perches: [] });
+        expect(s.next()).toEqual(light);
+        expect(s.say.mock.calls[0]?.[0]).toBe('snatched');
+        s.next();
+        expect(s.next()).toBe('end');
+
+        expect(taking('gave up').next()).toEqual(light);
+    });
+
+    it('lights it where he is left when he never gets there', () => {
+        const s = taking('found');
+        s.next();
+        s.next({}, 'failed');
+        s.next({}, 'failed');
+        expect(s.next({}, 'failed')).toEqual(light);
+        s.next();
+        expect(s.next()).toBe('end');
+    });
+
+    it('goes up again before it is lit when he is brought down meanwhile, three times in all', () => {
+        const s = taking('found');
+        const road: Changing = { onFloor: true, seats: [] };
+        for (let turn = 1; turn <= 3; turn++) {
+            expect(s.next(road)).toEqual(GO);
+            expect(s.next(upThere)).toEqual(light);
+        }
+        expect(s.next(road)).toEqual({ type: 'relight' });
+        expect(s.next()).toBe('end');
+    });
+
+    it('lights it on the road with nowhere to go up again', () => {
+        const s = taking('found');
+        s.next();
+        expect(s.next(upThere)).toEqual(light);
+        expect(s.next({ onFloor: true, seats: [], perches: [] })).toEqual({
+            type: 'relight',
+        });
+    });
+
+    it('does not go up again with the one the page gave back lit, nor after one taken from him', () => {
+        const given = taking('found');
+        given.next();
+        given.next(upThere);
+        expect(given.next({ seats: [], hasCigarette: true })).toBe('end');
+        expect(given.emit).toHaveBeenCalledOnce();
+
+        const robbed = taking('found');
+        robbed.next();
+        robbed.next(upThere);
+        expect(robbed.next({ seats: [], ...gone })).toBe('end');
+        expect(robbed.emit).not.toHaveBeenCalled();
+    });
+
+    it('lights nothing when the page gave it back lit on his way, and is there all the same', () => {
+        const s = taking('found');
+        s.next();
+        expect(s.next({ ...upThere, hasCigarette: true })).toBe('end');
+        expect(s.emit).toHaveBeenCalledOnce();
+    });
+
+    it('goes after it instead once it is taken from him, on his way or as he lights it', () => {
+        const going = taking('found');
+        going.next();
+        expect(going.next({ ...upThere, ...gone })).toBe('end');
+        expect(going.emit).not.toHaveBeenCalled();
+
+        const settling = taking('found');
+        settling.next();
+        const pause = { type: 'wait', ms: 100 };
+        expect(settling.next({ onFloor: false, grounded: false })).toEqual(
+            pause,
+        );
+        expect(settling.next({ ...gone, grounded: true, onFloor: true })).toBe(
+            'end',
+        );
+
+        const lighting = taking('found');
+        lighting.next();
+        expect(lighting.next(upThere)).toEqual(light);
+        lighting.next();
+        expect(lighting.next(gone, 'failed')).toBe('end');
+        expect(lighting.emit).not.toHaveBeenCalled();
+    });
+
+    it('goes up with the one super-monkey took back, once he has landed', () => {
+        const back = { ...tired, hasCigarette: false, grounded: false };
+        const s = answering(lightWhatCameBack, { ...back, saidHeLeaves: true });
+        expect(s.next()).toEqual({ type: 'wait', ms: 100 });
+        expect(s.next({ grounded: true })).toEqual(GO);
+        expect(s.next(upThere)).toEqual(light);
+        s.next();
+        expect(s.next()).toBe('end');
+        expect(s.emit).toHaveBeenCalledOnce();
+
+        // He said nothing of it as he took it.
+        const calm = answering(lightWhatCameBack, { ...back, grounded: true });
+        expect(calm.next()).toEqual(light);
     });
 });

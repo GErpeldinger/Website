@@ -166,6 +166,8 @@ export interface GameEvents {
     'rebuild.finished': { finale: Finale };
     // He has put everything back by himself, and will go and rest.
     'chores.finished': undefined;
+    // Robbed twice, he is up where he meant to smoke in peace, with it lit.
+    'retreat.reached': undefined;
     // The director wishes the monkey to miss each throw of the search that comes. Nothing else says it.
     'misses.wished': { how: Miss };
     // An airliner is well in sight.
@@ -201,4 +203,5 @@ export interface GameEvents {
 }
 
 // What a behaviour may put on the bus itself. The rest is for the world, the visitor and the Brain.
-export type Announcement = 'rebuild.finished' | 'chores.finished';
+export type Announcement =
+    'rebuild.finished' | 'chores.finished' | 'retreat.reached';

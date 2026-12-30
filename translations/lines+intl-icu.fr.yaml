@@ -225,6 +225,10 @@ super:
 snatched:
     - 'Ha ! Récupérée.'
     - 'Trop lent.'
+fedUp:
+    - 'C’est bon, je vais fumer ailleurs.'
+    - 'On peut pas être tranquille, ici.'
+    - 'Je monte. Me suis pas.'
 jet:
     - 'Mes oreilles !'
     - 'Trop bas. Beaucoup trop bas.'

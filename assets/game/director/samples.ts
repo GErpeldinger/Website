@@ -45,6 +45,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'rebuild.requested': { seed: 42, count: 7 },
     'rebuild.finished': { finale: 'bow' },
     'chores.finished': undefined,
+    'retreat.reached': undefined,
     'airliner.passing': undefined,
     'jet.passing': { at: { x: 640, y: 200 } },
     'plane.wished': { kind: 'airliner', seed: 0.42, turn: 7 },

@@ -216,6 +216,12 @@ describe('climbing', () => {
         expect(run(byCar)).toBe(none);
     });
 
+    it('is after a second theft, for which he must have his cigarette', () => {
+        expect(run('Take his cigarette from him twice')).toBe(
+            'He has no lit cigarette in sight to take.',
+        );
+    });
+
     it('says so when there is nothing he can climb', () => {
         place({ pose: 'stand' });
         place({ physics: 'letter' }, rect(0, 100, 40, 80));

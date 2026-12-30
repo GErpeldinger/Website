@@ -8,13 +8,30 @@ const STAY_MS = 60_000;
 
 // Up on a piece, he sits on its edge until something takes the body, or the piece, from him, or he has seen
 // enough.
-export function* sitThere(act: Act): Run<MonkeyRequest> {
+export function* sitThere(
+    act: Act,
+    wants = (): boolean => true,
+): Run<MonkeyRequest> {
     const until = act.context().now + STAY_MS;
     const goesOn = (): boolean => {
         const { now, seats = [] } = act.context();
-        return seats.length > 0 && now < until;
+        return seats.length > 0 && now < until && wants();
     };
     while (goesOn()) {
         yield { type: 'pose', pose: 'perch', ms: LOOK_MS };
+    }
+}
+
+// The same, then he gets down by himself, from what caught him too if his seat went from under him. In the
+// visitor's hand, he stays where he is put; no longer wanting to be there, what comes next has him.
+export function* sitAWhile(
+    act: Act,
+    wants = (): boolean => true,
+): Run<MonkeyRequest> {
+    yield* sitThere(act, wants);
+    const { free, monkeyX, onFloor } = act.context();
+    const isLeftUp = onFloor === false && free !== false;
+    if (monkeyX !== undefined && isLeftUp && wants()) {
+        yield { type: 'go', to: { x: monkeyX }, pace: 'walk', wary: true };
     }
 }

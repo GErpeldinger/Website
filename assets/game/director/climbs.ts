@@ -2,6 +2,7 @@ import type { Point } from '../events/game_events';
 import type { Game } from '../game';
 import type { Perch } from '../physics/world';
 import { after, centre, glide, letGo, slide, take } from './hand';
+import { robTwice } from './rob';
 
 // How far under its place the letter is let go, clear of the text on every width, and how long it is
 // given to fall.
@@ -177,6 +178,11 @@ export const climbs: readonly Climb[] = [
         label: 'Climb onto the roof by the car',
         note: 'Puts the page back and has him hop onto the bonnet of the car, then onto its roof, leap to the awning over the front door, and step up to the eave.',
         run: (game): string | undefined => onRoof(game, 'car awning'),
+    },
+    {
+        label: 'Take his cigarette from him twice',
+        note: 'Puts the page back, takes it right from him and lets go of it over his head, and again once he has it lit: he has had enough, and goes and smokes on a roof, or as high as he can.',
+        run: robTwice,
     },
     {
         label: 'Slide him into a hole in the name',

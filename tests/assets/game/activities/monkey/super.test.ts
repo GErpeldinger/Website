@@ -172,6 +172,21 @@ describe('what he does', () => {
         expect(s.log.slice(-2)).toEqual(['found', '-monkey/super:done']);
     });
 
+    it('says he leaves in place of that when it is too much', () => {
+        const { s, context } = withheld({
+            robbedAgain: true,
+            zeroGravity: false,
+            perches: [{ x: 100, y: 200 }],
+        });
+        s.motor.finish();
+        s.motor.finish();
+        context.cigaretteHeld = false;
+        s.motor.finish();
+        s.motor.finish();
+
+        expect(s.log.slice(-2)).toEqual(['fedUp', '-monkey/super:done']);
+    });
+
     it('takes nothing when the flight fails', () => {
         const { s } = withheld();
         s.motor.finish();

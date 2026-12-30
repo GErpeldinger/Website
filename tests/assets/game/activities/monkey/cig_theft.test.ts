@@ -115,3 +115,38 @@ describe('the theft and the snatch', () => {
         ]);
     });
 });
+
+describe('the face of having had enough', () => {
+    const fedUp = {
+        robbedAgain: true,
+        reducedMotion: false,
+        zeroGravity: false,
+        perches: [{ x: 100, y: 200 }],
+    };
+
+    it('is cross as he snatches it back, and says that he leaves, forced, in place of the usual', () => {
+        const { events, motor, log } = stage(
+            { cig_theft: cigTheft },
+            { context: fedUp },
+        );
+        events.emit('cig.grabbed', grabbed);
+        events.emit('cig.snatched', undefined);
+
+        expect(log.at(-1)).toBe('fedUp');
+        expect(log).not.toContain('snatched');
+        expect(motor.requests.at(-1)).toEqual({
+            type: 'mood',
+            mood: 'cross',
+            ms: 2500,
+        });
+    });
+
+    it('is the usual one with nowhere to go', () => {
+        const { events, log } = stage(
+            { cig_theft: cigTheft },
+            { context: { ...fedUp, perches: [] } },
+        );
+        events.emit('cig.snatched', undefined);
+        expect(log.at(-1)).toBe('snatched');
+    });
+});

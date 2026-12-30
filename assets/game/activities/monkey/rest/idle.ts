@@ -14,6 +14,7 @@ const PERCHED_RESTS: readonly string[] = [
     ...RESTS,
     'monkey/climb_up',
     'monkey/stroll',
+    'monkey/retreat',
 ];
 // On a roof he is both.
 const SEATED_RESTS: readonly string[] = [...PERCHED_RESTS, 'monkey/sit'];

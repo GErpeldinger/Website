@@ -52,6 +52,7 @@ describe('the monkey who climbs for the view', () => {
             type: 'go',
             to: { x: 480 },
             pace: 'walk',
+            wary: true,
         });
         motor.finish();
         expect(log).toEqual(['+monkey/stroll', '-monkey/stroll:done']);

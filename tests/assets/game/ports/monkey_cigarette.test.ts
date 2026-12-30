@@ -7,6 +7,7 @@ import {
     SNEEZE_LEAST,
     SNEEZE_SPREAD,
     sneezes,
+    thefts,
     withinReach,
 } from '../../../../assets/game/ports/monkey_cigarette';
 
@@ -120,5 +121,56 @@ describe('the reach of his head', () => {
     it('is across and up together: 18 and 24 are 30 away', () => {
         expect(withinReach({ x: 318, y: 576 }, head, 30)).toBe(false);
         expect(withinReach({ x: 317, y: 576 }, head, 30)).toBe(true);
+    });
+});
+
+describe('the thefts of his cigarette', () => {
+    const at = { x: 0, y: 0 };
+
+    it('are too much from the second within a minute, and stay so until he loses it another way', () => {
+        const events = new EventBus<GameEvents>();
+        const time = { now: 5000 };
+        const { source, stop } = thefts(events, () => time.now);
+        const lose = (cause: 'taken' | 'hit', after: number): unknown => {
+            time.now += after;
+            events.emit('cig.lost', { cause, at });
+            return source();
+        };
+        expect(source()).toMatchObject({ robbedAgain: false });
+        expect(lose('taken', 0)).toMatchObject({ robbedAgain: false });
+        expect(lose('taken', 60_001)).toMatchObject({ robbedAgain: false });
+        expect(lose('taken', 60_000)).toMatchObject({ robbedAgain: true });
+        time.now += 100_000;
+        expect(source()).toMatchObject({ robbedAgain: true });
+
+        expect(lose('taken', 0)).toMatchObject({ robbedAgain: false });
+        // It is no theft, and he forgets none for it.
+        expect(lose('hit', 20_000)).toMatchObject({ robbedAgain: false });
+        expect(lose('taken', 40_000)).toMatchObject({ robbedAgain: true });
+        expect(lose('hit', 0)).toMatchObject({ robbedAgain: false });
+
+        stop();
+        expect(lose('taken', 0)).toMatchObject({ robbedAgain: false });
+    });
+
+    it('have him leave from when he says so until he loses it again, or is sent elsewhere', () => {
+        const events = new EventBus<GameEvents>();
+        const { source, stop } = thefts(events, () => 0);
+        const say = (key: string): unknown => {
+            events.emit('line.said', { actor: 'monkey', key, text: '' });
+            return source();
+        };
+        expect(source()).toMatchObject({ saidHeLeaves: false });
+        expect(say('found')).toMatchObject({ saidHeLeaves: false });
+        expect(say('fedUp')).toMatchObject({ saidHeLeaves: true });
+        expect(say('relit')).toMatchObject({ saidHeLeaves: true });
+        events.emit('cig.lost', { cause: 'hit', at });
+        expect(source()).toMatchObject({ saidHeLeaves: false });
+        say('fedUp');
+        events.emit('climb.wished', { to: [] });
+        expect(source()).toMatchObject({ saidHeLeaves: false });
+
+        stop();
+        expect(say('fedUp')).toMatchObject({ saidHeLeaves: false });
     });
 });

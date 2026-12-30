@@ -132,3 +132,27 @@ describe('his cigarette on the road under him', { timeout: 60_000 }, () => {
         },
     );
 });
+
+describe('his cigarette back in his mouth on a text', () => {
+    it('has him light it where he is once a fallen piece has kept him up there', () => {
+        const game = playOn(pageOf('1920x1080'), 1);
+        const { world, monkey, page, tick, until, names } = game;
+        for (const id of [0, 21]) {
+            loosen(world, id);
+        }
+        tick(90);
+        const letter = page.specs[2];
+        expect(letter?.kind).toBe('letter');
+        if (letter) {
+            put(monkey, { x: letter.x, y: topOf(letter) - 36 });
+        }
+        tick(60);
+        world.loseCigarette(1, 'hit');
+        const { x, y } = monkey.position;
+        const from = world.cigarette() ?? { x, y };
+        game.drag(CIGARETTE, from, { x: x + 40, y }, 20);
+        expect(until(() => world.cigaretteState === 'lit', 25)).toBe(true);
+        expect(names('go.failed').length).toBeLessThan(5);
+        expect(game.errors).toEqual([]);
+    });
+});

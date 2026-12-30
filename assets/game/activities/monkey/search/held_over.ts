@@ -1,11 +1,10 @@
 import { wait, type Act, type Run } from '../../../brain/behaviour';
 import type { MonkeyRequest } from '../../../ports/monkey';
-import { isOnRoof, isUnder, type Sight } from './sight';
+import { hasMoved, isOnRoof, isUnder, type Sight } from './sight';
 
 const WAIT = 100;
-// He follows it this far at a time, to read where it went again, in px. Less than this, he got nowhere.
+// He follows it this far at a time, to read where it went again, in px.
 const STEP = 40;
-const MOVED = 1;
 // As near to it as he gets up there, he waits this long, in ms, before he goes and jumps for it from the road.
 const PATIENCE = 1000;
 
@@ -37,8 +36,7 @@ export class HeldOver {
                 wary: true,
                 stays: true,
             };
-            const { monkeyX: x = monkeyX } = act.context();
-            if (Math.abs(x - monkeyX) >= MOVED) {
+            if (hasMoved(seen, act.context())) {
                 this.#since = undefined;
                 return;
             }

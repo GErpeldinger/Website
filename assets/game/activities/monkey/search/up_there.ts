@@ -1,6 +1,6 @@
 import { wait, type Act, type Run } from '../../../brain/behaviour';
 import type { MonkeyRequest } from '../../../ports/monkey';
-import { isUnder, type Sight } from './sight';
+import { hasMoved, isUnder, type Sight } from './sight';
 
 // He looks up at it before he goes, in ms.
 const LOOK_MS = 350;
@@ -54,7 +54,12 @@ export class UpThere {
     *#grumble(act: Act, seen: Sight): Run<MonkeyRequest> {
         if (seen.onFloor && !isUnder(seen)) {
             yield { type: 'go', to: { x: seen.x }, wary: true };
-        } else if (seen.now - this.#grumbledAt >= GRUMBLE_EVERY) {
+            if (hasMoved(seen, act.context())) {
+                return;
+            }
+        }
+        // Under it, or stopped by a fallen piece at once: walking on would ask again and again in the same frame.
+        if (seen.now - this.#grumbledAt >= GRUMBLE_EVERY) {
             this.#grumbledAt = seen.now;
             act.say('upThere', undefined, { force: true });
             yield { type: 'pose', pose: 'gaze', ms: GRUMBLE_MS };

@@ -135,10 +135,14 @@ describe('when he fails to go, up on a piece', () => {
 
 describe('with no way there', () => {
     const NONE = { cigaretteOutOfReach: true };
+    const NEARER = { type: 'go', to: { x: 500 }, wary: true };
 
     it('is grumbled at from under it, now and then', () => {
-        const { see, act } = setup(NONE);
-        expect(see()).toEqual([{ type: 'go', to: { x: 500 }, wary: true }]);
+        const { see, act, up, seen, world } = setup(NONE);
+        const steps = up.seeTo(act, seen());
+        expect(steps.next().value).toEqual(NEARER);
+        world.monkeyX = 301;
+        expect(steps.next('done').done).toBe(true);
         expect(act.say).not.toHaveBeenCalled();
         expect(see({ monkeyX: 495 })).toEqual([GRUMBLES]);
         expect(act.say.mock.calls).toEqual([
@@ -147,6 +151,14 @@ describe('with no way there', () => {
         expect(see({ now: 13_499 })).toEqual([WAIT]);
         expect(see({ now: 13_500 })).toEqual([GRUMBLES]);
         expect(act.say).toHaveBeenCalledTimes(2);
+    });
+
+    it('is grumbled at from where a walk gets him no nearer', () => {
+        const { see, act } = setup(NONE);
+        expect(see()).toEqual([NEARER, GRUMBLES]);
+        expect(act.say).toHaveBeenCalledOnce();
+        expect(see({ now: 10_900 })).toEqual([NEARER, WAIT]);
+        expect(see({ now: 13_500 }, 'failed')).toEqual([NEARER, GRUMBLES]);
     });
 
     it('is grumbled at from where he is, off the road', () => {

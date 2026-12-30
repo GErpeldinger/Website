@@ -52,6 +52,14 @@ const REACHED = 10;
 export const isUnder = ({ dx }: Pick<Sight, 'dx'>): boolean =>
     Math.abs(dx) <= REACHED;
 
+// A walk that took him less than this far, in px, got him nowhere.
+const MOVED = 1;
+
+export const hasMoved = (
+    from: Pick<Sight, 'monkeyX'>,
+    { monkeyX = from.monkeyX }: Context,
+): boolean => Math.abs(monkeyX - from.monkeyX) >= MOVED;
+
 // At rest on a roof of the picture, where he can stay as well as on a piece.
 export const isOnRoof = ({ inBackground, seats = [] }: Context): boolean =>
     inBackground === true && seats.length > 0;

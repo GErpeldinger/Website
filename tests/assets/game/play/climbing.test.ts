@@ -330,3 +330,26 @@ describe('the ways up, by the size of the window', LONG, () => {
         expect(some.length / sizes.length).toBeGreaterThan(0.58);
     });
 });
+
+describe('the cigarette out of his reach, on a fallen piece in his way', () => {
+    it('he grumbles at it from where he is stopped, and keeps trying', () => {
+        const game = playOn(pageOf('375x812'), 1);
+        const { world, monkey, tick, until, errors, names } = game;
+        for (const id of [10, 20, 23, 1, 25, 19]) {
+            loosen(world, id);
+        }
+        tick(90);
+        put(monkey, { x: 115, y: 693 });
+        tick(5);
+        world.loseCigarette(1, 'hit');
+        const from = world.cigarette() ?? monkey.position;
+        game.drag(CIGARETTE, from, { x: 241, y: 590 }, 20);
+        const isGrumbling = (): boolean =>
+            names('line.said').some(
+                (said) => (said as { key: string }).key === 'upThere',
+            );
+        expect(until(isGrumbling, 10)).toBe(true);
+        expect(until(() => world.cigaretteState === 'lit', 40)).toBe(true);
+        expect(errors).toEqual([]);
+    });
+});

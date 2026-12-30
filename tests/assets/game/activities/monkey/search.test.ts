@@ -313,13 +313,15 @@ describe('a cigarette on a piece of the page', () => {
     });
 
     it('with no way there, he walks right under it, looks up and grumbles, over and over, without a jump', () => {
-        const s = upThere({ monkeyX: 589 });
-        expect(s.asked()).toEqual(walk(600));
-
-        expect(s.next({ monkeyX: 592 })).toEqual(pose);
+        const s = upThere();
         expect(s.log.at(-1)).toBe('upThere');
-        expect(s.next()).toBeUndefined();
-        s.advance(3400);
+        expect(s.asked()).toBeUndefined();
+
+        s.context.monkeyX = 589;
+        s.advance(100);
+        expect(s.asked()).toEqual(walk(600));
+        expect(s.next({ monkeyX: 592 })).toBeUndefined();
+        s.advance(3300);
         expect(s.asked()).toBeUndefined();
         s.advance(200);
         expect(s.asked()).toEqual(pose);

@@ -203,9 +203,10 @@ MUTATED_TS = $(if $(ONLY_LINES),$(shell sh $(TOOLS)/changed-lines.sh $(BASE)),$(
 # Incremental mode only for mutate-all (--incremental): Stryker 10.1.1 keeps a static mutant's
 # survival after the test that kills it is written, and counts stale results of files it doesn't
 # mutate. CI saves its cache only after a green job, so no survivor gets in there.
-STRYKER := pnpm exec stryker run $(TOOLS)/stryker.config.json
-# Stryker hands every mutant and its tests to its type checker in one message: at 7,096 mutants of 78
-# files, that kills it.
+# The flag: Stryker sends every mutant and its tests to its type checker in one message, and V8's fast
+# JSON.stringify kills Node over 256 MiB of it ("Zone Allocation failed"), however much memory is free.
+STRYKER := node --no-json-stringify-fast-path node_modules/@stryker-mutator/core/bin/stryker.js run $(TOOLS)/stryker.config.json
+# With that flag, the message may be as long as a string can, 536 million characters: 69 files made 178.
 MUTATED_AT_ONCE := 40
 VITEST := pnpm run test
 

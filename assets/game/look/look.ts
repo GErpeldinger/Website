@@ -72,11 +72,22 @@ const bent = (
     return `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
 };
 
+const middle = (element: Element): Point => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+};
+
+const isShown = (element: Element): boolean =>
+    element.getBoundingClientRect().width > 0 &&
+    getComputedStyle(element).visibility !== 'hidden';
+
 // The monkey's picture: the SVG, placed on the page and set to a pose, a mood and a way of facing,
 // with his eyes on the pointer. It decides none of them: the Motor does.
 export class Look {
     readonly element: SVGSVGElement;
     readonly #pupils: SVGElement[];
+    // The two he can have, in his mouth and in his hand: the stylesheet shows one.
+    readonly #cigarettes: SVGElement[];
     #at: Point | undefined;
     #target: Point | undefined;
     #watched: Point | undefined;
@@ -93,6 +104,9 @@ export class Look {
         }
         this.element = element;
         this.#pupils = [...element.querySelectorAll<SVGElement>('.pupil')];
+        this.#cigarettes = [
+            ...element.querySelectorAll<SVGElement>('.cig, .cig-hand'),
+        ];
         this.show({
             pose: 'stand',
             mood: 'calm',
@@ -169,6 +183,30 @@ export class Look {
 
     contains(target: EventTarget | null): boolean {
         return target instanceof Node && this.element.contains(target);
+    }
+
+    // A press there takes the cigarette he has: the stylesheet says where, and on which screens.
+    offers(target: EventTarget | null): boolean {
+        return target instanceof Element && target.matches('.cig-grip');
+    }
+
+    // The one he has, as it is drawn now: its middle on the screen, and how it is turned. None when it is out of
+    // sight: lost, burnt, or his back to us.
+    get cigarette(): (Point & { angle: number }) | undefined {
+        for (const cigarette of this.#cigarettes) {
+            const paper = cigarette.querySelector('.paper');
+            const filter = cigarette.querySelector('.filter');
+            if (paper && filter && isShown(paper)) {
+                // The box of a turned rectangle has its middle.
+                const at = middle(paper);
+                const from = middle(filter);
+                return {
+                    ...at,
+                    angle: Math.atan2(at.y - from.y, at.x - from.x),
+                };
+            }
+        }
+        return undefined;
     }
 
     remove(): void {

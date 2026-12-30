@@ -6,7 +6,12 @@ import { MonkeyMotor } from '../motor/monkey_motor';
 import { scrollOffset } from '../page/page';
 import { MONKEY_HEIGHT, MONKEY_WIDTH } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
-import type { PhysicsWorld } from '../physics/world';
+import {
+    MONKEY,
+    SMOKED,
+    type CigaretteView,
+    type PhysicsWorld,
+} from '../physics/world';
 import type { Scenery } from '../ports/scenery';
 import { Voice, LINE_TIME } from '../voice/voice';
 
@@ -47,10 +52,12 @@ export class Monkey {
     readonly motor: MonkeyMotor;
     readonly #voice: Voice;
     readonly #options: MonkeyOptions;
+    readonly #scroll: () => Point;
     readonly #unsubscribe: () => void;
 
     constructor(options: MonkeyOptions) {
         this.#options = options;
+        this.#scroll = options.scroll ?? scrollOffset;
         const { host, world, body, events, clock, signal, viewport } = options;
         this.look = new Look(host);
         this.motor = new MonkeyMotor({
@@ -92,7 +99,7 @@ export class Monkey {
             window.addEventListener(
                 'pointermove',
                 (event) => {
-                    const scroll = (options.scroll ?? scrollOffset)();
+                    const scroll = this.#scroll();
                     this.look.lookAt({
                         x: event.clientX + scroll.x,
                         y: event.clientY + scroll.y,
@@ -118,9 +125,35 @@ export class Monkey {
         );
     }
 
+    // What a press takes of him: the cigarette he has, or himself. A finger is too wide for the cigarette, on a
+    // laptop too, whose stylesheet knows its mouse only.
+    pick(
+        target: EventTarget | null,
+        at?: Point,
+        pointerType?: string,
+    ): number | undefined {
+        if (pointerType !== 'touch' && this.look.offers(target)) {
+            return SMOKED;
+        }
+        return this.#isUnder(target, at) ? MONKEY : undefined;
+    }
+
+    // Where the cigarette he has is drawn, on the page.
+    get cigarette(): CigaretteView | undefined {
+        const drawn = this.look.cigarette;
+        const scroll = this.#scroll();
+        return (
+            drawn && {
+                x: drawn.x + scroll.x,
+                y: drawn.y + scroll.y,
+                angle: drawn.angle,
+            }
+        );
+    }
+
     // A press at `at` is on him. In the background he is behind the boxes of the content, which the
     // pointer meets first, even where they are empty: he is found by his place, and no smaller than a finger.
-    isUnder(target: EventTarget | null, at?: Point): boolean {
+    #isUnder(target: EventTarget | null, at?: Point): boolean {
         const { away, position, size } = this.#options.body();
         return (
             this.look.contains(target) ||

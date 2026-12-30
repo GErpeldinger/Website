@@ -33,7 +33,7 @@ import {
     type RoofSpot,
     type Way,
 } from './climb';
-import { CIGARETTE, Hand, MONKEY } from './hand';
+import { CIGARETTE, Hand, MONKEY, SMOKED } from './hand';
 import { stayIn } from './in_page';
 import { Ledges } from './ledges';
 import { MonkeyBody } from './monkey_body';
@@ -56,7 +56,7 @@ const MAX_BACKLOG = 50;
 const ZERO_GRAVITY = -0.04;
 const CALM_STEPS = 30;
 
-export { CIGARETTE, MONKEY };
+export { CIGARETTE, MONKEY, SMOKED };
 export { ontoRoof, onwardFrom, outOf, stillAt } from './courses';
 export type { Course, Limbs, Shown } from './courses';
 export type { Perch } from './climb';
@@ -91,6 +91,8 @@ export interface WorldOptions {
     tall: boolean;
     // What the page shows behind its pieces. Another object once it has changed.
     backdrop?: () => Backdrop;
+    // Where the cigarette he has is drawn, when it is.
+    smoked?: () => CigaretteView | undefined;
 }
 
 // The physics of the page, in one engine: each part has its class, and this one orders the step and
@@ -255,11 +257,15 @@ export class PhysicsWorld {
         return this.#cigarette.isNear(at);
     }
 
-    // Takes hold of a piece at a point of the page, of the monkey (`MONKEY`) or of the dropped
-    // cigarette (`CIGARETTE`). Returns false if it can't be held.
+    // Takes hold of a piece at a point of the page, of the monkey (`MONKEY`) or of his cigarette, dropped
+    // (`CIGARETTE`) or not (`SMOKED`: him, if it is gone by now). Returns false if it can't be held.
     grab(id: number, at: Point): boolean {
         if (this.#hand.holding) {
             return false;
+        }
+        if (id === CIGARETTE || id === SMOKED) {
+            const isTaken = this.#cigarette.grab(id, at);
+            return isTaken || (id === SMOKED && this.grab(MONKEY, at));
         }
         if (id === MONKEY) {
             return takeHim(at, {
@@ -269,9 +275,6 @@ export class PhysicsWorld {
                 climb: this.climb,
                 events: this.#options.events,
             });
-        }
-        if (id === CIGARETTE) {
-            return this.#cigarette.grab(at);
         }
         return this.#pieces.grab(id, at);
     }

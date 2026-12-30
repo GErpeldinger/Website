@@ -7,7 +7,7 @@ import {
     type CigaretteState,
     type CigaretteView,
 } from './cigarette';
-import { CIGARETTE, type Hand } from './hand';
+import { CIGARETTE, SMOKED, type Hand } from './hand';
 import type { Ledges } from './ledges';
 import { isOnFloor, outOfArm, outOfJump, type Stillness } from './rules';
 
@@ -23,6 +23,8 @@ export interface DroppedCigaretteOptions {
     still: Pick<Stillness, 'disturb'>;
     hand: Pick<Hand, 'holds' | 'open' | 'take'>;
     ledges: Pick<Ledges, 'holder'>;
+    // Where the one he has is drawn, when it is.
+    smoked?: () => CigaretteView | undefined;
 }
 
 // The monkey's cigarette in the page: it falls from his mouth, the visitor takes it, he finds it
@@ -91,11 +93,13 @@ export class DroppedCigarette {
         );
     }
 
-    // Puts it in the visitor's empty hand. False if it does not lie near `at`.
-    grab(at: Point): boolean {
-        const { body } = this.#cigarette;
+    // Puts it in the visitor's empty hand: the one the monkey has (`SMOKED`), wherever he has taken it since the
+    // press, or else the one that lies near `at`. False if there is neither.
+    grab(id: number, at: Point): boolean {
+        const given = id === SMOKED ? this.#takeFromHim() : undefined;
         // The grab waits for the pointer to move: it may have rolled away since the press.
-        if (!body || !this.isNear(at)) {
+        const body = given ?? this.#lyingNear(at);
+        if (!body) {
             return false;
         }
         const { events, hand } = this.#options;
@@ -109,8 +113,29 @@ export class DroppedCigarette {
             },
             body.position,
         );
-        events.emit('cig.grabbed', { at: { x: at.x, y: at.y } });
+        if (given) {
+            events.emit('cig.lost', {
+                cause: 'taken',
+                at: { x: body.position.x, y: body.position.y },
+            });
+        } else {
+            events.emit('cig.grabbed', { at: { x: at.x, y: at.y } });
+        }
         return true;
+    }
+
+    #lyingNear(at: Point): Body | undefined {
+        return this.isNear(at) ? this.#cigarette.body : undefined;
+    }
+
+    #takeFromHim(): Body | undefined {
+        const { smoked, space } = this.#options;
+        const view = smoked?.();
+        const body = view && this.#cigarette.give(view);
+        if (body) {
+            Composite.add(space, body);
+        }
+        return body;
     }
 
     // It falls from the mouth of `monkey`, in front of him as he faces `facing`. False if he has

@@ -136,3 +136,36 @@ describe('finding it again', () => {
         expect(cigarette.state).toBe('unlit');
     });
 });
+
+describe('taking it from him', () => {
+    const drawn = { x: 316, y: 660, angle: -0.2 };
+
+    it('is where he had it, still, turned as it was, and no longer lit', () => {
+        const cigarette = new Cigarette();
+
+        const body = cigarette.give(drawn);
+
+        expect(cigarette.view()).toEqual(drawn);
+        expect(cigarette.body).toBe(body);
+        expect(body?.speed).toBe(0);
+        expect(cigarette.state).toBe('lying');
+        cigarette.take();
+        expect(cigarette.state).toBe('unlit');
+    });
+
+    it('goes for the one he has yet to light', () => {
+        const cigarette = lost();
+        cigarette.take();
+
+        expect(cigarette.give(drawn)).toBeDefined();
+        expect(cigarette.state).toBe('lying');
+    });
+
+    it('is refused once he has none', () => {
+        const cigarette = lost();
+        const { body } = cigarette;
+
+        expect(cigarette.give(drawn)).toBeUndefined();
+        expect(cigarette.body).toBe(body);
+    });
+});

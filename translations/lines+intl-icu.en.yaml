@@ -214,6 +214,10 @@ stolen:
     - 'Hey! Give that back!'
     - 'That’s MY smoke!'
     - 'Since when do you smoke?'
+robbed:
+    - 'I was smoking that!'
+    - 'Go on, help yourself.'
+    - 'Whatever happened to manners?'
 super:
     - 'You asked for it.'
     - 'Right. Playtime’s over.'

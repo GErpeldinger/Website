@@ -98,6 +98,17 @@ describe('the finale', () => {
         ]);
     });
 
+    it('leaves the lighter as soon as the visitor takes his cigarette from him, and only the lighter', () => {
+        const taken = { hasCigarette: false };
+
+        // The dust is over at 750 ms.
+        expect(play('light', {}, { 950: taken })).toMatchObject({
+            poses: ['dust', 'light'],
+            time: 950,
+        });
+        expect(play('bow', {}, { 300: taken }).time).toBe(1600);
+    });
+
     it('is the frame when the director starts it by itself', () => {
         const { brain, motor } = set();
 

@@ -8,6 +8,8 @@ import { isThrow, type Stillness } from './rules';
 export const MONKEY = -1;
 // ... and the dropped cigarette.
 export const CIGARETTE = -2;
+// ... and the one he has, in his mouth or his hand.
+export const SMOKED = -3;
 
 // Something the hand can hold.
 export interface Holdable {

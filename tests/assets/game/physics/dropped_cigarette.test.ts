@@ -1,5 +1,6 @@
 import { Composite } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
+import { CIGARETTE, SMOKED } from '../../../../assets/game/physics/world';
 import { setup, spec, withMonkey } from './world_fixture';
 
 // His cigarette in the world.
@@ -166,5 +167,111 @@ describe('picking it up and lighting it', () => {
 
         expect(world.loseCigarette(1, 'sneeze')).toBe(true);
         expect(events('cig.lost')).toHaveLength(2);
+    });
+});
+
+describe('taking it from him', () => {
+    const drawn = { x: 316, y: 660, angle: -0.2 };
+    const withSmoker = (
+        smoked: () => typeof drawn | undefined = () => drawn,
+    ): ReturnType<typeof withMonkey> => withMonkey({ smoked });
+
+    it('puts it in the hand where it was drawn, and says it was taken, once', () => {
+        const { world, events } = withSmoker();
+
+        expect(world.grab(SMOKED, { x: 320, y: 662 })).toBe(true);
+
+        expect(world.cigarette()).toEqual(drawn);
+        expect(world.cigaretteState).toBe('lying');
+        expect(world.cigaretteHeld).toBe(true);
+        expect(events('cig.lost')).toEqual([
+            { cause: 'taken', at: { x: 316, y: 660 } },
+        ]);
+        expect(events('cig.grabbed')).toEqual([]);
+    });
+
+    it('holds it by its middle: it stays there until the pointer moves, then follows it', () => {
+        const { world, advance } = withSmoker();
+        world.grab(SMOKED, { x: 330, y: 660 });
+
+        advance(5);
+        expect(world.cigarette()?.x).toBeCloseTo(316, 0);
+        expect(world.cigarette()?.y).toBeCloseTo(660, -1);
+
+        world.drag({ x: 500, y: 400 });
+        advance(60);
+        expect(world.cigarette()?.x).toBeCloseTo(500, -1);
+        expect(world.cigarette()?.y).toBeCloseTo(400, -1);
+    });
+
+    it('falls to the floor once let go, as one he dropped', () => {
+        const { world, advance } = withSmoker();
+        world.grab(SMOKED, drawn);
+
+        world.release({ x: 0, y: 0 });
+        advance(240);
+
+        expect(world.cigarette()?.y).toBeGreaterThan(696);
+        expect(world.cigaretteHeld).toBe(false);
+    });
+
+    it('goes for it wherever he has taken it since the press', () => {
+        const { world, monkey } = withSmoker(() => ({ ...drawn, x: 400 }));
+
+        expect(world.grab(SMOKED, { x: 320, y: 660 })).toBe(true);
+
+        expect(world.cigarette()).toEqual({ ...drawn, x: 400 });
+        expect(world.cigaretteHeld).toBe(true);
+        expect(world.monkeyHeld).toBe(false);
+        expect(monkey.position.x).toBe(300);
+    });
+
+    it('takes him when none is drawn by then', () => {
+        const { world, events } = withSmoker(() => undefined);
+
+        expect(world.grab(SMOKED, { x: 320, y: 660 })).toBe(true);
+
+        expect(world.monkeyHeld).toBe(true);
+        expect(world.cigaretteState).toBe('lit');
+        expect(events('monkey.grabbed')).toEqual([{ at: { x: 320, y: 660 } }]);
+        expect(events('cig.lost')).toEqual([]);
+    });
+
+    it('takes him in a world that is not told where it is drawn', () => {
+        const { world } = withMonkey();
+
+        expect(world.grab(SMOKED, { x: 316, y: 660 })).toBe(true);
+        expect(world.monkeyHeld).toBe(true);
+    });
+
+    it('is not what a press on the dropped one takes, once he has it back', () => {
+        const { world } = withSmoker();
+
+        expect(world.grab(CIGARETTE, drawn)).toBe(false);
+        expect(world.cigaretteState).toBe('lit');
+    });
+
+    it('takes the one he has dropped since the press, if it is still near', () => {
+        const { world, events } = withSmoker(() => undefined);
+        world.loseCigarette(1, 'hit');
+
+        expect(world.grab(SMOKED, drawn)).toBe(true);
+
+        expect(world.cigaretteHeld).toBe(true);
+        expect(events('cig.lost')).toHaveLength(1);
+        expect(events('cig.grabbed')).toEqual([
+            { at: { x: drawn.x, y: drawn.y } },
+        ]);
+    });
+
+    it('takes him when the one he has dropped is far away', () => {
+        const { world, advance } = withSmoker(() => undefined);
+        world.loseCigarette(1, 'hit');
+        advance(120);
+
+        expect(world.grab(SMOKED, { x: 300, y: 640 })).toBe(true);
+
+        expect(world.monkeyHeld).toBe(true);
+        expect(world.cigaretteHeld).toBe(false);
     });
 });

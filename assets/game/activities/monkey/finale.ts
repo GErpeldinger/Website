@@ -34,6 +34,10 @@ const undisturbed = (context: Context): boolean =>
     context.free !== false &&
     (context.grounded !== false || context.zeroGravity === true);
 
+// The visitor may take it from him meanwhile.
+const canLight = (context: Context): boolean =>
+    undisturbed(context) && context.hasCigarette !== false;
+
 // The page is whole after a hurried rebuild: he says so and takes his pose, facing the page, until
 // it is over or something happens. It does not resume, and a pressed Rebuild (62) cuts it: what
 // breaks from here on is another rebuild. The search for his cigarette (60) comes after.
@@ -75,7 +79,12 @@ export default defineBehaviour<MonkeyRequest>({
                 type: 'face',
                 direction: monkeyX < pageWidth / 2 ? 'right' : 'left',
             };
-            yield* hold(act, pose, ms, undisturbed);
+            yield* hold(
+                act,
+                pose,
+                ms,
+                pose === 'light' ? canLight : undisturbed,
+            );
         }
     },
 });

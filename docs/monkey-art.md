@@ -25,7 +25,7 @@ The monkey is a small vector character: an SVG drawn in a 56 × 72 frame and sho
 
 ## Rules
 
-- **The cigarette** is in his mouth by default; in his hand when he talks or tumbles; gone while he searches for it and as super-monkey; a burnt stub after the bomb.
+- **The cigarette** is in his mouth by default; in his hand when he talks or tumbles; gone while he searches for it and as super-monkey; under an invisible grip (`.cig-grip`), which a mouse takes it by; a burnt stub after the bomb.
 - **Eyes:** once the glasses lift or fly off, his real eyes show and they are red (dark sclera, red iris). Lifted glasses lose their two white dots.
 - **Colour:** he stays warm (fur, ember, gold) against the cyan hologram. The rage beam is the hologram's own cyan.
 

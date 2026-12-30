@@ -13,16 +13,23 @@ export default defineBehaviour<MonkeyRequest>({
     actor: 'monkey',
     kind: 'reflex',
     priority: 20,
-    triggers: ['cig.grabbed', 'cig.snatched'],
+    triggers: ['cig.grabbed', 'cig.lost', 'cig.snatched'],
     canStart: ({ trigger }) =>
-        trigger?.name === 'cig.grabbed' || trigger?.name === 'cig.snatched',
-    lines: ['stolen', 'snatched'],
+        trigger?.name === 'cig.grabbed' ||
+        trigger?.name === 'cig.snatched' ||
+        (trigger?.name === 'cig.lost' && trigger.payload.cause === 'taken'),
+    lines: ['stolen', 'robbed', 'snatched'],
     *run({ trigger }, act) {
         if (trigger?.name === 'cig.snatched') {
             act.say('snatched', undefined, { force: true });
             yield { type: 'mood', mood: 'proud', ms: PROUD_MS };
         } else {
-            act.say('stolen', undefined, { force: true });
+            // Off the ground, or right from him.
+            act.say(
+                trigger?.name === 'cig.lost' ? 'robbed' : 'stolen',
+                undefined,
+                { force: true },
+            );
             yield { type: 'mood', mood: 'cross', ms: CROSS_MS };
         }
     },

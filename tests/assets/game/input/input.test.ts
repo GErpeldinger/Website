@@ -70,7 +70,11 @@ describe('a mouse press', () => {
         const down = press(piece, { x: 20, y: 30 });
 
         expect(down.defaultPrevented).toBe(true);
-        expect(hooks.pick).toHaveBeenCalledWith(piece, { x: 20, y: 30 });
+        expect(hooks.pick).toHaveBeenCalledWith(
+            piece,
+            { x: 20, y: 30 },
+            'mouse',
+        );
         expect(hooks.grab).not.toHaveBeenCalled();
     });
 
@@ -80,7 +84,11 @@ describe('a mouse press', () => {
 
         press(piece, { x: 20, y: 30 });
 
-        expect(hooks.pick).toHaveBeenCalledWith(piece, { x: 30, y: 330 });
+        expect(hooks.pick).toHaveBeenCalledWith(
+            piece,
+            { x: 30, y: 330 },
+            'mouse',
+        );
     });
 
     it('lets a press on something else go through', () => {

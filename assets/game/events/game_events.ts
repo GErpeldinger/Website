@@ -35,8 +35,8 @@ export type SlipCause = 'pulled' | 'broke' | 'hit' | 'blast' | 'gone';
 // what he went for is elsewhere, or something stood in his way.
 export type LostWay = 'no way' | 'taken' | 'too long' | 'moved' | 'blocked';
 
-// Why his cigarette left his mouth: something hit him, he sneezed, or a jet scared him.
-export type CigaretteLoss = 'hit' | 'sneeze' | 'fright';
+// Why his cigarette left his mouth: something hit him, he sneezed, a jet scared him, or the visitor took it.
+export type CigaretteLoss = 'hit' | 'sneeze' | 'fright' | 'taken';
 
 // How a hurried rebuild ends: he frames the page with his hands, flicks in a letter he had
 // forgotten, dusts his hands and lights up, or takes a bow.
@@ -130,7 +130,8 @@ export interface GameEvents {
     // A bomb's blast reached him, a bit further than it reaches a piece; `bomb` is its id. Said
     // right after `bomb.exploded`.
     'monkey.blasted': { bomb: number };
-    // His cigarette fell from his mouth, and lies at `at` until he picks it up.
+    // His cigarette fell from his mouth, and lies at `at` until he picks it up. `taken`, it is in the visitor's
+    // hand, and no `cig.grabbed` follows.
     'cig.lost': { cause: CigaretteLoss; at: Point };
     // He gave up on the cigarette that lay at `at`: it is gone, and he will light another.
     'cig.discarded': { at: Point };

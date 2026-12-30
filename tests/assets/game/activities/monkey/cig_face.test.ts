@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import cigFace from '../../../../../assets/game/activities/monkey/cig_face';
 import flinch from '../../../../../assets/game/activities/monkey/flinch';
+import type { CigaretteLoss } from '../../../../../assets/game/events/game_events';
 import { knowing } from './acting';
 import { stage } from './stage';
 
 const lost = (
-    cause: 'hit' | 'sneeze',
-): { cause: 'hit' | 'sneeze'; at: { x: number; y: number } } => ({
+    cause: CigaretteLoss,
+): { cause: CigaretteLoss; at: { x: number; y: number } } => ({
     cause,
     at: { x: 300, y: 690 },
 });
@@ -86,5 +87,15 @@ describe('anything else', () => {
 
         expect(motor.requests).toEqual([]);
         expect(cigFace.canStart(knowing())).toBe(false);
+    });
+});
+
+describe('the face of having it taken from him', () => {
+    it('is another one’s: the theft’s', () => {
+        const { events, log } = stage({ cig_face: cigFace });
+
+        events.emit('cig.lost', lost('taken'));
+
+        expect(log).toEqual([]);
     });
 });

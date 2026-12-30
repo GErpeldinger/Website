@@ -8,7 +8,11 @@ const known = [
     `(640px <= width < ${String(LOW_AND_NARROW)}px) and (height <= 500px)`,
 ];
 // The dock's labels, on a wide page that is not low.
-const others = ['(width > 860px) and (height > 500px)'];
+const others = [
+    '(width > 860px) and (height > 500px)',
+    // Where a mouse takes the cigarette from him.
+    '(pointer: fine) and (width > 860px) and (height > 500px)',
+];
 
 const queriesOf = (css: string): string[] =>
     [...css.matchAll(/@media ([^{]+) \{/g)].flatMap(([, list = '']) =>

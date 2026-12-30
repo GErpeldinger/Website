@@ -6,8 +6,13 @@ import { strayed, TOUCH_SLOP } from './slop';
 // What the visitor's hand can do to the game.
 export interface InputHooks {
     // The piece an element belongs to, if the visitor may take it; `at` is where the press is on
-    // the page, for what is taken by its place and not by its element (absent for a native drag).
-    pick(target: Element | null, at?: Point): number | undefined;
+    // the page, for what is taken by its place and not by its element, and `pointerType` what pressed (both
+    // absent for a native drag).
+    pick(
+        target: Element | null,
+        at?: Point,
+        pointerType?: string,
+    ): number | undefined;
     grab(id: number, at: Point): boolean;
     drag(to: Point): void;
     release(velocity: Point): void;
@@ -102,7 +107,11 @@ export class Input {
         }
         const client = { x: event.clientX, y: event.clientY };
         const startPage = this.#toPage(client);
-        const id = this.#hooks.pick(event.target as Element | null, startPage);
+        const id = this.#hooks.pick(
+            event.target as Element | null,
+            startPage,
+            event.pointerType,
+        );
         if (id === undefined) {
             return;
         }

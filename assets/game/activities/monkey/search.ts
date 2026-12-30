@@ -27,6 +27,8 @@ const GIVE_UP_AFTER = 12_000;
 const GIVE_UP_THERE = 4500;
 // He walks after the visitor's hand this far at a time, to read where it went again.
 const CHASE_STEP = 40;
+// Taken right from him, it is within his reach: he stands there this long before he goes for it.
+const STUNNED = 900;
 
 // He is up on the page, and it lies there too.
 const isUpWithHim = (seen: Sight): boolean =>
@@ -160,6 +162,8 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 60,
     triggers: ['cig.lost'],
     resumes: true,
+    // Taken from him again before he has lit it.
+    restarts: true,
     // It may have waited for a flee, and super-monkey got the cigarette back first: it is still
     // this behaviour that lights it.
     canStart: ({ trigger, cigarette, hasCigarette }) =>
@@ -177,14 +181,18 @@ export default defineBehaviour<MonkeyRequest>({
     *run({ trigger }, act) {
         // Knocked over, he gets on his feet first.
         yield { type: 'stand' };
-        yield* notice(
-            act,
-            trigger?.name === 'cig.lost' && trigger.payload.cause === 'sneeze',
-        );
+        const cause =
+            trigger?.name === 'cig.lost' ? trigger.payload.cause : undefined;
+        const isTaken = cause === 'taken';
+        if (isTaken) {
+            yield wait(STUNNED);
+        } else {
+            yield* notice(act, cause === 'sneeze');
+        }
         const first = yield* find(act);
         if (first) {
-            // One that lies up there, he has seen.
-            if (!first.up && !staysUp(act, first)) {
+            // One that lies up there, or that was taken from him, he has seen.
+            if (!isTaken && !first.up && !staysUp(act, first)) {
                 yield* goTheWrongWay(act, first);
             }
             yield* goAfterIt(act, first);

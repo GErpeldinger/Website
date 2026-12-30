@@ -12,7 +12,7 @@ import type {
     Point,
 } from '../../../assets/game/events/game_events';
 import type { GameOptions } from '../../../assets/game/game';
-import { byId, lift, move, press, select, selectAll, take } from './dom';
+import { byId, lift, move, press, rect, select, selectAll, take } from './dom';
 import {
     dropBlock,
     monkey,
@@ -396,5 +396,106 @@ describe('the cigarette', () => {
         knock(playing);
 
         expect(playing.heard('cig.lost')).toEqual([]);
+    });
+});
+
+describe('taking the cigarette from him', () => {
+    // Drawn with its middle at (80, 760), aslant: happy-dom lays nothing out.
+    const smoking = (options: Partial<GameOptions> = {}): Playing => {
+        const playing = playSmoker(options);
+        draw(rect(74, 758, 12, 4), rect(72, 754, 4, 4));
+        return playing;
+    };
+    const draw = (paper: DOMRect, filter = paper): void => {
+        const parts = Object.entries({ '.paper': paper, '.filter': filter });
+        for (const [part, box] of parts) {
+            select(`.cig > ${part}`).getBoundingClientRect = (): DOMRect => box;
+        }
+    };
+    const grip = (): HTMLElement => select('.cig > .cig-grip');
+
+    it('waits for the mouse to move, then has it in hand where it was, gone from him in the same frame', () => {
+        const playing = smoking();
+        press(grip(), { x: 82, y: 759 });
+        expect(playing.heard('cig.lost')).toEqual([]);
+
+        move({ x: 88, y: 759, time: 8 });
+        playing.run(1);
+
+        expect(playing.heard('monkey.grabbed')).toEqual([]);
+        expect(playing.heard('cig.lost')).toEqual([
+            { cause: 'taken', at: { x: 80, y: 760 } },
+        ]);
+        expect(monkey().dataset.cigarette).toBe('lost');
+        expect(dropped()).toHaveLength(1);
+        expect(Math.hypot(lying().x - 80, lying().y - 760)).toBeLessThan(5);
+        expect(select('[role="status"]').textContent).toBe('robbed');
+    });
+
+    it('is what the hand has though he walked on with it before the mouse moved', () => {
+        const playing = smoking();
+        press(grip(), { x: 82, y: 759 });
+        draw(rect(114, 758, 12, 4));
+
+        move({ x: 88, y: 759, time: 250 });
+
+        expect(playing.heard('cig.lost')).toEqual([
+            { cause: 'taken', at: { x: 120, y: 760 } },
+        ]);
+        expect(playing.heard('monkey.grabbed')).toEqual([]);
+    });
+
+    it('takes him if he shows none any more by the time the mouse moves', () => {
+        const playing = smoking();
+        press(grip(), { x: 82, y: 759 });
+        draw(rect(0, 0, 0, 0));
+
+        move({ x: 88, y: 759, time: 250 });
+
+        expect(playing.heard('monkey.grabbed')).toHaveLength(1);
+        expect(playing.heard('cig.lost')).toEqual([]);
+    });
+
+    it('takes him by a finger, on the cigarette too', () => {
+        const playing = smoking();
+        const pointerType = 'touch';
+        press(grip(), { x: 82, y: 759, pointerType });
+
+        move({ x: 120, y: 720, time: 100, pointerType });
+
+        expect(playing.heard('monkey.grabbed')).toHaveLength(1);
+        expect(playing.heard('cig.lost')).toEqual([]);
+    });
+
+    it('takes him by any other part', () => {
+        const playing = smoking();
+
+        take(select('.face'), { x: 82, y: 759 }, { x: 100, y: 700 });
+
+        expect(playing.heard('monkey.grabbed')).toHaveLength(1);
+        expect(playing.heard('cig.lost')).toEqual([]);
+    });
+
+    it('leaves the visitor the time to carry it off, then he goes and gets it, and lights it', () => {
+        const playing = smoking();
+        take(grip(), { x: 82, y: 759 }, { x: 90, y: 740 });
+        playing.run(50);
+        expect(playing.heard('cig.snatched')).toEqual([]);
+
+        move({ x: 600, y: 700, time: 900 });
+        playing.run(20);
+        lift({ x: 600, y: 700, time: 2000 });
+        playing.finish();
+
+        expect(playing.heard('cig.lit')).toEqual([undefined]);
+        expect(monkey().hasAttribute('data-cigarette')).toBe(false);
+    });
+
+    it('works the same under reduced motion and on a weak device', () => {
+        const playing = smoking({ reducedMotion: true, tier: 'lite' });
+
+        take(grip(), { x: 82, y: 759 }, { x: 300, y: 600 });
+
+        expect(playing.heard('cig.lost')).toHaveLength(1);
     });
 });

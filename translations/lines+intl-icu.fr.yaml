@@ -214,6 +214,10 @@ stolen:
     - 'Hé ! Rends-moi ça !'
     - 'C’est MA clope !'
     - 'Tu fumes, toi ?'
+robbed:
+    - 'Je la fumais, là !'
+    - 'Surtout, te gêne pas.'
+    - 'Et la politesse, alors ?'
 super:
     - 'Tu l’auras voulu.'
     - 'Bon. Fini de rire.'

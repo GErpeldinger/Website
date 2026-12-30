@@ -4,7 +4,7 @@ import { cigaretteBody } from './bodies';
 // Lit and in his mouth, lying where it fell, or back in his mouth and not lit yet.
 export type CigaretteState = 'lit' | 'lying' | 'unlit';
 
-// Where the dropped cigarette lies, for the effects layer.
+// Where the cigarette is, on the page.
 export interface CigaretteView {
     x: number;
     y: number;
@@ -63,6 +63,18 @@ export class Cigarette {
                 random() * LIFT.spread,
         });
         Body.setAngularVelocity(body, (random() - 0.5) * SPIN);
+        this.#body = body;
+        this.#lit = false;
+        return body;
+    }
+
+    // The visitor takes it from him, lit or not, where it is drawn. Undefined if he has none.
+    give({ x, y, angle }: CigaretteView): Body | undefined {
+        if (this.#body) {
+            return undefined;
+        }
+        const body = cigaretteBody({ x, y });
+        Body.setAngle(body, angle);
         this.#body = body;
         this.#lit = false;
         return body;

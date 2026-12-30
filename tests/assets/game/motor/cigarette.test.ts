@@ -118,6 +118,21 @@ describe('finding the cigarette again', () => {
         expect(harness.ask({ type: 'discard' }).outcomes).toEqual(['failed']);
     });
 
+    it('has nothing to light while it is off him', () => {
+        const harness = setup();
+        harness.ask({ type: 'lose', cause: 'hit' });
+
+        const light = { type: 'pose', pose: 'light', ms: 1900 } as const;
+        expect(harness.ask(light).outcomes).toEqual(['failed']);
+        expect(harness.last().pose).toBe('stand');
+        // Any other pose is his to take, and that one once he has it back.
+        const gaze = harness.ask({ type: 'pose', pose: 'gaze', ms: 900 });
+        expect(gaze.outcomes).toEqual([]);
+        harness.ask({ type: 'pickup' });
+        expect(harness.ask(light).outcomes).toEqual([]);
+        expect(harness.last().pose).toBe('light');
+    });
+
     it('gives up on it, which the world hears with the place it lay', () => {
         const harness = setup();
         harness.ask({ type: 'lose', cause: 'hit' });

@@ -36,8 +36,8 @@ import { Scorches } from './page/scorches';
 import { Shake } from './page/shake';
 import { Tornado } from './page/tornado';
 import type { MonkeyBody } from './physics/monkey_body';
-import { CIGARETTE, MONKEY, PhysicsWorld } from './physics/world';
-import type { Backdrop, Perch } from './physics/world';
+import { CIGARETTE, PhysicsWorld } from './physics/world';
+import type { Backdrop, CigaretteView, Perch } from './physics/world';
 import { catches } from './ports/catches';
 import { chance } from './ports/chance';
 import { deviceTier, MOST_FLYING } from './ports/device_tier';
@@ -218,9 +218,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             tall: !reducedMotion,
             backdrop: (): Backdrop =>
                 (backdrop ??= measureBackdrop(root, scrollOffset(), scenery)),
+            smoked: (): CigaretteView | undefined => monkey.cigarette,
         });
-        const monkey = world.addMonkey(monkeyX);
-        return { world, measured, bounds, monkey };
+        const body = world.addMonkey(monkeyX);
+        return { world, measured, bounds, monkey: body };
     };
     let scene = build(SPAWN_X);
 
@@ -290,7 +291,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         root: stage,
         signal: abort.signal,
         hooks: {
-            pick: (target, at): number | undefined => {
+            pick: (target, at, pointerType): number | undefined => {
                 const id = pieceAt(scene.measured, target);
                 if (id === undefined && isControl(target)) {
                     return undefined;
@@ -305,7 +306,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                         ? id
                         : undefined;
                 }
-                return monkey.isUnder(target, at) ? MONKEY : undefined;
+                return monkey.pick(target, at, pointerType);
             },
             grab: (id, at): boolean => scene.world.grab(id, at),
             drag: (to): void => {

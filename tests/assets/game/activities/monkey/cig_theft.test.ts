@@ -46,6 +46,31 @@ describe('the face of the visitor taking the cigarette', () => {
     });
 });
 
+describe('the face of having it taken right from him', () => {
+    it('is as cross, with words of its own, forced', () => {
+        const { events, motor, log } = stage({
+            cig_face: cigFace,
+            cig_theft: cigTheft,
+        });
+
+        events.emit('cig.lost', { cause: 'taken', at: { x: 316, y: 660 } });
+
+        expect(log).toEqual(['+monkey/cig_theft', 'robbed']);
+        expect(motor.requests).toEqual([
+            { type: 'mood', mood: 'cross', ms: 2500 },
+        ]);
+    });
+
+    it('is said right after another line', () => {
+        const { events, log } = stage({ cig_theft: cigTheft, flinch });
+        events.emit('monkey.hit', { speed: 9, against: 'piece' });
+
+        events.emit('cig.lost', { cause: 'taken', at: { x: 316, y: 660 } });
+
+        expect(log).toContain('robbed');
+    });
+});
+
 describe('the face of snatching the cigarette back', () => {
     it('is proud for 1.8 s on the overlay, and says so, forced', () => {
         const { events, motor, log } = stage({ cig_theft: cigTheft });

@@ -58,10 +58,11 @@
   <ellipse class="mouth mouth-talk" cx="27" cy="36" rx="3" ry="2.8" fill="#3b3834"/>
   <g class="stub"><rect x="32" y="34" width="4.4" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#d39a5c"/><rect x="35.6" y="33.3" width="1.6" height="2.6" rx=".6" transform="rotate(-12 32 35)" fill="#4a4540"/></g>
   <g class="cig">
-    <rect x="32" y="34" width="12" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#f2ece2"/>
-    <rect x="32" y="34" width="3.6" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#d39a5c"/>
+    <rect class="paper" x="32" y="34" width="12" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#f2ece2"/>
+    <rect class="filter" x="32" y="34" width="3.6" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#d39a5c"/>
     <circle class="ember" cx="44.2" cy="32.6" r="5" fill="url(#monkey-ember)"/>
     <rect x="42" y="31.4" width="3" height="2.6" rx="1" transform="rotate(-12 43 33)" fill="#ff7a2a"/>
+    <rect class="cig-grip" x="33" y="31" width="15" height="8.6" transform="rotate(-12 32 35)" fill="none"/>
   </g>
   <g class="exhale"><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/></g>
   <g class="smoulder"><circle class="puff" cx="18" cy="0" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="29" cy="-3" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="39" cy="1" r="3" fill="url(#monkey-smoke)"/></g>
@@ -78,10 +79,11 @@
   <g class="fore">
     <rect x="40.5" y="48" width="7" height="10" rx="3.5" fill="#2a2e35"/>
     <g class="cig-hand">
-      <rect x="44" y="57.2" width="10" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#f2ece2"/>
-      <rect x="44" y="57.2" width="3" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#d39a5c"/>
+      <rect class="paper" x="44" y="57.2" width="10" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#f2ece2"/>
+      <rect class="filter" x="44" y="57.2" width="3" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#d39a5c"/>
       <rect x="51.4" y="57.2" width="2.6" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#ff7a2a"/>
       <circle cx="36.3" cy="64.7" r="4.5" fill="url(#monkey-ember)"/>
+      <rect class="cig-grip" x="43" y="54.2" width="15" height="8.6" transform="rotate(141 44 58.5)" fill="none"/>
     </g>
     <g class="lighter">
       <circle class="flame" cx="44" cy="31" r="12" fill="url(#monkey-flame-glow)"/>

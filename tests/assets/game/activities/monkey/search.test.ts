@@ -839,3 +839,63 @@ describe('up on a piece', () => {
         expect(asked()).toEqual(chase(340));
     });
 });
+
+describe('the cigarette the visitor took right from him', () => {
+    const inHand = {
+        cigarette: { x: 310, y: 650 },
+        cigaretteHeld: true,
+        monkeyTop: 630,
+    };
+    const taken = { cause: 'taken', at: { x: 316, y: 660 } } as const;
+
+    it('is left to the visitor for a moment, though it is within his reach', () => {
+        const { events, advance, asked, next } = onStage(inHand);
+
+        events.emit('cig.lost', taken);
+        expect(asked()).toEqual({ type: 'stand' });
+        expect(next()).toBeUndefined();
+        advance(899);
+        expect(asked()).toBeUndefined();
+
+        advance(1);
+        expect(asked()).toEqual({ type: 'pickup' });
+    });
+
+    it('is chased at once then, with no look about', () => {
+        const { events, advance, log, asked, next } = onStage(inHand);
+        events.emit('cig.lost', taken);
+        next({ cigarette: { x: 600, y: 400 } });
+        advance(900);
+
+        expect(asked()).toMatchObject({ type: 'go', to: { x: 340 } });
+        expect(log).not.toContain('search');
+    });
+
+    it('is not looked for the wrong way once it is let go: he saw where it went', () => {
+        const { events, advance, asked, next } = onStage(inHand);
+        events.emit('cig.lost', taken);
+        next({ cigarette: { x: 600, y: 690 }, cigaretteHeld: false });
+        advance(900);
+
+        expect(asked()).toMatchObject({ type: 'go', to: { x: 600 } });
+    });
+
+    it('cuts the lighting of the one he had just found, and stuns him again', () => {
+        const { events, context, advance, log, asked, next } = searching({
+            monkeyX: 600,
+        });
+        expect(next({ cigarette: undefined })).toMatchObject({ pose: 'light' });
+
+        Object.assign(context, { ...inHand, monkeyX: 600 });
+        events.emit('cig.lost', taken);
+
+        expect(log.slice(-2)).toEqual([
+            '-monkey/search:interrupted',
+            '+monkey/search',
+        ]);
+        expect(asked()).toEqual({ type: 'stand' });
+        next();
+        advance(899);
+        expect(asked()).toBeUndefined();
+    });
+});

@@ -145,6 +145,23 @@
         display: none;
     }
 
+    /* Where a press takes the cigarette he has and not him: over it, and a little around. Only with a mouse, on
+       a page wide and high enough to carry it off; not in the background, where he is small. */
+    .monkey .cig-grip {
+        pointer-events: none;
+    }
+
+    @media (pointer: fine) and (width > 860px) and (height > 500px) {
+        .monkey:not([data-plane='back']) .cig-grip {
+            pointer-events: visible;
+        }
+
+        /* They pass in front of it. */
+        .monkey :is(.cig-smoke, .exhale, .lighter .flame) {
+            pointer-events: none;
+        }
+    }
+
     /* The moods. */
     .monkey[data-mood='calm'] .mouth-calm,
     .monkey[data-mood='scared'] .mouth-scared,
@@ -2149,29 +2166,29 @@
 
     @keyframes monkey-smoke-mouth {
         0% {
-            opacity: 1;
+            visibility: visible;
         }
 
         27% {
-            opacity: 0;
+            visibility: hidden;
         }
 
         70% {
-            opacity: 1;
+            visibility: visible;
         }
     }
 
     @keyframes monkey-smoke-hand {
         0% {
-            opacity: 0;
+            visibility: hidden;
         }
 
         27% {
-            opacity: 1;
+            visibility: visible;
         }
 
         70% {
-            opacity: 0;
+            visibility: hidden;
         }
     }
 

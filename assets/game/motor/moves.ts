@@ -127,6 +127,13 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             // What he was doing, if anything, was cut when this came: it stopped him.
             return 'done';
         case 'pose':
+            // The visitor took it from him: there is nothing to light.
+            if (
+                request.pose === 'light' &&
+                world().cigaretteState === 'lying'
+            ) {
+                return 'failed';
+            }
             stance.pose = request.pose;
             return keep(request.ms, () => {
                 stance.pose = 'stand';

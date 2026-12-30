@@ -9,9 +9,14 @@ import type {
 } from '../../../../assets/game/events/game_events';
 import { Monkey } from '../../../../assets/game/monkey/monkey';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
-import { PhysicsWorld, STEP } from '../../../../assets/game/physics/world';
+import {
+    MONKEY,
+    PhysicsWorld,
+    SMOKED,
+    STEP,
+} from '../../../../assets/game/physics/world';
 import { pass } from '../clock/pass';
-import { move } from '../dom';
+import { move, rect, select } from '../dom';
 import { bubbleIn } from '../voice/bubble';
 
 interface Options {
@@ -318,7 +323,7 @@ describe('in the background', () => {
     it('is under a press near him, though the content is over him', () => {
         const { monkey, body, host } = setup();
         const at = (x: number, y: number): boolean =>
-            monkey.isUnder(host, { x, y });
+            monkey.pick(host, { x, y }) === MONKEY;
         expect(at(300, 665)).toBe(false);
 
         body.recede({ x: 300, y: 508.75 }, 0.25);
@@ -327,8 +332,8 @@ describe('in the background', () => {
         expect([at(277, 500), at(323, 500)]).toEqual([false, false]);
         expect([at(300, 478), at(300, 522)]).toEqual([true, true]);
         expect([at(300, 477), at(300, 523)]).toEqual([false, false]);
-        expect(monkey.isUnder(host)).toBe(false);
-        expect(monkey.isUnder(monkey.look.element)).toBe(true);
+        expect(monkey.pick(host)).toBeUndefined();
+        expect(monkey.pick(monkey.look.element)).toBe(MONKEY);
 
         // Nearly his own size: 38 by 66.5 px.
         body.recede({ x: 300, y: 533.25 }, 0.95);
@@ -336,6 +341,39 @@ describe('in the background', () => {
         expect([at(300, 466), at(300, 534)]).toEqual([false, false]);
         body.recede({ x: 300, y: 570 }, 2);
         expect([at(260, 500), at(259, 500)]).toEqual([true, false]);
+    });
+});
+
+describe('his cigarette', () => {
+    it('is what a press on its grip takes, and he what any other does', () => {
+        const { monkey } = setup();
+        const on = (part: string): number | undefined =>
+            monkey.pick(select(part, monkey.look.element), { x: 300, y: 665 });
+
+        expect(on('.cig-grip')).toBe(SMOKED);
+        expect(on('.face')).toBe(MONKEY);
+    });
+
+    it('is out of a finger’s reach: it takes him', () => {
+        const { monkey } = setup();
+        const grip = select('.cig-grip', monkey.look.element);
+        const at = { x: 300, y: 665 };
+
+        expect(monkey.pick(grip, at, 'touch')).toBe(MONKEY);
+        expect(monkey.pick(grip, at, 'mouse')).toBe(SMOKED);
+        expect(monkey.pick(grip, at, 'pen')).toBe(SMOKED);
+    });
+
+    it('is where it is drawn, on the page', () => {
+        const { monkey } = setup({ scroll: () => ({ x: 7, y: 1000 }) });
+        expect(monkey.cigarette).toBeUndefined();
+
+        for (const part of ['.cig > .paper', '.cig > .filter']) {
+            select(part, monkey.look.element).getBoundingClientRect =
+                (): DOMRect => rect(94, 48, 12, 4);
+        }
+
+        expect(monkey.cigarette).toEqual({ x: 107, y: 1050, angle: 0 });
     });
 });
 

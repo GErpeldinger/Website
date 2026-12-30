@@ -15,7 +15,8 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 20,
     triggers: ['cig.lost', 'cig.lit'],
     canStart: ({ trigger }) =>
-        trigger?.name === 'cig.lost' || trigger?.name === 'cig.lit',
+        (trigger?.name === 'cig.lost' && trigger.payload.cause !== 'taken') ||
+        trigger?.name === 'cig.lit',
     lines: ['lostCig', 'sneeze', 'lit'],
     *run({ trigger }, act) {
         if (trigger?.name === 'cig.lost') {

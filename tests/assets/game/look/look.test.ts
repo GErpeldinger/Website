@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Look, type Appearance } from '../../../../assets/game/look/look';
 import type { Mood } from '../../../../assets/game/ports/monkey';
+import { rect, select } from '../dom';
 
 const mount = (source?: string): { look: Look; host: HTMLElement } => {
     const host = document.createElement('div');
@@ -52,6 +53,8 @@ describe('the art', () => {
             '.exhale circle',
             '.arm-l .upper .fore',
             '.arm-r .upper .fore .cig-hand',
+            '.cig > .cig-grip',
+            '.cig-hand > .cig-grip',
             '.arm-r .upper .fore .lighter .flame',
         ];
         // What burns: the fur, ears, face, beard, hair, a lens, the hoodie and the cigarette.
@@ -322,6 +325,74 @@ describe('his cigarette', () => {
 
         look.show(calm);
         expect(look.element.hasAttribute('data-cigarette')).toBe(false);
+    });
+
+    it('is offered by a press on its grip alone', () => {
+        const { look } = mount();
+        const on = (part: string): boolean =>
+            look.offers(select(part, look.element));
+
+        expect(on('.cig > .cig-grip')).toBe(true);
+        expect(on('.cig-hand > .cig-grip')).toBe(true);
+        expect(on('.cig > .paper')).toBe(false);
+        expect(on('.face')).toBe(false);
+        expect(look.offers(window)).toBe(false);
+        expect(look.offers(null)).toBe(false);
+    });
+
+    // Lays out the one in his mouth or in his hand, the middle of its paper at (100, 50): the other has no box.
+    const drawn = (
+        where: '.cig' | '.cig-hand',
+        filter: DOMRect,
+    ): { look: Look; paper: HTMLElement } => {
+        const { look, host } = mount();
+        document.body.append(host);
+        const none = (): DOMRect => rect(0, 0, 0, 0);
+        for (const part of ['.paper', '.filter']) {
+            for (const group of ['.cig', '.cig-hand']) {
+                select(
+                    `${group} > ${part}`,
+                    look.element,
+                ).getBoundingClientRect = none;
+            }
+        }
+        const paper = select(`${where} > .paper`, look.element);
+        paper.getBoundingClientRect = (): DOMRect => rect(94, 48, 12, 4);
+        select(`${where} > .filter`, look.element).getBoundingClientRect =
+            (): DOMRect => filter;
+        return { look, paper };
+    };
+
+    it.each<['.cig' | '.cig-hand', string, DOMRect, number]>([
+        ['.cig', 'level', rect(94, 48, 4, 4), 0],
+        ['.cig', 'to the left', rect(102, 48, 4, 4), Math.PI],
+        ['.cig-hand', 'downwards', rect(98, 42, 4, 4), Math.PI / 2],
+        ['.cig-hand', 'aslant', rect(90, 40, 4, 4), Math.PI / 4],
+    ])('%s is found where it is drawn, %s', (where, _way, filter, angle) => {
+        const { look } = drawn(where, filter);
+
+        const found = look.cigarette;
+
+        expect(found).toMatchObject({ x: 100, y: 50 });
+        expect(found?.angle).toBeCloseTo(angle);
+    });
+
+    it('is not found while the stylesheet draws none, nor hides the one that has a place', () => {
+        const { look, paper } = drawn('.cig', rect(94, 48, 4, 4));
+
+        paper.style.visibility = 'hidden';
+        expect(look.cigarette).toBeUndefined();
+
+        paper.style.visibility = 'visible';
+        expect(look.cigarette).toBeDefined();
+        paper.getBoundingClientRect = (): DOMRect => rect(0, 0, 0, 0);
+        expect(look.cigarette).toBeUndefined();
+    });
+
+    it('is not found in an art that has none', () => {
+        const { look } = mount('<svg><g class="cig"></g></svg>');
+
+        expect(look.cigarette).toBeUndefined();
     });
 });
 

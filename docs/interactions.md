@@ -8,7 +8,7 @@ How the page plays: who is on it, what the visitor can do, and how everyone reac
 
 This page is the target. The first version is the prototype's game in the real codebase, without the new cast:
 
-- **Look:** two columns, the ground strip and the dock, under the sky of the moment, with the hologram behind ([hologram.md](hologram.md)) and a plane now and then. The drone that projects it doesn't move yet.
+- **Look:** two columns, the road and the tools on it, under the sky of the moment, with the hologram behind ([hologram.md](hologram.md)) and a plane now and then. The drone that projects it doesn't move yet.
 - **Visitor:** grab and throw any content piece (with a finger as with a mouse), bomb, tornado, zero gravity, Rebuild.
 - **Monkey:** walks, smokes in idle time, sitting on the edge of the piece he was left on if there is one, holds on to the pieces he is dragged past, climbs from one to another and onto the roofs of the hologram, for his cigarette, for the view, to smoke in peace once robbed twice, or because the visitor let go of him there, comments on grabs, throws and hits (French and English lines), flinches when hit, flees a bomb and is burnt when it catches him, loses his cigarette (a hit, a hard fall, a sneeze, the visitor's mouse), searches for it, throwing home the pieces he meets, and relights it, chases it and snatches it back when the visitor holds it, turns super-monkey and flies at it when it is held where he can't jump, puts every piece back on Rebuild, and, once he has tidied up by himself, goes and sits in the armchair of the hologram for a smoke.
 - **In the hologram:** a squirrel crosses the garden now and then.
@@ -67,7 +67,7 @@ The content is a real page, but it is never inert:
 
 ## What the visitor can do
 
-The dock is a real remote, not part of the hologram. It is plain buttons, hidden until the game runs. With Bomb or Tornado chosen, a press on the scene places it there; picking either with the keyboard fires it at the centre of the content piece nearest the middle of the screen (among those whose centre is on screen, the middle itself when none is), since the middle is often an empty gap between columns; Escape goes back to Grab. Under reduced motion, or on a weak device, the Tornado is not offered.
+The dock is a real remote, not part of the hologram: signs and words on the road, with no box, a dash of paint under the tool in hand. It is plain buttons, hidden until the game runs. With Bomb or Tornado chosen, a press on the scene places it there; picking either with the keyboard fires it at the centre of the content piece nearest the middle of the screen (among those whose centre is on screen, the middle itself when none is), since the middle is often an empty gap between columns; Escape goes back to Grab. Under reduced motion, or on a weak device, the Tornado is not offered.
 
 | Tool         | Effect                                                                                     |
 | ------------ | ------------------------------------------------------------------------------------------ |

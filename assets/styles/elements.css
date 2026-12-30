@@ -9,17 +9,10 @@ html {
        load it already shifted. Not x: a trackpad goes back in the history with it. */
     overscroll-behavior-y: none;
 
-    /* A focused link scrolls clear of the fixed dock (about 80px with its margin). */
+    /* A focused link scrolls clear of the static tier's message (blocks/notice.css), fixed there. */
     scroll-padding-bottom: calc(
         var(--touch-size) + var(--space-2xl) + var(--safe-bottom)
     );
-}
-
-/* The dock is on the side of a low page. */
-@media (width >= 640px) and (height <= 500px) {
-    html {
-        scroll-padding-bottom: calc(var(--space-m) + var(--safe-bottom));
-    }
 }
 
 body {

@@ -1,14 +1,13 @@
-/* The visitor's remote: a strip fixed at the bottom, above the ground, that lets presses through. */
+/* The visitor's remote: signs and words on the road, with no box, that let presses through between them. */
 .dock {
-    position: fixed;
+    position: absolute;
     inset-inline: 0;
 
-    /* Over the bar of the phone, and no higher: its strip is where he walks. */
-    bottom: max(var(--space-m), var(--safe-bottom));
+    /* Over the bar of the phone, and no higher: what falls lies behind. */
+    bottom: max(var(--dock-low), var(--safe-bottom));
     z-index: 4;
     display: flex;
     justify-content: center;
-    padding-inline: var(--space-m);
     pointer-events: none;
 }
 
@@ -20,78 +19,55 @@
     display: flex;
     gap: var(--space-xs);
     max-width: 100%;
-    padding: var(--space-xs);
     pointer-events: auto;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-m);
 }
 
 .dock-tool {
+    position: relative;
     display: flex;
-    flex: 1 1 auto;
     gap: var(--space-xs);
     align-items: center;
     justify-content: center;
-    min-width: var(--touch-size);
-    min-height: var(--touch-size);
-    padding: 0 var(--space-s);
-    color: var(--fg);
+    min-width: var(--tool-size);
+    min-height: var(--tool-size);
+    padding: 0 var(--tool-room);
+    color: var(--sign);
     font: inherit;
-    font-size: var(--step-s);
+    font-size: var(--step-tool);
     font-weight: var(--weight-bold);
     cursor: pointer;
     background: none;
-    border: 1px solid transparent;
+    border: 0;
     border-radius: var(--radius-s);
-    transition:
-        background 150ms,
-        border-color 150ms,
-        color 150ms;
+    transition: color var(--sky-fade);
 }
 
-.dock-label {
-    display: none;
+.dock-tool svg {
+    flex: none;
+    width: var(--tool-icon);
+    height: var(--tool-icon);
+    stroke-width: 2.3;
 }
 
-.dock-tool:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+/* A dash of road paint: under the tool in hand, and under a switch that is on. */
+.dock-tool::after {
+    content: '';
+    position: absolute;
+    inset: auto var(--tool-room) var(--space-3xs);
+    height: var(--paint);
+    background: var(--sign);
+    opacity: 0;
+    transition: background-color var(--sky-fade);
 }
 
-.dock-tool[data-pressed='true'] {
-    color: var(--on-accent);
-    background: var(--accent);
+.dock-tool[data-pressed='true']::after {
+    opacity: 1;
 }
 
-/* A switch, not a tool: a tint and a cyan border, so the only solid cyan stays the selected tool. */
-.dock-tool[data-emphasis='toggle'][data-pressed='true'] {
-    color: var(--accent);
-    background: var(--accent-tint);
-    border-color: var(--accent);
-}
-
-.dock-tool[data-emphasis='action'] {
-    color: var(--on-hat);
-    background: var(--hat);
-}
-
-/* Only where hovering exists (on touch, :hover sticks after a tap), and not in forced colors, where it would paint literal colours. */
-@media (hover: hover) and (forced-colors: none) {
-    .dock-tool:hover {
-        background: var(--line);
-    }
-
-    .dock-tool[data-pressed='true']:hover {
-        background: var(--accent);
-    }
-
-    .dock-tool[data-emphasis='toggle'][data-pressed='true']:hover {
-        background: var(--accent-tint);
-    }
-
-    .dock-tool[data-emphasis='action']:hover {
-        background: var(--fg);
+/* A touch screen keeps :hover after a tap. */
+@media (hover: hover) {
+    .dock-tool:not([data-pressed='true']):hover::after {
+        opacity: 0.5;
     }
 }
 
@@ -101,52 +77,41 @@
     display: none;
 }
 
-/* Forced colors drop fills and tints and draw even transparent borders: selected = Highlight fill, switch on = 3px border.
-   The selected tool opts out of forced-color-adjust so its label is not drawn on a Canvas backplate; the switch opts back in. */
+/* Forced colors drop every fill: the paint keeps one. */
 @media (forced-colors: active) {
-    .dock-tool {
-        transition: none;
-    }
-
-    .dock-tool:focus-visible {
-        outline-color: CanvasText;
-    }
-
-    .dock-tool[data-pressed='true'] {
-        color: HighlightText;
+    .dock-tool::after {
         forced-color-adjust: none;
-        background: Highlight;
-        border-color: Highlight;
-    }
-
-    /* The padding is --space-s less the 2px the 3px border adds, so the dock doesn't shift. */
-    .dock-tool[data-emphasis='toggle'][data-pressed='true'] {
-        color: ButtonText;
-        forced-color-adjust: auto;
-        background: none;
-        padding-inline: var(--space-xs);
-        border-width: 3px;
-        border-color: Highlight;
-    }
-
-    .dock-tool[data-emphasis='action'] {
-        border-color: ButtonText;
+        background: ButtonText;
     }
 }
 
-/* Hover in forced colors underlines the label and dashes the border, which keeps its colour and width: nothing resizes.
-   The selected tool has no icon-only cue (a dashed border vanishes on its Highlight fill): a trade-off, hover isn't required. */
-@media (hover: hover) and (forced-colors: active) {
-    .dock-tool:hover {
-        text-decoration: underline;
-        border-style: dashed;
+/* A phone has room for one word: the tool in hand keeps it. */
+@media (width <= 860px) {
+    .dock {
+        justify-content: flex-start;
+        padding-inline: var(--space-s);
+    }
+
+    .dock-tools {
+        gap: 0;
+    }
+
+    .dock-tool {
+        padding: 0 var(--space-s);
+    }
+
+    .dock-tool::after {
+        inset-inline: var(--space-s);
+    }
+
+    .dock-tool:not([data-dock-target='tool'][data-pressed='true']) .dock-label {
+        display: none;
     }
 }
 
-/* The label is drawn from 861 px up; below, and on a low page, only the screen reader's copy remains. */
-@media (width > 860px) and (height > 500px) {
+@media (width <= 340px) {
     .dock-label {
-        display: inline;
+        display: none;
     }
 }
 
@@ -159,12 +124,13 @@
 
     .dock-tools {
         flex-direction: column;
-        gap: calc(var(--space-2xs) + var(--space-3xs));
-        padding: calc(var(--space-2xs) + var(--space-3xs));
     }
 
     .dock-tool {
-        flex: none;
         padding: 0;
+    }
+
+    .dock-tool .dock-label {
+        display: none;
     }
 }

@@ -20,7 +20,7 @@
     border-color: var(--accent);
 }
 
-/* What a page is for, when that is one thing to do: in gold, like Rebuild. */
+/* What a page is for, when that is one thing to do: in gold. */
 .pill[data-emphasis='action'] {
     color: var(--on-hat);
     background: var(--hat);

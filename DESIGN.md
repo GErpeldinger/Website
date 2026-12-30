@@ -9,8 +9,6 @@ colors:
   fg: '#f5f5f5'
   muted: '#c3c7cf'
   accent: '#47bdf4'
-  on-accent: '#06202e'
-  accent-tint: '#2a3f4e'
   hat: '#f4b547'
   on-hat: '#2b1e04'
   scorch: 'rgb(0 0 0 / 80%)'
@@ -98,30 +96,12 @@ components:
     backgroundColor: '{colors.panel}'
     rounded: '{rounded.round}'
     size: '124px'
-  dock:
-    backgroundColor: '{colors.panel}'
-    rounded: '{rounded.m}'
-    padding: '8px'
   dock-tool:
     textColor: '{colors.fg}'
-    typography: '{typography.label}'
-    rounded: '{rounded.s}'
-    padding: '0 10px'
-    height: '44px'
-  dock-tool-hover:
-    backgroundColor: '{colors.line}'
-  dock-tool-selected:
-    backgroundColor: '{colors.accent}'
-    textColor: '{colors.on-accent}'
-  dock-tool-switch-on:
-    backgroundColor: '{colors.accent-tint}'
-    textColor: '{colors.accent}'
-  dock-tool-action:
-    backgroundColor: '{colors.hat}'
-    textColor: '{colors.on-hat}'
-  dock-tool-action-hover:
-    backgroundColor: '{colors.fg}'
-    textColor: '{colors.on-hat}'
+    fontSize: '19px'
+    fontWeight: 700
+    padding: '0 12px'
+    height: '46px'
   bubble:
     backgroundColor: '{colors.fg}'
     textColor: '{colors.bg}'
@@ -137,9 +117,9 @@ components:
 
 **Creative North Star: "The Night Workshop"**
 
-A dark bench after hours. The light comes from a screen (the cyan of the name and the selected tool) and from a gold Zippo (the board, the Rebuild key); a monkey in a hoodie smokes at the edge of the floor. The room is quiet so that what happens in it can be loud.
+A dark bench after hours. The light comes from a screen (the cyan of the name) and from a gold Zippo (the board); a monkey in a hoodie smokes at the edge of the floor. The room is quiet so that what happens in it can be loud.
 
-The content is a calm frame for a loud toy. Pills, the card, the board and the dock are flat panels with thin borders, a single rounded typeface and very little colour: they stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, two columns hanging above a ground strip, and nothing on the page asks for attention except the name.
+The content is a calm frame for a loud toy. Pills, the card and the board are flat panels with thin borders, a single rounded typeface and very little colour: they stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, two columns hanging above a ground strip, and nothing on the page asks for attention except the name.
 
 Behind the content, a drone projects a hologram: a house and its garden, drawn in lines and dots of blue light, with a part of their own colors ([docs/hologram.md](docs/hologram.md)). It dims behind the text and stops at the road. It is decoration: without it the page is complete.
 
@@ -147,7 +127,7 @@ Behind the content, a drone projects a hologram: a house and its garden, drawn i
 
 - Night-dark, flat, tonal: no shadows anywhere.
 - One typeface, Baloo 2, from 13 px captions to a 118 px name in weight 800.
-- Two solid fills only: cyan for the visitor's selected tool, gold for the monkey's Rebuild. A page without the game may give the gold to its one action.
+- The tools are signs on the road, not a panel over it.
 - Thin 1 px steel borders on panels; a 2–4 px coloured border marks the two signature pieces (the photo and the board).
 - Content always legible; effects live under it or around it, never across it.
 
@@ -157,11 +137,11 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 ### Primary
 
-- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, the hovered link pill and the selected dock tool. It is the light of the page; on a fill it takes **Deep Cyan Ink** (`on-accent`) as its text. Its tint, **Cyan Glow** (`accent-tint`, 22% cyan into Bench Slate), lights a switch that is on.
+- **Screen-Light Cyan** (`accent`): the name, the photo's ring, the focus ring, and the hovered link pill. It is the light of the page.
 
 ### Secondary
 
-- **Zippo Gold** (`hat`): the live board's border and title, and the Rebuild key, the one action that is the monkey's rather than the visitor's. On a fill it takes **Umber Ink** (`on-hat`).
+- **Zippo Gold** (`hat`): the live board's border and title, and a page's one action. On a fill it takes **Umber Ink** (`on-hat`).
 
 ### Tertiary (effects only)
 
@@ -174,9 +154,9 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 ### Neutral
 
 - **Workshop Night** (`bg`): the page.
-- **Floor Black** (`ground`): the ground strip, the live board's inside, and the `html` background a phone's toolbar reveals.
-- **Bench Slate** (`panel`): pills, the card, the dock, the photo, the director panel.
-- **Steel Seam** (`line`): every 1–2 px border, the ground's edge and its dashed line, the hover fill of a dock tool.
+- **Floor Black** (`ground`): the live board's inside, and the `html` background a phone's toolbar reveals.
+- **Bench Slate** (`panel`): pills, the card, the photo, the director panel.
+- **Steel Seam** (`line`): every 1–2 px border, the road's edge and its dashed line at night.
 - **Chalk** (`fg`): text, and the speech bubble's fill.
 - **Ash** (`muted`): the greeting, the board's labels and note.
 
@@ -186,11 +166,11 @@ The sky behind the page is France's of the moment, and what sits right on it fol
 
 - **Night:** near-black with a few stars. The name and the photo's ring in Screen-Light Cyan, the greeting in Ash, the road in Floor Black.
 - **Dusk:** indigo to orange, a glow low on the right. The name and the ring turn to a paler cyan (`#8fd9ff`), the greeting to a warm white (`#e6e4f0`), the road to a violet black.
-- **Day:** deep blue to pale, a flat sun and flat clouds. The name, the greeting and the ring are white, the road is grey.
+- **Day:** deep blue to pale, a flat sun and flat clouds. The name, the greeting and the ring are white, the road is grey, dark enough for the white of the tools (4.7:1).
 
 An airliner crosses it now and then, small and high, over the greeting: white with a trail by day, warm with its lights on by dusk, its lights alone by night. By day, rarely, a grey jet, sometimes two, climbs across it in a second.
 
-They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `road-edge`), which the night sets from the palette above. The focus ring is white by dusk and by day.
+They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `road-edge`, `sign`), which the night sets from the palette above. The focus ring is white by dusk and by day.
 
 ### Named Rules
 
@@ -198,7 +178,7 @@ They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `r
 
 **The Clear-Text Rule.** No cloud, sun or bright patch of sky may pass behind the text that sits on it: the deep part of each sky is at the top, where the text is, and the end-to-end tests measure it.
 
-**The Two Fills Rule.** Only two things on the page are solid colour: the selected tool (cyan) and Rebuild (gold), or a page's one action where there is no game. A page without the game has neither, and may give the gold to the one thing it is for: the way out of an error page, Send on the contact form. Everything else is a slate panel with a border; colour elsewhere is a ring, a border or text. A switch that is on (Zero gravity) is lit by the Cyan Glow tint inside a cyan border, never the solid fill.
+**The One Action Rule.** A page without the game may give a gold fill to the one thing it is for: the way out of an error page, Send on the contact form. The tools of the game have no fill: a dash of paint says which one is in hand.
 
 **The Warm-Is-Real Rule.** The monkey and what he holds stay warm (fur, ember, gold lighter) against the cyan hologram. He never takes cyan, except the rage beam, which is the hologram's own light. Content keeps its own palette and is neither.
 
@@ -232,19 +212,19 @@ Self-hosted woff2, latin subset, three weights (400, 700 and 800, 55 KB in all),
 
 ## Layout
 
-The page is a stage, `min-height: 100svh`, with the content above a ground strip (92 px, 84 px from 860 px down) that runs the full width at the bottom. A fifth of the free height goes above the content and the rest below it, where the hologram shows (on a short phone all of it goes below); on a page with none, nothing moves. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 16 px row gap (10 px on a short phone) and tighter stacks. The side panels (card, board) cap at 360 px.
+The page is a stage, `min-height: 100svh`, with the content above a road that runs the full width at the bottom. A fifth of the free height goes above the content and the rest below it, where the hologram shows (on a short phone all of it goes below); on a page with none, nothing moves. Content sits in a centred container of at most 1180 px, two columns (1.55fr and 0.85fr, the second at least 260 px) with a 32 px row and 48 px column gap; from 860 px down it collapses to one column, as wide as its widest piece and centred, with a 16 px row gap (10 px on a short phone) and tighter stacks. The side panels (card, board) cap at 360 px.
 
 Four layout primitives place things and style nothing: a stack (16 px gap, children as wide as their content), a cluster (wrapping row, 10 px gap), an aside (the photo above the intro; beside it from 860 px down, where height is scarce) and the two-column stage. Spacing steps are 2, 4, 8, 10, 16, 24, 32 and 48 px.
 
-The dock is fixed 16 px above the bottom edge (or above the bar of the phone, if that is higher), centred, over the ground strip. Above 860 px its tools show icon and label; below, icon only, the label kept for screen readers. A focused link scrolls clear of it (`scroll-padding-bottom`).
+The road is 104 px high under the line he walks on (112 px on a phone, where the thumb and the bar are), and goes on for 22 px behind his feet, over the foot of the hologram: he walks on it, not on its edge. The tools stand on it, centred, 27 px above the bottom of the page or over the bar of the phone (`blocks/dock.css`). They belong to the road: on a page higher than its window, one scrolls down to them.
 
-**A low page**, from 640 px wide and up to 500 px high (a phone held sideways, or a window as flat), holds everything on one screen, down to 290 px high: the two columns of the desktop at the top, tightened (6 px in a stack, the name from 32 to 66 px by the height), the dock as a column at the right edge, 44 px tools with their icon only, and a road of 20 px plus the bar of the phone. Under 740 px the photo (72 px instead of 88) stands over the intro, and the board has two counters a line. The page has a sun and a cloud of its own, smaller, clear of the text.
+**A low page**, from 640 px wide and up to 500 px high (a phone held sideways, or a window as flat), holds everything on one screen, down to 290 px high: the two columns of the desktop at the top, tightened (6 px in a stack, the name from 32 to 66 px by the height), the dock as a column of icons at the right edge, and a road of 20 px plus the bar of the phone. Under 740 px the photo (72 px instead of 88) stands over the intro, and the board has two counters a line. The page has a sun and a cloud of its own, smaller, clear of the text.
 
 Every page is drawn under the notch of a phone (`viewport-fit=cover`), and its text, its tools and the monkey at rest stay clear of it (`--safe-left`, `--safe-right`, `--safe-bottom`).
 
 ### Named Rules
 
-**The Ground Line Rule.** Content hangs above the ground strip and stops the monkey's height plus 10 px above it, so the standing monkey never covers a line. The strip holds only the dock, the monkey and whatever falls there.
+**The Ground Line Rule.** Content hangs above the road and stops the monkey's height plus 10 px above it, so the standing monkey never covers a line. The road holds only the dock, the monkey and whatever falls there.
 
 **The 44 Rule.** Every pressable thing (pill, dock tool, director toggle) is at least 44 by 44 px.
 
@@ -260,7 +240,7 @@ Flat by construction: there is no `box-shadow` or drop shadow in the system. Dep
 
 ## Shapes
 
-Gently rounded rectangles throughout: 10 px for small pieces (pills, dock tools, the board, the director panel) and 12 px for containers (the card, the dock, the bubble). The one circle is the photo, a 124 px disc (112 px from 860 px down) with a 4 px cyan ring. Borders are 1 px Steel Seam on panels, 2 px for the two signature borders (the board's gold, the ground's edge). The ground carries a dashed line (28 px dash, 28 px gap, 4 px high) just under its edge.
+Gently rounded rectangles throughout: 10 px for small pieces (pills, dock tools, the board, the director panel) and 12 px for containers (the card, the bubble). The one circle is the photo, a 124 px disc (112 px from 860 px down) with a 4 px cyan ring. Borders are 1 px Steel Seam on panels, 2 px for the two signature borders (the board's gold, the road's far edge). The road carries a dashed line (28 px dash, 28 px gap, 4 px high) just under that edge.
 
 ## Components
 
@@ -310,16 +290,14 @@ What visitors have done to the site, counted live. It has two looks of the same 
 
 ### The dock
 
-The visitor's remote: plain buttons, not part of the scene.
+The visitor's remote: signs and words painted on the road, with no box around them. Hidden until the game runs.
 
-- **Shape:** a Bench Slate strip, 12px corners, 1 px Steel Seam border, 8 px padding and gap. Hidden until the game runs.
-- **Tool:** transparent, 44 px minimum, 10px corners, icon plus 15 px bold label (icon only below 861 px).
-- **Hover:** Steel Seam fill over 150 ms, where hovering exists.
-- **Selected:** Screen-Light Cyan fill, Deep Cyan Ink text (`aria-pressed`).
-- **Switch on (Zero gravity):** Screen-Light Cyan text and 1 px border on Cyan Glow, never the solid fill: it is a state of the world, not the selected tool.
-- **Rebuild:** always Zippo Gold fill, Umber Ink text; its hover turns Chalk.
-- **Focus:** 2 px cyan outline, 2 px offset.
-- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild has a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover underlines the label and dashes the border, keeping its colour and width, so nothing resizes and icon-only tools still show it. The selected tool has no icon-only cue, since a dashed border vanishes on its Highlight fill: a trade-off, as WCAG doesn't require hover feedback and touch devices don't match `(hover: hover)`.
+- **Tool:** an icon of 25 px and its word, 19 px bold (17 px on a phone), white by day and by dusk, Chalk at night, 46 px high at least.
+- **In hand, or a switch that is on (Zero gravity):** a dash of road paint under it, 5 px high (`aria-pressed`). Nothing else changes, so nothing moves on a wide page.
+- **Hover:** the same dash at half strength, where hovering exists.
+- **On a phone** (up to 860 px): from the left edge, and only the tool in hand keeps its word. Up to 340 px, none does. **On a low page:** a column of icons at the right edge.
+- **Focus:** the ring of the page.
+- **Forced colors:** the dash is drawn in ButtonText, as fills vanish there.
 - Under reduced motion the Tornado tool is not offered.
 
 ### The photo
@@ -344,7 +322,7 @@ One focus style everywhere: a 2 px Screen-Light Cyan outline with a 2 px offset.
 
 - **Do** take every colour, length and font from `tokens.css`, and name new tokens by role.
 - **Do** keep surfaces flat: tone (Floor Black, Workshop Night, Bench Slate) and 1 px Steel Seam borders carry the depth.
-- **Do** reserve solid fills for the selected tool (cyan) and Rebuild (gold).
+- **Do** keep the solid gold for the one action of a page without the game.
 - **Do** make every pressable thing at least 44 by 44 px, and guard every hover with `@media (hover: hover)`.
 - **Do** express state through data attributes (`data-state`, `data-pressed`, `data-mood`), never modifier classes.
 - **Do** turn every animation off under `prefers-reduced-motion`, keeping positions and poses.

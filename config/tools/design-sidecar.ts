@@ -45,7 +45,7 @@ export const components: Record<string, ComponentConfig> = {
     },
     Dock: {
         file: 'dock.css',
-        // The group is the shipped `.dock-tools`; `.dock` is the fixed strip around it.
+        // The group is the shipped `.dock-tools`; `.dock` places it on the road.
         classes: { 'dock-tools': 'ds-dock' },
         preamble: base('.ds-dock'),
         dropRules: ['.dock', '.dock:not([data-ready])'],

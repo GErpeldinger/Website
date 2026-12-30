@@ -10,8 +10,6 @@
     --fg: #f5f5f5;
     --muted: #c3c7cf;
     --accent: #47bdf4;
-    --on-accent: #06202e;
-    --accent-tint: color-mix(in oklab, var(--accent) 22%, var(--panel));
     --on-hat: #2b1e04;
     --hat: #f4b547;
     --scorch: rgb(0 0 0 / 80%);
@@ -31,6 +29,7 @@
     --focus: var(--accent);
     --road: var(--ground);
     --road-edge: var(--line);
+    --sign: var(--fg);
 
     /* The sky: one picture for each time of day, and what is up there. */
     --sky-fade: 700ms;
@@ -95,6 +94,7 @@
     --step-xs: 13px;
     --step-s: 15px;
     --step-0: 18px;
+    --step-tool: 19px;
     --step-1: clamp(20px, 2.2vw, 28px);
     --step-2: clamp(26px, 3.2vw, 40px);
     --step-name: clamp(50px, 8.6vw, 118px);
@@ -126,8 +126,18 @@
     --small-print-width: 5em;
     --flight-width: 220px;
     --photo-size: 124px;
-    --ground-size: 92px;
     --touch-size: 44px;
+
+    /* The road: under the line he walks on, behind it, and its paint. */
+    --ground-size: 104px;
+    --road-depth: 22px;
+    --paint: 5px;
+
+    /* The tools on it: how high, their signs and the room around them. */
+    --dock-low: 27px;
+    --tool-size: 46px;
+    --tool-icon: 25px;
+    --tool-room: 12px;
     --monkey-width: 56px;
     --monkey-height: 72px;
     --bubble-width: 240px;
@@ -160,6 +170,7 @@
     --focus: #fff;
     --road: #2a2536;
     --road-edge: #6a5a72;
+    --sign: #fff;
     --airliner: #ffdcc2;
     --airliner-wing: #d3a3a0;
     --airliner-shade: #6d5a80;
@@ -171,20 +182,31 @@
     --greeting: #fff;
     --photo-ring: #fff;
     --focus: #fff;
-    --road: #6f7f8e;
+    --road: #667584;
     --road-edge: #a9bac8;
+    --sign: #fff;
 }
 
 @media (width <= 860px) {
     :root {
         --photo-size: 112px;
-        --ground-size: 84px;
+        --ground-size: 112px;
+        --dock-low: 32px;
+        --step-tool: 17px;
         --sky-glow: radial-gradient(
             61% 16% at 72% 86%,
             #ff9a55a3,
             #e0605a5f 42%,
             transparent 100%
         );
+    }
+}
+
+/* A short phone, whose picture needs the room more than its road. */
+@media (width <= 860px) and (height <= 600px) {
+    :root {
+        --ground-size: 102px;
+        --dock-low: 27px;
     }
 }
 

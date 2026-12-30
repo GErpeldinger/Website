@@ -107,7 +107,21 @@ const zoom = (page: Page): Promise<number> =>
 
 const LETTER = 'h1 [data-physics]';
 const LINK = '.pill[href*="github"]';
-const BOMB = '[data-dock-tool-param="bomb"]';
+// The tools are on the road, at the end of a page that scrolls: down for one, and back up with it.
+const pick = async (
+    page: Page,
+    fingers: Fingers,
+    tool: string,
+): Promise<void> => {
+    const button = `[data-dock-tool-param="${tool}"]`;
+    await page.locator(button).scrollIntoViewIfNeeded();
+    await fingers.tap(await middle(page, button));
+    await expect(page.locator(button)).toHaveAttribute('data-pressed', 'true');
+    await page.evaluate(() => {
+        window.scrollTo(0, 0);
+    });
+};
+
 // The page's own margin.
 const MARGIN = { x: 8, y: 300 };
 
@@ -209,11 +223,7 @@ test.describe('a finger', () => {
         await page.setViewportSize({ width: 390, height: 560 });
         await open(page, '/fr/');
         const fingers = await Fingers.on(page);
-        await fingers.tap(await middle(page, BOMB));
-        await expect(page.locator(BOMB)).toHaveAttribute(
-            'data-pressed',
-            'true',
-        );
+        await pick(page, fingers, 'bomb');
         const letter = await middle(page, LETTER);
 
         await fingers.swipe(letter, above(letter, 70));
@@ -249,9 +259,7 @@ test.describe('a finger', () => {
             await onStrongDevice(page);
             await open(page, '/fr/');
             const fingers = await Fingers.on(page);
-            await fingers.tap(
-                await middle(page, `[data-dock-tool-param="${tool}"]`),
-            );
+            await pick(page, fingers, tool);
 
             await fingers.tap(MARGIN);
 
@@ -274,7 +282,7 @@ test.describe('a finger', () => {
         const fingers = await Fingers.on(page);
         const text = await middle(page, '.board h2');
         expect(await selectable('.board h2')).toBe('auto');
-        await fingers.tap(await middle(page, BOMB));
+        await pick(page, fingers, 'bomb');
         expect(await selectable('.board h2')).toBe('none');
         await expect(page.locator('.scene')).toHaveCSS(
             'touch-action',
@@ -298,7 +306,7 @@ test.describe('a finger', () => {
         await open(page, '/fr/');
         const fingers = await Fingers.on(page);
         const link = await middle(page, '.small-print');
-        await fingers.tap(await middle(page, BOMB));
+        await pick(page, fingers, 'bomb');
         await fingers.tap(link);
         await expect(page).toHaveURL(/\/fr\/legal$/);
 

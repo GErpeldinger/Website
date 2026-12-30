@@ -1,4 +1,4 @@
-/* The strip under the ground line: a road, with a lane marking just under its edge. */
+/* The road. Its top is the line he walks on, and what falls lies there: the rest of its width is behind him. */
 .ground {
     position: absolute;
     z-index: -1;
@@ -8,24 +8,25 @@
     height: var(--ground-size);
     color: var(--road-edge);
     background: var(--road);
-    border-top: 2px solid;
     transition:
         color var(--sky-fade),
         background-color var(--sky-fade);
 }
 
-/* The dashed line just under the edge. */
+/* As far as its other edge, over the foot of the hologram, with the dashed line. */
 .ground::before {
     content: '';
     position: absolute;
-    top: var(--space-xs);
-    right: 0;
-    left: 0;
-    height: 4px;
+    inset: calc(-1 * var(--road-depth)) 0 auto;
+    height: var(--road-depth);
+    background-color: inherit;
     background-image: linear-gradient(
         90deg,
         currentcolor 0 28px,
         transparent 28px 56px
     );
+    background-repeat: repeat-x;
+    background-position: 0 8px;
     background-size: 56px 4px;
+    border-top: 2px solid;
 }

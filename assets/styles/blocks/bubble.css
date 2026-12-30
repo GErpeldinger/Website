@@ -11,7 +11,7 @@
         padding: var(--space-xs) var(--space-s);
         color: var(--bg);
         font-size: var(--step-s);
-        font-weight: var(--weight-semibold);
+        font-weight: var(--weight-bold);
         line-height: 1.25;
         background: var(--fg);
         border-radius: var(--radius-m);

@@ -37,7 +37,7 @@ typography:
   lead:
     fontFamily: "'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 'clamp(20px, 2.2vw, 28px)'
-    fontWeight: 500
+    fontWeight: 400
     lineHeight: 1.5
   title:
     fontFamily: "'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -52,7 +52,7 @@ typography:
   label:
     fontFamily: "'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: '15px'
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 1.25
   caption:
     fontFamily: "'Baloo 2', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif"
@@ -210,21 +210,21 @@ They are their own tokens (`name`, `greeting`, `photo-ring`, `focus`, `road`, `r
 
 **Character:** One soft, round, heavy-shouldered family does everything. It reads friendly and toy-like at the top (the name could be picked up) and plain and legible at body size, which is what lets sober copy sit next to a cartoon monkey.
 
-Self-hosted woff2, latin subset, weights 400 to 800, `font-display: swap`.
+Self-hosted woff2, latin subset, three weights (400, 700 and 800, 55 KB in all), `font-display: swap`. A page downloads those it uses; a fourth costs 18 KB before the text has its shape.
 
 ### Hierarchy
 
 - **Display** (800, clamp(50px, 8.6vw, 118px), 0.96, -0.02em): the name only, in cyan, one word per line, never broken inside a word. Each letter is a physics piece.
 - **Headline** (700, clamp(26px, 3.2vw, 40px), 1.1): the role line.
-- **Lead** (500, clamp(20px, 2.2vw, 28px)): the greeting above the name, in Ash.
+- **Lead** (400, clamp(20px, 2.2vw, 28px)): the greeting above the name, in Ash.
 - **Title** (700, 18px): section headings such as the board's, in gold there.
 - **Body** (400, 18px, 1.5; 1.35 in the card): the intro and running text.
-- **Label** (600, 15px, 1.25): dock tools and the speech bubble; the board's labels at 400.
+- **Label** (700, 15px, 1.25): dock tools and the speech bubble; the board's labels at 400.
 - **Caption** (400, 13px, 1.25): the board's note, the director panel.
 
 ### Named Rules
 
-**The One Family Rule.** No second typeface. Hierarchy comes from size and weight steps (400 to 800), never from a new family.
+**The One Family Rule.** No second typeface. Hierarchy comes from size and three weights (400, 700, 800), never from a new family.
 
 **The Heavy Name Rule.** Weight 800 belongs to the name. Nothing else on the page is that heavy.
 
@@ -269,7 +269,7 @@ Gently rounded rectangles throughout: 10 px for small pieces (pills, dock tools,
 Quiet until touched.
 
 - **Shape:** gently rounded (10px), at least 44 px high, 16 px side padding.
-- **Default:** Bench Slate fill, 1 px Steel Seam border, Chalk text at body size, weight 600, no underline.
+- **Default:** Bench Slate fill, 1 px Steel Seam border, Chalk text at body size, bold, no underline.
 - **Hover / Focus:** text and border turn Screen-Light Cyan over 200 ms. Hover only where hovering exists (`@media (hover: hover)`), so it never sticks after a tap.
 
 ### Small print
@@ -282,7 +282,7 @@ A page of text (the legal page): one Bench Slate panel with a 1 px Steel Seam bo
 
 ### Contact form
 
-On a Document. One field under the other, each with its label above in semibold.
+On a Document. One field under the other, each with its label above in bold.
 
 - **Field:** Floor Black inside, 10px corners, at least 44 px high, a 1 px border light enough to be seen on the panel (`field-line`, 3:1).
 - **Mistake:** in words under the label, after a `!`, in a soft red (`wrong`) that nothing else uses. One that concerns the whole form is above the fields, in a 2 px frame of that red. The first of them has the focus when the page shows.
@@ -313,13 +313,13 @@ What visitors have done to the site, counted live. It has two looks of the same 
 The visitor's remote: plain buttons, not part of the scene.
 
 - **Shape:** a Bench Slate strip, 12px corners, 1 px Steel Seam border, 8 px padding and gap. Hidden until the game runs.
-- **Tool:** transparent, 44 px minimum, 10px corners, icon plus 15 px semibold label (icon only below 861 px).
+- **Tool:** transparent, 44 px minimum, 10px corners, icon plus 15 px bold label (icon only below 861 px).
 - **Hover:** Steel Seam fill over 150 ms, where hovering exists.
 - **Selected:** Screen-Light Cyan fill, Deep Cyan Ink text (`aria-pressed`).
 - **Switch on (Zero gravity):** Screen-Light Cyan text and 1 px border on Cyan Glow, never the solid fill: it is a state of the world, not the selected tool.
 - **Rebuild:** always Zippo Gold fill, Umber Ink text; its hover turns Chalk.
 - **Focus:** 2 px cyan outline, 2 px offset.
-- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild bold with a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover underlines the label and dashes the border, keeping its colour and width, so nothing resizes and icon-only tools still show it. The selected tool has no icon-only cue, since a dashed border vanishes on its Highlight fill: a trade-off, as WCAG doesn't require hover feedback and touch devices don't match `(hover: hover)`.
+- **Forced colors:** backgrounds and tints vanish, so the selected tool is a Highlight fill with HighlightText, a switch that is on a 3 px Highlight border, and Rebuild has a ButtonText border. The focus ring is a CanvasText outline, the only state drawn as a ring. Hover underlines the label and dashes the border, keeping its colour and width, so nothing resizes and icon-only tools still show it. The selected tool has no icon-only cue, since a dashed border vanishes on its Highlight fill: a trade-off, as WCAG doesn't require hover feedback and touch devices don't match `(hover: hover)`.
 - Under reduced motion the Tornado tool is not offered.
 
 ### The photo
@@ -328,7 +328,7 @@ A 124 px disc, Bench Slate, 4 px cyan ring. It holds the owner's portrait, a pen
 
 ### The speech bubble
 
-The monkey's voice. A Chalk bubble with Workshop Night text, 15 px semibold, 12px corners, at most 240 px wide. It is always in the page and empty when he is silent, fading in over 120 ms (no fade under reduced motion).
+The monkey's voice. A Chalk bubble with Workshop Night text, 15 px bold, 12px corners, at most 240 px wide. It is always in the page and empty when he is silent, fading in over 120 ms (no fade under reduced motion).
 
 ### The monkey
 

@@ -48,5 +48,5 @@
     margin-top: var(--space-s);
     color: var(--muted);
     font-size: var(--step-s);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
 }

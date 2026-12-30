@@ -39,7 +39,7 @@
     color: var(--fg);
     font: inherit;
     font-size: var(--step-s);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     cursor: pointer;
     background: none;
     border: 1px solid transparent;
@@ -101,7 +101,7 @@
     display: none;
 }
 
-/* Forced colors drop fills and tints and draw even transparent borders: selected = Highlight fill, switch on = 3px border, Rebuild = bold.
+/* Forced colors drop fills and tints and draw even transparent borders: selected = Highlight fill, switch on = 3px border.
    The selected tool opts out of forced-color-adjust so its label is not drawn on a Canvas backplate; the switch opts back in. */
 @media (forced-colors: active) {
     .dock-tool {
@@ -130,7 +130,6 @@
     }
 
     .dock-tool[data-emphasis='action'] {
-        font-weight: var(--weight-bold);
         border-color: ButtonText;
     }
 }

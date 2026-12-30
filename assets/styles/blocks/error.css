@@ -42,7 +42,7 @@
 .error-site {
     color: var(--muted);
     font-size: var(--step-s);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     translate: 4.3cqw 0.9cqh;
 }
 
@@ -62,7 +62,6 @@
 .error-words > p {
     color: var(--muted);
     font-size: var(--step-error-hint);
-    font-weight: var(--weight-medium);
     line-height: 1.35;
     text-wrap: pretty;
 }
@@ -81,7 +80,7 @@
     padding: var(--space-xs) var(--space-s);
     color: var(--bg);
     font-size: var(--step-error-line);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
     line-height: 1.22;
     text-wrap: balance;
     background: var(--fg);

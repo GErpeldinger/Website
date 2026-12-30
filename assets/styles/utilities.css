@@ -18,10 +18,6 @@
     font-size: var(--step-2);
 }
 
-.u-weight-medium {
-    font-weight: var(--weight-medium);
-}
-
 .u-weight-bold {
     font-weight: var(--weight-bold);
 }

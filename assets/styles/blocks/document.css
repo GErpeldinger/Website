@@ -36,7 +36,7 @@
     padding-top: var(--space-l);
     color: var(--muted);
     font-size: var(--step-s);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-bold);
 }
 
 @media (width <= 860px) {

@@ -12,24 +12,6 @@
 @font-face {
     font-family: 'Baloo 2';
     font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('../../node_modules/@fontsource/baloo-2/files/baloo-2-latin-500-normal.woff2')
-        format('woff2');
-}
-
-@font-face {
-    font-family: 'Baloo 2';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('../../node_modules/@fontsource/baloo-2/files/baloo-2-latin-600-normal.woff2')
-        format('woff2');
-}
-
-@font-face {
-    font-family: 'Baloo 2';
-    font-style: normal;
     font-weight: 700;
     font-display: swap;
     src: url('../../node_modules/@fontsource/baloo-2/files/baloo-2-latin-700-normal.woff2')

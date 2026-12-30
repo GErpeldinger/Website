@@ -126,6 +126,26 @@ test('an open card is taken by its end as a closed one, and the others wait for 
     await isClosed(cards.nth(1));
 });
 
+test('a card held still is taken, and not followed; a right click is the browser’s', async ({
+    page,
+}) => {
+    await open(page, '/fr/');
+    const card = page.locator('.card').last();
+    const { x, y } = await centre(card);
+    await page.mouse.move(x, y);
+
+    await page.mouse.down({ button: 'right' });
+    await page.waitForTimeout(800);
+    await page.mouse.up({ button: 'right' });
+    await expect(card).toHaveAttribute('data-state', 'pinned');
+
+    await page.mouse.down();
+    await expect(card).toHaveAttribute('data-state', 'held');
+    await page.mouse.up();
+    await expect(card).toHaveAttribute('data-state', 'loose');
+    await expect(page).toHaveURL(/\/fr\/$/);
+});
+
 test.describe('without scripts', () => {
     test.use({ javaScriptEnabled: false });
 

@@ -20,6 +20,10 @@ export interface InputHooks {
     aim(x: number): void;
     // Something happened that may start the loop.
     wake(): void;
+    // A press on it can be a click: held, it says that it is none.
+    isLink(id: number): boolean;
+    // Once `ms` of the game's time have passed.
+    after(ms: number, callback: () => void): void;
 }
 
 export interface InputOptions {
@@ -34,6 +38,8 @@ export interface InputOptions {
 // A mouse grabs as soon as it moves past this, in CSS pixels. Not before, or a click on a link
 // would free it and let it fall.
 const MOUSE_SLOP = 4;
+// A press this long on a link, in ms, takes it where it is: longer than a click, and before a finger tires.
+const HOLD = 500;
 // The click of a release comes within this many ms of it.
 const CLICK_WINDOW = 50;
 
@@ -118,7 +124,7 @@ export class Input {
         const touch = event.pointerType === 'touch';
         this.#tracker.reset();
         this.#tracker.add(startPage, event.timeStamp);
-        this.#gesture = {
+        const gesture = {
             pointerId: event.pointerId,
             id,
             touch,
@@ -127,6 +133,14 @@ export class Input {
             client,
             held: false,
         };
+        this.#gesture = gesture;
+        if (this.#hooks.isLink(id)) {
+            this.#hooks.after(HOLD, () => {
+                if (this.#gesture === gesture && !gesture.held) {
+                    this.#grab(gesture);
+                }
+            });
+        }
         if (!touch) {
             // No text selection, no native drag.
             event.preventDefault();

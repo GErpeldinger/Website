@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
+import { Clock } from '../../../../assets/game/clock/clock';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { Input, type InputHooks } from '../../../../assets/game/input/input';
 import { byId, click, lift, move, pointer, press, select, take } from '../dom';
@@ -6,6 +7,8 @@ import { byId, click, lift, move, pointer, press, select, take } from '../dom';
 interface Harness {
     piece: HTMLElement;
     other: HTMLElement;
+    // Lets the game's time go by.
+    wait: (ms: number) => void;
     // Hears the clicks that reach the piece.
     clicked: Mock;
     hooks: { [Name in keyof InputHooks]: Mock<InputHooks[Name]> };
@@ -15,7 +18,8 @@ interface Harness {
 }
 
 // The visitor may take the piece, number 7, and nothing else.
-const setup = (): Harness => {
+const setup = ({ link = false } = {}): Harness => {
+    const clock = new Clock({ maxStep: 10_000 });
     document.body.innerHTML =
         '<main><a id="piece" href="#x">piece</a><p id="other">other</p></main>';
     const piece = byId('piece');
@@ -33,6 +37,10 @@ const setup = (): Harness => {
         release: vi.fn(),
         aim: vi.fn(),
         wake: vi.fn(),
+        isLink: vi.fn(() => link),
+        after: vi.fn((ms, then): void => {
+            clock.after(ms, then);
+        }),
     };
     const view = { scroll: { x: 0, y: 0 } };
     const input = new Input({
@@ -43,6 +51,9 @@ const setup = (): Harness => {
     });
 
     return {
+        wait: (ms): void => {
+            clock.tick(ms);
+        },
         piece,
         other: byId('other'),
         clicked,
@@ -557,6 +568,123 @@ describe('a touch', () => {
         press(piece, { pointerType: 'touch', x: 100, y: 100 });
 
         expect(prevented(piece, 'contextmenu')).toBe(true);
+    });
+});
+
+describe('a press held on a link', () => {
+    const at = { x: 100, y: 100 };
+
+    it.each(['mouse', 'touch'])(
+        'takes it after half a second, with a %s, and its release is no click',
+        (pointerType) => {
+            const { piece, hooks, wait, clicked } = setup({ link: true });
+            press(piece, { ...at, pointerType });
+            // Not still: only not gone.
+            move({ x: 103, y: 100, pointerType, time: 300 });
+            wait(499);
+            expect(hooks.grab).not.toHaveBeenCalled();
+            wait(1);
+
+            expect(hooks.isLink).toHaveBeenCalledWith(7);
+            expect(hooks.grab).toHaveBeenCalledExactlyOnceWith(7, at);
+            expect(hooks.drag).toHaveBeenCalledExactlyOnceWith({
+                x: 103,
+                y: 100,
+            });
+            expect(hooks.wake).toHaveBeenCalledOnce();
+
+            lift({ x: 103, y: 100, pointerType, time: 900 });
+            expect(hooks.release).toHaveBeenCalledExactlyOnceWith({
+                x: 0,
+                y: 0,
+            });
+            expect(click(piece, { ...at, time: 901 }).defaultPrevented).toBe(
+                true,
+            );
+            expect(clicked).not.toHaveBeenCalled();
+        },
+    );
+
+    it('is a click when it is lifted before', () => {
+        const { piece, hooks, wait, clicked } = setup({ link: true });
+        press(piece, at);
+        wait(499);
+        lift({ ...at, time: 499 });
+        wait(1000);
+
+        expect(hooks.grab).not.toHaveBeenCalled();
+        expect(click(piece, { ...at, time: 500 }).defaultPrevented).toBe(false);
+        expect(clicked).toHaveBeenCalledOnce();
+    });
+
+    it('does not count the time of the press before', () => {
+        const { piece, hooks, wait } = setup({ link: true });
+        press(piece, at);
+        wait(300);
+        lift({ ...at, time: 300 });
+        press(piece, { ...at, time: 310 });
+        wait(300);
+        expect(hooks.grab).not.toHaveBeenCalled();
+
+        wait(200);
+        expect(hooks.grab).toHaveBeenCalledOnce();
+    });
+
+    it('takes nothing more when the pointer has moved it already', () => {
+        const { piece, hooks, wait } = setup({ link: true });
+        take(piece, at, { x: 150, y: 100 });
+        wait(1000);
+
+        expect(hooks.grab).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        [
+            'a second finger',
+            (): void => {
+                press(byId('other'), { isPrimary: false, pointerId: 2 });
+            },
+        ],
+        [
+            'the browser',
+            (): void => {
+                pointer(window, 'pointercancel');
+            },
+        ],
+    ])('takes nothing once %s has ended the press', (_, end) => {
+        const { piece, hooks, wait } = setup({ link: true });
+        press(piece, { ...at, pointerType: 'touch' });
+        end();
+        wait(1000);
+
+        expect(hooks.grab).not.toHaveBeenCalled();
+    });
+
+    it('takes nothing with the right button, which opens the menu of the link', () => {
+        const { piece, hooks, wait } = setup({ link: true });
+        press(piece, { ...at, button: 2 });
+
+        expect(prevented(piece, 'contextmenu')).toBe(false);
+        wait(1000);
+        expect(hooks.grab).not.toHaveBeenCalled();
+    });
+
+    it('is for links: another piece waits for a move', () => {
+        const { piece, hooks, wait } = setup();
+        press(piece, at);
+        wait(5000);
+
+        expect(hooks.grab).not.toHaveBeenCalled();
+    });
+
+    it('takes nothing once stopped', () => {
+        const { piece, hooks, wait, input, abort } = setup({ link: true });
+        press(piece, at);
+        abort.abort();
+        input.cancel();
+        wait(1000);
+
+        expect(hooks.grab).not.toHaveBeenCalled();
     });
 });
 

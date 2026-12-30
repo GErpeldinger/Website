@@ -217,6 +217,25 @@ test.describe('a finger', () => {
         await expect(page).toHaveURL(/github\.com/);
     });
 
+    test('that rests on a link takes it, and does not follow it once lifted', async ({
+        page,
+    }) => {
+        await open(page, '/fr/');
+        const fingers = await Fingers.on(page);
+        const link = await middle(page, LINK);
+        const card = page.locator(LINK);
+
+        await fingers.down(link);
+        await expect(card).toHaveAttribute('data-state', 'held');
+        await fingers.move([link], [above(link, 60)]);
+        await expect(card).toHaveAttribute('data-state', 'held');
+        expect(await scrolled(page)).toBe(0);
+        await fingers.up();
+
+        await expect(card).toHaveAttribute('data-state', 'loose');
+        await expect(page).toHaveURL(/\/fr\/$/);
+    });
+
     test('scrolls from a piece and from the monkey with a bomb in hand, and places none', async ({
         page,
     }) => {

@@ -285,7 +285,14 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const input = new Input({
         root: stage,
         signal: abort.signal,
-        hooks: handOf({ scene: () => scene, monkey, wake }),
+        hooks: handOf({
+            scene: () => scene,
+            monkey,
+            wake,
+            after: (ms, then): void => {
+                clock.after(ms, then);
+            },
+        }),
     });
 
     // The world let go of what the visitor held (the cigarette snatched or given up on, a piece

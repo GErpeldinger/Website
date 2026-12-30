@@ -50,6 +50,22 @@ describe('grabbing and throwing', () => {
         expect(moved(byId('card')).x).toBeGreaterThan(130);
     });
 
+    it('takes a link that is held still, and not a block', () => {
+        const { heard, browser, run } = play();
+        press(byId('block'), { x: 500, y: 300 });
+        run(60);
+        lift({ x: 500, y: 300, time: 1000 });
+        expect(heard('item.grabbed')).toEqual([]);
+
+        press(byId('link'), { x: 500, y: 600, time: 2000 });
+        // Nothing moves: the loop sleeps until it is time to take it.
+        run(60);
+        expect(browser.pending).toBe(false);
+        browser.fireTimeout();
+        expect(heard('item.grabbed')).toHaveLength(1);
+        expect(byId('link').dataset.state).toBe('held');
+    });
+
     it('puts a piece down when it is let go gently', () => {
         const { heard } = play();
 

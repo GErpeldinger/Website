@@ -27,10 +27,16 @@ export interface HandOptions {
         ): number | undefined;
     };
     wake: () => void;
+    after: (ms: number, callback: () => void) => void;
 }
 
 // What the hand takes of the page and of what lives on it, and what it does with it.
-export const handOf = ({ scene, monkey, wake }: HandOptions): InputHooks => ({
+export const handOf = ({
+    scene,
+    monkey,
+    wake,
+    after,
+}: HandOptions): InputHooks => ({
     pick: (target, at, pointerType): number | undefined => {
         const { measured, world } = scene();
         const id = pieceAt(measured, target);
@@ -61,4 +67,6 @@ export const handOf = ({ scene, monkey, wake }: HandOptions): InputHooks => ({
         scene().world.aim(x);
     },
     wake,
+    isLink: (id): boolean => scene().measured.specs[id]?.kind === 'link',
+    after,
 });

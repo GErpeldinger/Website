@@ -20,6 +20,7 @@ const world = {
 };
 const monkey = { pick: vi.fn() };
 const wake = vi.fn();
+const after = vi.fn();
 const at = { x: 30, y: 40 };
 
 const hand = (): InputHooks => {
@@ -28,9 +29,10 @@ const hand = (): InputHooks => {
     world.cigaretteNear.mockReturnValue(false);
     document.body.innerHTML = `<b id="piece" data-physics="letter">a</b>
         <b id="locked" data-physics="letter" data-grabbable="false">b</b>
+        <a id="link" data-physics="link">c</a>
         <button id="control"></button><p id="plain"></p>`;
     const measured = measurePieces(document.body, { x: 0, y: 0 });
-    return handOf({ scene: () => ({ measured, world }), monkey, wake });
+    return handOf({ scene: () => ({ measured, world }), monkey, wake, after });
 };
 
 describe('what the hand takes', () => {
@@ -86,6 +88,22 @@ describe('what the hand does', () => {
         expect(world.aim).toHaveBeenCalledWith(3);
         hooks.wake();
         expect(wake).toHaveBeenCalledOnce();
+    });
+
+    it('knows a link, whose press can be a click', () => {
+        const hooks = hand();
+
+        expect(hooks.isLink(2)).toBe(true);
+        expect(hooks.isLink(0)).toBe(false);
+        expect(hooks.isLink(CIGARETTE)).toBe(false);
+    });
+
+    it('waits by the clock of the game', () => {
+        const hooks = hand();
+        const then = vi.fn();
+
+        hooks.after(500, then);
+        expect(after).toHaveBeenCalledExactlyOnceWith(500, then);
     });
 
     it('takes an open card by its place', () => {

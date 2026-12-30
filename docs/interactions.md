@@ -70,13 +70,13 @@ The content is a real page, but it is never inert:
 
 The dock is a real remote, not part of the hologram: signs and words on the road, with no box, a dash of paint under the tool in hand. It is plain buttons, hidden until the game runs. With Bomb or Tornado chosen, a press on the scene places it there; picking either with the keyboard fires it at the centre of the content piece nearest the middle of the screen (among those whose centre is on screen, the middle itself when none is), since the middle is often an empty gap between columns; Escape goes back to Grab. Under reduced motion, or on a weak device, the Tornado is not offered.
 
-| Tool         | Effect                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------ |
-| Grab         | The default. Drag and throw a content piece, the monkey or his cigarette, later the drone. |
-| Bomb         | Place a bomb; it blows up after a short fuse.                                              |
-| Tornado      | A vortex that pulls pieces off the page and sweeps them around.                            |
-| Zero gravity | Everything floats until switched off.                                                      |
-| Rebuild      | The monkey puts the page back together, swimming if zero gravity is on.                    |
+| Tool         | Effect                                                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grab         | The default. Drag and throw a content piece, the monkey or his cigarette, later the drone. A link is taken by a move or by half a second of a still press; a shorter press follows it. |
+| Bomb         | Place a bomb; it blows up after a short fuse.                                                                                                                                          |
+| Tornado      | A vortex that pulls pieces off the page and sweeps them around.                                                                                                                        |
+| Zero gravity | Everything floats until switched off.                                                                                                                                                  |
+| Rebuild      | The monkey puts the page back together, swimming if zero gravity is on.                                                                                                                |
 
 ## Who does what to whom
 

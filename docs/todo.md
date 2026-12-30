@@ -35,6 +35,7 @@ He climbs to it wherever it lies, by the hologram too, and turns super-monkey on
 
 - When the picture goes out while he is on it, he falls. Today he is put back in front of the page where he is. It needs the drone's section. **M**
 - Taunting him brings super-monkey sooner: the cigarette waved about fast near him, for a while and not in one quick move, counts as a failed climb. Measure the hand's ordinary speeds first, so that a visitor who only carries it away doesn't set it off. **S**
+- Held still beside him at chest height, on the road, he stands there until he gives up: too low for the 30 px he snatches from, and what he picks up at hand excludes a held one. Seen at 320 by 568. **S**
 
 ## The tornado takes him
 

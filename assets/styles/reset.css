@@ -37,12 +37,14 @@ ol[class] {
     list-style: none;
 }
 
-/* !important: in a layer, it beats every later layer, so no block's transition survives this. */
+/* !important: in a layer, it beats every later layer, so no block's transition survives this.
+   0s, not a hair more: that would give every element a transition, still at its start when the game puts the
+   pieces back and measures them. */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
-        transition-duration: 0.01ms !important;
+        transition-duration: 0s !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
     }

@@ -407,6 +407,25 @@ describe('what it does of the others', () => {
         expect(onSeen).toHaveBeenCalledTimes(1);
     });
 
+    it('bolts even when it was drawn holding still a moment ago', () => {
+        live();
+        squirrel.come('one');
+        // It sits still from 1170 to 1820 ms, and is drawn there only once.
+        for (const time of [0, 250, 500, 750, 1000, 1200]) {
+            browser.frame(time);
+        }
+        expect(browser.pending).toBe(false);
+        browser.time = 1210;
+        squirrel.scare();
+        // Too soon to be drawn again: the loop has to go on all the same.
+        browser.frame(1216);
+        expect(browser.pending).toBe(true);
+        browser.frame(1240);
+        const from = x();
+        pass(300);
+        expect(x()).toBeLessThan(from - 20);
+    });
+
     it('is not scared in the leaves, where it is hidden already', () => {
         const run = {
             name: 'up',

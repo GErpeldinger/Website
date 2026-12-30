@@ -4,8 +4,6 @@ import { lay, loosen, positionOf } from '../physics/world_fixture';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import { pageOf, playOn, rob, sizes, topOf, type Played } from './playing';
 
-const LONG = { timeout: 60_000 };
-
 const saidOf = ({ names }: Played): string[] =>
     names('line.said')
         .map((payload) => (payload as { key: string }).key)
@@ -47,7 +45,7 @@ const robbedTwice = (
     return game;
 };
 
-describe('robbed twice within a minute', LONG, () => {
+describe('robbed twice within a minute', () => {
     it.each(['1280x800', '887x941', '375x812', '1920x1080', '320x568'])(
         'he goes up with it unlit, lights it there, smokes for a while and comes down (%s)',
         (size) => {

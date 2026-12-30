@@ -3,8 +3,6 @@ import type { GameTier } from '../../../../assets/game/tier/tier';
 import { roofOf } from '../../../../assets/game/physics/roof_way';
 import { layOn, pageOf, playOn, sizes, type Played } from './playing';
 
-// Sixteen games a kind, each of some thirty seconds.
-const LONG = { timeout: 60_000 };
 const GAMES = 16;
 const WINDOWS = ['1180x1080', '887x941', '1280x800', '1920x1080', '375x812'];
 // Those with a way up without the hologram.
@@ -33,7 +31,7 @@ const resized = (seed: number, { calm, tier, picture }: Kind): Played => {
     return game;
 };
 
-describe('a window that takes another size as he climbs', LONG, () => {
+describe('a window that takes another size as he climbs', () => {
     it.each<[string, Kind]>([
         ['full', { calm: false, tier: 'full', picture: true }],
         ['lite', { calm: false, tier: 'lite', picture: false }],

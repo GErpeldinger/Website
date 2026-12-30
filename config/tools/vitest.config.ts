@@ -12,12 +12,12 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 // folder runs too.
 const pure = `tests/assets/game/{${pureModules.join(',')}}/**/*.test.ts`;
 
-// Vitest fails a test after 5 s, which Stryker counts as a kill. On a busy machine the slow tests of a
-// survivor take that long, so under Stryker only its own, longer timeout (timeoutMS) ends a run.
+// A test that plays whole games or journeys takes seconds, and five times that on a busy CI machine: Vitest's 5 s
+// would fail it there. Stryker counts such a failure as a kill, so only its own timeout (timeoutMS) ends a run.
 const isMutating = process.env.STRYKER_MUTATOR_WORKER !== undefined;
 const patience = isMutating
     ? { testTimeout: 300_000, hookTimeout: 300_000 }
-    : {};
+    : { testTimeout: 120_000 };
 // Whole seeded games: each covers nearly all of the game, so nearly every mutant would replay them all.
 const games = isMutating ? ['tests/assets/game/play/**'] : [];
 

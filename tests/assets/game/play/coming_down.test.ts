@@ -64,7 +64,7 @@ const mostTries = (game: Played, done: () => boolean, s: number): number => {
 // Where on the road the hand lets go of it, from under him, in px.
 const ASIDE = [0, -30, 30, -120, 120];
 
-describe('his cigarette on the road under him', { timeout: 60_000 }, () => {
+describe('his cigarette on the road under him', () => {
     it.each(['375x812', '887x941', '1280x800', '1920x1080'])(
         'has him get down from the name or a roof, and light it (%s)',
         (size) => {

@@ -12,10 +12,6 @@ import {
     type Played,
 } from './playing';
 
-// A whole game for each piece of the page: a second or so alone, and more than the usual limit of 5 s on a busy
-// machine.
-const LONG = { timeout: 60_000 };
-
 const named = ({ page }: Played, text: string): Named => {
     const piece = page.specs.find((each) => each.text === text);
     if (!piece) {
@@ -86,7 +82,7 @@ const SHOWN = [
     '768x1080',
 ];
 
-describe('the cigarette laid on any piece', LONG, () => {
+describe('the cigarette laid on any piece', () => {
     it.each(SHOWN)(
         'is his by climbing wherever there is a way (%s)',
         (size) => {
@@ -196,7 +192,7 @@ describe('the cigarette laid on any piece', LONG, () => {
 // As much of him as his body, on the page: less in the picture, where he is smaller.
 const HALF = 20;
 
-describe('the page of a phone', LONG, () => {
+describe('the page of a phone', () => {
     it.each([
         ['left', 0],
         ['right', -1],
@@ -234,7 +230,7 @@ describe('the page of a phone', LONG, () => {
 
 // Taken from him where he sits on the last letter of the first name, and laid on another piece: he looks for
 // it where it lies, not where it was.
-describe('the cigarette taken from him up there', LONG, () => {
+describe('the cigarette taken from him up there', () => {
     it.each([
         ['887x941', 'E'],
         ['887x941', 'GitHub'],
@@ -273,7 +269,7 @@ describe('the cigarette taken from him up there', LONG, () => {
     );
 });
 
-describe('the cigarette held over him, not up on the page', LONG, () => {
+describe('the cigarette held over him, not up on the page', () => {
     // Where he stands, the hand stays 100 px to his side, over the road.
     const holdBeside = (game: Played, up: number): void => {
         const { world, monkey, page, tick } = game;
@@ -320,7 +316,7 @@ describe('the cigarette held over him, not up on the page', LONG, () => {
     );
 });
 
-describe('put down by the hand', LONG, () => {
+describe('put down by the hand', () => {
     it.each(['1280x800', '375x812'])(
         'he stands on any piece and keeps his cigarette (%s)',
         (size) => {
@@ -362,7 +358,7 @@ const reached = (size: string, picture: boolean): string => {
     return has === page.specs.length ? 'all' : has === 0 ? 'none' : 'some';
 };
 
-describe('the ways up, by the size of the window', LONG, () => {
+describe('the ways up, by the size of the window', () => {
     // The page is too far over the roof there: these windows are higher than any screen shows.
     const CUT_OFF = ['960x1366'];
     const LOW_ENOUGH = [

@@ -95,6 +95,8 @@ export type Shape = { color?: string } & (
     | { kind: 'rake'; from: Point; to: Point; count: number; height: number }
     | { kind: 'ring'; center: Point; radius: number; role: Role }
     | { kind: 'pipe'; points: Point[]; radius: number }
+    | ({ kind: 'pole' } & Pole)
+    | ({ kind: 'wire'; role: Role } & Wire)
     | { kind: 'grille'; rows: Pair[]; z: number }
     | { kind: 'text'; text: string; at: Point; height: number }
     | { kind: 'sign'; text: string; box: Rectangle; z: number }
@@ -133,6 +135,20 @@ export interface Opening {
     pane: string;
     leaf?: string;
     bars?: string;
+}
+
+// Not a `pipe`: nobody climbs it.
+export interface Pole {
+    foot: Point;
+    height: number;
+    radius: number;
+}
+
+// It hangs between its two ends, `sag` under the middle of them.
+export interface Wire {
+    from: Point;
+    to: Point;
+    sag: number;
 }
 
 // Trees of one kind.

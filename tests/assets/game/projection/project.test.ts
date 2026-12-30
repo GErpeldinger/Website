@@ -160,6 +160,17 @@ describe('project', () => {
                 radius: 0.1,
             },
         ],
+        ['pole', { kind: 'pole', foot: [0, 0, 0], height: 2, radius: 0.1 }],
+        [
+            'wire',
+            {
+                kind: 'wire',
+                role: 'edge',
+                from: [0, 2, 0],
+                to: [4, 2, 0],
+                sag: 0.3,
+            },
+        ],
         ['grille', { kind: 'grille', rows: [[0, 0.3]], z: 0.5 }],
         ['text', { kind: 'text', text: '6', at: [0, 0, 0], height: 1 }],
         ['sign', { kind: 'sign', text: '6', box: [0, 0, 1, 1], z: 0.5 }],

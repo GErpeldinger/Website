@@ -14,6 +14,7 @@ const sizes: Partial<Record<string, number>> = {
     from: 3,
     to: 3,
     at: 3,
+    foot: 3,
 };
 
 const required: Record<Shape['kind'], string[]> = {
@@ -24,6 +25,8 @@ const required: Record<Shape['kind'], string[]> = {
     rake: ['from', 'to', 'count', 'height'],
     ring: ['center', 'radius', 'role'],
     pipe: ['points', 'radius'],
+    pole: ['foot', 'height', 'radius'],
+    wire: ['from', 'to', 'sag', 'role'],
     grille: ['rows', 'z'],
     text: ['text', 'at', 'height'],
     sign: ['text', 'box', 'z'],

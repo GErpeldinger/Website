@@ -1719,6 +1719,92 @@
                     "light": 0.85
                 }
             ]
+        },
+        {
+            "name": "power line",
+            "color": "bark",
+            "narrow": -1.9,
+            "shapes": [
+                {
+                    "kind": "pole",
+                    "foot": [13.3, -0.2, -2.4],
+                    "height": 4.77,
+                    "radius": 0.1
+                },
+                {
+                    "kind": "wire",
+                    "role": "edge",
+                    "color": "curtain",
+                    "from": [13.3, 4.45, -2.4],
+                    "to": [-36, 5.414, -2.4],
+                    "sag": 0.9905
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.83, -2.4],
+                    "to": [-36, 4.891, -2.4],
+                    "sag": 1.0901
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.65, -2.4],
+                    "to": [-36, 4.711, -2.4],
+                    "sag": 1.0901
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.47, -2.4],
+                    "to": [-36, 4.531, -2.4],
+                    "sag": 1.0901
+                },
+                {
+                    "kind": "wire",
+                    "role": "edge",
+                    "color": "curtain",
+                    "from": [13.3, 4.45, -2.4],
+                    "to": [40, 4.45, -2.4],
+                    "sag": 0.29
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.83, -2.4],
+                    "to": [40, 3.83, -2.4],
+                    "sag": 0.319
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.65, -2.4],
+                    "to": [40, 3.65, -2.4],
+                    "sag": 0.319
+                },
+                {
+                    "kind": "wire",
+                    "role": "fine",
+                    "color": "white",
+                    "from": [13.3, 3.47, -2.4],
+                    "to": [40, 3.47, -2.4],
+                    "sag": 0.319
+                },
+                {
+                    "kind": "line",
+                    "role": "detail",
+                    "color": "white",
+                    "points": [
+                        [13.180000000000001, 3.83, -2.4],
+                        [13.180000000000001, 3.47, -2.4]
+                    ]
+                }
+            ]
         }
     ]
 }

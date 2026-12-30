@@ -18,9 +18,12 @@ describe('the house', () => {
                 { width, height, ground: height - strip },
                 HOUSE,
             );
-            // Without the wood behind it, and the floor.
+            // Without the wood behind it, the floor, and the line, which crosses the page.
             const objects = HOUSE.objects.filter(
-                ({ name }) => !['wood', 'tall trees', 'ground'].includes(name),
+                ({ name }) =>
+                    !['wood', 'tall trees', 'ground', 'power line'].includes(
+                        name,
+                    ),
             );
             const picture = project({ ...HOUSE, objects }, view);
             const places = [

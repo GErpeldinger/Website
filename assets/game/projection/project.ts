@@ -18,6 +18,7 @@ import {
     drawPine,
     drawPoplar,
 } from './shapes/plants';
+import { drawPole, drawWire } from './shapes/wire';
 import { add, type Point, type Polygon } from './vector';
 
 type Kind = Shape['kind'];
@@ -57,6 +58,8 @@ const drawings: { [K in Kind]: Drawing<K> } = {
     rake: drawRake,
     ring: drawRing,
     pipe: drawPipe,
+    pole: drawPole,
+    wire: drawWire,
     grille: (pen, { rows, z }, at) => {
         drawGrille(pen, { rows, at: add(at, [0, 0, z]) });
     },

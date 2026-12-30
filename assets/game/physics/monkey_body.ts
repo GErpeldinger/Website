@@ -1,5 +1,6 @@
 import { Body } from 'matter-js';
 import type { Point } from '../events/game_events';
+import { Airtime, type Landing } from './airtime';
 import {
     MONKEY_HEIGHT,
     monkeyAwayFilter,
@@ -27,21 +28,11 @@ const WEDGED_STEPS = 22;
 // throw.
 const HANGING_STEPS = 22;
 const HANGING = 2;
-// In the air for this many steps before touching down counts as a fall.
-const MIN_AIR_STEPS = 6;
-// Sent flying faster than a hop, he tumbles until he has stood for this many steps.
-const TUMBLE_SPEED = 10;
-const SETTLE_STEPS = 10;
 // His soles are on the floor, for a jump he means, within this of it on the page.
 const ON_FLOOR = 8;
 // Out of the background, he is back to his own size at this much a step: a quarter of a second from
 // the far end of the garden.
 const GROWTH = 0.035;
-
-export interface Landing {
-    // How fast he came down, in pixels per step.
-    speed: number;
-}
 
 interface Goal {
     x: number;
@@ -68,12 +59,7 @@ export class MonkeyBody {
     // The way he faces for a goal: it only turns once the goal is further than he can arrive
     // from, so that he does not flip while he swims straight up or down.
     #facing: -1 | 1 = 1;
-    #airSteps = 0;
-    #fall = 0;
-    #standing = 0;
-    #tumbling = false;
-    // Thrown by his own jump: fast, but he is not tumbling and its landing is no fall.
-    #leaping = false;
+    readonly #air = new Airtime();
     #supported = false;
     #weightless = false;
     // What his hands are on is loose: it takes him down.
@@ -150,7 +136,7 @@ export class MonkeyBody {
         if (this.#hanging ? !this.#carried : this.#goes) {
             return this.scale;
         }
-        return this.#leaping && !this.#flight ? this.spring : 1;
+        return this.leaping && !this.#flight ? this.spring : 1;
     }
 
     // No faster than he takes himself there: he swims, or he is on his legs, a hop or a step off the ground
@@ -160,8 +146,7 @@ export class MonkeyBody {
         const top = this.#goal?.speed ?? -1;
         return this.#weightless
             ? Math.hypot(velocity.x, velocity.y) <= top
-            : this.#airSteps < MIN_AIR_STEPS &&
-                  isStride(velocity, top, HOP * this.spring);
+            : !this.#air.isLong && isStride(velocity, top, HOP * this.spring);
     }
 
     // The y of the top of his head.
@@ -189,7 +174,7 @@ export class MonkeyBody {
 
     // In the air by his own jump, until he is on his feet again.
     get leaping(): boolean {
-        return this.#leaping;
+        return this.#air.leaping;
     }
 
     // Where he is walking to, until he arrives or is told to stop.
@@ -204,7 +189,7 @@ export class MonkeyBody {
 
     // Sent flying, and not on his feet again yet.
     get tumbling(): boolean {
-        return this.#tumbling;
+        return this.#air.tumbling;
     }
 
     // Flying, as super-monkey, until he is told to stop or a blast throws him.
@@ -330,7 +315,7 @@ export class MonkeyBody {
         }
         this.#goal = undefined;
         this.#hanging = false;
-        this.#tumbling = false;
+        this.#air.right();
         this.#flight = new Flight(to);
         this.passThrough(true);
     }
@@ -389,7 +374,7 @@ export class MonkeyBody {
     // Jumps: leaves his feet at this speed, in his own px per step, no longer walking anywhere.
     launch(vx: number, vy: number): void {
         this.#goal = undefined;
-        this.#leaping = true;
+        this.#air.leap();
         Body.setVelocity(this.body, {
             x: vx * this.spring,
             y: vy * this.spring,
@@ -401,7 +386,7 @@ export class MonkeyBody {
     struck(): void {
         this.#left = -Infinity;
         this.#hanging = false;
-        this.#leaping = false;
+        this.#air.thrown();
         this.#flight = undefined;
     }
 
@@ -477,32 +462,19 @@ export class MonkeyBody {
     afterStep(inHand: boolean): Landing | undefined {
         const held = inHand || this.#hanging;
         this.#comeBack(inHand || this.#walled || this.flying);
-        if (!held && !this.grounded) {
-            this.#standing = 0;
-            this.#tumbling ||=
-                !this.#leaping && this.body.speed >= TUMBLE_SPEED * this.spring;
-            this.#airSteps++;
-            this.#clearing();
-            this.#fall = Math.max(this.#fall, this.body.velocity.y);
-            return undefined;
+        if (held || this.grounded) {
+            return this.#air.land(held);
         }
-        const landed =
-            !held && this.#airSteps >= MIN_AIR_STEPS
-                ? { speed: this.#fall }
-                : undefined;
-        this.#airSteps = 0;
-        this.#fall = 0;
-        this.#leaping = false;
-        this.#standing++;
-        this.#tumbling &&= !held && this.#standing < SETTLE_STEPS;
-        return landed;
+        this.#air.fly(this.body, this.spring);
+        this.#clearing();
+        return undefined;
     }
 
     // No longer in front of the whole page: where he is held or floats, on the floor, or down from what he
     // left. Caught on the way by a loose piece, he goes down from that one anew.
     #comeBack(free: boolean): void {
         this.#returning &&= !free && !this.onFloor;
-        if (free || (this.grounded && (!this.leaving || this.#airSteps > 0))) {
+        if (free || (this.grounded && (!this.leaving || this.#air.began))) {
             this.#left = -Infinity;
         }
     }
@@ -525,7 +497,7 @@ export class MonkeyBody {
     // A flight is a leap of his: the drop that follows is neither a tumble nor a fall to be hurt by.
     #soar(flight: Flight): void {
         const { angle, position } = this.body;
-        this.#leaping = true;
+        this.#air.leap();
         this.#face(flight.to.x - position.x);
         const velocity = flight.next(position, this.#floor - this.#half);
         Body.setVelocity(this.body, velocity);

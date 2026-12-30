@@ -172,6 +172,7 @@ A development panel (`assets/game/director/`), opened and closed by a "Director"
   - `Ways` (`ways.ts`) finds the way (Decisions, "A way is found among edges"). `edges.ts` says what the edges are: the lines of the page (`rails.ts` for his hands, `places.ts` for his feet), the road, and the roofs of the picture (`roof_edges.ts`). `links.ts` says how he gets from one to another, and `whims.ts` what each costs him this time.
   - `OwnPage` (`own_page.ts`) is the page as he sees it, in his own px, as if it were smaller around him. `Climb` and `Grip` ask it for the pieces, the seats and the holds, and are the border: what they answer, and what is asked of them, is on the page. The way finding knows nothing of his size. `own_px.ts` and `own_ways.ts` convert a point, a piece, a goal and a way.
   - `Progress` (`progress.ts`) says whether he gets on, and when he is `blocked`.
+  - `Airtime` (`airtime.ts`) says what he does off the ground: he leaps, he tumbles, and how he lands.
   - `roof_way.ts`, `roof_legs.ts` and `courses.ts` place him along a way in the picture, and `leap_out.ts` brings him back from a roof to the page.
   - `Quarry` (`quarry.ts`) says of the cigarette whether it lies still, and whether he has a way to it.
   - `flight.ts` is super-monkey's speed towards a point, and `jerk.ts` how fast the hand pulls him away.

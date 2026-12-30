@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
-import { loosen, positionOf } from '../physics/world_fixture';
+import { lay, loosen, positionOf } from '../physics/world_fixture';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { pageOf, playOn, rob, topOf, type Played } from './playing';
+import { pageOf, playOn, rob, sizes, topOf, type Played } from './playing';
 
 const LONG = { timeout: 60_000 };
 
@@ -20,14 +20,21 @@ const isLit = ({ world }: Played): boolean => world.cigaretteState === 'lit';
 const isUp = ({ world, monkey }: Played): boolean =>
     monkey.away || world.climb.isUp;
 
+// Where he has a way up onto the page from the road, without the hologram.
+const PHONES = sizes.filter((size) => pageOf(size).bounds.width < 700);
+
 const OVER_HIM = { x: 27, y: -102 };
 
 const hasIt = (game: Played): boolean =>
     game.until(() => game.world.cigarette() === undefined, 8);
 
 // Robbed twice, the second time once he has it lit again: he has just taken it back.
-const robbedTwice = (size: string, seed = 5, calm = false): Played => {
-    const game = playOn(pageOf(size), seed, calm);
+const robbedTwice = (
+    size: string,
+    seed = 5,
+    { calm = false, picture = true } = {},
+): Played => {
+    const game = playOn(pageOf(size, picture), seed, calm);
     for (const turn of [1, 2]) {
         rob(game, OVER_HIM);
         expect(hasIt(game)).toBe(true);
@@ -64,7 +71,7 @@ describe('robbed twice within a minute', LONG, () => {
     );
 
     it('he stays there where he climbs nowhere: under reduced motion', () => {
-        const game = robbedTwice('1280x800', 5, true);
+        const game = robbedTwice('1280x800', 5, { calm: true });
         expect(saidOf(game)).toEqual(['snatched', 'snatched']);
         expect(game.until(() => isLit(game), 4)).toBe(true);
         expect(game.monkey.onFloor).toBe(true);
@@ -184,23 +191,37 @@ describe('robbed twice within a minute', LONG, () => {
     });
 
     it('he does not start over for ever down from there, with a fallen piece in his way', () => {
-        for (const seed of [2, 3, 8]) {
-            const game = robbedTwice('1280x800', seed);
-            expect(game.until(() => game.pose() === 'perch', 30)).toBe(true);
-            game.tick(60);
-            const letters = game.page.specs.filter(
-                ({ kind }) => kind === 'letter',
-            );
-            const { x = 0 } = letters[1] ?? {};
-            const y = letters[1] ? topOf(letters[1]) - 60 : 0;
-            game.drag(MONKEY, game.monkey.position, { x, y }, 30);
-            game.tick(30);
-            expect(game.world.seats.length).toBeGreaterThan(0);
-            loosen(game.world, 21);
-            game.tick(150 * 60);
-            expect(game.names('go.failed').length).toBeLessThan(5);
-            expect(game.errors).toEqual([]);
+        let caught = 0;
+        for (const size of PHONES) {
+            const { specs } = pageOf(size, false);
+            const [widest] = specs.toSorted((a, b) => b.width - a.width);
+            for (const link of specs.filter(({ kind }) => kind === 'link')) {
+                // No roof without the hologram: he sits on the name, and that piece lies across the links below.
+                const game = robbedTwice(size, 5, { picture: false });
+                const { world, monkey, names, until, errors } = game;
+                expect(until(() => game.pose() === 'perch', 30)).toBe(true);
+                expect(world.seats.length).toBeGreaterThan(0);
+                const { id = -1, height = 0 } = widest ?? {};
+                loosen(world, id);
+                const y = topOf(link) - height / 2 - 4;
+                lay(world, id, { x: link.x, y }, 0);
+                // It catches him where he lets go, and he climbs back up from it to the same place.
+                const isBack = (): boolean =>
+                    names('go.failed').some(
+                        (each) =>
+                            (each as { reason: string }).reason === 'too long',
+                    );
+                until(() => monkey.onFloor || isBack(), 90);
+                if (isBack()) {
+                    caught += 1;
+                    game.tick(60 * 60);
+                }
+                const what = `${size}, on ${link.text}`;
+                expect(names('go.failed').length, what).toBeLessThan(5);
+                expect(errors, what).toEqual([]);
+            }
         }
+        expect(caught).toBeGreaterThan(0);
     });
 
     it('brought down as he lights it, he goes up again and lights it there', () => {
@@ -219,8 +240,8 @@ describe('robbed twice within a minute', LONG, () => {
     });
 
     it('he gets down when his seat goes from under him', () => {
-        // No roof there: he sits on a piece.
-        const game = robbedTwice('320x568');
+        // No roof without the hologram: he sits on a piece.
+        const game = robbedTwice('320x568', 5, { picture: false });
         const { world, monkey, until, drag, pose } = game;
         expect(until(() => pose() === 'perch', 30)).toBe(true);
         game.tick(60);

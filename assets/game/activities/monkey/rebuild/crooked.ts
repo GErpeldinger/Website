@@ -5,15 +5,18 @@ import type { Steps } from './show_number';
 import { slip } from './slip';
 import { runUp } from './straighten';
 
-// A letter of the name, the one that belongs nearest to him, or another piece when he has none.
+// A letter, the one that belongs nearest to him, or another piece when he has none. Not a dot, which
+// looks the same however it leans.
 const pick = (
     pieces: readonly LoosePiece[],
     monkeyX: number,
 ): LoosePiece | undefined => {
     const away = ({ homeX }: LoosePiece): number => Math.abs(homeX - monkeyX);
-    return pieces.toSorted(
-        (a, b) => Number(b.letter) - Number(a.letter) || away(a) - away(b),
-    )[0];
+    return pieces
+        .filter(({ round }) => !round)
+        .toSorted(
+            (a, b) => Number(b.letter) - Number(a.letter) || away(a) - away(b),
+        )[0];
 };
 
 // It lands tilted. He sees it, runs up to it, jumps and slaps it straight.

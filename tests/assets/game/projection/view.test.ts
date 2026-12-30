@@ -89,7 +89,7 @@ describe('viewOf', () => {
         expect(low(1440, 450, [0, 0]).drone.x).toBe(316);
     });
 
-    it('puts the drone of the narrowest low pages beside the photo, clear of the dock', () => {
+    it('puts the drone of the narrowest low pages beside the name, clear of the dock', () => {
         const view = low(667, 375, [44, 30]);
         expect(view.drone).toEqual({ x: 667 - 30 - 140, y: 32, size: 84 });
         expect(view.center).toBeCloseTo(346.84);

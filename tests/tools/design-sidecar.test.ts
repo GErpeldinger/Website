@@ -219,15 +219,15 @@ describe('componentCss', () => {
     });
 
     it('gives a specimen the page reset, the body defaults and the focus ring', () => {
-        const css = componentCss('', configOf('Card'));
+        const css = componentCss('', configOf('Link Pill'));
         expect(css).toContain(
-            '.ds-card, .ds-card *, .ds-card *::before, .ds-card *::after { box-sizing: border-box; margin: 0; }',
+            '.ds-pill, .ds-pill *, .ds-pill *::before, .ds-pill *::after { box-sizing: border-box; margin: 0; }',
         );
         expect(css).toContain(
-            '.ds-card { color: var(--fg); font-family: var(--font); font-size: var(--step-0); font-weight: var(--weight-regular); line-height: 1.5; }',
+            '.ds-pill { color: var(--fg); font-family: var(--font); font-size: var(--step-0); font-weight: var(--weight-regular); line-height: 1.5; }',
         );
         expect(css).toContain(
-            '.ds-card:focus-visible, .ds-card :focus-visible { outline: 2px solid var(--accent);',
+            '.ds-pill:focus-visible, .ds-pill :focus-visible { outline: 2px solid var(--accent);',
         );
     });
 

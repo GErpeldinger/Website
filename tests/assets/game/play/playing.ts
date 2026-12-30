@@ -3,12 +3,10 @@ import { Clock } from '../../../../assets/game/clock/clock';
 import { EventBus } from '../../../../assets/game/events/event_bus';
 import type {
     GameEvents,
-    PieceKind,
     Point,
 } from '../../../../assets/game/events/game_events';
 import { senses } from '../../../../assets/game/monkey/senses';
 import { MonkeyMotor } from '../../../../assets/game/motor/monkey_motor';
-import { heightScaleOf, traitsOf } from '../../../../assets/game/physics/kinds';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
     CIGARETTE,
@@ -18,7 +16,6 @@ import {
     type Backdrop,
     type Bounds,
     type CigaretteView,
-    type PieceSpec,
 } from '../../../../assets/game/physics/world';
 import { aim } from '../../../../assets/game/ports/aim';
 import { catches } from '../../../../assets/game/ports/catches';
@@ -37,84 +34,12 @@ import { visitorPresence } from '../../../../assets/game/ports/visitor';
 import type { GameTier } from '../../../../assets/game/tier/tier';
 import { registered } from '../../../../assets/game/registry/behaviours';
 import type { Scenery } from '../../../../assets/game/ports/scenery';
-import measured from './pages.json';
-import { pictureOn } from './picture';
+import { pageOf, topOf, type Page } from './pages';
+
+export { pageOf, sizes, topOf, type Named } from './pages';
 
 // How long the page waits for a window to keep its size, in steps.
 const SETTLES = 12;
-
-type Box = readonly [number, number, number, number];
-
-// The French home page as a browser laid it out in some windows: each piece as its kind, its text and what else
-// it says of itself, and its box in each window (left, top, width, height). It stands for any page of that kind:
-// it needn't follow the real one.
-interface Measured {
-    pieces: [PieceKind, string, Record<string, string>?][];
-    pages: Record<
-        string,
-        {
-            width: number;
-            height: number;
-            floor: number;
-            boxes: Box[];
-            board: Box;
-            texts: Box[];
-        }
-    >;
-}
-
-const { pieces, pages } = measured as unknown as Measured;
-export const sizes = Object.keys(pages);
-
-export interface Named extends PieceSpec {
-    text: string;
-}
-
-export interface Page {
-    bounds: Bounds;
-    specs: Named[];
-    backdrop: Backdrop;
-}
-
-// The page in a window of that size, with the hologram or, where it can't run, the board as a piece.
-export const pageOf = (size: string, picture = true): Page => {
-    const page = pages[size];
-    if (!page) {
-        throw new Error(`No page was measured at ${size}.`);
-    }
-    const { width, height, floor, boxes, board, texts } = page;
-    const low =
-        width >= 640 && height <= 500 ? { left: 0, right: 0 } : undefined;
-    const all = pieces.flatMap(([kind, text, more], index) => {
-        const box = boxes[index];
-        return box ? [{ kind, text: text || 'the photo', more, box }] : [];
-    });
-    if (!picture) {
-        all.push({ kind: 'block', text: 'the board', more: {}, box: board });
-    }
-    return {
-        bounds: { width, floor },
-        specs: all.map(
-            ({ kind, text, more = {}, box: [left, top, wide, high] }, id) => ({
-                id,
-                kind,
-                text,
-                traits: traitsOf(kind, more),
-                x: left + wide / 2,
-                y: top + high / 2,
-                width: wide,
-                height: high * heightScaleOf(kind),
-            }),
-        ),
-        backdrop: {
-            ...(picture && pictureOn({ width, height, ground: floor, low })),
-            texts: texts.map(([x, y, wide, high]) => ({
-                min: { x, y },
-                max: { x: x + wide, y: y + high },
-            })),
-        },
-    };
-};
 
 // The same numbers for the same seed.
 const seeded = (seed: number): (() => number) => {
@@ -323,8 +248,6 @@ export const rob = ({ monkey, drag }: Played, { x, y }: Point): void => {
         throw new Error('He had none.');
     }
 };
-
-export const topOf = ({ y, height }: Named): number => y - height / 2;
 
 // He has lost his cigarette, and the visitor lays it on a piece before he gets it back.
 export const layOn = (

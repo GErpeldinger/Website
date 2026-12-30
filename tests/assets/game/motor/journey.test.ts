@@ -8,6 +8,16 @@ const PAGES: PageName[] = ['desktop', 'phone', 'small'];
 const onPage = (name: PageName): Harness =>
     setup({ ...homePage(name), monkeyAt: 200 });
 
+// He stands on the dot of an i as well as he can, and slides off it onto the letters beside.
+const isOnDot = (name: PageName, { x, y }: { x: number; y: number }): boolean =>
+    homePage(name).specs.some(
+        (piece) =>
+            piece.traits.round &&
+            piece.x === x &&
+            Math.abs(piece.y - piece.height / 2 - y) < 0.1,
+    );
+const SLIDE = 7;
+
 // Two lines over one another: he stands on the upper one only.
 const wall = [
     spec(1, 500, 520, { width: 200 }),
@@ -51,20 +61,18 @@ describe('a climb', () => {
                 expect(Math.abs(monkey.position.x - to.x)).toBeLessThan(12);
                 expect(heard('item.freed')).toEqual([]);
                 expect(heard('monkey.hit')).toEqual([]);
-                expect(world.seats.length > 0 || to.far).toBe(true);
+                expect(
+                    world.seats.length > 0 ||
+                        to.far === true ||
+                        isOnDot(name, to),
+                ).toBe(true);
             }
         },
     );
 
-    // On the desktop page, the last place is further from the first than he leaps.
-    it.each<[PageName, number]>([
-        ['desktop', 1],
-        ['phone', 0],
-        ['small', 0],
-    ])(
-        'goes from each place to the next, by the road where no leap gets there only (%s)',
-        (name, byRoad) => {
-            let onRoad = 0;
+    it.each(PAGES)(
+        'goes from each place to the next without going down to the road (%s)',
+        (name) => {
             const places = onPage(name).world.climb.perches.filter(
                 ({ far }) => far !== true,
             );
@@ -83,13 +91,16 @@ describe('a climb', () => {
                     wasOnRoad.push(monkey.onFloor);
                     return outcomes.length > 0;
                 }, 3000);
-                onRoad += wasOnRoad.includes(true) ? 1 : 0;
+                expect(wasOnRoad).not.toContain(true);
                 expect(outcomes).toEqual(['done']);
-                expect(monkey.soles.y).toBeCloseTo((to ?? from).y, -0.5);
+                const off = Math.abs(monkey.soles.y - (to ?? from).y);
+                const byDot = [from, to ?? from].some((at) =>
+                    isOnDot(name, at),
+                );
+                expect(off).toBeLessThan(byDot ? SLIDE : 1);
                 expect(heard('item.freed')).toEqual([]);
                 expect(heard('monkey.hit')).toEqual([]);
             }
-            expect(onRoad).toBe(byRoad);
         },
     );
 

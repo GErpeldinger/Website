@@ -12,7 +12,8 @@ const { alike, back, notice } = repertoire.typo;
 const areAlike = (a: LoosePiece, b: LoosePiece): boolean =>
     Math.abs(a.area - b.area) <= alike * Math.max(a.area, b.area);
 
-// The two letters closest to each other in the name, of those that do not look alike.
+// The two letters closest to each other, both of the name or both of the role, of those that do not look
+// alike. Half of an i is no letter: swapped, nobody would read a misspelling.
 export const pairOf = (
     pieces: readonly LoosePiece[],
 ): readonly LoosePiece[] => {
@@ -22,7 +23,7 @@ export const pairOf = (
     const pairs = letters.flatMap((a, index) =>
         letters
             .slice(index + 1)
-            .filter((b) => !areAlike(a, b))
+            .filter((b) => a.ofName === b.ofName && !areAlike(a, b))
             .map((b) => [a, b] as const),
     );
     return (

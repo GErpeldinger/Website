@@ -53,7 +53,7 @@ it('leads back to the home page, and is one link away from it', function (string
     $client = static::createClient();
 
     expect(legalPage($client, $locale)->filter("main a[href=\"/{$locale}/\"]")->count())->toBe(1)
-        ->and($client->request('GET', "/{$locale}/")->filter("main nav a[href=\"/{$locale}/legal\"]")->count())->toBe(1);
+        ->and($client->request('GET', "/{$locale}/")->filter("footer a[href=\"/{$locale}/legal\"]")->count())->toBe(1);
 })->with(['fr', 'en']);
 
 it('leads first to the form to write to the owner, and says what becomes of a message', function (string $locale, string $kept): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { CIGARETTE } from '../../../../assets/game/physics/world';
-import { loosen, put } from '../physics/world_fixture';
+import { lay, loosen, positionOf, put } from '../physics/world_fixture';
 import { pageOf, playOn, topOf, type Played } from './playing';
 
 interface Seat extends Point {
@@ -133,26 +133,53 @@ describe('his cigarette on the road under him', { timeout: 60_000 }, () => {
     );
 });
 
-describe('his cigarette back in his mouth on a text', () => {
-    it('has him light it where he is once a fallen piece has kept him up there', () => {
-        const game = playOn(pageOf('1920x1080'), 1);
-        const { world, monkey, page, tick, until, names } = game;
-        for (const id of [0, 21]) {
-            loosen(world, id);
+describe('his cigarette back in his mouth on a fallen piece', () => {
+    it('has him light it up there once it has kept him from getting down', () => {
+        const { specs } = pageOf('375x812');
+        const [widest] = specs.toSorted((a, b) => b.width - a.width);
+        const word = specs.find(({ text }) => text === 'web');
+        const link = specs.findLast(({ kind }) => kind === 'link');
+        const surname = specs.findIndex(({ text }) => text === 'E');
+        const letters = specs
+            .slice(0, surname)
+            .filter(({ kind }) => kind === 'letter');
+        let kept = 0;
+        for (const letter of letters) {
+            const game = playOn(pageOf('375x812'), 1);
+            const { world, monkey, tick, until, names, errors } = game;
+            // One lies across the links under the name, and he is on another, on top of the letter.
+            for (const [piece, on] of [
+                [widest, link],
+                [word, letter],
+            ]) {
+                if (!piece || !on) {
+                    throw new Error('It is not on the page any more.');
+                }
+                loosen(world, piece.id);
+                const y = topOf(on) - piece.height / 2 - 4;
+                lay(world, piece.id, { x: on.x, y }, 0);
+            }
+            tick(90);
+            const { x, y } = positionOf(world, word?.id ?? -1);
+            put(monkey, { x, y: y - (word?.height ?? 0) / 2 - 40 });
+            tick(60);
+            expect(monkey.onFloor, letter.text).toBe(false);
+            world.loseCigarette(1, 'hit');
+            const from = world.cigarette() ?? monkey.position;
+            const to = { x: monkey.position.x + 30, y: monkey.position.y };
+            game.drag(CIGARETTE, from, to, 20);
+            expect(
+                until(() => world.cigaretteState === 'lit', 25),
+                letter.text,
+            ).toBe(true);
+            // Neither a place to stay nor a way down.
+            if (names('go.failed').length >= 2) {
+                kept += 1;
+                expect(monkey.onFloor, letter.text).toBe(false);
+            }
+            expect(names('go.failed').length, letter.text).toBeLessThan(5);
+            expect(errors).toEqual([]);
         }
-        tick(90);
-        const letter = page.specs[2];
-        expect(letter?.kind).toBe('letter');
-        if (letter) {
-            put(monkey, { x: letter.x, y: topOf(letter) - 36 });
-        }
-        tick(60);
-        world.loseCigarette(1, 'hit');
-        const { x, y } = monkey.position;
-        const from = world.cigarette() ?? { x, y };
-        game.drag(CIGARETTE, from, { x: x + 40, y }, 20);
-        expect(until(() => world.cigaretteState === 'lit', 25)).toBe(true);
-        expect(names('go.failed').length).toBeLessThan(5);
-        expect(game.errors).toEqual([]);
+        expect(kept).toBeGreaterThan(0);
     });
 });

@@ -1,45 +1,22 @@
 /* Layout primitives: they place their children and style nothing else. */
 
-/* Two columns, one below 860px: as wide as its widest piece and centred, so a tablet isn't half empty. */
+/* The home page: as large as the scene, so that the shake that moves it takes nothing out of place,
+   with each thing where the tokens say. A press goes through it where it is empty. */
 .l-stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
-    gap: var(--space-xl) var(--space-2xl);
-    align-items: center;
-    width: 100%;
-    max-width: var(--page-width);
-    margin-inline: auto;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
 }
 
-@media (width <= 860px) {
-    .l-stage {
-        grid-template-columns: minmax(0, max-content);
-        row-gap: var(--space-m);
-        justify-content: center;
-    }
+.l-stage > * {
+    pointer-events: auto;
 }
 
-/* A short phone (blocks/board.css): as close as the pieces of a stack. */
-@media (width <= 480px) and (height <= 780px) {
-    .l-stage {
-        row-gap: var(--space-s);
-    }
-}
-
-/* Children one under the other, each as wide as its content. */
-.l-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-m);
-    align-items: flex-start;
-    min-width: 0;
-}
-
-/* Height is scarce on a phone, and what the content leaves shows the hologram. */
-@media (width <= 860px) {
-    .l-stack {
-        gap: var(--space-s);
-    }
+/* It holds the place of the board, which is a piece: those have no position of their own. Nor has this
+   one, the only thing in the flow: it would pass in front of the pieces flying over the board. */
+.l-board {
+    width: var(--board-width);
+    margin: var(--board-y) var(--board-right) 0 var(--board-left);
 }
 
 /* Children side by side, wrapping when the line is full. */
@@ -47,69 +24,4 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
-}
-
-/* A picture and its text: one above the other, and side by side below 860px, where height is scarce. */
-.l-aside {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-m);
-    align-items: flex-start;
-    width: 100%;
-}
-
-@media (width <= 860px) {
-    .l-aside {
-        flex-direction: row;
-        align-items: center;
-        max-width: var(--panel-width);
-    }
-
-    .l-aside > :first-child {
-        flex-shrink: 0;
-    }
-}
-
-/* A low page: the two columns of the desktop, side by side at the top, clear of the dock at their right. */
-@media (width >= 640px) and (height <= 500px) {
-    .l-stage {
-        grid-template-columns: max-content minmax(0, 1fr);
-        gap: 0 var(--space-l);
-        align-items: start;
-        justify-content: stretch;
-        max-width: none;
-        padding-inline-end: calc(var(--touch-size) + var(--space-l));
-    }
-
-    .l-stack {
-        gap: calc(var(--space-2xs) + var(--space-3xs));
-    }
-
-    .l-stage .l-cluster {
-        flex-wrap: nowrap;
-    }
-
-    .l-aside {
-        flex-direction: row;
-        gap: var(--space-s);
-        align-items: center;
-        max-width: var(--panel-width);
-    }
-
-    .l-aside > :first-child {
-        flex-shrink: 0;
-    }
-}
-
-/* The narrowest of them: the second column holds the picture or its text, not both. */
-@media (640px <= width < 740px) and (height <= 500px) {
-    .l-stage {
-        gap: 0 var(--space-m);
-    }
-
-    .l-aside {
-        flex-direction: column;
-        gap: calc(var(--space-2xs) + var(--space-3xs));
-        align-items: flex-start;
-    }
 }

@@ -9,8 +9,8 @@ grab:
     - 'That was pixel-perfect.'
     - 'Do you know how long that took me?'
     - 'OK. I’m taking notes.'
+name: 'That’s a person’s name, you know!'
 letter:
-    - 'That’s a person’s name, you know!'
     - 'There’s a letter missing now.'
     - 'Give that letter back.'
 link:

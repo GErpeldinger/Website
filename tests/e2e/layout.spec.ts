@@ -50,7 +50,11 @@ for (const path of homes) {
                 [...document.querySelectorAll('h1 > span')].map(
                     (word) =>
                         new Set(
-                            [...word.children].map((letter) =>
+                            [
+                                ...word.querySelectorAll(
+                                    '[data-physics="letter"]',
+                                ),
+                            ].map((letter) =>
                                 Math.round(letter.getBoundingClientRect().top),
                             ),
                         ).size,

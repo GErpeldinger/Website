@@ -61,7 +61,7 @@ describe('the crooked letter', () => {
         });
     });
 
-    it('is a letter of the name if he has one, or another light piece', () => {
+    it('is a letter if he has one, or another light piece', () => {
         const tilted = (...pieces: LoosePiece[]): unknown =>
             playing(crooked, pieces)?.[4];
 
@@ -78,6 +78,18 @@ describe('the crooked letter', () => {
         expect(tilted(light(1, 100), light(2, 500))).toMatchObject({
             pieces: [2],
         });
+    });
+
+    it('is no dot, which looks the same however it leans', () => {
+        const dot = { ...light(1, 410, false), round: true };
+
+        expect(
+            playing(crooked, [dot, light(2, 900, false)])?.[4],
+        ).toMatchObject({ pieces: [2] });
+        // Two of them go home as in any armful.
+        const dealt = playing(crooked, [dot, { ...dot, id: 2 }]);
+        expect(dealt).toHaveLength(5);
+        expect(dealt?.at(-1)).toBe(2);
     });
 
     it('goes straight home with the others once nothing weighs', () => {

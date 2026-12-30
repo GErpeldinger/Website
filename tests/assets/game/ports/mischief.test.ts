@@ -3,7 +3,7 @@ import { EventBus } from '../../../../assets/game/events/event_bus';
 import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { mischief } from '../../../../assets/game/ports/mischief';
 
-const block = { id: 0, kind: 'block' } as const;
+const block = { id: 0, kind: 'block', ofName: false } as const;
 const at = { x: 0, y: 0 };
 
 type Told = (events: EventBus<GameEvents>) => void;

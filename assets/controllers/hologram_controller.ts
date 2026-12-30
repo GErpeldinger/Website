@@ -154,6 +154,10 @@ export default class extends Controller<HTMLElement> {
                 time: this.#time,
                 reducedMotion: prefersReducedMotion(),
                 onShown: (scenery): void => {
+                    this.element.toggleAttribute(
+                        'data-lit',
+                        scenery !== undefined,
+                    );
                     game.showScenery(scenery);
                     project(game, scenery !== undefined);
                 },

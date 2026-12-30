@@ -119,7 +119,7 @@ describe('climbing', () => {
     });
 
     it.each([
-        ['"the photo"', { physics: 'block' }],
+        ['"a dot"', { physics: 'block' }],
         ['the house', { quiet: '' }],
     ])(
         'is as high as he can go with no way there, and says so: %s',

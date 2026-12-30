@@ -34,6 +34,16 @@ describe('taking a piece', () => {
         expect(events('item.grabbed')).toEqual([]);
     });
 
+    it('says when it is of the name', () => {
+        const { world, events } = setup({
+            specs: [spec(1, 500, 300, { ofName: true })],
+        });
+
+        world.grab(1, { x: 500, y: 300 });
+
+        expect(events('item.grabbed')).toMatchObject([{ ofName: true }]);
+    });
+
     it('pulls its middle, wherever it is held', () => {
         const hand = new Hand({
             bounds: { width: 1000, floor: 700 },
@@ -66,7 +76,7 @@ describe('taking a piece', () => {
             { id: 1, kind: 'block', by: 'grab' },
         ]);
         expect(events('item.grabbed')).toEqual([
-            { id: 1, kind: 'block', at: { x: 510, y: 305 } },
+            { id: 1, kind: 'block', at: { x: 510, y: 305 }, ofName: false },
         ]);
     });
 

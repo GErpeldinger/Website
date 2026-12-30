@@ -83,7 +83,13 @@ export type EndedBy = 'done' | 'interrupted' | 'failed' | 'stopped';
 export interface GameEvents {
     // A pinned piece came loose.
     'item.freed': { id: number; kind: PieceKind; by: FreedBy };
-    'item.grabbed': { id: number; kind: PieceKind; at: Point };
+    // `ofName`: it is of the owner's name, one of its letters or half of an i.
+    'item.grabbed': {
+        id: number;
+        kind: PieceKind;
+        at: Point;
+        ofName: boolean;
+    };
     // ... and it was flying home: the visitor caught it in the air. Said just before `item.grabbed`.
     'item.caught': { id: number; kind: PieceKind };
     // Let go slowly: put down rather than thrown.

@@ -106,7 +106,7 @@ const zoom = (page: Page): Promise<number> =>
     page.evaluate(() => window.visualViewport?.scale ?? 1);
 
 const LETTER = 'h1 [data-physics]';
-const LINK = '.pill[href*="github"]';
+const LINK = '.card[href*="github"]';
 // The tools are on the road, at the end of a page that scrolls: down for one, and back up with it.
 const pick = async (
     page: Page,
@@ -175,7 +175,7 @@ test.describe('a finger', () => {
     test('that moves on the monkey takes him, and the page stays', async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 390, height: 600 });
+        await page.setViewportSize({ width: 390, height: 500 });
         await open(page, '/fr/');
         await page.evaluate(() => {
             window.scrollTo(0, document.documentElement.scrollHeight);
@@ -220,7 +220,7 @@ test.describe('a finger', () => {
     test('scrolls from a piece and from the monkey with a bomb in hand, and places none', async ({
         page,
     }) => {
-        await page.setViewportSize({ width: 390, height: 560 });
+        await page.setViewportSize({ width: 390, height: 480 });
         await open(page, '/fr/');
         const fingers = await Fingers.on(page);
         await pick(page, fingers, 'bomb');
@@ -305,7 +305,7 @@ test.describe('a finger', () => {
     }) => {
         await open(page, '/fr/');
         const fingers = await Fingers.on(page);
-        const link = await middle(page, '.small-print');
+        const link = await middle(page, '.legal');
         await pick(page, fingers, 'bomb');
         await fingers.tap(link);
         await expect(page).toHaveURL(/\/fr\/legal$/);

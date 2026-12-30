@@ -171,7 +171,10 @@ describe('a piece sent home', () => {
         const lying = positionOf(world, 1);
         world.grab(1, lying);
         expect(heard).toEqual([
-            ['item.grabbed', { id: 1, kind: 'block', at: lying }],
+            [
+                'item.grabbed',
+                { id: 1, kind: 'block', at: lying, ofName: false },
+            ],
         ]);
         world.release({ x: 0, y: 0 });
         world.send(1, 'arc');
@@ -183,7 +186,10 @@ describe('a piece sent home', () => {
 
         expect(heard).toEqual([
             ['item.caught', { id: 1, kind: 'block' }],
-            ['item.grabbed', { id: 1, kind: 'block', at: flying }],
+            [
+                'item.grabbed',
+                { id: 1, kind: 'block', at: flying, ofName: false },
+            ],
         ]);
     });
 

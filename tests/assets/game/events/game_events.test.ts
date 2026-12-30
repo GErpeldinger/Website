@@ -15,6 +15,7 @@ it('gives a payload to the events that have something to say, and none to the ot
         id: number;
         kind: PieceKind;
         at: Point;
+        ofName: boolean;
     }>();
     expectTypeOf<GameEvents['monkey.left']>().toEqualTypeOf<{
         side: ExitSide;

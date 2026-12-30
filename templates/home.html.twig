@@ -1,39 +1,25 @@
 {% extends 'base.html.twig' %}
 
+{# Nothing else on the page says it before the game runs: what he does and, below, what the site is. #}
+{% block title %}{{ 'site.name'|trans }} – {{ 'home.role'|trans }}{% endblock %}
+
 {% block body %}
     <main class="l-stage" data-controller="game" data-game-lines-value="{{ game_lines(app.locale) }}">
         {# The static tier's message: the bundle hides it once the browser passes the feature checks. #}
         <p class="notice" data-game-target="fallback">{{ 'static'|trans({}, 'lines') }}</p>
 
-        <header class="l-stack">
-            <p class="u-step-1 u-text-greeting" data-quiet data-physics="block" data-weight="light">{{ 'home.greeting'|trans }}</p>
-            <h1 data-quiet>{{ include('partials/letters.html.twig', {text: 'site.name'|trans}) }}</h1>
-            <p class="u-step-2 u-weight-bold u-leading-tight" data-quiet>{{ include('partials/split.html.twig', {text: 'home.role'|trans}) }}</p>
-            <nav aria-label="{{ 'home.links'|trans }}">
-                <ul class="l-cluster">
-                    <li><a class="pill" href="https://www.linkedin.com/in/guillaumeerpeldinger/" data-physics="link">LinkedIn</a></li>
-                    <li><a class="pill" href="https://github.com/GErpeldinger" data-physics="link">GitHub</a></li>
-                    {# Not a piece of the game: nothing moves it, and no tool of the dock takes its click. #}
-                    <li><a class="small-print" href="{{ path('legal') }}" data-quiet data-out-of-play>{{ 'legal.link'|trans }}</a></li>
-                </ul>
-            </nav>
-        </header>
+        <h1 class="name" data-name>{{ include('partials/letters.html.twig', {text: 'site.name'|trans}) }}</h1>
+        <p class="role" data-quiet>{{ include('partials/split.html.twig', {text: 'home.role'|trans}) }}</p>
 
-        <div class="l-stack">
-            <div class="l-aside">
-                {# One file per screen density: the disc is about 120 px wide on every screen. #}
-                <div class="photo" data-physics="block" data-breakable="true" data-shape="round">
-                    <img
-                        src="/images/portrait-128.webp"
-                        srcset="/images/portrait-128.webp 1x, /images/portrait-256.webp 2x, /images/portrait-384.webp 3x"
-                        alt="{{ 'home.photo'|trans }}"
-                        width="128"
-                        height="128"
-                    >
-                </div>
-                <p class="card" data-physics="block" data-breakable="true">{{ 'home.intro'|trans }}</p>
-            </div>
+        <nav class="cards" aria-label="{{ 'home.links'|trans }}">
+            <ul>
+                {{ include('partials/card.html.twig', {href: 'https://www.linkedin.com/in/guillaumeerpeldinger/', icon: 'linkedin', label: 'LinkedIn'}) }}
+                {{ include('partials/card.html.twig', {href: 'https://github.com/GErpeldinger', icon: 'github', label: 'GitHub'}) }}
+                {{ include('partials/card.html.twig', {href: path('contact'), icon: 'mail', label: 'contact.title'|trans}) }}
+            </ul>
+        </nav>
 
+        <div class="l-board">
             {# Its totals are in the page; the controller then counts what this visitor does, and follows the hub.
                The hologram projects it while it is there: it is then no piece of the game. #}
             <section
@@ -69,7 +55,12 @@
         </div>
     </main>
 
-    {# The visitor's remote. Outside the game's root, which shakes: a fixed box would follow its transform. #}
+    {# Scenery, on the box at the end of the garden: no piece of the game, and under those that fall there. #}
+    <footer class="legal">
+        <a href="{{ path('legal') }}" data-out-of-play>{{ 'legal.link'|trans }}</a>
+    </footer>
+
+    {# The visitor's remote. Outside the game's root, which shakes. #}
     <aside
         class="dock"
         aria-label="{{ 'dock.label'|trans }}"

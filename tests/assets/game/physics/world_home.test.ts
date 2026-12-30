@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { MONKEY, type PieceSpec } from '../../../../assets/game/physics/world';
 import { homePage, type PageName } from './home_page';
-import { loosen, put, withMonkey } from './world_fixture';
+import { loosen, put, spec, withMonkey } from './world_fixture';
 
-const PAGES: PageName[] = ['desktop', 'phone', 'small'];
-
-// A letter's place has an open side at the ends of a line: he may stay there.
+// A letter's place has an open side at the ends of a line: he may stay there. Those of the role are too
+// narrow for him.
 const inside = (specs: PieceSpec[]): PieceSpec[] => {
-    const letters = specs.filter(({ kind }) => kind === 'letter');
+    const letters = specs.filter(
+        ({ kind, ofName }) => kind === 'letter' && ofName === true,
+    );
     return letters.filter(
         ({ y }, at) => letters[at - 1]?.y === y && letters[at + 1]?.y === y,
     );
@@ -15,12 +16,17 @@ const inside = (specs: PieceSpec[]): PieceSpec[] => {
 
 // The home page itself: the holes its letters leave, and where he may stand on them.
 describe('the monkey among the letters of the home page', () => {
-    it.each(PAGES)(
+    // The name is on one line on the desktop.
+    it.each<[PageName, number]>([
+        ['desktop', 16],
+        ['phone', 14],
+        ['small', 14],
+    ])(
         'comes down on an edge from the hole of each letter the hand slides him in (%s)',
-        (name) => {
+        (name, count) => {
             const page = homePage(name);
             const holes = inside(page.specs);
-            expect(holes).toHaveLength(16);
+            expect(holes).toHaveLength(count);
             for (const { id, x, y } of holes) {
                 const { world, monkey, events, advance } = withMonkey(page);
                 loosen(world, id);
@@ -52,9 +58,9 @@ describe('the monkey among the letters of the home page', () => {
     );
 
     it.each<[PageName, number, number]>([
-        ['desktop', 400, 132.4],
-        ['desktop', 590, 238.1],
-        ['phone', 200, 83.3],
+        ['desktop', 338, 106.2],
+        ['desktop', 570, 106.2],
+        ['phone', 192, 91.3],
     ])('rests on top of the name where he fits (%s, at %i)', (name, x, top) => {
         const { world, monkey, advance } = withMonkey(homePage(name));
         put(monkey, { x, y: top - 40 });
@@ -66,8 +72,10 @@ describe('the monkey among the letters of the home page', () => {
         expect(world.resting).toBe(true);
     });
 
-    it('stands on top of the greeting with his head out of the page', () => {
-        const { monkey, advance } = withMonkey(homePage('small'));
+    it('stands on a piece at the top with his head out of the page', () => {
+        const { monkey, advance } = withMonkey({
+            specs: [spec(1, 80, 25)],
+        });
         put(monkey, { x: 80, y: -28 });
 
         advance(120);

@@ -1,0 +1,61 @@
+/* The legal notice, one word a line, on the box at the far side of the road. It is scenery: what falls
+   lies in front of it, and takes the press. In the light of the hologram, the box is a dark front;
+   without it, a thin outline. */
+.legal {
+    position: absolute;
+    right: var(--legal-side);
+    bottom: calc(var(--ground-size) + var(--road-depth));
+    z-index: -1;
+    width: var(--legal-width);
+    height: var(--legal-height);
+    padding-top: var(--legal-lid);
+    color: var(--notice-ink);
+    font-size: var(--step-legal);
+    line-height: 1.05;
+    text-align: center;
+    transition: color var(--sky-fade);
+}
+
+/* All of the box is the link. */
+.legal > a {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    text-decoration: none;
+}
+
+/* Its lid, a little wider than its front, drawn over the link: it lets the press through. */
+.legal::before,
+.legal::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-3xs)) auto;
+    height: var(--legal-lid);
+    border: 1.5px solid;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.legal::after {
+    inset: var(--legal-lid) 0 0;
+    height: auto;
+    border-block: 0;
+}
+
+.backdrop[data-lit] ~ .legal {
+    color: var(--notice-lit);
+    background: linear-gradient(var(--notice-front) 0 0) 0 100% / 100%
+        calc(100% - var(--legal-lid)) no-repeat;
+}
+
+.backdrop[data-lit] ~ .legal::before,
+.backdrop[data-lit] ~ .legal::after {
+    content: none;
+}
+
+@media (hover: hover) {
+    .legal > a:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}

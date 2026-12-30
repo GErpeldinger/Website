@@ -1,17 +1,66 @@
-.card {
-    width: 100%;
-    max-width: var(--panel-width);
-    padding: var(--space-s) var(--space-m);
-    font-size: var(--step-0);
-    line-height: 1.35;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-m);
+/* The links: three cards held as one holds a hand, each a little under the next. */
+.cards {
+    position: absolute;
+    top: var(--cards-y);
+    left: var(--cards-x);
+    translate: -50%;
 }
 
-@media (width >= 640px) and (height <= 500px) {
+.cards > ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cards li + li {
+    margin-inline-start: var(--card-under);
+}
+
+.card {
+    display: grid;
+    place-items: center;
+    width: var(--card-width);
+    height: var(--touch-size);
+    color: var(--card-ink);
+    background: var(--card-blue);
+    border-radius: var(--radius-s);
+    box-shadow: -2px 2px 0 var(--card-edge);
+}
+
+/* Inside: the next card would hide a part of it. */
+.card:focus-visible {
+    outline: 3px solid var(--card-ink);
+    outline-offset: -4px;
+}
+
+/* In its place only: the game moves a piece along the axes of the page, which a turn would turn too. */
+.card:not([data-state='held'], [data-state='loose']) {
+    rotate: -3deg;
+}
+
+.cards li:nth-child(2) > .card {
+    background: var(--card-pale);
+}
+
+.cards li:nth-child(3) > .card {
+    background: var(--card-gold);
+}
+
+.cards li:nth-child(2) > .card:not([data-state='held'], [data-state='loose']) {
+    rotate: 2deg;
+}
+
+.cards li:nth-child(3) > .card:not([data-state='held'], [data-state='loose']) {
+    rotate: -2deg;
+}
+
+@media (forced-colors: active) {
     .card {
-        padding: calc(var(--space-2xs) + var(--space-3xs)) var(--space-s);
-        line-height: 1.25;
+        border: 1px solid LinkText;
+    }
+
+    .card:focus-visible {
+        outline-color: Highlight;
     }
 }

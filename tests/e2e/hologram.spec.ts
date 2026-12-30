@@ -271,7 +271,7 @@ const oneLetterOnly = async (page: Page, path: string): Promise<void> => {
         const response = await route.fetch();
         let letters = 0;
         const body = (await response.text()).replace(
-            /(aria-labelledby="board-title"\s+)?data-physics="(\w+)"/g,
+            /(aria-labelledby="board-title"\s+)?data-(?:physics|split)="(\w+)"/g,
             (piece: string, board: string | undefined, kind: string) =>
                 board || (kind === 'letter' && letters++ === 0) ? piece : '',
         );

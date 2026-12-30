@@ -20,7 +20,7 @@ function homePage(mixed $client, string $locale): Crawler
     return $client->request('GET', "/{$locale}/");
 }
 
-it('shows the name as the only heading, in each language', function (string $locale): void {
+it('shows the name as the only heading, and says what he does in the title, in each language', function (string $locale, string $title): void {
     /** @var KernelBrowser $client */
     $client = static::createClient();
     $crawler = $client->request('GET', "/{$locale}/");
@@ -29,8 +29,11 @@ it('shows the name as the only heading, in each language', function (string $loc
         ->and($crawler->filter('html')->attr('lang'))->toBe($locale)
         ->and($crawler->filter('h1')->count())->toBe(1)
         ->and($crawler->filter('h1')->text())->toBe('Guillaume Erpeldinger')
-        ->and($crawler->filter('title')->text())->toBe('Guillaume Erpeldinger');
-})->with(['fr', 'en']);
+        ->and($crawler->filter('title')->text())->toBe($title);
+})->with([
+    'fr' => ['fr', 'Guillaume Erpeldinger – Développeur web'],
+    'en' => ['en', 'Guillaume Erpeldinger – Web developer'],
+]);
 
 it('points the canonical link at itself and hreflang at each language', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
@@ -122,19 +125,21 @@ it('answers 404 for a language the site does not have', function (string $path):
     expect($client->getResponse()->getStatusCode())->toBe(404);
 })->with(['/de/', '/it/', '/english/']);
 
-it('reads the name as real text, a span per letter', function (string $locale): void {
+it('reads the name as real text, a span per letter and two for an i', function (string $locale): void {
     $crawler = homePage(static::createClient(), $locale);
     $h1 = $crawler->filter('h1');
-    $letters = $h1->filter('[data-physics="letter"]')->each(static fn (Crawler $letter): string => $letter->text());
+    $pieces = $h1->filter('[data-physics]')->each(static fn (Crawler $piece): string => $piece->text());
 
     expect($h1->text())->toBe('Guillaume Erpeldinger')
+        ->and($h1->attr('data-name'))->not->toBeNull()
         ->and($h1->attr('aria-label'))->toBeNull()
         ->and($h1->filter('[aria-hidden]')->count())->toBe(0)
-        ->and(implode('', $letters))->toBe('GuillaumeErpeldinger');
+        ->and($pieces)->toBe(['G', 'u', 'i', '', 'l', 'l', 'a', 'u', 'm', 'e', 'E', 'r', 'p', 'e', 'l', 'd', 'i', '', 'n', 'g', 'e', 'r'])
+        ->and($h1->filter('[data-shape="round"]')->each(static fn (Crawler $dot): string => $dot->text()))->toBe(['', '']);
 })->with(['fr', 'en']);
 
 it('writes the role a span per word and per letter, whose words are whole pieces for the script to split', function (string $locale, array $words, int $letters): void {
-    $role = homePage(static::createClient(), $locale)->filter('header [data-split]');
+    $role = homePage(static::createClient(), $locale)->filter('main [data-split]');
 
     expect($role->each(static fn (Crawler $word): string => $word->text()))->toBe($words)
         ->and($role->each(static fn (Crawler $word): bool => $word->attr('data-split') === $word->attr('data-physics')))->toBe([true, true])
@@ -154,49 +159,42 @@ it('shows every piece of content, in each language', function (string $locale, a
     }
 })->with([
     'fr' => ['fr', [
-        'Bonjour, je suis', 'Développeur web',
-        'Je construis des trucs avec de l’IA. Le singe les répare.',
+        'Guillaume Erpeldinger', 'Développeur web',
         'Le chantier, en direct', 'Bombes', 'Tornades', 'Lancers', 'Réparations',
     ]],
     'en' => ['en', [
-        "Hi, I'm", 'Web developer',
-        'I build things with AI. The monkey fixes them.',
+        'Guillaume Erpeldinger', 'Web developer',
         'The site, live', 'Bombs', 'Tornadoes', 'Throws', 'Repairs',
     ]],
 ]);
 
-it('describes the portrait, with a file of the right size for each screen density', function (string $locale, string $alt): void {
-    $portrait = homePage(static::createClient(), $locale)->filter('main .photo img');
-    $public = dirname(__DIR__, 3) . '/public';
-    $widths = [];
-    foreach (explode(', ', (string) $portrait->attr('srcset')) as $candidate) {
-        [$path, $density] = explode(' ', $candidate);
-        $widths[$density] = getimagesize($public . $path)[0] ?? null;
-    }
+it('links to LinkedIn, GitHub and the contact page from a navigation, three pieces with a name each', function (string $locale, array $names): void {
+    $cards = homePage(static::createClient(), $locale)->filter('main nav a[data-physics="link"]');
 
-    expect($portrait->attr('alt'))->toBe($alt)
-        ->and($widths)->toBe([
-            '1x' => 128,
-            '2x' => 256,
-            '3x' => 384,
-        ])
-        ->and($portrait->attr('src'))->toBe('/images/portrait-128.webp');
-})->with([
-    'fr' => ['fr', 'Portrait dessiné de Guillaume Erpeldinger'],
-    'en' => ['en', 'Drawn portrait of Guillaume Erpeldinger'],
-]);
-
-it('links to LinkedIn, GitHub and the legal page from a navigation', function (string $locale): void {
-    $crawler = homePage(static::createClient(), $locale);
-    $links = $crawler->filter('main nav a')->each(static fn (Crawler $link): ?string => $link->attr('href'));
-
-    expect($crawler->filter('main nav')->count())->toBe(1)
-        ->and($links)->toBe([
+    expect($cards->each(static fn (Crawler $card): string => $card->text()))->toBe($names)
+        ->and($cards->filter('svg[aria-hidden="true"]')->count())->toBe(3)
+        ->and($cards->each(static fn (Crawler $card): ?string => $card->attr('href')))->toBe([
             'https://www.linkedin.com/in/guillaumeerpeldinger/',
             'https://github.com/GErpeldinger',
-            "/{$locale}/legal",
+            "/{$locale}/contact",
         ]);
-})->with(['fr', 'en']);
+})->with([
+    'fr' => ['fr', ['LinkedIn', 'GitHub', 'M’écrire']],
+    'en' => ['en', ['LinkedIn', 'GitHub', 'Write to me']],
+]);
+
+it('puts the legal notice outside what the game moves, before the tools', function (string $locale, string $label): void {
+    $notice = homePage(static::createClient(), $locale)->filter('.scene > footer');
+
+    expect($notice->text())->toBe($label)
+        ->and($notice->filter('a')->attr('href'))->toBe("/{$locale}/legal")
+        ->and($notice->filter('[data-physics]')->count())->toBe(0)
+        ->and($notice->filter('a[data-out-of-play]')->count())->toBe(1)
+        ->and($notice->nextAll()->first()->attr('class'))->toBe('dock');
+})->with([
+    'fr' => ['fr', 'Mentions légales'],
+    'en' => ['en', 'Legal notice'],
+]);
 
 it('offers the dock as five labelled buttons, Grab pressed first, outside the game root', function (string $locale, array $labels): void {
     $crawler = homePage(static::createClient(), $locale);
@@ -345,12 +343,12 @@ it('uses only known physics values, and properties only on bodies', function (st
     }
 })->with(['fr', 'en']);
 
-it('marks the letters, the links and the content blocks as bodies', function (): void {
+it('marks the letters, the links, the words and the board as bodies', function (): void {
     $crawler = homePage(static::createClient(), 'en');
 
-    expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(20)
-        ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(2)
-        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(6);
+    expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(18)
+        ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(3)
+        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(7);
 });
 
 it('marks no more text than the hologram can dim behind', function (string $locale): void {

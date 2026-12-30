@@ -11,12 +11,13 @@ export const liesStill = ({
 
 // A loose piece as the monkey knows it, on a page whose floor is there.
 export const asLoose = (piece: Piece, floor: number): LoosePiece => {
-    const { id, kind, body, home, traits } = piece;
+    const { id, kind, ofName, body, home, traits } = piece;
     return {
         id,
         x: body.position.x,
         homeX: home.x,
         letter: kind === 'letter',
+        ofName,
         light: traits.weight === 'light',
         heavy: traits.weight === 'heavy',
         area: body.area,

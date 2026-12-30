@@ -65,6 +65,7 @@ export interface PieceInfo {
 export interface Piece {
     readonly id: number;
     readonly kind: PieceKind;
+    readonly ofName: boolean;
     readonly traits: Traits;
     // Upright.
     readonly width: number;
@@ -128,15 +129,12 @@ export class Pieces {
     }
 
     #add(spec: PieceSpec): void {
-        const { id, kind, traits, width, height, ink, x, y } = spec;
+        const { x, y, ink, ofName = false, ...said } = spec;
         const body = pieceBody(spec);
         const piece = {
-            id,
-            kind,
-            traits,
-            width,
-            height,
+            ...said,
             ink,
+            ofName,
             body,
             home: { x, y },
             pinned: true,
@@ -144,7 +142,7 @@ export class Pieces {
             turned: 0,
             taken: false,
         };
-        this.#pieces.set(id, piece);
+        this.#pieces.set(piece.id, piece);
         this.#pieceOf.set(body, piece);
         Composite.add(this.#options.space, body);
     }
@@ -281,7 +279,7 @@ export class Pieces {
         ) {
             return false;
         }
-        const { kind, body } = piece;
+        const { kind, ofName, body } = piece;
         const { events, hand } = this.#options;
         const caught = this.#deliveries.has(id);
         this.loosen(piece, 'grab');
@@ -303,7 +301,7 @@ export class Pieces {
         if (caught) {
             events.emit('item.caught', { id, kind });
         }
-        events.emit('item.grabbed', { id, kind, at: { x: at.x, y: at.y } });
+        events.emit('item.grabbed', { id, kind, at: { ...at }, ofName });
         return true;
     }
 

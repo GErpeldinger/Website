@@ -37,7 +37,14 @@ const base = (root: string): string =>
 // Keyed by the component's name in the sidecar.
 export const components: Record<string, ComponentConfig> = {
     'Link Pill': { file: 'pill.css', preamble: base('.ds-pill') },
-    Card: { file: 'card.css', preamble: base('.ds-card') },
+    Card: {
+        file: 'card.css',
+        preamble: base('.ds-cards'),
+        // The page places them: the specimen sits in the flow.
+        dropDeclarations: {
+            '.cards': ['position', 'top', 'left', 'translate'],
+        },
+    },
     'Live Board': {
         file: 'board.css',
         // The browser's h2 size, which elements.css sets.
@@ -51,7 +58,6 @@ export const components: Record<string, ComponentConfig> = {
         dropRules: ['.dock', '.dock:not([data-ready])'],
         setDeclarations: { '.dock-tools': { display: 'inline-flex' } },
     },
-    Photo: { file: 'photo.css', preamble: base('.ds-photo') },
     'Speech Bubble': {
         file: 'bubble.css',
         preamble: base('.ds-bubble'),

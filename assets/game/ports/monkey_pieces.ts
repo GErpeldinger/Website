@@ -4,8 +4,10 @@ export interface LoosePiece {
     readonly x: number;
     // Where it belongs.
     readonly homeX: number;
-    // One of the name. Their ids go up in reading order.
+    // One of a word of the page. Their ids go up in reading order.
     readonly letter: boolean;
+    // Of the owner's name: one of its letters, or half of an i, which is no letter.
+    readonly ofName: boolean;
     // He can throw it.
     readonly light: boolean;
     readonly heavy: boolean;

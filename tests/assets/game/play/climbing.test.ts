@@ -17,7 +17,7 @@ import {
 const LONG = { timeout: 60_000 };
 
 const named = ({ page }: Played, text: string): Named => {
-    const piece = page.specs.find((each) => each.text.startsWith(text));
+    const piece = page.specs.find((each) => each.text === text);
     if (!piece) {
         throw new Error(`Nothing says "${text}".`);
     }
@@ -38,10 +38,10 @@ const has =
 
 // At 887x941, nothing is in reach but by the house, and the leap out of it.
 it.each(['1280x800', '887x941', '375x812'])(
-    'goes and gets the cigarette the visitor takes and lays on the description, by climbing (%s)',
+    'goes and gets the cigarette the visitor takes and lays on a card, by climbing (%s)',
     (size) => {
-        const id = pageOf(size).specs.findIndex(({ text }) =>
-            text.startsWith('Je con'),
+        const id = pageOf(size).specs.findIndex(
+            ({ text }) => text === 'GitHub',
         );
         const game = layOn(size, id);
         const { monkey, world, until, names, errors } = game;
@@ -60,7 +60,7 @@ it.each(['1280x800', '887x941', '375x812'])(
         // Up there, not from the road, nor by jumping under it.
         expect(monkey.onFloor).toBe(false);
         expect(
-            Math.abs(monkey.position.y - topOf(named(game, 'Je con'))),
+            Math.abs(monkey.position.y - topOf(named(game, 'GitHub'))),
         ).toBeLessThan(60);
         expect(leaps).toBe(0);
         expect(isSuper(game)).toBe(false);
@@ -124,8 +124,8 @@ describe('the cigarette laid on any piece', LONG, () => {
     });
 
     it('is left up there, soon, by who is spared the great leaps and has no other way', () => {
-        const id = pageOf('1280x800').specs.findIndex(({ text }) =>
-            text.startsWith('Je con'),
+        const id = pageOf('1280x800').specs.findIndex(
+            ({ text }) => text === 'GitHub',
         );
         const game = layOn('1280x800', id, { calm: true });
         const { until, names, monkey } = game;
@@ -157,45 +157,50 @@ const HALF = 20;
 
 describe('the page of a phone', LONG, () => {
     it.each([
-        ['the photo', 'to its left'],
-        ['Je con', 'to its right'],
-    ])('has all of him in it while he goes after %s, %s', (text) => {
-        for (const steps of [20, 40, 60, 90]) {
-            const game = playOn(pageOf('375x812'), steps);
-            const { world, monkey, tick, page, until, drag } = game;
-            const piece = named(game, text);
-            let [left, right] = [Infinity, -Infinity];
-            const watch = (): void => {
-                const half = HALF * monkey.size;
-                left = Math.min(left, monkey.position.x - half);
-                right = Math.max(right, monkey.position.x + half);
-            };
-            world.loseCigarette(1, 'hit');
-            tick(18);
-            const from = world.cigarette();
-            if (from) {
-                const to = { x: piece.x, y: topOf(piece) - 8 };
-                drag(CIGARETTE, from, to, steps, watch);
+        ['left', 0],
+        ['right', -1],
+    ])(
+        'has all of him in it while he goes after the piece the furthest to the %s',
+        (_, end) => {
+            for (const steps of [20, 40, 60, 90]) {
+                const game = playOn(pageOf('375x812'), steps);
+                const { world, monkey, tick, page, until, drag } = game;
+                const piece = page.specs.toSorted((a, b) => a.x - b.x).at(end);
+                let [left, right] = [Infinity, -Infinity];
+                const watch = (): void => {
+                    const half = HALF * monkey.size;
+                    left = Math.min(left, monkey.position.x - half);
+                    right = Math.max(right, monkey.position.x + half);
+                };
+                world.loseCigarette(1, 'hit');
+                tick(18);
+                const from = world.cigarette();
+                if (from && piece) {
+                    const to = { x: piece.x, y: topOf(piece) - 8 };
+                    drag(CIGARETTE, from, to, steps, watch);
+                }
+                until(() => {
+                    watch();
+                    return has(game)();
+                }, 12);
+                expect(has(game)()).toBe(true);
+                expect(left).toBeGreaterThanOrEqual(-0.5);
+                expect(right).toBeLessThanOrEqual(page.bounds.width + 0.5);
             }
-            until(() => {
-                watch();
-                return has(game)();
-            }, 12);
-            expect(has(game)()).toBe(true);
-            expect(left).toBeGreaterThanOrEqual(-0.5);
-            expect(right).toBeLessThanOrEqual(page.bounds.width + 0.5);
-        }
-    });
+        },
+    );
 });
 
 // Taken from him where he sits on the last letter of the first name, and laid on another piece: he looks for
 // it where it lies, not where it was.
 describe('the cigarette taken from him up there', LONG, () => {
     it.each([
-        ['887x941', 'the photo'],
-        ['1280x800', 'the photo'],
-        ['1280x800', 'Je con'],
-        ['375x812', 'the photo'],
+        ['887x941', 'E'],
+        ['887x941', 'GitHub'],
+        ['1280x800', 'E'],
+        ['1280x800', 'GitHub'],
+        ['375x812', 'E'],
+        ['375x812', 'GitHub'],
     ])(
         'is his again without going down to the road (%s, on %s)',
         (size, text) => {
@@ -319,31 +324,44 @@ const reached = (size: string, picture: boolean): string => {
 describe('the ways up, by the size of the window', LONG, () => {
     // The page is too far over the roof there: these windows are higher than any screen shows.
     const CUT_OFF = ['960x1366'];
+    const LOW_ENOUGH = ['320x568', '375x812', '480x667', '700x812', '844x390'];
 
     it('lead to every piece with the hologram', () => {
         const none = sizes.filter((size) => reached(size, true) === 'none');
         expect(none.toSorted()).toEqual(CUT_OFF.toSorted());
     });
 
-    it('lead somewhere on most pages without it', () => {
-        const some = sizes.filter((size) => reached(size, false) !== 'none');
-        expect(some.length / sizes.length).toBeGreaterThan(0.58);
+    // On the others, the lowest piece is too high over the road.
+    it('lead to every piece without it on a phone, held either way, and to none on a larger page', () => {
+        const all = sizes.filter((size) => reached(size, false) === 'all');
+        expect(all.toSorted()).toEqual(LOW_ENOUGH.toSorted());
+        const some = sizes.filter((size) => reached(size, false) === 'some');
+        expect(some).toEqual([]);
     });
 });
 
-describe('the cigarette out of his reach, on a fallen piece in his way', () => {
+describe('the cigarette out of his reach, with a fallen piece in his way', () => {
     it('he grumbles at it from where he is stopped, and keeps trying', () => {
-        const game = playOn(pageOf('375x812'), 1);
-        const { world, monkey, tick, until, errors, names } = game;
-        for (const id of [10, 20, 23, 1, 25, 19]) {
-            loosen(world, id);
-        }
-        tick(90);
-        put(monkey, { x: 115, y: 693 });
+        // Without the hologram, nothing takes him up to the page there.
+        const game = playOn(pageOf('1280x800', false), 1);
+        const { world, monkey, page, tick, until, errors, names } = game;
+        const letter = named(game, 'm');
+        const link = named(game, 'GitHub');
+        // It has fallen on the road short of the link, and he is right against it.
+        const { floor } = page.bounds;
+        const at = { x: link.x - 150, y: floor - letter.height / 2 - 4 };
+        loosen(world, letter.id);
+        lay(world, letter.id, at, 0);
+        tick(60);
+        const { x } = positionOf(world, letter.id);
+        put(monkey, { x: x - letter.width / 2 - 22, y: floor - 35 });
         tick(5);
         world.loseCigarette(1, 'hit');
         const from = world.cigarette() ?? monkey.position;
-        game.drag(CIGARETTE, from, { x: 241, y: 590 }, 20);
+        const to = { x: link.x, y: topOf(link) - 8 };
+        game.drag(CIGARETTE, from, to, 20);
+        expect(until(() => world.quarry.isOutOfReach, 1)).toBe(true);
+        expect(world.inHisWay().length).toBeGreaterThan(0);
         const isGrumbling = (): boolean =>
             names('line.said').some(
                 (said) => (said as { key: string }).key === 'upThere',

@@ -267,6 +267,18 @@ describe('the hologram controller', () => {
         expect(showScenery).toHaveBeenLastCalledWith(undefined);
     });
 
+    it('says on the page that it is there, for what lies in its light', async () => {
+        const isLit = (): boolean => select('.backdrop').matches('[data-lit]');
+        play();
+        await settle();
+        expect(isLit()).toBe(false);
+
+        shown(true);
+        expect(isLit()).toBe(true);
+        shown(false);
+        expect(isLit()).toBe(false);
+    });
+
     it('brings in a board that was not seen yet, as part of the picture', async () => {
         play();
         await settle();

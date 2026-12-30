@@ -104,7 +104,7 @@ const nameOf = ({ x, y }: Perch): string => {
     if (!under) {
         return 'the house';
     }
-    return `"${under.textContent.trim() || 'the photo'}"`;
+    return `"${under.textContent.trim() || 'a dot'}"`;
 };
 
 const byHeight = (perches: readonly Perch[]): Perch[] =>

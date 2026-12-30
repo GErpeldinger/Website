@@ -88,7 +88,7 @@ type Trigger = 'item.freed' | 'item.dropped' | 'item.grabbed' | 'item.thrown';
 const payloads: Pick<GameEvents, Trigger> = {
     'item.freed': freed,
     'item.dropped': { id: 1, kind: 'block' },
-    'item.grabbed': { id: 1, kind: 'block', at: { x: 0, y: 0 } },
+    'item.grabbed': { id: 1, kind: 'block', at: { x: 0, y: 0 }, ofName: false },
     'item.thrown': { id: 1, kind: 'block', speed: 1 },
 };
 

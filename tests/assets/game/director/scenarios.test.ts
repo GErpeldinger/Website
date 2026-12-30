@@ -359,7 +359,7 @@ describe('the rehearsals', () => {
         expect(seen.at(-1)).toEqual(['pointerup', 200, 130]);
     });
 
-    it('Rebuild opening with the photo rolled home: has the hand drag it to the floor, alone', () => {
+    it('Rebuild opening with a dot rolled home: has the hand drag it to the floor, alone', () => {
         const { game } = setup();
         const frames = framesEvery(100);
         const elements = [{}, {}, { shape: 'round' }, {}, {}].map((data) =>
@@ -374,7 +374,7 @@ describe('the rehearsals', () => {
             vi.mocked(game.restore).mock.calls.map(([id]) => id);
 
         expect(
-            run('Rebuild opening with the photo rolled home', game),
+            run('Rebuild opening with a dot rolled home', game),
         ).toBeUndefined();
 
         // What lies under it falls too, or it would stay up there.
@@ -384,18 +384,18 @@ describe('the rehearsals', () => {
             frames.step(frames.pending());
         }
         expect(taken).toEqual([2]);
-        expect(moves.at(-1)).toEqual(['pointerup', -210, 300]);
+        expect(moves.at(-1)).toEqual(['pointerup', 210, 300]);
         expect(restored()).toEqual([0, 1, 0, 1, 3, 4]);
         expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({
             opener: 'roll',
         });
     });
 
-    it('Rebuild opening with the photo rolled home: says when there is no photo', () => {
+    it('Rebuild opening with a dot rolled home: says when there is no dot', () => {
         const { game } = setup();
 
-        expect(run('Rebuild opening with the photo rolled home', game)).toBe(
-            'There is no photo on the page.',
+        expect(run('Rebuild opening with a dot rolled home', game)).toBe(
+            'There is no dot on the page.',
         );
         expect(game.setZeroGravity).not.toHaveBeenCalled();
     });

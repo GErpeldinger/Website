@@ -34,7 +34,22 @@ describe('the letters to swap', () => {
         expect(ids(l, letter(4, 0, 0, 103))).toEqual([3, 4]);
     });
 
-    it('are letters', () => {
+    it('are both of the name, or neither', () => {
+        const ofName = (id: number): LoosePiece => ({
+            ...letter(id, 0, 0),
+            ofName: true,
+        });
+
+        expect(ids(ofName(2), letter(3, 0, 0), letter(7, 0, 0))).toEqual([
+            3, 7,
+        ]);
+        expect(ids(ofName(1), ofName(3), letter(4, 0, 0))).toEqual([1, 3]);
+        expect(ids(ofName(2), letter(3, 0, 0))).toEqual([]);
+    });
+
+    it('are letters, not the stem or the dot of an i', () => {
+        const stem = piece(2, 0, { area: 50, ofName: true });
+        expect(ids({ ...letter(1, 0, 0), ofName: true }, stem)).toEqual([]);
         expect(ids(letter(1, 0, 0), piece(2, 0, { area: 50 }))).toEqual([]);
         expect(ids()).toEqual([]);
     });

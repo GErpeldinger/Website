@@ -51,7 +51,7 @@
     display: none;
 }
 
-@media (width < 1400px) {
+@media (width < 1600px), (aspect-ratio < 16/9) {
     .sky [data-page='broad'] {
         display: none;
     }

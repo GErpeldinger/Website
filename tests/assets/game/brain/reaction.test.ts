@@ -12,7 +12,7 @@ import {
 
 const grabbed: Trigger = {
     name: 'item.grabbed',
-    payload: { id: 1, kind: 'letter', at: { x: 0, y: 0 } },
+    payload: { id: 1, kind: 'letter', at: { x: 0, y: 0 }, ofName: false },
 };
 
 const context = (trigger?: Trigger, fields = {}): Context => ({

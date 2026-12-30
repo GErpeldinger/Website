@@ -46,7 +46,7 @@ export interface RoofEdge {
     readonly way: RoofWay;
 }
 
-// A line of the place he can use: the letters of a word, a photo, the top of the board, the road.
+// A line of the place he can use: the letters of a word, a card, the top of the board, the road.
 export interface Edge {
     // A roof of the picture, behind the page: he gets there by its pipe, and out of it by a leap.
     readonly roof?: RoofEdge;

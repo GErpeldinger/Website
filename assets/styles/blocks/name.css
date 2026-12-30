@@ -1,0 +1,86 @@
+/* The name, and what he does. A word is placed by its baseline and its letters are the pieces: they
+   keep no place of their own, which being held would undo (exceptions.css). */
+.name {
+    font-size: var(--name-size);
+    font-weight: var(--weight-heavy);
+    line-height: 0.96;
+}
+
+/* The letter the stem stands for: only there for who reads it. */
+.stem > span {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.name > span {
+    position: absolute;
+    top: calc(var(--first-y) - var(--baseline) * var(--name-size));
+    left: var(--first-x);
+    white-space: nowrap;
+}
+
+.name > span + span {
+    top: calc(var(--last-y) - var(--baseline) * var(--name-size));
+    left: var(--last-x);
+}
+
+/* The i in two. */
+.stem,
+.dot {
+    display: inline-block;
+    background: var(--name);
+    transition: background-color var(--sky-fade);
+    print-color-adjust: exact;
+}
+
+.stem {
+    width: var(--stem-width);
+    height: var(--stem-height);
+    margin: var(--stem-room);
+    border-radius: var(--stem-round);
+}
+
+.tittle {
+    position: absolute;
+    top: var(--dot-top);
+    width: var(--dot);
+    height: var(--dot);
+    margin-left: var(--dot-back);
+}
+
+.dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-round);
+}
+
+/* Small for a finger, even for a mouse: a press takes it from around. */
+.dot::after {
+    content: '';
+    position: absolute;
+    inset: var(--dot-grip);
+    border-radius: var(--radius-round);
+}
+
+.role {
+    position: absolute;
+    top: calc(var(--role-y) - (var(--baseline) + 0.045) * var(--role-size));
+    left: var(--role-x);
+    color: var(--name);
+    font-size: var(--role-size);
+    font-weight: var(--weight-bold);
+    line-height: 1.05;
+    white-space: nowrap;
+    transition: color var(--sky-fade);
+}
+
+/* Forced colors drop every fill, and these two are nothing else. */
+@media (forced-colors: active) {
+    .stem,
+    .dot {
+        forced-color-adjust: none;
+        background: CanvasText;
+    }
+}

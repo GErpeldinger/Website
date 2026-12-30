@@ -74,7 +74,7 @@ denied)
 	own 403 "$3"
 	own 403 "$stylesheet/../${3##*/}" --path-as-is
 	own 403 "$stylesheet%2F..%2F${3##*/}" --path-as-is
-	page 403 fr /images/portrait-128.webp
+	page 403 fr /images/share-fr.jpg
 	page 403 fr /favicon.svg
 	own 403 /counts
 	own 403 '/.well-known/mercure?match=board'

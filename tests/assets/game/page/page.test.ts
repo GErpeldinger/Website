@@ -126,6 +126,18 @@ describe('measurePieces', () => {
         ]);
     });
 
+    it('knows which pieces are of the name', () => {
+        measured(
+            `<h1 data-name><span id="a" data-physics="block">i</span></h1>
+             <p id="b" data-physics="letter">D</p>`,
+            { '#a': rect(0, 0, 50, 50), '#b': rect(0, 0, 50, 50) },
+        );
+
+        const { specs } = measurePieces(document.body, { x: 0, y: 0 });
+
+        expect(specs.map(({ ofName }) => ofName)).toEqual([true, undefined]);
+    });
+
     it('pins every piece before measuring any, so the states styles are in place', () => {
         measured(
             `<p id="a" data-physics="block">A</p>

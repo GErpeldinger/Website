@@ -16,7 +16,7 @@ describe('grabbing and throwing', () => {
             { id: 0, kind: 'block', by: 'grab' },
         ]);
         expect(heard('item.grabbed')).toEqual([
-            { id: 0, kind: 'block', at: { x: 500, y: 300 } },
+            { id: 0, kind: 'block', at: { x: 500, y: 300 }, ofName: false },
         ]);
         expect(block.dataset.state).toBe('held');
 

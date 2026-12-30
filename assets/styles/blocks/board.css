@@ -3,8 +3,6 @@
 .board {
     --flash: var(--hat);
 
-    width: 100%;
-    max-width: var(--panel-width);
     padding: var(--space-s) var(--space-m);
     background: var(--ground);
     border: 2px solid var(--hat);
@@ -117,7 +115,6 @@
 /* Two by two, the label over the number: half as high, which leaves the house its room. */
 @media (width <= 860px) {
     .board {
-        max-width: none;
         padding-inline: var(--space-s);
     }
 
@@ -205,7 +202,6 @@
 
 @media (width >= 640px) and (height <= 500px) {
     .board {
-        max-width: var(--panel-width);
         padding: calc(var(--space-2xs) + var(--space-3xs)) var(--space-s);
     }
 

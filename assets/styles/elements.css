@@ -35,17 +35,7 @@ a {
 
 h1 {
     color: var(--name);
-    font-size: var(--step-name);
-    font-weight: var(--weight-heavy);
-    line-height: 0.96;
-    letter-spacing: -0.02em;
     transition: color var(--sky-fade);
-}
-
-/* The name reads one word per line, and a word never breaks between its letters. */
-h1 > span {
-    display: block;
-    white-space: nowrap;
 }
 
 h2 {

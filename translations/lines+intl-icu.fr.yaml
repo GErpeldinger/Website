@@ -9,8 +9,8 @@ grab:
     - 'C’était aligné au pixel près.'
     - 'Tu sais combien de temps ça m’a pris ?'
     - 'OK. Je note.'
+name: 'C’est son nom, quand même !'
 letter:
-    - 'C’est son nom, quand même !'
     - 'Il manque une lettre, là.'
     - 'Rends cette lettre.'
 link:

@@ -18,9 +18,31 @@ const at = { x: 10, y: 20 };
 describe('the monkey comments on the visitor', () => {
     it('says a grab line for any piece', () => {
         expect(
-            said('item.grabbed', { id: 1, kind: 'block', at }, () => 0.99),
+            said(
+                'item.grabbed',
+                { id: 1, kind: 'block', at, ofName: false },
+                () => 0.99,
+            ),
         ).toEqual(['grab']);
     });
+
+    it.each([
+        ['a letter', 'letter'],
+        ['a stem or a dot', 'block'],
+    ] as const)(
+        'says of %s of the name that it is a name 1 time in 5, or a line for any letter or any piece',
+        (_, kind) => {
+            const payload = { id: 1, kind, at, ofName: true };
+            const at0 = (roll: number): string[] =>
+                said('item.grabbed', payload, () => roll);
+            expect(at0(0)).toEqual(['name']);
+            expect(at0(0.19)).toEqual(['name']);
+            expect(at0(0.2)).toEqual(['letter']);
+            expect(at0(0.59)).toEqual(['letter']);
+            expect(at0(0.6)).toEqual(['grab']);
+            expect(at0(0.99)).toEqual(['grab']);
+        },
+    );
 
     it.each([
         ['letter', 'letter'],
@@ -28,7 +50,7 @@ describe('the monkey comments on the visitor', () => {
     ] as const)(
         'says the %s line 3 times in 5 for that kind, the general one otherwise',
         (kind, line) => {
-            const payload = { id: 1, kind, at };
+            const payload = { id: 1, kind, at, ofName: false };
             expect(said('item.grabbed', payload, () => 0)).toEqual([line]);
             expect(said('item.grabbed', payload, () => 0.59)).toEqual([line]);
             expect(said('item.grabbed', payload, () => 0.6)).toEqual(['grab']);
@@ -59,7 +81,12 @@ describe('the monkey comments on the visitor', () => {
     it('answers being grabbed even right after another line', () => {
         const { events, log } = stage({ comments });
 
-        events.emit('item.grabbed', { id: 1, kind: 'block', at });
+        events.emit('item.grabbed', {
+            id: 1,
+            kind: 'block',
+            at,
+            ofName: false,
+        });
         events.emit('monkey.grabbed', { at });
 
         expect(log.filter((entry) => !/^[+-]/u.test(entry))).toEqual([

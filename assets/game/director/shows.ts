@@ -15,7 +15,7 @@ const openers: Record<RebuildNumber, string> = {
     stomp: 'a stomp',
     armful: 'an armful',
     kick: 'a kick run',
-    roll: 'the photo rolled home',
+    roll: 'a dot rolled home',
     throw: 'a throw',
     carry: 'a plain carry',
 };

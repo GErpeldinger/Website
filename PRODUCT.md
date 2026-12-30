@@ -45,14 +45,14 @@ The page _is_ the game: the physics pieces are the real content elements, readab
 ## Brand Commitments
 
 - **Name and role:** Guillaume Erpeldinger, "Web developer".
-- **The owner's voice is sober.** His own text (role, intro) is plain and professional, and contrasts with the monkey; it never jokes.
+- **The owner's voice is sober.** His own text (role, legal page) is plain and professional, and contrasts with the monkey; it never jokes.
 - **The monkey is the only humorous voice**, cheeky and dry, in French and English. He is the owner's avatar, redrawn as an original design: sunglasses, cigarette, a gold Zippo like the owner's own, a dark hoodie with a small `>_` print ("a dev, not a sheriff"). His look and why are in [docs/monkey-art.md](docs/monkey-art.md).
 - **Tropes, not borrowed IP:** the caped super-monkey and the golden-haired rage form are drawn as tropes only: no Superman shield or colours, no "Saiyan" or "Kamehameha" names on the public site.
 - **The rest of the cast:** Naïa, the owner's cat; the monkey's red car, with no make or model; airliners, high in the sky.
 
 ## Evidence on Hand
 
-- Real: the name, the role, the drawn portrait, the one-line intro, the LinkedIn and GitHub links, the anonymous live counters.
+- Real: the name, the role, the LinkedIn, GitHub and contact links, the anonymous live counters.
 - Absent on purpose: projects, case studies, career history, clients, testimonials, stack lists. Do not invent any.
 - References: the playable prototype (private artifact, linked from `.claude/CLAUDE.md`) for feel and timings; the old site on the `dev` branch for spirit only.
 

@@ -10,9 +10,9 @@ Setup that two test files need lives in `tests/assets/`, in a file without `.tes
 - `game/game_fixture.ts`: the whole game on a small page (`play`), frame by frame, with what its bus said (`heard`). `game.test.ts` tests how it starts, resizes and stops; the `game_*.test.ts` next to it, one per part of the game, what the parts do together.
 - `game/clock/pass.ts`: letting game time go by.
 - `game/brain/brain_fixture.ts`: a Brain with behaviours made for the test (`behaviour`, `steps`, `saying`, `fire`).
-- `game/physics/world_fixture.ts`: a page and its physics world, with the monkey or his cigarette when asked, and what the visitor or a move does to a piece (`loosen`, `lay`). `home_page.ts` holds the home page's own boxes at three sizes, for what depends on its letters.
+- `game/physics/world_fixture.ts`: a page and its physics world, with the monkey or his cigarette when asked, and what the visitor or a move does to a piece (`loosen`, `lay`). `home_page.ts` gives the home page itself at three sizes, for what depends on its letters.
 - `game/physics/ledges_fixture.ts` and `game/physics/roofs.ts`: a pinned piece by its left and its top, and a picture with three ways onto roofs, for the way finding; `sampled.ts` writes a move down as a few points. `game/projection/deep_scene.ts` is a scene made up for the ways up, whose metre is 100 px.
-- `game/play/playing.ts`: the whole game on a page of a given size, in seeded games (`pages.json`, measured pages; they stand for any page of that kind and need not follow the real one).
+- `game/play/playing.ts`: the whole game on a page of a given size, in seeded games (`pages.ts` and `pages.json`: the home page's boxes as Chrome lays it out in fifteen windows, measured again when its composition changes).
 - `game/motor/motor_fixture.ts`: the Motor driving the monkey in that world, frame by frame (`ask`, `carryOut`, `until`), and the scenes its moves start from (`carrying`, `lifting`, `throwing`).
 - `game/activities/monkey/stage.ts`: the monkey's Brain with his real behaviours, on a `FakeMotor`.
 - `game/activities/monkey/acting.ts`: the same without a Brain, for the steps a behaviour is made of: what the world says (`knowing`), what they act on (`acting`), and what they ask for, to the end (`play`) or one step at a time in a world that changes (`answering`).

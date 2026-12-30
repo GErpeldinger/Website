@@ -4,34 +4,33 @@ How the monkey puts the page back together. The design; what runs today is in [a
 
 It is directed like a short circus number, not a series of random moves:
 
-1. **Letters come home in crowds.** 20 of the 27 pieces are letters: a move drawn per piece would show the same throw 20 times. The unit of variety is the _number_, which sends 3 to 9 letters.
+1. **Letters come home in crowds.** Of the 39 pieces of a wide page, 32 are letters and 4 the halves of an i: a move drawn per piece would show the same throw all along. The unit of variety is the _number_, which sends 3 to 9 letters.
 2. **A fixed shape, variable contents:** opener, letters, middleweights, the board, finale.
 3. **One engine primitive:** a piece is sent home and flies there by itself while he moves on.
 4. **What people notice never repeats back to back,** by construction.
 
-After a bomb (27 pieces, 1280 by 800): 8 pieces home by 3 s, the page whole in about 18 s, then up to 2 s of finale.
+After three bombs (32 of the 39 pieces loose, 1280 by 800): 10 pieces home by 3 s, the page whole in about 18 s, then up to 2 s of finale.
 
 ## The numbers
 
-| Class  | Pieces today   | Rule                                        | Moves                                                                                      |
-| ------ | -------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Letter | the name       | kind `letter`                               | stomp, armful, frisbee, kick run, whistle                                                  |
-| Sign   | greeting, role | `block`, light                              | helicopter throw, shouldered                                                               |
-| Pill   | the links      | kind `link`                                 | kicked up, one under each arm                                                              |
-| Wheel  | photo          | `data-shape="round"`                        | rolled along the floor, hops up at the end                                                 |
-| Slab   | intro          | `block`, heavy                              | overhead, slower, knees bent                                                               |
-| Haul   | board          | `block`, heavy, the largest over a set size | dragged, a failed heave, "On three. One, two… Hang on.", heaved: never thrown, always last |
+| Class  | Pieces today                          | Rule                                        | Moves                                                                                      |
+| ------ | ------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Letter | the name, the role                    | kind `letter`                               | stomp, armful, frisbee, kick run, whistle                                                  |
+| Sign   | a stem, a word of the role on a phone | `block`, light                              | helicopter throw, shouldered                                                               |
+| Pill   | the cards                             | kind `link`                                 | kicked up, one under each arm                                                              |
+| Wheel  | the dots of the i                     | `data-shape="round"`                        | rolled along the floor, hops up at the end                                                 |
+| Haul   | board                                 | `block`, heavy, the largest over a set size | dragged, a failed heave, "On three. One, two… Hang on.", heaved: never thrown, always last |
 
 - **Stomp:** he jumps; on landing, up to 9 light pieces within 250 px bounce up and fly home, 60 ms apart. Needs 4 of them.
 - **Armful:** 3 to 5 light pieces within 400 px, scooped on the run into a wobbling stack, then dealt home like cards, 100 ms apart. The last 5 light pieces or fewer need only be 2, at any distance: one trip rather than one each.
 - **Frisbee:** flat, spinning, curving in. Needs 180 px across.
 - **Kick run:** three light pieces booted home from the floor on the run, one swing of the leg each.
-- **Roll:** the photo, on the floor and 120 px from home or more, kicked from behind.
-- **Whistle:** he whistles through his fingers, and the loose letters stand up and hop home in reading order, 70 ms apart. A rare number: about 1 full show in 8, never the first of a page, and it needs 8 letters that lie still: right after a blast, most would fly home from the air, and nothing would stand up. It comes first, while they all lie there, and its line takes the place of the opening one.
+- **Roll:** a dot, on the floor and 120 px from home or more, kicked from behind.
+- **Whistle:** he whistles through his fingers, and the loose letters stand up and hop home in reading order, 70 ms apart, the stem and the dot of an i with them. A rare number: about 1 full show in 8, never the first of a page, and it needs 8 letters that lie still: right after a blast, most would fly home from the air, and nothing would stand up. It comes first, while they all lie there, and its line takes the place of the opening one.
 - **Landings:** each piece squashes for 180 ms and nudges its neighbours.
 - **The board:** an edge lifted twice while he counts, then heaved (always the first of a page); one heave, a failure, then carried; or, when it lies 40 to 400 px from under its home, pulled there by the edge and heaved. In full it has a pause; in short, none. A phone's board fills the width: he strains at it from the wall, and never drags it, as it is always under its home. Over 40,000 square px (the board has 62,000 at 320 px wide and 72,000 at 1280, the next block 27,000).
 - **Finales,** from 6 pieces on: he frames the page with his hands (1.8 s, and always the first of a page); the forgotten letter, flicked in over his shoulder without looking; dusts his hands and lights up (2 s); a bow (1.6 s). Each has its line. In zero gravity, always the frame.
-- **Mishaps,** one at most, once half the page is home, in 3 full shows out of 10: the typo (the two closest letters of an armful swapped, noticed, fixed: 1 in 20), a crooked letter slapped straight, the stack topples. Each is an armful that ends otherwise, and costs 1 to 2 s.
+- **Mishaps,** one at most, once half the page is home, in 3 full shows out of 10: the typo (the two closest letters of an armful, both of the name or both of the role, swapped, noticed, fixed: 1 in 20), a crooked letter slapped straight (never a dot: it would look straight), the stack topples. Each is an armful that ends otherwise, and costs 1 to 2 s.
 - **What he put back badly** on the way to his cigarette, crooked or upside down, he slaps straight once nothing is loose, before the board: the gesture of the crooked letter, about 1.5 s each, in a pressed rebuild and in his own tidying.
 
 The show scales to the job: one piece gets a look and one neat move; 2 to 5 get no opener and no struggle; 6 to 14 an opener if 4 light pieces are close, and a short board; 15 or more the full show.
@@ -76,8 +75,8 @@ Until the page is whole, medians in s, from the real world, body and Motor stepp
 - **Groups, not single throws.** Letters thrown one by one give 21.0 s, armfuls 19.3 s, an opening stomp 18.3 s: he still walks to every piece, so time falls when one action sends many.
 - **About 18 s, then the finale.** Under 15 s would cost the board's struggle, his best moment.
 - **Flights are computed, not simulated,** so a piece always lands; but they follow the page's gravity, since an eased path looks weightless, and they can be broken, since a bomb passing through one looks wrong.
-- **He may misspell the owner's name,** rarely, never in the first two rebuilds, and not under reduced motion. Accepted: a screenshot can catch it, for 2 s. The letters are on their way home all along, and go on without him if he is stopped. Two that look alike (the l's, the e's) are not swapped, as nobody would see it.
-- **One surprise at most: a mishap or the whistle.** They share a bag, so neither has to know of the other, and each stays rare. The whistle sends 20 letters at once and saves 3.5 s at 1280 px (2 on the lite tier), 1 s at 375 and nothing on a phone of that tier: often, it would take the place of the show.
+- **He may misspell the owner's name, or his role,** rarely, never in the first two rebuilds, and not under reduced motion. Accepted: a screenshot can catch it, for 2 s. The letters are on their way home all along, and go on without him if he is stopped. Two that look alike (the l's, the e's) are not swapped, as nobody would see it, nor is half of an i, which is no letter.
+- **One surprise at most: a mishap or the whistle.** They share a bag, so neither has to know of the other, and each stays rare. The whistle sends every letter at once and saves 3.5 s at 1280 px (2 on the lite tier), 1 s at 375 and nothing on a phone of that tier: often, it would take the place of the show.
 - **A mishap is an armful that ends otherwise,** not a step of the loop: it brings home what the armful would have, so it costs only the joke, and nothing else has to know of it. When no armful fits in the second half, as in 1 show out of 5, the mishap drawn does not happen. Nor does it when the visitor switches gravity off as he scoops or deals: the gags need the ground, so the letters go straight home. How pieces go home is read as each group is sent, never kept from when the number was chosen.
 - **The visitor may catch a piece in the air, not take it from his hands.** The second would block him rather than play with him, and suits the patience meter.
 - **Rebuild pressed again speeds him up,** with a line: everything left leaves as fast numbers.

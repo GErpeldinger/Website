@@ -5,13 +5,16 @@ import { loosen, setup, spec, type Harness } from './world_fixture';
 const only = ({ world }: Harness): LoosePiece | undefined => world.loose()[0];
 
 it('says where a loose piece is, what it is, and whether it lies still', () => {
-    const harness = setup({ specs: [spec(1, 500, 300, { kind: 'letter' })] });
+    const harness = setup({
+        specs: [spec(1, 500, 300, { kind: 'letter', ofName: true })],
+    });
     loosen(harness.world, 1);
     harness.advance(10);
     expect(only(harness)).toMatchObject({
         id: 1,
         homeX: 500,
         letter: true,
+        ofName: true,
         onFloor: false,
         calm: false,
     });

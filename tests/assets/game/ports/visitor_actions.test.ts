@@ -57,7 +57,11 @@ describe('the visitor’s actions', () => {
 
     it('counts a throw when the hand lets go fast, not a grab or a drop', () => {
         const piece = { id: 1, kind: 'letter' } as const;
-        events.emit('item.grabbed', { ...piece, at: { x: 0, y: 0 } });
+        events.emit('item.grabbed', {
+            ...piece,
+            at: { x: 0, y: 0 },
+            ofName: false,
+        });
         events.emit('item.dropped', piece);
         expect(counted).toEqual([]);
 

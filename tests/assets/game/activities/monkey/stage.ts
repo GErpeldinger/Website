@@ -32,6 +32,7 @@ export const piece = (
     x,
     homeX: x,
     letter: false,
+    ofName: false,
     light: false,
     heavy: false,
     area: 0,
@@ -54,6 +55,7 @@ export const grabbed: GameEvents['item.grabbed'] = {
     id: 0,
     kind: 'block',
     at: { x: 0, y: 0 },
+    ofName: false,
 };
 
 export interface StageOptions {

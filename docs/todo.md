@@ -26,7 +26,7 @@ He goes anywhere he has a way to, on the page and on the house ([architecture.md
 
 - A grappling hook he takes out now and then: he throws it over a piece and goes up the rope. One more kind of link. A gag, not his usual way. **M**
 - More steps up in the garden: the bins, and the electricity cabinet by the glass door. Each has to become an object of its own in the scene, with its `holds`. The cabinet is a hop of 0.9 m, and the bins 1.07 m, over his metre. **S**
-- 16 of the 143 sizes of window measured have no way up at all, all of them much taller than wide (375 by 1080, 768 by 1366). Super-monkey gets the cigarette there. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
+- 16 of the 143 sizes of window measured have no way up at all, all of them much taller than wide (375 by 1080, 768 by 1366). Super-monkey gets the cigarette there. Without the hologram, a page wider than 860 px has none either: the pieces are too high in the sky for him to climb from the road. Super-monkey gets it after 8 s, or the monkey gives up after 5 s on the lite tier or under reduced motion. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
 
 ## The drone can be caught and broken
 

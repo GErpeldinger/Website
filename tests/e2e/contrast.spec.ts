@@ -46,7 +46,7 @@ const contrasts = async (
     const texts = await page.evaluate(() =>
         [
             ...document.querySelectorAll(
-                'h1, header > p, .small-print, .board :is(h2, dt, dd, p)',
+                'h1 > span, .role, .legal > a, .board :is(h2, dt, dd, p)',
             ),
         ].map((element) => {
             const { color, fontSize, fontWeight } = getComputedStyle(element);
@@ -67,11 +67,19 @@ const contrasts = async (
     const results = [];
     // The text alone goes, through the CSSOM as the policy refuses an inline style: the panel behind
     // it stays.
-    await page.locator('main').evaluate((main) => {
-        for (const element of main.querySelectorAll<HTMLElement>('*')) {
+    await page.locator('.scene').evaluate((scene) => {
+        for (const element of scene.querySelectorAll<HTMLElement>(
+            'main *, .legal, .legal > a',
+        )) {
             element.style.transition = 'none';
             // Even over the flash of a total that another test raises.
             element.style.setProperty('color', 'transparent', 'important');
+        }
+        // The i of the name is drawn, not written.
+        for (const drawn of scene.querySelectorAll<HTMLElement>(
+            '.stem, .dot',
+        )) {
+            drawn.style.visibility = 'hidden';
         }
         // What he says may pass over the board of a phone, for a moment.
         document
@@ -144,4 +152,22 @@ for (const time of ['night', 'dusk', 'day']) {
             }
         });
     }
+}
+
+for (const time of ['night', 'dusk', 'day']) {
+    test(`the legal notice is readable by ${time} without the hologram`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1024, height: 700 });
+        await page.route('**/hologram-*.js', (route) => route.abort());
+        await openAt(page, homes[0], time);
+        await expect(page.locator('.board')).not.toHaveAttribute(
+            'data-projected',
+        );
+        await page.waitForTimeout(1000);
+        const notice = (await contrasts(page)).find(({ text }) =>
+            text.startsWith('Mentions'),
+        );
+        expect(notice?.contrast).toBeGreaterThanOrEqual(4.5);
+    });
 }

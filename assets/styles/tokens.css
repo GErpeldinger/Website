@@ -22,14 +22,22 @@
     --field-line: #848b98;
     --wrong: #ff9b8a;
 
+    /* The three cards, and what is written on them; the legal notice in the light of the hologram. */
+    --card-blue: #47bdf4;
+    --card-gold: #f4b547;
+    --card-ink: #14202c;
+    --card-edge: rgb(6 24 48 / 34%);
+    --notice-lit: #eef6fa;
+
     /* What the time of day changes (the blocks below), here at night. */
     --name: var(--accent);
-    --greeting: var(--muted);
-    --photo-ring: var(--accent);
     --focus: var(--accent);
     --road: var(--ground);
     --road-edge: var(--line);
     --sign: var(--fg);
+    --notice-ink: #e6f1f7;
+    --notice-front: rgb(14 24 36 / 84%);
+    --card-pale: #dfe3ea;
 
     /* The sky: one picture for each time of day, and what is up there. */
     --sky-fade: 700ms;
@@ -95,9 +103,8 @@
     --step-s: 15px;
     --step-0: 18px;
     --step-tool: 19px;
-    --step-1: clamp(20px, 2.2vw, 28px);
     --step-2: clamp(26px, 3.2vw, 40px);
-    --step-name: clamp(50px, 8.6vw, 118px);
+    --step-legal: 13.5px;
 
     /* The error pages: their text follows the drawing's width (cqw), within a readable range. */
     --step-error-title: clamp(22px, 7.2cqw, 48px);
@@ -120,12 +127,9 @@
     --radius-round: 50%;
 
     /* Sizes */
-    --page-width: 1180px;
     --panel-width: 360px;
     --document-width: 720px;
-    --small-print-width: 5em;
     --flight-width: 220px;
-    --photo-size: 124px;
     --touch-size: 44px;
 
     /* The road: under the line he walks on, behind it, and its paint. */
@@ -138,6 +142,51 @@
     --tool-size: 46px;
     --tool-icon: 25px;
     --tool-room: 12px;
+
+    /* The home page: where each thing is on it, a line of text by its baseline. It is drawn 1280 by
+       800 px and as large as it fits (--unit), with what that leaves in height (--spare) and at each
+       side (--aside). */
+    --unit: min(100vw / 1280, 100svh / 800);
+    --spare: calc(100svh - 800 * var(--unit));
+    --aside: calc(50vw - 640 * var(--unit));
+    --name-size: calc(85 * var(--unit));
+    --first-x: calc(var(--aside) + 28 * var(--unit));
+    --first-y: calc(
+        max(160 * var(--unit), 84px + 0.64 * var(--name-size)) + 0.15 *
+            var(--spare)
+    );
+    --last-x: calc(var(--aside) + 446 * var(--unit));
+    --last-y: var(--first-y);
+    --role-size: calc(38 * var(--unit));
+    --role-x: calc(var(--aside) + 32 * var(--unit));
+    --role-y: calc(var(--first-y) + 76 * var(--unit) + 0.1 * var(--spare));
+    --role-long: 8.25;
+    --cards-x: calc(
+        var(--role-x) + var(--role-long) * var(--role-size) + 156px
+    );
+    --cards-y: calc(var(--role-y) - 12 * var(--unit) - 22px);
+    --board-left: auto;
+    --board-right: calc(var(--aside) + 85px);
+    --board-y: var(--cards-y);
+    --board-width: min(360px, 33vw);
+    --page-low: 100svh;
+
+    /* In it: from the top of a line to its baseline, the i in two, a card, and the notice on its box. */
+    --baseline: 0.757;
+    --stem-width: 0.176em;
+    --stem-height: 0.496em;
+    --stem-room: 0 0.054em -0.008em 0.052em;
+    --stem-round: 0.055em;
+    --dot: 0.184em;
+    --dot-top: 0.046em;
+    --dot-back: -0.233em;
+    --dot-grip: calc((var(--dot) - max(var(--dot), 28px)) / 2);
+    --card-width: 51px;
+    --card-under: -7px;
+    --legal-width: 60px;
+    --legal-height: 66px;
+    --legal-lid: 6px;
+    --legal-side: max(12px, 1.2vw);
     --monkey-width: 56px;
     --monkey-height: 72px;
     --bubble-width: 240px;
@@ -165,12 +214,12 @@
 /* The cyan of the night is too close to a bright sky: what sits right on the sky goes pale. */
 :root[data-time-of-day='dusk'] {
     --name: #8fd9ff;
-    --greeting: #e6e4f0;
-    --photo-ring: #8fd9ff;
     --focus: #fff;
     --road: #2a2536;
     --road-edge: #6a5a72;
     --sign: #fff;
+    --notice-ink: #170c29;
+    --notice-front: rgb(38 30 72 / 84%);
     --airliner: #ffdcc2;
     --airliner-wing: #d3a3a0;
     --airliner-shade: #6d5a80;
@@ -179,17 +228,63 @@
 
 :root[data-time-of-day='day'] {
     --name: #fff;
-    --greeting: #fff;
-    --photo-ring: #fff;
     --focus: #fff;
     --road: #667584;
     --road-edge: #a9bac8;
     --sign: #fff;
+    --notice-ink: #14406e;
+    --notice-front: rgb(12 54 104 / 84%);
+    --card-pale: #fff;
 }
 
+/* "Web developer" is shorter. */
+:root:lang(en) {
+    --role-long: 7.1;
+}
+
+/* A window higher than it is wide: the name on two lines, all of it at the scale of the width. */
+@media (width > 860px) and (aspect-ratio < 1/1) {
+    :root {
+        --unit: calc(100vw / 887);
+        --name-size: calc(126 * var(--unit));
+        --first-x: calc(30 * var(--unit));
+        --first-y: calc(206 * var(--unit));
+        --last-x: calc(174 * var(--unit));
+        --last-y: calc(346 * var(--unit));
+        --role-size: calc(42 * var(--unit));
+        --role-x: calc(182 * var(--unit));
+        --role-y: calc(430 * var(--unit));
+        --cards-x: calc(640 * var(--unit));
+        --cards-y: calc(462 * var(--unit));
+        --board-left: var(--first-x);
+        --board-right: auto;
+        --board-width: min(320px, 33vw);
+    }
+}
+
+/* A phone. A wider page keeps the same column, in its middle. */
 @media (width <= 860px) {
     :root {
-        --photo-size: 112px;
+        --aside: max(0px, 50vw - 240px);
+        --name-size: min(15.5vw, 60px);
+        --first-x: calc(var(--aside) + 12px);
+        --first-y: 128px;
+        --last-x: calc(100vw - var(--aside) - 5.338 * var(--name-size) - 12px);
+        --last-y: 234px;
+        --role-size: min(8.6vw, 32px);
+        --role-x: calc(var(--last-x) + 3px);
+        --role-y: 308px;
+        --cards-x: calc(50vw + 12px);
+        --cards-y: 368px;
+        --board-left: var(--first-x);
+        --board-right: auto;
+        --board-y: 428px;
+        --board-width: calc(100vw - 2 * var(--first-x));
+        --page-low: 540px;
+        --step-legal: 13px;
+        --legal-width: 58px;
+        --legal-height: 54px;
+        --legal-side: 5px;
         --ground-size: 112px;
         --dock-low: 32px;
         --step-tool: 17px;
@@ -202,29 +297,76 @@
     }
 }
 
+@media (width <= 860px) and (height <= 720px) {
+    :root {
+        --first-y: 118px;
+        --last-y: 210px;
+        --role-y: 260px;
+        --cards-y: 281px;
+        --board-y: 337px;
+    }
+}
+
 /* A short phone, whose picture needs the room more than its road. */
 @media (width <= 860px) and (height <= 600px) {
     :root {
+        --name-size: 46px;
+        --last-x: calc(var(--first-x) + 8px);
+        --first-y: 108px;
+        --last-y: 166px;
+        --role-y: 204px;
+        --role-size: 26px;
+        --cards-y: 225px;
+        --board-y: 281px;
         --ground-size: 102px;
         --dock-low: 27px;
     }
 }
 
-/* A phone held sideways (docs/architecture.md, A low page): the name takes what the height leaves it. */
+/* A phone held sideways (docs/architecture.md, A low page), clear of its notch and of the tools at
+   its right. */
 @media (width >= 640px) and (height <= 500px) {
     :root {
-        --step-name: clamp(32px, min(7.4vw, 32svh - 62px), 66px);
-        --step-1: 20px;
-        --step-2: 26px;
-        --photo-size: 88px;
-        --ground-size: calc(20px + var(--safe-bottom));
+        --dock-side: max(10px, var(--safe-right));
+        --name-size: 46px;
+        --first-x: max(18px, var(--safe-left));
+        --first-y: 72px;
+        --last-x: calc(var(--first-x) + 225px);
+        --last-y: 108px;
+        --role-size: 24px;
+        --role-x: calc(var(--first-x) + 2px);
+        --role-y: 146px;
+        --cards-x: min(
+            var(--first-x) + 612px,
+            100vw - var(--dock-side) - 128px
+        );
+        --cards-y: 74px;
+        --board-left: auto;
+        --board-right: calc(var(--dock-side) + 131px);
+        --board-y: 128px;
+        --board-width: min(
+            360px,
+            100vw - var(--last-x) - var(--dock-side) - 131px
+        );
+        --page-low: 290px;
+        --legal-width: 57px;
+        --legal-height: 58px;
+        --legal-side: calc(var(--dock-side) + 64px);
+        --ground-size: calc(
+            clamp(20px, 100svh - 294px, 46px) + var(--safe-bottom)
+        );
     }
 }
 
-/* The narrowest of them. */
+/* The narrowest of them: the cards beside the role, and all of it higher. */
 @media (640px <= width < 740px) and (height <= 500px) {
     :root {
-        --photo-size: 72px;
+        --first-y: 56px;
+        --last-y: 92px;
+        --role-y: 128px;
+        --cards-x: calc(var(--last-x) + 70px);
+        --cards-y: 103px;
+        --board-y: 153px;
     }
 }
 

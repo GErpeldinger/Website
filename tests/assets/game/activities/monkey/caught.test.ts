@@ -12,6 +12,7 @@ const grab = ({ events }: Stage): void => {
     const grabbed: GameEvents['item.grabbed'] = {
         ...letter,
         at: { x: 0, y: 0 },
+        ofName: false,
     };
     events.emit('item.caught', letter);
     events.emit('item.grabbed', grabbed);

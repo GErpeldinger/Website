@@ -58,6 +58,7 @@ describe('the monkey rebuilding', () => {
             id: 0,
             kind: 'block',
             at: { x: 0, y: 0 },
+            ofName: false,
         });
 
         events.emit('rebuild.requested', undefined);

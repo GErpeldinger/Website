@@ -215,7 +215,7 @@ const finales: Record<Finale, string> = {
     light: 'he dusts his hands and lights up',
     bow: 'a bow',
 };
-// The greeting and the first letters of the name.
+// The first pieces of the name.
 const FEW = 6;
 const few: Loose = (id) => id < FEW;
 
@@ -234,22 +234,19 @@ const pullAside = (): void => {
     }
 };
 
-// The photo lands on what lies under it, and rolls only from the floor: they fall together, the hand
+// A dot of the name lands on what lies under it, and rolls only from the floor: they fall together, the hand
 // drags it off them, and the rest goes home before he starts.
-const rollPhoto = (
-    game: ScenarioGame,
-    wish: RebuildWish,
-): string | undefined => {
+const rollDot = (game: ScenarioGame, wish: RebuildWish): string | undefined => {
     const elements = physical();
     const id = elements.findIndex(({ dataset }) => dataset.shape === 'round');
-    const photo = elements[id];
-    if (!photo) {
-        return 'There is no photo on the page.';
+    const dot = elements[id];
+    if (!dot) {
+        return 'There is no dot on the page.';
     }
     wreck(game);
     putBack(game, (each) => each >= id);
     after(FALL_MS, () => {
-        moveBy(photo, { x: -7, y: 10 }, 30);
+        moveBy(dot, { x: 7, y: 10 }, 30);
         after(FALL_MS, () => {
             putBack(game, (each) => each === id);
             rebuildAfter(game, FALL_MS, wish);
@@ -338,8 +335,8 @@ export const scenarios: readonly Scenario[] = [
         wish.opener === 'roll'
             ? {
                   label,
-                  note: 'Drags the photo to the floor, alone, away from its home. On a wide page: a phone has no room for it under the board.',
-                  run: (game: ScenarioGame) => rollPhoto(game, wish),
+                  note: 'Drags the dot of an i to the floor, alone, away from its home.',
+                  run: (game: ScenarioGame) => rollDot(game, wish),
               }
             : {
                   label,

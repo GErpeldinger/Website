@@ -1,7 +1,7 @@
 /* The road. Its top is the line he walks on, and what falls lies there: the rest of its width is behind him. */
 .ground {
     position: absolute;
-    z-index: -1;
+    z-index: -2;
     right: 0;
     bottom: 0;
     left: 0;

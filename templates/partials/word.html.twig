@@ -1,1 +1,2 @@
-<span>{% for letter in word|split('') %}<span data-physics="letter">{{ letter }}</span>{% endfor %}</span>
+{# An i is two pieces, drawn by the stylesheet: a stem, which holds the letter for who reads it, and a dot. #}
+<span data-quiet>{% for letter in word|split('') %}{% if letter == 'i' %}<span class="stem" data-physics="block" data-weight="light"><span>{{ letter }}</span></span><span class="tittle"><span class="dot" data-physics="block" data-weight="light" data-shape="round"></span></span>{% else %}<span data-physics="letter">{{ letter }}</span>{% endif %}{% endfor %}</span>

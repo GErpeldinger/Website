@@ -30,7 +30,7 @@ A wall of plaster is one screen of dots, blue and tinted in turn, each a little 
 
 ## Where it lands on the page
 
-`viewOf` frames the scene from the size of the page alone. It was drawn by eye at 1440 by 900 pixels and scales from there; up to 860 px wide, it has a frame of its own. So has a low page (`LOW_PAGE`, [architecture.md](architecture.md), Decisions): the house as large as the height lets it, a little to the right, and the drone where the text leaves the sky free, after the name, or beside the photo under 740 px. The drone's place counts from what a notch leaves of the page. The horizon comes from the ground strip: the nearest floor in sight ends exactly where the page's road starts, at every size, so nothing is projected on the road.
+`viewOf` frames the scene from the size of the page alone. It was drawn by eye at 1440 by 900 pixels and scales from there; up to 860 px wide, it has a frame of its own. So has a low page (`LOW_PAGE`, [architecture.md](architecture.md), Decisions): the house as large as the height lets it, a little to the right, and the drone where the text leaves the sky free, after the name. The drone's place counts from what a notch leaves of the page. The horizon comes from the ground strip: the nearest floor in sight ends exactly where the page's road starts, at every size, so nothing is projected on the road.
 
 A small page gets fewer dots (`density`), in four steps, so that a resize rarely draws the scene again.
 
@@ -76,7 +76,7 @@ The `hologram` controller tells it of the game (`bomb.exploded`, `jet.passing`, 
 
 ## The live board in its light
 
-The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, over the wing of the house on a wide page. It looks like the page's own board again as soon as the picture goes, and is a piece again once the page is whole and still.
+The board (`data-projectable`) is part of the picture while it is there: `data-projected` gives it its projected look, in its own place, in the sky. It looks like the page's own board again as soon as the picture goes, and is a piece again once the page is whole and still.
 
 On a page with scripts it first waits, unseen: its place is kept and a screen reader reads it, and it fades in with the picture, straight in the light's colors, in 1.1 s: the house is whole well before the 1.7 s of its arrival. So its gold box doesn't show for a second before turning into the hologram's panel.
 

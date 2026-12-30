@@ -54,14 +54,12 @@ const faults = (page: Page, notch: number): Promise<string[]> =>
             b.left < a.right &&
             a.top < b.bottom &&
             b.top < a.bottom;
-        const pieces = boxes('[data-physics], .small-print, .board');
+        const pieces = boxes('[data-physics], .legal, .board');
         const tools = boxes('.dock-tool');
         const [floor] = boxes('.ground');
         const monkey = boxes('svg.monkey');
         const apart = [
-            ...boxes(
-                'header > p, h1 > span, .pill, .small-print, .photo, .card, .board, .dock-tools',
-            ),
+            ...boxes('h1 > span, .role, .cards, .legal, .board, .dock-tools'),
             ...monkey,
         ];
         return [
@@ -71,7 +69,7 @@ const faults = (page: Page, notch: number): Promise<string[]> =>
                         left < notch || right > innerWidth - notch || top < 0,
                 )
                 .map(([name]) => `cut: ${name}`),
-            ...[...tools, ...boxes('.pill, .small-print')]
+            ...[...tools, ...boxes('.card, .legal')]
                 .filter(([, { width, height }]) => width < 44 || height < 44)
                 .map(([name]) => `small: ${name}`),
             ...apart.flatMap(([name, box], i) =>
@@ -135,17 +133,18 @@ test('turning the device puts the page back in its new layout, and the game goes
                 him.right < innerWidth + 20
             );
         });
+    // It falls on the name.
     const bomb = async (y: number): Promise<void> => {
         await page.locator('[data-dock-tool-param="bomb"]').tap();
-        await page.touchscreen.tap(170, y);
+        await page.touchscreen.tap(100, y);
         await expect.poll(() => loose.count()).toBeGreaterThan(3);
     };
     await page.setViewportSize(across);
     await open(page, '/fr/');
-    await bomb(250);
+    await bomb(40);
     for (const [to, y] of [
-        [upright, 200],
-        [across, 250],
+        [upright, 80],
+        [across, 40],
     ] as const) {
         await page.setViewportSize(to);
         await expect(loose).toHaveCount(0);
@@ -164,7 +163,8 @@ test('turning it over, its notch on the other side, puts the pieces back beside 
     );
     const nameAt = (): Promise<number | undefined> =>
         page
-            .locator('h1')
+            .locator('h1 > span')
+            .first()
             .boundingBox()
             .then((box) => box?.x);
     await page.setViewportSize(size);
@@ -172,7 +172,7 @@ test('turning it over, its notch on the other side, puts the pieces back beside 
     await open(page, '/fr/');
     expect(await nameAt()).toBe(47);
     await page.locator('[data-dock-tool-param="bomb"]').tap();
-    await page.touchscreen.tap(170, 250);
+    await page.touchscreen.tap(120, 40);
     await expect.poll(() => loose.count()).toBeGreaterThan(3);
 
     await turnOver(page, size, 'landscapeSecondary', { left: 0, right: 47 });

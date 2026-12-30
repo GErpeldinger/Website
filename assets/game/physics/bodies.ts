@@ -37,6 +37,8 @@ export interface PieceSpec {
     height: number;
     // Where its text is drawn, from its centre, when nothing else of it shows.
     ink?: { top: number; bottom: number };
+    // It is of the owner's name: one of its letters, or half of an i.
+    ofName?: boolean;
 }
 
 // What collides with what. A pinned piece only reacts to what hits it (`shock.ts` says how hard).

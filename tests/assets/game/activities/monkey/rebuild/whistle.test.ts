@@ -45,6 +45,17 @@ describe('the whistle', () => {
         ).toBeUndefined();
     });
 
+    it('is heard by the two pieces of an i, in their place among the letters', () => {
+        const [stem, dot] = [
+            piece(8, 800, { light: true, ofName: true }),
+            piece(10, 1000, { light: true, ofName: true, round: true }),
+        ];
+
+        expect(playing(whistle, [dot, ...eight, stem])?.at(-2)).toMatchObject({
+            pieces: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        });
+    });
+
     it('waits for eight that lie still, then calls those that do not too', () => {
         const falling = piece(8, 800, {
             letter: true,

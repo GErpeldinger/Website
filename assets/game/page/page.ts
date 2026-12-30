@@ -87,6 +87,7 @@ export const measurePieces = (root: ParentNode, scroll: Point): Measured => {
             width: Math.max(box.width, MIN_SIZE),
             height: Math.max(box.height * heightScaleOf(kind), MIN_SIZE),
             ...(ink && { ink }),
+            ...(element.closest('[data-name]') && { ofName: true }),
         });
         elements.set(id, element);
         ids.set(element, id);

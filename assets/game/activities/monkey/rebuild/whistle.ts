@@ -24,11 +24,12 @@ function* callHome(act: Act, letters: readonly number[]): Steps<number> {
     return gone(lying, act.context());
 }
 
-// The letters of the name that lie about, in the order they are read. They hop, so they need gravity,
+// The letters that lie about, those of the name and of the role, and the two halves of an i, in the
+// order they are read. They hop, so they need gravity,
 // and enough of them to lie still: one in the air flies home without standing up.
 export const whistle: ShowNumber = (pieces, { grounded, zeroGravity }) => {
     const letters = pieces
-        .filter(({ letter }) => letter)
+        .filter(({ letter, ofName }) => letter || ofName)
         .toSorted((a, b) => a.id - b.id);
     const still = letters.filter(({ calm }) => calm).length;
     return still >= least && grounded === true && zeroGravity !== true

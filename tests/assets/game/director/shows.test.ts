@@ -13,7 +13,7 @@ it('orders a rebuild for each opener, each style and each surprise', () => {
             wish: { opener: 'kick' },
         },
         {
-            label: 'Rebuild opening with the photo rolled home',
+            label: 'Rebuild opening with a dot rolled home',
             wish: { opener: 'roll' },
         },
         { label: 'Rebuild opening with a throw', wish: { opener: 'throw' } },

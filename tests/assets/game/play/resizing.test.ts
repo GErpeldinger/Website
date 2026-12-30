@@ -7,6 +7,8 @@ import { layOn, pageOf, playOn, sizes, type Played } from './playing';
 const LONG = { timeout: 60_000 };
 const GAMES = 16;
 const WINDOWS = ['1180x1080', '887x941', '1280x800', '1920x1080', '375x812'];
+// Those with a way up without the hologram.
+const LOW = ['320x568', '375x812', '480x667', '700x812', '844x390'];
 
 interface Kind {
     calm: boolean;
@@ -17,7 +19,8 @@ interface Kind {
 
 // He climbs to a place, and the window takes another size on the way or once he is there.
 const resized = (seed: number, { calm, tier, picture }: Kind): Played => {
-    const size = WINDOWS[seed % WINDOWS.length] ?? '';
+    const windows = picture ? WINDOWS : LOW;
+    const size = windows[seed % windows.length] ?? '';
     const game = playOn(pageOf(size, picture), 11 + seed, calm, tier);
     const { perches } = game.world.climb;
     const to = perches[(seed * 7) % perches.length];
@@ -90,14 +93,14 @@ describe('a window that takes another size as he climbs', LONG, () => {
     // The same size with no hologram: it went out.
     it.each([
         ['LinkedIn', '1280x800', true],
-        ['Je con', '1180x1080', true],
+        ['GitHub', '1180x1080', true],
         ['LinkedIn', '887x941', false],
-        ['Je con', '887x941', false],
+        ['GitHub', '887x941', false],
     ])(
         'has him back on the floor when he was leaping off a roof to %s (%s, picture: %s)',
         (text, to, picture) => {
-            const id = pageOf('887x941').specs.findIndex((spec) =>
-                spec.text.startsWith(text),
+            const id = pageOf('887x941').specs.findIndex(
+                (spec) => spec.text === text,
             );
             const game = layOn('887x941', id);
             const { until, tick, pose, names } = game;

@@ -46,14 +46,17 @@ writeFileSync('public/favicon.ico', Buffer.concat([header, ...pictures]));
 
 // The picture of a shared link: the site itself by night, with the name, the hologram and the monkey
 // alone. Larger than life by a quarter, as it is seen small, and less of the empty road. Some apps only
-// show the square in its middle: the name and the monkey stand in it.
+// show the square in its middle: the name, on two lines, and the monkey stand in it.
 // Without a graphics card, Chromium leaves out the part of a canvas that something opaque covers,
 // but at the wrong end: the road cut the top of the beam and of the trees. So the road isn't opaque.
 const width = 960;
 const height = 504;
 const stage = `<style>
-    nav, .dock, .l-stage > div { display: none !important; }
-    .l-stage { padding-left: 264px; }
+    .cards, .l-board, .legal, .dock { display: none !important; }
+    :root {
+        --name-size: 82px; --first-x: 264px; --first-y: 152px; --last-x: 264px; --last-y: 230px;
+        --role-size: 32px; --role-x: 266px; --role-y: 280px;
+    }
     .monkey { translate: 396px; }
     .ground { opacity: 0.999; }
 </style></head>`;

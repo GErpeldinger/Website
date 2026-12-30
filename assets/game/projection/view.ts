@@ -28,7 +28,7 @@ export interface View {
 // The stylesheets' own limits, which tests/assets/styles/low_page.test.ts holds them to. A low page is a phone
 // held sideways, or a window as flat.
 export const LOW_PAGE = '(width >= 640px) and (height <= 500px)';
-// Under this width, its photo stands over the intro, and the drone beside the photo.
+// Under this width, the drone is at the right of the name, and not after its first word.
 export const LOW_AND_NARROW = 740;
 const NARROW = 860;
 

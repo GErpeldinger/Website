@@ -113,6 +113,23 @@ describe.each(scenes)('the scene of %s', (_name, scene) => {
         }
     });
 
+    it('has places for the birds to go to, on what it shows and out of sight', () => {
+        const { perches = [], beyond = [] } = scene.line ?? {};
+        expect(perches.length).toBeGreaterThan(10);
+        expect(new Set(perches.map(({ name }) => name)).size).toBe(
+            perches.length,
+        );
+        for (const { at } of perches) {
+            expect(at).toHaveLength(3);
+            expect(at[1]).toBeGreaterThan(scene.floor);
+        }
+        expect(beyond.length).toBeGreaterThan(1);
+        for (const [, , z] of beyond) {
+            // A bird of 42 cm is 2 px long there on a large screen.
+            expect(z).toBeGreaterThan(200);
+        }
+    });
+
     it('gives its squirrel a coat, and runs with places to stop at', () => {
         const squirrel = scene.life?.squirrel;
         const {

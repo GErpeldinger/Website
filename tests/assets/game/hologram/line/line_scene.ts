@@ -50,6 +50,12 @@ export const line: Line = {
     core: 'white',
     birds: { body: 'white', back: 'slate', throat: 'red' },
     seats: [3, 2],
+    // On the page of `lineView`, at 600 and 450, and out of it.
+    perches: [
+        { name: 'roof', at: [1, 0.5, 0] },
+        { name: 'away', at: [20, 0, 0] },
+    ],
+    beyond: [[0, 10, 190]],
 };
 
 export const lineView = (options: Partial<View> = {}): View => ({

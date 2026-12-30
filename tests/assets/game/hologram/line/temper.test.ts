@@ -15,6 +15,43 @@ const temper = (favourite = 0.99): Temper => {
     return new Temper(PLAIN, () => rolls.shift() ?? 0.5);
 };
 
+describe('a swallow that leaves', () => {
+    it('does what it does until then, and nothing of it after', () => {
+        const bird = temper();
+        bird.feel(0, []);
+        const rest = bird.pose(0);
+        bird.leave(300);
+        expect(bird.pose(299)).not.toEqual(rest);
+        expect(bird.isBusy(299)).toBe(true);
+        expect(bird.isBusy(300)).toBe(false);
+        expect(bird.pose(300)).toEqual(PLAIN.pose);
+        expect(bird.pose(600)).toEqual(PLAIN.pose);
+    });
+
+    it('starts nothing that it was to do later, and feels the next jolt', () => {
+        const bird = temper();
+        bird.feel(500, []);
+        bird.leave(100);
+        expect(bird.isBusy(100)).toBe(false);
+        expect(bird.pose(700)).toEqual(PLAIN.pose);
+        bird.feel(700, []);
+        expect(bird.isBusy(700)).toBe(true);
+    });
+
+    it('stops no later for leaving later', () => {
+        const bird = temper();
+        bird.feel(0, []);
+        bird.leave(200);
+        bird.leave(400);
+        expect(bird.isBusy(300)).toBe(false);
+        bird.feel(1000, []);
+        const before = bird.isBusy(1500);
+        bird.leave(1_000_000);
+        expect(bird.isBusy(1500)).toBe(before);
+        expect(bird.isBusy(900_000)).toBe(false);
+    });
+});
+
 describe('what a jolt does to a swallow', () => {
     it.each([
         // Of 100, and 21 more for the shrug it likes best.

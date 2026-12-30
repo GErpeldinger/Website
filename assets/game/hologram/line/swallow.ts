@@ -9,6 +9,8 @@ export interface Swallow {
     x: number;
     y: number;
     metre: number;
+    // How much of its tail shows under its feet, all of it without.
+    hangs?: number;
     facing: 1 | -1;
     // It is in the air, on its belly. Upright without, on what it sits on.
     flies: boolean;
@@ -348,7 +350,7 @@ const upright = (
 // A swallow in the light of the hologram: the pale body, a dark back and cap, and a russet throat.
 export const drawSwallow = (
     pen: CanvasRenderingContext2D,
-    { x, y, metre, facing, flies, look, pose }: Swallow,
+    { x, y, metre, hangs = 1, facing, flies, look, pose }: Swallow,
     plumage: Plumage,
     light: number,
 ): void => {
@@ -360,7 +362,9 @@ export const drawSwallow = (
         back: tint(plumage.back, look.back),
         throat: tint(plumage.throat, look.throat),
     };
-    const at: Move = ([across, down]) => {
+    const under = flies ? 1 : hangs;
+    const at: Move = ([across, high]) => {
+        const down = Math.min(high, high * under);
         // What is under the wire stays as it is.
         const low = Math.min(down, 0) * -0.2 * squash;
         const bent = turn(

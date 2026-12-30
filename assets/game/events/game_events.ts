@@ -181,6 +181,9 @@ export interface GameEvents {
     'squirrel.passing': { at: Point };
     // The director has it come out, on the run of that name or on any. Nothing else says it.
     'squirrel.wished': { run?: string };
+    // The director runs a jolt along the power line, from the box by the road or from the edge of the page, or has
+    // that many visitors on it: null for those who are there. Nothing else says it.
+    'line.wished': { jolt?: 'box' | 'edge'; online?: number | null };
     // The director panel sends the monkey up to the first of these points he has a way to, onto a roof by the one
     // that is said.
     'climb.wished': { to: readonly Point[]; by?: string | undefined };

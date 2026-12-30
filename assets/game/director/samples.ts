@@ -56,6 +56,7 @@ export const eventSamples: { [Name in keyof GameEvents]: GameEvents[Name] } = {
     'plane.wished': { kind: 'airliner', seed: 0.42, turn: 7 },
     'squirrel.passing': { at: { x: 500, y: 640 } },
     'squirrel.wished': { run: 'letterbox' },
+    'line.wished': { online: 10 },
     'climb.wished': { to: [{ x: 300, y: 300 }] },
     'visitor.arrived': undefined,
     'visitor.idle': undefined,

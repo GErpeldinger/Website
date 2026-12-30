@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => {
                     onShown: (scenery: Scenery | undefined) => void;
                     onSquirrel: (at: Point) => void;
                     occupied: () => boolean;
+                    visitor: () => Point | undefined;
                 }) => typeof hologram | undefined
             >(),
     };
@@ -42,7 +43,11 @@ const say = (name: string, detail?: unknown): void => {
     window.dispatchEvent(new CustomEvent(name, { detail }));
 };
 const showScenery = vi.fn();
-const game = { showScenery, inBackground: false };
+const game = {
+    showScenery,
+    inBackground: false,
+    monkeyInPicture: undefined as Point | undefined,
+};
 const play = (tier = 'full'): void => {
     say('game:started', { game: Object.assign(game, { tier, events }) });
 };
@@ -102,6 +107,7 @@ describe('the hologram controller', () => {
             onShown: expect.any(Function) as unknown,
             onSquirrel: expect.any(Function) as unknown,
             occupied: expect.any(Function) as unknown,
+            visitor: expect.any(Function) as unknown,
         });
     });
 
@@ -204,11 +210,31 @@ describe('the hologram controller', () => {
     it('knows whether he is still in the scene, whatever he does there', async () => {
         play();
         await settle();
-        const { occupied } = mocks.startHologram.mock.lastCall?.[0] ?? {};
+        const { occupied, visitor } =
+            mocks.startHologram.mock.lastCall?.[0] ?? {};
         expect(occupied?.()).toBe(false);
         game.inBackground = true;
         expect(occupied?.()).toBe(true);
         game.inBackground = false;
+        expect(visitor?.()).toBeUndefined();
+        game.monkeyInPicture = { x: 5, y: 6 };
+        expect(visitor?.()).toEqual({ x: 5, y: 6 });
+        game.monkeyInPicture = undefined;
+    });
+
+    it('has the line show what the director wishes, then who is there', async () => {
+        play();
+        await settle();
+        say('board:online', { online: 3 });
+        const { gather, jolt } = mocks.hologram;
+        gather.mockClear();
+        events.emit('line.wished', { online: 10 });
+        expect(gather.mock.calls).toEqual([[10]]);
+        expect(jolt).not.toHaveBeenCalled();
+        events.emit('line.wished', { jolt: 'edge' });
+        expect(jolt.mock.calls).toEqual([['edge']]);
+        events.emit('line.wished', { online: null });
+        expect(gather.mock.calls).toEqual([[10], [3]]);
     });
 
     it('calls its squirrel, and tells the game that it passes', async () => {

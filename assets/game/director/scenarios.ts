@@ -3,6 +3,7 @@ import type { Game } from '../game';
 import { catchFlying } from './catch';
 import { climbs, type ClimbGame } from './climbs';
 import { blockHisWay } from './in_his_way';
+import { line } from './line';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
 import { holdCigarette } from './hold_up';
@@ -462,6 +463,7 @@ export const scenarios: readonly Scenario[] = [
         }),
     },
     ...squirrel,
+    ...line,
     {
         label: 'Piece hits him',
         note: 'Stand-in: fires monkey.hit, there is no way to throw a piece at him.',

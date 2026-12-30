@@ -28,6 +28,7 @@ interface Drawing {
     facing?: 1 | -1;
     metre?: number;
     light?: number;
+    hangs?: number;
 }
 const draw = ({
     pose,
@@ -36,6 +37,7 @@ const draw = ({
     facing = 1,
     metre = 100,
     light = 1,
+    hangs = 1,
 }: Drawing = {}): Drawn[] => {
     const pen = new FakePen();
     drawSwallow(
@@ -46,6 +48,7 @@ const draw = ({
             metre,
             facing,
             flies,
+            hangs,
             look: { ...PLAIN, ...look },
             pose: { ...AT_EASE, ...pose },
         },
@@ -154,6 +157,14 @@ it('sits lower or higher on the same feet', () => {
     expect(topOf({ pose: { squash: 1 } })).toBeLessThan(topOf({}) - 5);
     expect(topOf({ pose: { squash: -1 } })).toBeGreaterThan(topOf({}) + 5);
     expect(tail(1)).toBe(tail(0));
+});
+
+it('shows less of its tail on what is flat, unless it flies', () => {
+    const under = (drawing: Drawing): number =>
+        Math.max(...ends(draw(drawing)).map(([, y]) => y)) - 300;
+    expect(under({ hangs: 0.4 })).toBeCloseTo(under({}) * 0.4);
+    expect(topOf({ hangs: 0.4 })).toBe(topOf({}));
+    expect(under({ flies: true, hangs: 0.4 })).toBe(under({ flies: true }));
 });
 
 it('dims behind the text', () => {

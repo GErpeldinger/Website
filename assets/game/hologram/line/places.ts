@@ -1,7 +1,7 @@
 import type { Line, Scene } from '../../projection/scene';
 import { clamp } from '../../projection/vector';
 import type { View } from '../../projection/view';
-import type { Seat } from './birds';
+import type { Seat } from './trips';
 import { farAt, placeOn, seatsOf, type Course } from './course';
 import data from './line.json';
 import { meets, over, under, type Box, type Thing } from './room';

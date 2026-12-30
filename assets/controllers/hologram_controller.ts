@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import type { Point } from '../game/events/game_events';
 import type { Game } from '../game/game';
 import type { Hologram } from '../game/hologram/hologram';
 import { prefersReducedMotion } from '../game/page/page';
@@ -6,7 +7,10 @@ import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
 import type { Audience, Moved } from './board_controller';
 
-type Playing = Pick<Game, 'tier' | 'events' | 'showScenery' | 'inBackground'>;
+type Playing = Pick<
+    Game,
+    'tier' | 'events' | 'showScenery' | 'inBackground' | 'monkeyInPicture'
+>;
 
 // What takes the monkey into the background.
 const VISIT = 'monkey/sit';
@@ -82,6 +86,14 @@ export default class extends Controller<HTMLElement> {
             events.on('squirrel.wished', ({ run }) => {
                 this.#hologram?.callSquirrel(run);
             }),
+            events.on('line.wished', ({ jolt, online }) => {
+                if (jolt) {
+                    this.#hologram?.jolt(jolt);
+                }
+                if (online !== undefined) {
+                    this.#hologram?.gather(online ?? this.#online);
+                }
+            }),
         ]) {
             left.addEventListener('abort', stop);
         }
@@ -126,6 +138,7 @@ export default class extends Controller<HTMLElement> {
                     );
                 },
                 occupied: (): boolean => game.inBackground,
+                visitor: (): Point | undefined => game.monkeyInPicture,
                 onSquirrel: (at): void => {
                     game.events.emit('squirrel.passing', { at });
                 },

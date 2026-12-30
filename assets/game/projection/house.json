@@ -108,7 +108,41 @@
         "glow": "yellow",
         "core": "led",
         "birds": { "body": "led", "back": "slate", "throat": "russet" },
-        "seats": [9.35, 8.85, 10.35, 9.9, 11.35, 8.4, 10.9, 7.9, 11.8, 12.3]
+        "seats": [9.35, 8.85, 10.35, 9.9, 11.35, 8.4, 10.9, 7.9, 11.8, 12.3],
+        "perches": [
+            { "name": "gable", "at": [3.5, 4.2, -0.24] },
+            { "name": "gable, left", "at": [1.6, 3.5, -0.24] },
+            { "name": "gable, right", "at": [5.4, 3.5, -0.24] },
+            { "name": "ridge, left", "at": [5.5, 4.2, 7.2] },
+            { "name": "ridge", "at": [8, 4.2, 7.2] },
+            { "name": "hip", "at": [11.5, 3.5, 5.3] },
+            { "name": "eaves", "at": [10, 2.88, 3.46] },
+            { "name": "awning", "at": [7.85, 2.32, 2.7] },
+            { "name": "car", "at": [8.31, 1.15, 0.2] },
+            { "name": "yellow bin", "at": [10.97, 0.87, 3.2] },
+            { "name": "brown bin", "at": [11.77, 0.87, 3.2] },
+            { "name": "armchair", "at": [10.035, 0.485, 3.21] },
+            { "name": "heat pump", "at": [0.93, 0.7, -0.3] },
+            {
+                "name": "letterbox",
+                "at": [3.5, 0.833, -8.45],
+                "narrow": 0.8,
+                "hangs": 0.4
+            },
+            {
+                "name": "low branch",
+                "at": [16.11, 8.54, 18.5],
+                "narrow": 1.1
+            },
+            { "name": "high branch", "at": [17.09, 11.37, 18.8] },
+            { "name": "far branch", "at": [20.62, 10.21, 19] }
+        ],
+        "beyond": [
+            [-20, 60, 280],
+            [10, 60, 280],
+            [35, 62, 280],
+            [60, 60, 280]
+        ]
     },
     "life": {
         "squirrel": {

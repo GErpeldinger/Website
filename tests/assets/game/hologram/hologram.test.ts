@@ -42,6 +42,7 @@ interface FakeLine {
     arrive: Mock;
     gather: Mock;
     jolt: Mock;
+    scare: Mock;
     vanish: Mock;
     stop: Mock;
 }
@@ -54,6 +55,7 @@ vi.mock('../../../../assets/game/hologram/line/line', () => ({
         arrive = vi.fn();
         gather = vi.fn();
         jolt = vi.fn();
+        scare = vi.fn();
         vanish = vi.fn();
         stop = vi.fn();
         constructor(readonly options: LineOptions) {
@@ -705,6 +707,8 @@ describe('what the page has in the picture', () => {
             core: 'blue',
             birds: { body: 'blue', back: 'blue', throat: 'blue' },
             seats: [0],
+            perches: [],
+            beyond: [],
         },
     };
     const hang = (
@@ -791,10 +795,19 @@ describe('what the page has in the picture', () => {
         });
         expect(options.view()).toMatchObject({ width: 1440, height: 900 });
         expect(options.quiet().slice(0, 5)).toEqual([10, 20, 30, 40, 0]);
-        // The taller box.
-        expect(options.foot()).toBe(740);
+        expect(options.meters()).toEqual([
+            { left: 900, top: 750, right: 960, bottom: 808 },
+            { left: 900, top: 740, right: 960, bottom: 798 },
+        ]);
+        expect(options.visitor()).toBeUndefined();
         const role = { left: 10, top: 20, right: 40, bottom: 60, opens: 0 };
         expect(options.page()).toEqual([role]);
+    });
+
+    it('tells the line where someone is in the scene', () => {
+        const visitor = (): { x: number; y: number } => ({ x: 3, y: 4 });
+        const [, { options }] = hang({ visitor });
+        expect(options.visitor()).toEqual({ x: 3, y: 4 });
     });
 
     it('tells the line where the cards are, and how much wider they open', () => {
@@ -818,7 +831,7 @@ describe('what the page has in the picture', () => {
         });
         expect(options.figures).toEqual([]);
         expect(options.words).toBeUndefined();
-        expect(options.foot()).toBe(Infinity);
+        expect(options.meters()).toEqual([]);
         expect(options.random).toBe(Math.random);
         expect(options.reducedMotion).toBe(true);
     });
@@ -890,10 +903,12 @@ describe('what the page has in the picture', () => {
             [backdrop, board].map(({ style }) =>
                 Number(style.getPropertyValue('--light')),
             );
-        const [hologram] = hang();
+        const [hologram, line] = hang();
         rest();
         expect(lights()).toEqual([1, 1]);
+        expect(line.scare).not.toHaveBeenCalled();
         hologram.disturb({ x: 700, y: 300 });
+        expect(line.scare).toHaveBeenCalledTimes(1);
         browser.frame(browser.time + 75);
         const torn = 1 - 0.6 * last().tear[0];
         expect(torn).toBeLessThan(0.6);

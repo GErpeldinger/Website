@@ -4,7 +4,7 @@ import type { Line, Pole, Scene, Wire } from '../../projection/scene';
 import { alongWire } from '../../projection/shapes/wire';
 import { add, clamp, lerp, type Point } from '../../projection/vector';
 import type { View } from '../../projection/view';
-import type { Seat } from './birds';
+import type { Seat } from './trips';
 import data from './line.json';
 
 // The way of a jolt on the page: up the pole, then along the wire to the left, out of the page.

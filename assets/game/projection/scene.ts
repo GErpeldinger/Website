@@ -39,6 +39,11 @@ export interface Line {
     birds: { body: string; back: string; throat: string };
     // Where one sits, as `x`, the first taken first.
     seats: [number, ...number[]];
+    // Where they go when they leave it: things of the scene they can sit on, moved by `narrow` along `x` on a
+    // narrow page as their object is, and points over the forest too far to be seen. `hangs` is how much of a
+    // tail shows on one whose top is flat and near.
+    perches: { name: string; at: Point; narrow?: number; hangs?: number }[];
+    beyond: Point[];
 }
 
 // Where a small animal lives in the scene, and how it is drawn.

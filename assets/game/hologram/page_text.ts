@@ -1,4 +1,5 @@
 import { clamp } from '../projection/vector';
+import type { Box, Taken } from './line/room';
 
 // The shaders read this many boxes (shaders/light.glsl).
 const BOXES = 5;
@@ -35,6 +36,31 @@ export const placeOf = (
     };
     return [x + own.left - left, y + own.top - top, own.width, own.height];
 };
+
+export const sidesOf = ([
+    left = 0,
+    top = 0,
+    width = 0,
+    height = 0,
+]: readonly number[]): Box => ({
+    left,
+    top,
+    right: left + width,
+    bottom: top + height,
+});
+
+// What the page has that the power line keeps clear of: its text, and what may open by its `data-clear`.
+export const takenBy = (
+    texts: readonly HTMLElement[],
+    clear: readonly HTMLElement[],
+    frame: Element | null,
+): Taken[] => [
+    ...texts.map((text) => ({ ...sidesOf(boxOf(text, frame)), opens: 0 })),
+    ...clear.map((element) => ({
+        ...sidesOf(placeOf(element, frame)),
+        opens: Number(element.dataset.clear),
+    })),
+];
 
 // Where the text is, as x, y, width and height, one after the other, for the first BOXES of them. The
 // boxes left are empty.

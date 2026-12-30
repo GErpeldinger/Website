@@ -78,6 +78,14 @@ describe('the background', () => {
         expect(contextOf(game).places).toEqual([]);
     });
 
+    it('says where he is in it, on the page', () => {
+        expect(play().game.monkeyInPicture).toBeUndefined();
+        const { game } = seated();
+        const { x = NaN, y = NaN } = game.monkeyInPicture ?? {};
+        expect(Math.abs(x - 300)).toBeLessThan(40);
+        expect(y).toBeGreaterThan(0);
+    });
+
     it('lets the loop sleep once he is seated in it', () => {
         const { browser } = seated();
 

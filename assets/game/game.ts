@@ -67,6 +67,8 @@ export interface Game {
     readonly tier: GameTier;
     // The monkey is off the page's road, in what the background shows.
     readonly inBackground: boolean;
+    // Where he is there, on the page.
+    readonly monkeyInPicture: Point | undefined;
     // Where a tool fired from the keyboard lands: the centre of the piece nearest the middle of
     // `view`, or that middle when none is in it.
     aim(view: View): Point;
@@ -432,6 +434,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         },
         get inBackground(): boolean {
             return monkey.motor.away;
+        },
+        get monkeyInPicture(): Point | undefined {
+            return monkey.motor.away ? scene.monkey.position : undefined;
         },
         aim: (view): Point => aimAt(view, scene.world.centres()),
         bomb: live((at) => {

@@ -12,6 +12,7 @@ import {
     type LineOptions,
 } from '../../../../../assets/game/hologram/line/line';
 import { tint } from '../../../../../assets/game/hologram/squirrel/pencil';
+import type { Box, Taken } from '../../../../../assets/game/hologram/line/room';
 import { FakeBrowser } from '../../frame/fake_environment';
 import { fakePaths, FakePen, type Drawn } from '../squirrel/fake_pen';
 import { line, lineScene, lineView } from './line_scene';
@@ -56,7 +57,8 @@ const hang = (options: Partial<LineOptions> = {}): PowerLine => {
         words,
         view: (): ReturnType<typeof lineView> => lineView(),
         quiet: (): number[] => [],
-        foot: (): number => Infinity,
+        meters: (): [] => [],
+        visitor: (): undefined => undefined,
         page: (): [] => [],
         reducedMotion: false,
         random: (): number => 0,
@@ -272,10 +274,10 @@ describe('the power line', () => {
         expect(shown()).toEqual([false, true]);
     });
 
-    it('takes what comes after 0.3 s for another', () => {
+    it('takes what comes after 0.5 s for another', () => {
         const hung = settled();
         hung.jolt('box');
-        pass(300);
+        pass(500);
         const alone = drawn().length;
         hung.jolt('box');
         pass(100);
@@ -327,14 +329,14 @@ describe('the power line', () => {
 
     it('follows the page when it moves it, a jolt on its way too', () => {
         let horizon = 500;
-        let foot = Infinity;
+        const box = { left: 900, top: 2000, right: 950, bottom: 2100 };
         const hung = settled({
             view: () => lineView({ horizon }),
-            foot: () => foot,
+            meters: () => [{ ...box, top: 3000 }, box],
         });
         hung.jolt('box');
         pass(500);
-        [horizon, foot] = [600, 650];
+        [horizon, box.top] = [600, 650];
         const frames = pen?.log.length ?? 0;
         hung.place();
         expect(pen?.log.length).toBeGreaterThan(frames);
@@ -402,9 +404,12 @@ describe('the birds of the line', () => {
     // Each has one throat: these dice give the same one to those who sit, the flock has the ordinary one.
     const THROATS = [0.35, 0.55].map((heat) => tint('#cc3311', heat));
     const birdsDrawn = (): number =>
-        drawn().filter(
-            ({ does, ink = '' }) => does === 'fill' && THROATS.includes(ink),
-        ).length;
+        sheet()
+            ? drawn().filter(
+                  ({ does, ink = '' }) =>
+                      does === 'fill' && THROATS.includes(ink),
+              ).length
+            : 0;
     const fills = (): number =>
         drawn().filter(({ does }) => does === 'fill').length;
 
@@ -654,6 +659,95 @@ describe('the birds of the line', () => {
         expect(browser.pending).toBe(true);
         pass(3000);
         expect(browser.pending).toBe(false);
+    });
+
+    describe('in a storm', () => {
+        // Four jolts from different ends, or far enough from each other to be four.
+        const storm = (hung: PowerLine): void => {
+            for (const from of ['box', 'edge', 'box', 'edge'] as const) {
+                hung.jolt(from);
+                pass(260);
+            }
+        };
+        const lone = (options: Partial<LineOptions> = {}): PowerLine => {
+            const hung = settled(options);
+            hung.gather(1);
+            pass(3000);
+            storm(hung);
+            pass(1700);
+            return hung;
+        };
+
+        // On the roof, at 600 and 450: its throat is a little over 380 px down the canvas.
+        const isOnRoof = (): boolean => {
+            const [x, y] = middleOf();
+            return Math.abs(x - 600) < 12 && y < 380 && y > 380 - 40;
+        };
+
+        it('leave the wire, with what says how many they are over it still', () => {
+            lone();
+            expect(birdsDrawn()).toBe(1);
+            expect(isOnRoof()).toBe(true);
+            expect(words.hidden).toBe(false);
+            expect(box()).toEqual([
+                'translate(780px, 255px)',
+                '40px',
+                '67.5px',
+            ]);
+        });
+
+        it('are no larger on what is nearer than the wire', () => {
+            // At the same point of the page, where a metre is twice as long.
+            const perches = [{ name: 'box', at: [0.5, 0.25, -5] as const }];
+            lone({ line: { ...line, perches } });
+            expect(isOnRoof()).toBe(true);
+        });
+
+        it('go to no perch behind what the page has, its boxes or its figures', () => {
+            const card = { left: 590, top: 430, right: 610, bottom: 440 };
+            for (const options of [
+                { page: (): Taken[] => [{ ...card, opens: 0 }] },
+                { meters: (): Box[] => [card] },
+            ]) {
+                const hung = lone(options);
+                pass(2000);
+                expect(birdsDrawn()).toBe(0);
+                hung.stop();
+            }
+            // Just over the wire, where the second figure stands: at 233 and 290.
+            const perches = [{ name: 'sign', at: [-2.67, 2.1, 0] as const }];
+            const withSign = { line: { ...line, perches } };
+            const onSign = lone(withSign);
+            expect(birdsDrawn()).toBe(1);
+            onSign.stop();
+            for (const figure of figures) {
+                Object.defineProperty(figure, 'offsetHeight', { value: 40 });
+            }
+            lone(withSign);
+            pass(2000);
+            expect(birdsDrawn()).toBe(0);
+        });
+
+        it('fly off as the picture shakes', () => {
+            const hung = lone();
+            expect(birdsDrawn()).toBe(1);
+            hung.scare();
+            expect(browser.pending).toBe(true);
+            pass(3100);
+            expect(birdsDrawn()).toBe(0);
+        });
+
+        it('keep a metre and a half away from who is in the scene', () => {
+            let at = { x: 600, y: 600 };
+            lone({ visitor: () => at });
+            expect(isOnRoof()).toBe(true);
+            at = { x: 510, y: 330 };
+            pass(500);
+            expect(isOnRoof()).toBe(true);
+            at = { x: 511, y: 331 };
+            pass(3400);
+            expect(birdsDrawn()).toBe(0);
+        });
     });
 
     it('are drawn as sharp as the screen, and dim behind the text', () => {

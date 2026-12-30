@@ -1,10 +1,11 @@
 import { Clock } from '../../clock/clock';
+import type { Point } from '../../events/game_events';
 import { Frame, type FrameEnvironment } from '../../frame/frame';
 import type { Line, Scene } from '../../projection/scene';
 import { steps } from '../../projection/vector';
 import type { View } from '../../projection/view';
 import { quietAt } from '../page_text';
-import { Birds, type Seat } from './birds';
+import { Birds } from './birds';
 import {
     courseOf,
     farAt,
@@ -17,6 +18,7 @@ import {
 import { Flock, type Sky } from './flock';
 import data from './line.json';
 import { Layer } from './layer';
+import { beyondOf, perchesOf } from './perches';
 import {
     aroundBirds,
     clearSeats,
@@ -27,6 +29,7 @@ import {
 import { widened, type Box, type Taken } from './room';
 import { drawSpark, type Inks, type Lit } from './spark';
 import { drawSwallow, type Plumage, type Swallow } from './swallow';
+import type { Seat } from './trips';
 
 export interface LineOptions {
     scene: Scene;
@@ -37,13 +40,15 @@ export interface LineOptions {
     figures: readonly HTMLElement[];
     // What says how many birds there are: the line keeps it over them.
     words: HTMLElement | undefined;
-    // Where the scene is on the page, the text that the picture dims behind, and the top of the boxes at
-    // the foot of the pole.
+    // Where the scene is on the page, the text that the picture dims behind, and the boxes at the foot of the
+    // pole.
     view: () => View;
     quiet: () => readonly number[];
-    foot: () => number;
+    meters: () => readonly Box[];
     // What the page has that nothing of the line may be behind.
     page: () => readonly Taken[];
+    // Where someone is in the scene, on the page: the birds keep away from him.
+    visitor: () => Point | undefined;
     reducedMotion: boolean;
     random: () => number;
     environment: FrameEnvironment | undefined;
@@ -54,7 +59,7 @@ interface Jolt {
     since: number;
 }
 
-interface Perch extends Seat {
+interface Hold extends Seat {
     // How far along the way of a jolt it is.
     far: number;
 }
@@ -78,7 +83,7 @@ export class PowerLine {
     #course: Course;
     #stations: (Station & { figure: HTMLElement })[] = [];
     #taken: readonly Box[] = [];
-    #perches: Perch[] = [];
+    #seats: Hold[] = [];
     #sky: Sky = { width: 0, y: 0, metre: 0 };
     // The picture is there, and how many visitors are online, once that is known.
     #isThere = false;
@@ -102,7 +107,12 @@ export class PowerLine {
             back: inkOf(line.birds.back),
             throat: inkOf(line.birds.throat),
         };
-        this.#birds = new Birds(line.seats, this.#clock, random);
+        this.#birds = new Birds({
+            seats: line.seats,
+            clock: this.#clock,
+            random,
+            isFeared: (perch): boolean => this.#isFeared(perch),
+        });
         this.#flock = new Flock(this.#clock, random);
         this.#frame = new Frame({
             clock: this.#clock,
@@ -155,6 +165,20 @@ export class PowerLine {
         }
     }
 
+    // The picture shakes.
+    scare(): void {
+        this.#birds.scare();
+        this.#frame.wake();
+    }
+
+    #isFeared({ x, y, metre }: Seat): boolean {
+        const visitor = this.#options.visitor();
+        return (
+            visitor !== undefined &&
+            Math.hypot(visitor.x - x, visitor.y - y) < data.away.fear * metre
+        );
+    }
+
     #show(
         from: Origin,
         names: readonly string[] | undefined,
@@ -205,7 +229,7 @@ export class PowerLine {
         }
         this.#jolts.push({ from, since: now });
         this.#birds.jolt((seat) =>
-            passesAt(this.#course, from, this.#perches[seat]?.far ?? 0),
+            passesAt(this.#course, from, this.#seats[seat]?.far ?? 0),
         );
         return 0;
     }
@@ -247,10 +271,16 @@ export class PowerLine {
     }
 
     #place(): Course {
-        const { scene, line, figures, foot, quiet } = this.#options;
+        const { scene, line, figures, quiet } = this.#options;
+        const meters = this.#options.meters();
         const view = this.#options.view();
         const page = this.#options.page();
-        const course = courseOf(scene, line, view, foot());
+        const course = courseOf(
+            scene,
+            line,
+            view,
+            Math.min(Infinity, ...meters.map(({ top }) => top)),
+        );
         const seats = clearSeats(scene, line, view, page);
         this.#taken = page.map(widened);
         const count = figures.length;
@@ -270,12 +300,22 @@ export class PowerLine {
             figure.toggleAttribute('data-under', isUnder);
             figure.style.transform = `translate(${String(x)}px, ${String(box.top)}px) translate(-50%)`;
         }
-        this.#perches = seats.map((seat) => ({
+        this.#seats = seats.map((seat) => ({
             ...seat,
             far: farAt(course, seat.x),
         }));
         const { width } = view;
         const { y = 0, metre = 0 } = seats[0] ?? {};
+        const perches = perchesOf(scene, line, view, {
+            taken: [
+                ...page,
+                ...meters,
+                ...this.#stations.map(({ box }) => box),
+            ],
+            most: metre,
+        });
+        const beyond = beyondOf(scene, line, view);
+        this.#birds.place({ width, seats, perches, beyond });
         this.#sky = { width, y: y - data.flock.over, metre };
         this.#quiet = quiet();
         this.#least = view.quiet;
@@ -294,7 +334,7 @@ export class PowerLine {
             return;
         }
         const seats = this.#birds.here.flatMap(
-            ({ seat }) => this.#perches[seat] ?? [],
+            ({ seat }) => this.#seats[seat] ?? [],
         );
         words.hidden = seats.length === 0;
         if (words.hidden) {
@@ -331,7 +371,7 @@ export class PowerLine {
         const jolts = this.#jolts.filter((_, i) => lit[i]);
         const swallows = [
             ...this.#flock.at(now, this.#sky),
-            ...this.#birds.at(this.#perches, this.#sky.width),
+            ...this.#birds.at(),
         ];
         this.#jolts = jolts;
         if (jolts.length + swallows.length === 0) {

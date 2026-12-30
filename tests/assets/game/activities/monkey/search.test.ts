@@ -996,6 +996,17 @@ describe('the cigarette the visitor took right from him', () => {
         expect(asked()).toMatchObject({ type: 'go', to: { x: 600 } });
     });
 
+    it('is no find once he has it back: he says he got it back', () => {
+        const { events, advance, log, asked, next } = onStage(inHand);
+        events.emit('cig.lost', taken);
+        next({ cigarette: { x: 305, y: 690 }, cigaretteHeld: false });
+        advance(900);
+        expect(asked()).toEqual({ type: 'pickup' });
+        next({ cigarette: undefined });
+        expect(log.at(-1)).toBe('snatched');
+        expect(log).not.toContain('found');
+    });
+
     it('cuts the lighting of the one he had just found, and stuns him again', () => {
         const { events, context, advance, log, asked, next } = searching({
             monkeyX: 600,

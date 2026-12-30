@@ -137,7 +137,11 @@ function* find(
 
 // He goes to it, jumps at it or waits under it until he has it, or gives up on it. The 12 s are
 // counted from `first`, and again from each time it changes hands or goes in or out of his reach.
-function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
+function* goAfterIt(
+    act: Act,
+    first: Sight,
+    isRobbed: boolean,
+): Run<MonkeyRequest> {
     let since = first;
     // Held up by fallen pieces he can't throw out of his way, he squeezes past them from then on.
     let squeeze = false;
@@ -155,7 +159,7 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
         const taking = takingOf(seen, since);
         if (taking) {
             // Lit, it is gone from the page; lost again meanwhile, he goes after it again.
-            yield* takeAndLight(act, taking);
+            yield* takeAndLight(act, taking, isRobbed);
             yield wait(WAIT_UNDER);
         } else if (upThere.isDue(act, seen)) {
             yield* upThere.seeTo(act, seen);
@@ -202,6 +206,7 @@ export default defineBehaviour<MonkeyRequest>({
         'jump',
         'upThere',
         'found',
+        'snatched',
         'giveUp',
         'inTheWay',
         'missed',
@@ -225,7 +230,7 @@ export default defineBehaviour<MonkeyRequest>({
             if (!isTaken && !first.up && !staysUp(act, first)) {
                 yield* goTheWrongWay(act, first);
             }
-            yield* goAfterIt(act, first);
+            yield* goAfterIt(act, first, isTaken);
         }
     },
 });

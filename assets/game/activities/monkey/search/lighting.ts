@@ -1,4 +1,9 @@
-import { wait, type Act, type Run } from '../../../brain/behaviour';
+import {
+    wait,
+    type Act,
+    type Context,
+    type Run,
+} from '../../../brain/behaviour';
 import type { MonkeyRequest } from '../../../ports/monkey';
 import { landed } from '../super/landed';
 
@@ -15,14 +20,24 @@ function* strike(): Run<MonkeyRequest> {
     yield { type: 'relight' };
 }
 
+// He caught it in a leap: he comes down first. Floating, he never would.
+const isInTheAir = ({ grounded, hanging, zeroGravity }: Context): boolean =>
+    grounded === false && hanging !== true && zeroGravity !== true;
+
+const isSettled = ({ hanging, onFloor, seats = [] }: Context): boolean =>
+    hanging !== true && (onFloor !== false || seats.length > 0);
+
 // By his hands, or on his feet where he covers a text, he goes to a place where he can stay, or down. In the
 // visitor's hand, he sees to it once he is put down.
 function* settle(act: Act): Run<MonkeyRequest> {
-    const isSettled = (): boolean => {
-        const { hanging, onFloor, seats = [] } = act.context();
-        return hanging !== true && (onFloor !== false || seats.length > 0);
-    };
-    while (!isSettled()) {
+    for (;;) {
+        if (isInTheAir(act.context())) {
+            yield wait(WAIT);
+            continue;
+        }
+        if (isSettled(act.context())) {
+            return;
+        }
         const went = yield { type: 'go', to: { rest: 'near' } };
         const { free, monkeyX = 0 } = act.context();
         if (went === 'done') {
@@ -36,16 +51,22 @@ function* settle(act: Act): Run<MonkeyRequest> {
     }
 }
 
-export function* takeAndLight(act: Act, taking: Taking): Run<MonkeyRequest> {
+// `isRobbed`: it was taken right from him, so he never looked for it.
+export function* takeAndLight(
+    act: Act,
+    taking: Taking,
+    isRobbed = false,
+): Run<MonkeyRequest> {
     const taken = yield { type: taking === 'gave up' ? 'discard' : 'pickup' };
     if (taken === 'failed') {
         return;
     }
+    if (taking === 'found') {
+        act.say(isRobbed ? 'snatched' : 'found', undefined, { force: true });
+    }
     yield* settle(act);
     if (taking === 'gave up') {
         act.say('giveUp');
-    } else if (taking === 'found') {
-        act.say('found', undefined, { force: true });
     }
     yield* strike();
 }

@@ -246,8 +246,12 @@ describe('having found it up on the page', () => {
     ])('goes to where he can stay first: %s', (_, world) => {
         const s = found(world);
         expect(s.next()).toEqual(NEAR);
+        // He says it as he takes it, not once there.
+        expect(s.say.mock.calls).toEqual([
+            ['found', undefined, { force: true }],
+        ]);
         expect(s.next()).toEqual(light);
-        expect(s.say).toHaveBeenCalledWith('found', undefined, { force: true });
+        expect(s.say).toHaveBeenCalledOnce();
     });
 
     it('goes down with nowhere to stay', () => {
@@ -271,5 +275,66 @@ describe('having found it up on the page', () => {
         expect(s.next()).toEqual(NEAR);
         s.next({}, 'failed');
         expect(s.next({ hanging: false, onFloor: true })).toEqual(light);
+    });
+});
+
+describe('having caught it in a leap', () => {
+    const inTheAir = { grounded: false, onFloor: false };
+    const down = { grounded: true, onFloor: true };
+    const pause = { type: 'wait', ms: 100 };
+    const caught = (
+        world: Changing,
+        isRobbed = true,
+    ): ReturnType<typeof answering> => {
+        const s = answering((act) => takeAndLight(act, 'found', isRobbed), {
+            ...world,
+        });
+        expect(s.next()).toEqual({ type: 'pickup' });
+        return s;
+    };
+
+    it('comes down, and lights it where he lands', () => {
+        const s = caught(inTheAir);
+        expect(s.next()).toEqual(pause);
+        expect(s.next()).toEqual(pause);
+        expect(s.next(down)).toEqual(light);
+    });
+
+    it('comes down first even as he has just left the road, or passes a seat', () => {
+        expect(caught({ grounded: false, onFloor: true }).next()).toEqual(
+            pause,
+        );
+        expect(caught({ ...inTheAir, seats: [4] }).next()).toEqual(pause);
+    });
+
+    it('goes to where he can stay when he lands on a text', () => {
+        const s = caught(inTheAir);
+        expect(s.next()).toEqual(pause);
+        expect(s.next({ grounded: true })).toEqual({
+            type: 'go',
+            to: { rest: 'near' },
+        });
+    });
+
+    it('waits for no landing where he floats, or by his hands', () => {
+        for (const over of [{ zeroGravity: true }, { hanging: true }]) {
+            expect(caught({ ...inTheAir, ...over }).next()).toEqual({
+                type: 'go',
+                to: { rest: 'near' },
+            });
+        }
+    });
+
+    it('says he found it only when he had to look for it', () => {
+        for (const [isRobbed, line] of [
+            [true, 'snatched'],
+            [false, 'found'],
+        ] as const) {
+            const s = caught(inTheAir, isRobbed);
+            s.next();
+            expect(s.say.mock.calls).toEqual([
+                [line, undefined, { force: true }],
+            ]);
+        }
     });
 });

@@ -50,11 +50,13 @@ const setup = (
     };
 };
 
-// His picture, 56 by 72, with its centre at the page point given (the page not scrolled).
-const monkeyAtCentre = (x: number, y: number): SVGElement => {
+// His picture, 56 by 72 at the size of his art, with its centre at the page point given (the page not scrolled).
+const monkeyAtCentre = (x: number, y: number, size = 1): SVGElement => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.dataset.pose = 'stand';
-    svg.getBoundingClientRect = (): DOMRect => rect(x - 28, y - 36, 56, 72);
+    const [width, height] = [56 * size, 72 * size];
+    svg.getBoundingClientRect = (): DOMRect =>
+        rect(x - width / 2, y - height / 2, width, height);
     document.body.append(svg);
     return svg;
 };
@@ -733,6 +735,7 @@ describe('stealing his cigarette', () => {
     const play = (
         label = STEAL,
         frame = 20,
+        size = 1,
     ): ReturnType<typeof framesEvery> & {
         seen: Seen;
         cigarette: SVGElement;
@@ -741,7 +744,7 @@ describe('stealing his cigarette', () => {
     } => {
         const { game, start } = setup();
         const frames = framesEvery(frame);
-        monkeyAtCentre(300, 650);
+        monkeyAtCentre(300, 650, size);
         const cigarette = document.createElementNS(
             'http://www.w3.org/2000/svg',
             'svg',
@@ -832,6 +835,15 @@ describe('stealing his cigarette', () => {
             expect.closeTo(332.4) as number,
             expect.closeTo(333.6) as number,
         ]);
+    });
+
+    it('raises it as many times higher as he is bigger', () => {
+        const hand = play(STEAL, 20, 2);
+        hand.lands();
+        hand.step(35);
+        // From 690 to 300 px over his middle.
+        hand.step(20);
+        expect(hand.seen.at(-1)?.[2]).toBe(350);
     });
 
     it('raises it to 40 px from the top of the screen to keep it out of his reach', () => {
@@ -970,7 +982,7 @@ describe('the list', () => {
             'Upside down, then crooked, by turns, but where one would hang over his head. They stay so until Rebuild, or until he tidies up by himself.',
             'Starts the sneeze: it only fills idle time (smoking is), so he must not be doing anything else.',
             'Knocks it off, then a tornado over him sweeps it up for 5 s, so he jumps for it while it flies. The pieces fly too.',
-            'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
+            'Knocks it off, then grabs it with the hand and holds it well above his head, moving slowly away: he chases it, jumps and snatches it.',
             'The same, but held near the top of the screen: after 8 s he turns super-monkey and flies at it.',
             'Puts the page back, knocks it off, and the hand sets it down on the first letter: he looks up at it, jumps, grumbles, and after 8 s turns super-monkey.',
             'Puts the page back, lays a link beside him and sets his cigarette down on it: he takes it from there, and leaves the link.',

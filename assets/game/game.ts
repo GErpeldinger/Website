@@ -233,7 +233,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             scene.world.step(elapsed);
             writePlacements(scene.measured.elements, scene.world.placements());
             bombs.step(scene.world.bombs());
-            lostCigarette.step(scene.world.cigarette());
+            lostCigarette.step(scene.world.cigarette(), scene.monkey.scale);
             tornado.step(scene.world.tornado());
             monkey.step(elapsed);
             shake.step(elapsed);

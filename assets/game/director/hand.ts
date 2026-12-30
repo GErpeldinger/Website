@@ -31,6 +31,10 @@ export const centre = (element: Element): Point => {
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
 
+// How many times as big as his art the monkey is drawn, for lengths about him.
+export const sizeOf = (him: Element): number =>
+    him.getBoundingClientRect().height / 72;
+
 // The visitor's pointer: a press on the element, `moves` moves of (dx, dy), one per animation frame,
 // then a release.
 export const moveBy = (

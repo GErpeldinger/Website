@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { apart } from '../../../../assets/game/motor/stack';
-import { setup, spec, type Harness } from './motor_fixture';
+import { setup, spec, type Harness, TWICE, twice } from './motor_fixture';
 
 const LOOSE = 8;
 const stacked = (count: number): Harness => {
@@ -61,7 +61,7 @@ describe('a stack that topples', () => {
 
             expect(Math.sign(from - x)).toBe(side);
             // 0.05 px a step for each px they are apart already, less the air.
-            expect((at.x - from) / (6 * apart(level).x * 0.05)).toBeCloseTo(
+            expect((at.x - from) / (6 * apart(level, 1).x * 0.05)).toBeCloseTo(
                 0.95,
                 1,
             );
@@ -115,4 +115,27 @@ describe('a stack that topples', () => {
         expect(moved).toBeLessThan(2);
         expect(harness.heard('monkey.hit')).toEqual([]);
     });
+});
+
+it('comes apart twice as far when he is twice as big', () => {
+    const fallen = (big: boolean): number[] => {
+        const specs = [spec(1, 460, 300, { width: 40, height: 40 })];
+        const harness = setup({
+            specs: big ? twice(specs) : specs,
+            ...(big && { bounds: TWICE, monkeyAt: 600 }),
+            loose: [1],
+        });
+        harness.carryOut({ type: 'scoop', pieces: [1] });
+        harness.carryOut({ type: 'topple', ms: 160 });
+        const from = harness.at(1).x;
+        harness.frame();
+        return [from - harness.monkey.position.x, harness.at(1).x - from];
+    };
+    const [[apart = 0, on = 0], [his = 0, other = 0]] = [
+        fallen(true),
+        fallen(false),
+    ];
+    // What it goes on at is as much more.
+    expect(apart / his).toBeCloseTo(2, 1);
+    expect(on / other).toBeCloseTo(2, 1);
 });

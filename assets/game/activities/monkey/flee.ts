@@ -1,7 +1,7 @@
 import { defineBehaviour, type Context } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 
-// How far from the page's edge he stops, as in the prototype.
+// How far from the page's edge he stops, in his own px, as in the prototype.
 const MARGIN = 40;
 
 // The edge to run for: the one on the side away from the bomb. Undefined when the event is not a
@@ -10,6 +10,7 @@ const refuge = ({
     trigger,
     pageWidth,
     pageInset = 0,
+    monkeyScale = 1,
     monkeyX,
 }: Context): number | undefined =>
     trigger?.name === 'bomb.placed' &&
@@ -17,8 +18,8 @@ const refuge = ({
     monkeyX !== undefined
         ? trigger.payload.at.x > monkeyX ||
           (trigger.payload.at.x === monkeyX && monkeyX >= pageWidth / 2)
-            ? pageInset + MARGIN
-            : pageWidth - pageInset - MARGIN
+            ? pageInset + MARGIN * monkeyScale
+            : pageWidth - pageInset - MARGIN * monkeyScale
         : undefined;
 
 export default defineBehaviour<MonkeyRequest>({

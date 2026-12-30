@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { MoveContext } from '../../../../assets/game/motor/move';
 import { looseNow, runPast } from '../../../../assets/game/motor/run_past';
 import { MONKEY } from '../../../../assets/game/physics/world';
-import { lay, put, setup, spec, type Harness } from './motor_fixture';
+import {
+    lay,
+    put,
+    setup,
+    spec,
+    type Harness,
+    TWICE,
+    twice,
+} from './motor_fixture';
 
 const specs = [spec(1, 400, 680), spec(2, 600, 680), spec(3, 800, 680)];
 
@@ -201,4 +209,35 @@ describe('running past pieces', () => {
 
         expect(run(harness, [1])).toMatchObject({ passed: [1], speeds: [] });
     });
+});
+
+it('is out of his reach twice as far under him when he is twice as big', () => {
+    const passes = (under: number): boolean => {
+        const harness = setup({
+            specs: twice(specs),
+            bounds: TWICE,
+            loose: [1],
+        });
+        lay(harness.world, 1, { x: 600, y: 1360 });
+        put(harness.monkey, { x: 600, y: 1360 - under });
+        const passed: number[] = [];
+        runPast(
+            {
+                world: () => harness.world,
+                body: () => harness.monkey,
+                stance: {},
+            } as unknown as MoveContext,
+            [1],
+            'run',
+            {
+                near: () => 30,
+                passing: (id) => {
+                    passed.push(id);
+                },
+            },
+        ).next();
+        return passed.length > 0;
+    };
+    expect(passes(119)).toBe(true);
+    expect(passes(121)).toBe(false);
 });

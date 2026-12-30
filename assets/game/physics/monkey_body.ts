@@ -10,19 +10,16 @@ import {
 } from './bodies';
 import { Flight, flightLean } from './flight';
 import { tilt } from './motion';
-import { isGrounded, LOW } from './rules';
+import { Progress } from './progress';
+import { isGrounded, isStride, LOW } from './rules';
 import { Stay } from './stay';
 
-// Within this of the goal he has arrived.
-export const ARRIVED = 10;
+// Within this of the goal he has arrived, in his own px, as every length and speed here that is not said to be
+// the page's.
+const ARRIVED = 10;
 // In zero gravity he paddles, at this much of the walk's speed: a rocket would not read as legs.
 const SWIM = 0.6;
-// A step that moves him less than this is no progress. After this many in a row he hops.
-const NO_PROGRESS = 0.5;
-const STUCK_STEPS = 22;
 const HOP = -9;
-// Hops in a row that got him nowhere: the way is blocked.
-const MAX_HOPS = 3;
 // Under gravity, a body that stays this near one spot for this many steps is held up by something, if
 // only wedged between pieces.
 const WEDGED_STEPS = 22;
@@ -35,7 +32,7 @@ const MIN_AIR_STEPS = 6;
 // Sent flying faster than a hop, he tumbles until he has stood for this many steps.
 const TUMBLE_SPEED = 10;
 const SETTLE_STEPS = 10;
-// His soles are on the floor, for a jump he means, within this of it.
+// His soles are on the floor, for a jump he means, within this of it on the page.
 const ON_FLOOR = 8;
 // Out of the background, he is back to his own size at this much a step: a quarter of a second from
 // the far end of the garden.
@@ -58,15 +55,14 @@ interface Goal {
 // only says where to go.
 export class MonkeyBody {
     readonly body: Body;
+    // How many px of the page one of his own is.
+    readonly scale: number;
+    // The same for the speeds he leaves his feet at: the page's gravity is what it is, and he jumps as high for
+    // his size.
+    readonly spring: number;
     readonly #floor: number;
     #goal: Goal | undefined;
-    // The way he is going, and the furthest he has got that way (x, or its opposite going left).
-    #direction = 0;
-    #reach = 0;
-    #stuck = 0;
-    #hops = 0;
-    // In zero gravity the goal is a point in the air: the nearest he has been to it.
-    #nearest = Infinity;
+    readonly #progress = new Progress();
     // Carried away in zero gravity: the swim waits, and starts its count again after.
     #flung = false;
     // The way he faces for a goal: it only turns once the goal is further than he can arrive
@@ -79,6 +75,9 @@ export class MonkeyBody {
     // Thrown by his own jump: fast, but he is not tumbling and its landing is no fall.
     #leaping = false;
     #supported = false;
+    #weightless = false;
+    // What his hands are on is loose: it takes him down.
+    #carried = false;
     // Up on the page with nothing under him, or unable to go on, for so many steps.
     #jammed = 0;
     readonly #stay = new Stay();
@@ -98,9 +97,11 @@ export class MonkeyBody {
     #away = false;
     #size = 1;
 
-    constructor(x: number, floor: number) {
-        this.body = monkeyBody(x, floor);
+    constructor(x: number, floor: number, scale = 1) {
+        this.body = monkeyBody(x, floor, scale);
         this.#floor = floor;
+        this.scale = scale;
+        this.spring = Math.sqrt(scale);
     }
 
     get position(): Point {
@@ -133,9 +134,39 @@ export class MonkeyBody {
         return this.#size;
     }
 
+    // How many px of the page one of his own is as he is drawn.
+    get drawn(): number {
+        return this.scale * this.#size;
+    }
+
+    // Within this of where he goes, on the page, he is there.
+    get arrival(): number {
+        return ARRIVED * this.scale;
+    }
+
+    // What his own moves count for in a shock: as much at any size. What throws him, a fall and his flight are the
+    // page's (`contacts.ts`).
+    get effort(): number {
+        if (this.#hanging ? !this.#carried : this.#goes) {
+            return this.scale;
+        }
+        return this.#leaping && !this.#flight ? this.spring : 1;
+    }
+
+    // No faster than he takes himself there: he swims, or he is on his legs, a hop or a step off the ground
+    // included. Just let go by the hand or an edge, he has not been in the air for long either.
+    get #goes(): boolean {
+        const { velocity } = this.body;
+        const top = this.#goal?.speed ?? -1;
+        return this.#weightless
+            ? Math.hypot(velocity.x, velocity.y) <= top
+            : this.#airSteps < MIN_AIR_STEPS &&
+                  isStride(velocity, top, HOP * this.spring);
+    }
+
     // The y of the top of his head.
     get top(): number {
-        return this.body.position.y - MONKEY_HEIGHT / 2;
+        return this.body.position.y - this.#half;
     }
 
     // His soles are at the floor (not on a piece above it), moving or not.
@@ -145,11 +176,15 @@ export class MonkeyBody {
 
     // Higher than what lies on the floor and he hops over.
     get isUp(): boolean {
-        return this.#soles < this.#floor - LOW;
+        return this.#soles < this.#floor - LOW * this.scale;
     }
 
     get #soles(): number {
-        return this.body.position.y + MONKEY_HEIGHT / 2;
+        return this.body.position.y + this.#half;
+    }
+
+    get #half(): number {
+        return (MONKEY_HEIGHT / 2) * this.scale;
     }
 
     // In the air by his own jump, until he is on his feet again.
@@ -185,12 +220,12 @@ export class MonkeyBody {
 
     // Going down from where he stood: what is no more than a step under it doesn't catch him.
     get leaving(): boolean {
-        return this.#soles <= this.#left + LOW;
+        return this.#soles <= this.#left + LOW * this.scale;
     }
 
     // The middle of the ground he takes.
     get soles(): Point {
-        return { x: this.position.x, y: this.top + MONKEY_HEIGHT };
+        return { x: this.position.x, y: this.#soles };
     }
 
     // By his hands, from an edge.
@@ -205,7 +240,7 @@ export class MonkeyBody {
 
     // He hopped over and over without getting anywhere.
     get blocked(): boolean {
-        return this.#hops >= MAX_HOPS;
+        return this.#progress.isBlocked;
     }
 
     // The world says whether a piece holds him up from under, after each step.
@@ -277,16 +312,13 @@ export class MonkeyBody {
                 : monkeyFilter(this.#walled);
     }
 
-    // Walks to `x` at `speed`, in pixels per step. In zero gravity he swims to the point
+    // Walks to `x` at `speed`, in his own px per step. In zero gravity he swims to the point
     // (`x`, `y`), or to `x` at his height without a `y`; under gravity `y` is ignored.
     goTo(x: number, speed: number, y?: number): void {
-        this.#goal = { x, y, speed };
+        this.#goal = { x, y, speed: speed * this.scale };
         const at = this.body.position;
         this.#facing = x > at.x ? 1 : -1;
-        this.#nearest = Math.hypot(x - at.x, (y ?? at.y) - at.y);
-        this.#direction = Math.sign(x - at.x);
-        this.#reach = this.#direction * at.x;
-        this.#startOver();
+        this.#progress.start(at, x, Math.hypot(x - at.x, (y ?? at.y) - at.y));
     }
 
     // Flies towards a point, faster and faster, wherever it moves to with each call. Nothing but the
@@ -322,7 +354,7 @@ export class MonkeyBody {
         this.#size = size;
         Body.setPosition(this.body, {
             x: soles.x,
-            y: soles.y - (MONKEY_HEIGHT / 2) * size,
+            y: soles.y - this.#half * size,
         });
     }
 
@@ -354,11 +386,14 @@ export class MonkeyBody {
         Body.setAngularVelocity(this.body, 0);
     }
 
-    // Jumps: leaves his feet at this speed, in pixels per step, no longer walking anywhere.
+    // Jumps: leaves his feet at this speed, in his own px per step, no longer walking anywhere.
     launch(vx: number, vy: number): void {
         this.#goal = undefined;
         this.#leaping = true;
-        Body.setVelocity(this.body, { x: vx, y: vy });
+        Body.setVelocity(this.body, {
+            x: vx * this.spring,
+            y: vy * this.spring,
+        });
     }
 
     // Something other than his legs threw him (a blast, the visitor's hand): that is no leap of
@@ -375,13 +410,15 @@ export class MonkeyBody {
         const y = this.#flight ? 0 : this.body.velocity.y;
         this.#flight = undefined;
         this.#goal = undefined;
-        this.#startOver();
+        this.#progress.startOver();
         Body.setVelocity(this.body, { x: 0, y });
     }
 
     // Before the engine's step. Held by the visitor, or by an edge, he is the spring's to move.
-    // `weightless` is zero gravity, which the world says each step.
-    beforeStep(inHand: boolean, weightless = false): void {
+    // `weightless` is zero gravity, and `carried` a loose piece in his hands: the world says both each step.
+    beforeStep(inHand: boolean, weightless = false, carried = false): void {
+        this.#weightless = weightless;
+        this.#carried = carried;
         if (this.#away) {
             return;
         }
@@ -443,7 +480,7 @@ export class MonkeyBody {
         if (!held && !this.grounded) {
             this.#standing = 0;
             this.#tumbling ||=
-                !this.#leaping && this.body.speed >= TUMBLE_SPEED;
+                !this.#leaping && this.body.speed >= TUMBLE_SPEED * this.spring;
             this.#airSteps++;
             this.#clearing();
             this.#fall = Math.max(this.#fall, this.body.velocity.y);
@@ -478,9 +515,9 @@ export class MonkeyBody {
     }
 
     #face(dx: number): void {
-        if (dx > ARRIVED) {
+        if (dx > this.arrival) {
             this.#facing = 1;
-        } else if (dx < -ARRIVED) {
+        } else if (dx < -this.arrival) {
             this.#facing = -1;
         }
     }
@@ -490,7 +527,7 @@ export class MonkeyBody {
         const { angle, position } = this.body;
         this.#leaping = true;
         this.#face(flight.to.x - position.x);
-        const velocity = flight.next(position, this.#floor);
+        const velocity = flight.next(position, this.#floor - this.#half);
         Body.setVelocity(this.body, velocity);
         Body.setAngularVelocity(this.body, 0);
         Body.setAngle(this.body, flightLean(angle, this.#facing, velocity));
@@ -507,27 +544,20 @@ export class MonkeyBody {
             this.#flung = true;
             return;
         }
-        if (distance <= ARRIVED) {
+        if (distance <= this.arrival) {
             this.#goal = undefined;
             Body.setVelocity(this.body, { x: 0, y: 0 });
             return;
         }
         if (this.#flung) {
             this.#flung = false;
-            this.#nearest = distance;
-            this.#startOver();
+            this.#progress.startFrom(distance);
         }
         Body.setVelocity(this.body, {
             x: (dx / distance) * speed,
             y: (dy / distance) * speed,
         });
-        if (distance <= this.#nearest - NO_PROGRESS) {
-            this.#nearest = distance;
-            this.#startOver();
-        } else {
-            // Nothing to hop from in the air: it only counts, until he is blocked.
-            this.#mustHop();
-        }
+        this.#progress.swim(distance);
     }
 
     // In the air his legs don't steer: over the spot he goes to, he drops straight, or he would land
@@ -535,7 +565,7 @@ export class MonkeyBody {
     #fallTo({ x, speed }: Goal): void {
         const { position, velocity } = this.body;
         if (
-            Math.abs(x - position.x) <= ARRIVED &&
+            Math.abs(x - position.x) <= this.arrival &&
             Math.abs(velocity.x) <= speed
         ) {
             Body.setVelocity(this.body, { x: 0, y: velocity.y });
@@ -545,7 +575,7 @@ export class MonkeyBody {
     #walk(goal: Goal): void {
         const { x } = this.body.position;
         const distance = goal.x - x;
-        if (Math.abs(distance) <= ARRIVED) {
+        if (Math.abs(distance) <= this.arrival) {
             // He walks to points on the ground: over it, he has yet to come down (`walking.ts`).
             if (!this.isUp) {
                 this.#goal = undefined;
@@ -554,43 +584,17 @@ export class MonkeyBody {
             return;
         }
         const direction = Math.sign(distance);
-        const reach = direction * x;
         let { y } = this.body.velocity;
-        if (
-            // Pushed past the goal, he goes a new way, which starts from here.
-            direction !== this.#direction ||
-            // Only getting further than before is progress: against an obstacle he is pushed back and
-            // forth by as much as he gains.
-            reach >= this.#reach + NO_PROGRESS
-        ) {
-            this.#direction = direction;
-            this.#reach = reach;
-            this.#startOver();
-        } else if (this.#mustHop()) {
+        if (this.#progress.walk(direction, x)) {
             // On the corner of what lies on the floor, he still gets over it.
             if (this.blocked && this.isUp) {
-                this.#startOver();
+                this.#progress.startOver();
                 this.#jammed = HANGING_STEPS;
                 this.#passLoose();
             } else {
-                y = HOP;
+                y = HOP * this.spring;
             }
         }
         Body.setVelocity(this.body, { x: direction * goal.speed, y });
-    }
-
-    #startOver(): void {
-        this.#stuck = 0;
-        this.#hops = 0;
-    }
-
-    // Counts a step that got him nowhere: true, and one hop more, once there are enough in a row.
-    #mustHop(): boolean {
-        if (++this.#stuck <= STUCK_STEPS) {
-            return false;
-        }
-        this.#stuck = 0;
-        this.#hops++;
-        return true;
     }
 }

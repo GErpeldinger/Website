@@ -4,6 +4,7 @@ import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
 import { playerOf, type Row } from './player';
+import { scaling } from './scaling';
 
 export interface Limbs {
     hands: readonly [Point, Point];
@@ -36,8 +37,8 @@ export interface Appearance {
     ducking?: boolean;
 }
 
-// The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
-// frame is a position on the page.
+// The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, then as big as he is on the page: what is
+// drawn in it is in his own px.
 const FRAME = { width: 56, height: 72 };
 // Seated on an edge, he comes down by this much for his thighs to be where his soles were, and behind the cards
 // he plays, for his hips to be.
@@ -123,7 +124,7 @@ export class Look {
         host.append(element);
     }
 
-    // How far under his place he is drawn, seated on an edge.
+    // How far under his place he is drawn, seated on an edge, in his own px.
     get drop(): number {
         return this.#drop;
     }
@@ -179,7 +180,7 @@ export class Look {
     // His centre on the page, how far he is turned, and how big he is there.
     place(at: Point, angle: number, size = 1): void {
         this.#at = at;
-        this.element.style.transform = `translate(${(at.x - FRAME.width / 2).toFixed(1)}px, ${(at.y - FRAME.height / 2).toFixed(1)}px) rotate(${angle.toFixed(3)}rad)${size < 1 ? ` scale(${size.toFixed(3)})` : ''}`;
+        this.element.style.transform = `translate(${(at.x - FRAME.width / 2).toFixed(1)}px, ${(at.y - FRAME.height / 2).toFixed(1)}px) rotate(${angle.toFixed(3)}rad)${scaling(size)}`;
         this.#glance();
     }
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { leanAtHome } from '../../../../assets/game/physics/askew';
+import type { Bounds } from '../../../../assets/game/physics/bodies';
 
 const letter = { width: 60, height: 100, home: { x: 500, y: 300 } };
 const intro = { width: 400, height: 90, home: { x: 500, y: 300 } };
-const FLOOR = 700;
+const page = (floor: number): Bounds => ({ width: 1000, floor });
+const FLOOR = page(700);
 
 describe('how a piece badly put leans at home', () => {
     it('is as thrown when it is small, either way, or upside down', () => {
@@ -30,10 +32,20 @@ describe('how a piece badly put leans at home', () => {
     it('is not at all where it would come down to his head, 100 px over the floor', () => {
         const down = 50 * Math.cos(0.4) + 30 * Math.sin(0.4);
 
-        expect(leanAtHome(letter, 0.4, 300 + down + 100.01)).toBeCloseTo(0.4);
-        expect(leanAtHome(letter, 0.4, 300 + down + 99.99)).toBe(0);
+        expect(leanAtHome(letter, 0.4, page(300 + down + 100.01))).toBeCloseTo(
+            0.4,
+        );
+        expect(leanAtHome(letter, 0.4, page(300 + down + 99.99))).toBe(0);
         // Upside down, it is no lower than upright.
-        expect(leanAtHome(letter, Math.PI, 450)).toBeCloseTo(Math.PI);
-        expect(leanAtHome(letter, Math.PI, 449)).toBe(0);
+        expect(leanAtHome(letter, Math.PI, page(450))).toBeCloseTo(Math.PI);
+        expect(leanAtHome(letter, Math.PI, page(449))).toBe(0);
     });
+});
+
+it('leaves as much room for a bigger head', () => {
+    const at = (floor: number): number =>
+        leanAtHome(letter, Math.PI, { ...page(floor), scale: 1.5 });
+
+    expect(at(500)).toBeCloseTo(Math.PI);
+    expect(at(499)).toBe(0);
 });

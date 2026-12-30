@@ -37,6 +37,8 @@ class Scene {
         hanging: false,
         onFloor: true,
         isUp: false,
+        scale: 1,
+        arrival: 10,
         blocked: false,
         flying: false,
         goTo: (x: number, speed: number): void => {
@@ -234,6 +236,20 @@ describe('along what he stands on', () => {
         him.position.x = x - 2 * side;
         expect(frames(1)).toBe('done');
         expect(log).toEqual([goes, 'halts', 'stops', 'stays']);
+    });
+
+    it('he stops as near for him when he is twice as big', () => {
+        const { him, climb, trip, log } = setup();
+        him.scale = 2;
+        him.arrival = 20;
+        climb.ways = [way([walk(300)])];
+        const { frames } = trip();
+        frames(1);
+        expect(log).toEqual(['goes to 316 at 3']);
+        him.position.x = 295;
+        expect(frames(5)).toBeUndefined();
+        him.position.x = 296;
+        expect(frames(1)).toBe('done');
     });
 
     it('he gives up when something is in his way, or has him', () => {
@@ -522,8 +538,9 @@ describe('how long it may take', () => {
     });
 
     // He drops, climbs back up, and is told to drop again, from this far.
-    const again = (x: number, y = 0): string[] => {
+    const again = (x: number, y = 0, scale = 1): string[] => {
         const { climb, him, trip, log } = setup();
+        him.scale = scale;
         climb.ways = [way([drop]), way([rise, drop])];
         const { frames } = trip();
         frames(2);
@@ -539,6 +556,8 @@ describe('how long it may take', () => {
         const passes = ['drop', 'rise', 'drop', 'stops', 'stays'];
         expect(again(-6, 8)).toEqual(passes);
         expect(again(8, 6)).toEqual(passes);
+        expect(again(12, 15, 2)).toEqual(caught);
+        expect(again(12, 16, 2)).toEqual(passes);
     });
 
     it('is no longer for a move he makes twice, but a drop', () => {

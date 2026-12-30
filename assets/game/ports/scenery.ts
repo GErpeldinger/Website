@@ -1,5 +1,6 @@
 // What the background shows him, if there is one: where he can go in it. The hologram draws it and
-// answers for it; the game only asks, at each frame, as the picture follows the page's size.
+// answers for it; the game only asks, at each frame, as the picture follows the page's size. All of it is in
+// his own px, from the page's corner: one of them is `scale` px of the page.
 
 import type { Point } from '../events/game_events';
 
@@ -79,8 +80,9 @@ export interface Roofs {
 
 export interface Scenery {
     readonly names: readonly string[];
+    readonly scale: number;
     // Where someone of his size can climb in it, as the picture is now.
     readonly roofs?: Roofs;
-    // For someone this high on the road, in pixels.
+    // For someone this high on the road.
     place(name: string, height: number): Place | undefined;
 }

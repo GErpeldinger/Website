@@ -1,14 +1,14 @@
 import type { Point } from '../events/game_events';
 import type { Game } from '../game';
 import type { Perch } from '../physics/world';
-import { after, centre, glide, letGo, slide, take } from './hand';
+import { after, centre, glide, letGo, sizeOf, slide, take } from './hand';
 import { robTwice } from './rob';
 
 // How far under its place the letter is let go, clear of the text on every width, and how long it is
 // given to fall.
 const DOWN = 330;
 const FALL_MS = 1200;
-// He is let go with his feet over the line below, and lands on it.
+// Those of his that follow are for his art's size. He is let go with his feet over the line below, and lands on it.
 const ABOVE = 20;
 // Under an edge, his hands reach it. Pulled from there, they slip.
 const UNDER = 48;
@@ -72,9 +72,10 @@ const hangHim = (
     then: (at: Point) => void,
 ): void => {
     const at = take(him);
+    const under = UNDER * sizeOf(him);
     const { x } = centre(piece);
     const { top } = piece.getBoundingClientRect();
-    glide(at, { x, y: top + UNDER }, () => {
+    glide(at, { x, y: top + under }, () => {
         after(TIRED_MS, () => {
             then(at);
         });
@@ -194,7 +195,7 @@ export const climbs: readonly Climb[] = [
                 const { x, y } = centre(letter);
                 slide(letter, { x, y: y + DOWN }, () => {
                     after(FALL_MS, () => {
-                        slide(him, { x, y: y - ABOVE });
+                        slide(him, { x, y: y - ABOVE * sizeOf(him) });
                     });
                 });
             },
@@ -242,7 +243,7 @@ export const climbs: readonly Climb[] = [
                 return 'There is nobody to sit, or nothing to sit on.';
             }
             const { top } = seat.getBoundingClientRect();
-            slide(him, { x: centre(seat).x, y: top - ON_TOP });
+            slide(him, { x: centre(seat).x, y: top - ON_TOP * sizeOf(him) });
             return undefined;
         },
     },

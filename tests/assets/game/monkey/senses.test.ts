@@ -27,6 +27,7 @@ const world = {
 const body = {
     position: { x: 300, y: 660 },
     top: 624,
+    scale: 1.5,
     onFloor: true,
     grounded: true,
     hanging: false,
@@ -66,6 +67,7 @@ describe('what the monkey knows of the world', () => {
         expect(told({}, ['bench'])).toEqual({
             pageWidth: 1000,
             pageInset: 0,
+            monkeyScale: 1.5,
             monkeyX: 300,
             monkeyTop: 624,
             onFloor: true,

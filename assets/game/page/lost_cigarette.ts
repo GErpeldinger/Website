@@ -1,9 +1,11 @@
 import '../../styles/blocks/effects.css';
+import { scaling } from '../look/scaling';
 import type { CigaretteView } from '../physics/world';
 import art from './lost_cigarette.svg?raw';
 
 // The art is drawn in a 16 x 24 frame whose origin (-8, -20) puts the stick's centre at the
-// frame's (8, 20), shown at that size in CSS pixels (`--cigarette-width`, `--cigarette-height`).
+// frame's (8, 20), which its size turns around, shown at that size in CSS pixels (`--cigarette-width`,
+// `--cigarette-height`).
 const HALF_WIDTH = 8;
 const ABOVE = 20;
 
@@ -23,15 +25,15 @@ export class LostCigarette {
         this.#source = source;
     }
 
-    // One frame: it is drawn or moved where the world says it lies, or taken away when it lies
-    // nowhere (picked up, given up on, or the page measured again).
-    step(view: CigaretteView | undefined): void {
+    // One frame: it is drawn, `size` times as big as its art, or moved where the world says it lies, or taken
+    // away when it lies nowhere (picked up, given up on, or the page measured again).
+    step(view: CigaretteView | undefined, size = 1): void {
         if (!view) {
             this.clear();
             return;
         }
         const { element, stick } = this.#drawn ?? this.#draw();
-        element.style.transform = `translate(${(view.x - HALF_WIDTH).toFixed(2)}px, ${(view.y - ABOVE).toFixed(2)}px)`;
+        element.style.transform = `translate(${(view.x - HALF_WIDTH).toFixed(2)}px, ${(view.y - ABOVE).toFixed(2)}px)${scaling(size)}`;
         stick.setAttribute(
             'transform',
             `rotate(${((view.angle * 180) / Math.PI).toFixed(2)})`,

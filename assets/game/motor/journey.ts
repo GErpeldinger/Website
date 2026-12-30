@@ -1,10 +1,10 @@
 import type { LostWay, Point } from '../events/game_events';
-import { ARRIVED, type MonkeyBody } from '../physics/monkey_body';
+import type { MonkeyBody } from '../physics/monkey_body';
 import type { Goal, Hold, PhysicsWorld, RoofSpot, Way } from '../physics/world';
 import type { Outcome } from '../ports/motor';
 import type { MoveContext } from './move';
 
-// Along what he stands on, in pixels per step: as he walks (`walking.ts`), or on the road, at a run.
+// Along what he stands on, in his own px per step: as he walks (`walking.ts`), or on the road, at a run.
 const WALK = 3;
 const RUN = 6.5;
 // Seated, he gets up first, for this long, in ms.
@@ -16,12 +16,12 @@ const TIMES = 3;
 const LEAST_MS = 10_000;
 // What he goes for went elsewhere: he waits this long where he is for it to lie still again, in ms.
 const PATIENCE_MS = 1200;
-// It is elsewhere from this far, in px.
+// It is elsewhere from this far, in px of the page.
 const ELSEWHERE = 40;
 // He only changes his way for one this much shorter than what is left of it.
 const SHORTER = 0.75;
 
-// He lets go within this far of where he did before: the same drop, in px.
+// He lets go within this far of where he did before: the same drop, in his own px.
 const SAME_DROP = 10;
 
 type Step = Way['steps'][number];
@@ -66,9 +66,12 @@ function* along(
 ): Generator<void, Made> {
     const him = body();
     // He stops no further than this from where he is told: his hands take narrow holds from there.
-    const near = 2;
+    const near = 2 * him.scale;
     const side = Math.sign(x - him.position.x);
-    him.goTo(x + side * (ARRIVED - near), hurries && him.onFloor ? RUN : WALK);
+    him.goTo(
+        x + side * (him.arrival - near),
+        hurries && him.onFloor ? RUN : WALK,
+    );
     // At a run he may go past it.
     // Stryker disable next-line ArithmeticOperator: by 1 or -1, dividing is the same
     while ((x - him.position.x) * side > near) {
@@ -197,14 +200,14 @@ class Plan {
 }
 
 // Whether he drops from where he already did on this trip: a fallen piece caught him, and would again.
-const circles = (): ((step: Step, at: Point) => boolean) => {
+const circles = (scale: number): ((step: Step, at: Point) => boolean) => {
     const drops: Point[] = [];
     return ({ type }, { x, y }) => {
         if (type !== 'drop') {
             return false;
         }
         const isAgain = drops.some(
-            (from) => Math.hypot(from.x - x, from.y - y) < SAME_DROP,
+            (from) => Math.hypot(from.x - x, from.y - y) < SAME_DROP * scale,
         );
         drops.push({ x, y });
         return isAgain;
@@ -268,10 +271,10 @@ function* travel(
 ): Generator<void, 'done' | LostWay> {
     const { body, elapsed } = context;
     const { goesOn } = trip;
-    const { grounded, hanging, isUp } = body();
+    const { grounded, hanging, isUp, scale } = body();
     const rises = grounded && isUp && !hanging;
     const plan = new Plan(trip, () => context.outing.roof);
-    const isAgain = circles();
+    const isAgain = circles(scale);
     let left: number | undefined;
     let to: Goal | undefined;
     while (goesOn()) {

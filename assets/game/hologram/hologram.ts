@@ -3,7 +3,7 @@ import type { TimeOfDay } from '../../sky/schedule';
 import { Clock } from '../clock/clock';
 import type { Point } from '../events/game_events';
 import { Frame, type FrameEnvironment } from '../frame/frame';
-import { safeSides } from '../page/safe_area';
+import { pageSize } from '../page/page_size';
 import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
 import { metersIn, type PageBox } from '../projection/meters';
@@ -13,7 +13,8 @@ import { roofsIn } from '../projection/roofs';
 import { project } from '../projection/project';
 import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
-import { LOW_PAGE, viewOf, type View } from '../projection/view';
+import { inHisOwn, scaleOn } from '../projection/stature';
+import { LOW_PAGE, viewOf, type Page, type View } from '../projection/view';
 import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import type { Origin } from './line/course';
@@ -61,7 +62,7 @@ const FADE = 0.6;
 // How far the drone leans as it sways, in degrees for each pixel.
 const LEAN = 0.4;
 
-// Who climbs in the picture is this big on the road, in px.
+// Who climbs in the picture is this big on the road, in his own px, and goes this far.
 const CLIMBER = {
     wide: 40,
     high: 70,
@@ -281,30 +282,30 @@ export class Hologram {
         return blend(this.#from, this.#to, this.#turning);
     }
 
-    get #view(): View {
+    get #page(): Page {
         const { backdrop, ground } = this.#options;
-        const { offsetWidth: width, offsetHeight: height } = backdrop;
-        return viewOf(
-            {
-                width,
-                height,
-                ground: ground.offsetTop,
-                low: this.#lowPage.matches ? safeSides() : undefined,
-            },
-            this.#scene,
-        );
+        return pageSize(backdrop, ground, this.#lowPage.matches);
     }
 
-    // Its places follow the page: each is computed when asked for, from the view the picture is drawn in.
+    get #view(): View {
+        return viewOf(this.#page, this.#scene);
+    }
+
+    // Its places follow the page: each is computed when asked for, from the view the picture is drawn in, as he
+    // sees it.
     get #scenery(): Scenery {
-        const roofs = (): Scenery['roofs'] => this.#roofs(this.#view);
+        const scale = (): number => scaleOn(this.#page);
+        const view = (): View => inHisOwn(this.#view, scale());
+        const roofs = (): Scenery['roofs'] => this.#roofs(view());
         return {
             names: placesOf(this.#scene),
+            get scale(): number {
+                return scale();
+            },
             get roofs(): Scenery['roofs'] {
                 return roofs();
             },
-            place: (name, height) =>
-                placeIn(this.#scene, this.#view, name, height),
+            place: (name, height) => placeIn(this.#scene, view(), name, height),
         };
     }
 

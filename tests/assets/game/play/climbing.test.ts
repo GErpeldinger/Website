@@ -73,6 +73,7 @@ it.each(['1280x800', '887x941', '375x812'])(
 
 const SHOWN = [
     '1280x800',
+    '1920x1080',
     '887x941',
     '375x812',
     '844x390',
@@ -205,7 +206,7 @@ describe('the page of a phone', () => {
                 const piece = page.specs.toSorted((a, b) => a.x - b.x).at(end);
                 let [left, right] = [Infinity, -Infinity];
                 const watch = (): void => {
-                    const half = HALF * monkey.size;
+                    const half = HALF * monkey.drawn;
                     left = Math.min(left, monkey.position.x - half);
                     right = Math.max(right, monkey.position.x + half);
                 };
@@ -247,7 +248,7 @@ describe('the cigarette taken from him up there', () => {
             if (!e) {
                 throw new Error('There is no letter.');
             }
-            put(monkey, { x: e.x, y: topOf(e) - 35 });
+            put(monkey, { x: e.x, y: topOf(e) - 35 * monkey.scale });
             tick(60);
             expect(monkey.onFloor).toBe(false);
             world.loseCigarette(1, 'taken');

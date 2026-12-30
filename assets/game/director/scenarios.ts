@@ -71,7 +71,7 @@ const fling = (
 
 // The time the dropped cigarette is given to fall and settle.
 const SETTLE_MS = 700;
-// How high above his head (30 px over his centre) the hand holds it...
+// How high above his head (30 px over his centre) the hand holds it, for his art's size...
 const HOLD_ABOVE = 120;
 // ... or from the top of the screen, where no jump of his goes.
 const HOLD_TOP = 40;
@@ -132,8 +132,10 @@ const putItDown =
     };
 
 // The visitor steals it: knocked off, left to land, then taken. `height` says where to hold it,
-// from where he is.
-const stealCigarette = (height: (him: Point) => number): Scenario['run'] =>
+// from where he is and how big he is drawn.
+const stealCigarette = (
+    height: (him: Point, size: number) => number,
+): Scenario['run'] =>
     nearHim((game) =>
         knockOff(game, () => {
             after(SETTLE_MS, () => {
@@ -432,8 +434,8 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         label: 'Steal his cigarette',
-        note: 'Knocks it off, then grabs it with the hand and holds it 120 px above his head, moving slowly away: he chases it, jumps and snatches it.',
-        run: stealCigarette(({ y }) => y - HEAD - HOLD_ABOVE),
+        note: 'Knocks it off, then grabs it with the hand and holds it well above his head, moving slowly away: he chases it, jumps and snatches it.',
+        run: stealCigarette(({ y }, size) => y - (HEAD + HOLD_ABOVE) * size),
     },
     {
         label: 'Keep his cigarette out of reach',

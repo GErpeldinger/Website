@@ -1,9 +1,12 @@
+import type { Point } from '../events/game_events';
 import { MONKEY_HEIGHT } from '../physics/bodies';
 import type { MonkeyBody } from '../physics/monkey_body';
 import {
+    onPage,
     ontoRoof,
     onwardFrom,
     outOf,
+    own,
     STEP,
     stillAt,
     type Course,
@@ -33,7 +36,7 @@ interface Trip {
     body: MonkeyBody;
     // How far he is on it.
     part: number;
-    // How far from the way he left the road.
+    // How far from the way he left the road, on the page.
     beside: number;
     shown?: Shown;
     walking?: boolean;
@@ -41,6 +44,8 @@ interface Trip {
     staying?: boolean;
     // In the air, on his way out: there is no way back.
     leaps?: boolean;
+    // Of the page he leaps to, which may take another size meanwhile.
+    scale?: number;
 }
 
 export interface OutingOptions {
@@ -133,7 +138,11 @@ export class Outing {
         };
         if (this.#trip?.to !== name) {
             yield* this.comeBack(context, pace);
-            const walked = yield* walkTo(context, () => course()?.at(0), pace);
+            const start = (): Point | undefined => {
+                const at = course()?.at(0);
+                return at && onPage(at, this.#scale);
+            };
+            const walked = yield* walkTo(context, start, pace);
             if (walked === 'done') {
                 this.#leave(context, name, course);
             }
@@ -176,6 +185,7 @@ export class Outing {
     *leap(context: MoveContext, step: Out): Generator<void, boolean> {
         const from = this.roof;
         const roofs = this.#roofs;
+        const scale = this.#scale;
         const course = from && roofs && outOf(roofs, from, step);
         if (!course) {
             return false;
@@ -196,6 +206,7 @@ export class Outing {
             part: 0,
             beside: 0,
             leaps: true,
+            scale,
             staying: false,
         };
         yield* this.#advance(context, 1, 'run');
@@ -233,13 +244,18 @@ export class Outing {
         this.#trip = undefined;
     }
 
+    // The picture is in his own px (`Scenery`).
+    get #scale(): number {
+        return this.#options.scenery()?.scale ?? this.#options.body().scale;
+    }
+
     get #roofs(): Roofs | undefined {
         return this.#options.scenery()?.roofs;
     }
 
     // From where he is on the road.
     #courseOnto(id: string): () => Course | undefined {
-        const { x } = this.#options.body().position;
+        const { x } = own(this.#options.body().position, this.#scale);
         return () => {
             const roofs = this.#roofs;
             return roofs && ontoRoof(roofs, id, x);
@@ -292,7 +308,7 @@ export class Outing {
                 course,
                 body,
                 part: 0,
-                beside: body.position.x - start.x,
+                beside: body.position.x - start.x * this.#scale,
             };
         }
     }
@@ -342,10 +358,12 @@ export class Outing {
     }
 
     #put(trip: Trip, course: Course): void {
-        const { body, part, beside } = trip;
+        const { body, part, beside, scale = this.#scale } = trip;
         const shown = course.at(part);
         trip.shown = shown;
         const off = beside * Math.max(0, 1 - part / MERGE);
-        body.recede({ x: shown.x + off, y: shown.y }, shown.size);
+        const { x, y } = onPage(shown, scale);
+        // The page measured again after the picture, his body is of the size he had.
+        body.recede({ x: x + off, y }, (shown.size * scale) / body.scale);
     }
 }

@@ -1,7 +1,7 @@
-import { after, centre, moveBy, slide } from './hand';
+import { after, centre, moveBy, sizeOf, slide } from './hand';
 
-// How far from the middle of him the first piece starts, clear of his body, and what is left between
-// two of them.
+// How far from the middle of him the first piece starts, clear of his body, for his art's size, and what is
+// left between two of them.
 const CLEAR = 45;
 const GAP = 10;
 // The room kept beyond them for the cigarette, up to the side of the screen.
@@ -54,5 +54,7 @@ export const blockHisWay = (
         });
         return true;
     };
-    return lay(pieces(), CLEAR) ? undefined : 'No piece fits beside him here.';
+    return lay(pieces(), CLEAR * sizeOf(him))
+        ? undefined
+        : 'No piece fits beside him here.';
 };

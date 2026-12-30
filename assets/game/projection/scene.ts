@@ -108,8 +108,6 @@ export interface SceneObject {
 export interface Rest {
     way: readonly [Pair, Pair, ...Pair[]];
     spot: Point;
-    // How tall who rests there would stand, in the scene's metres: his size goes with the object's.
-    tall: number;
     pose: 'sit';
 }
 

@@ -11,6 +11,7 @@ const TOP = 280;
 
 interface Named extends Edge {
     id: string;
+    body: Body;
 }
 
 // A piece whose top is at 280.
@@ -67,7 +68,7 @@ describe('what he can sit on', () => {
 
 describe('how far under his soles what he sits on is drawn', () => {
     // A letter whose body is 40 px tall from 280, drawn from `top` under its middle.
-    const letter = (x: number, top?: number, width = 60): Drawn => ({
+    const letter = (x: number, top?: number, width = 60): Drawn & Named => ({
         ...piece('letter', x, width),
         width,
         ink: top === undefined ? undefined : { top, bottom: 20 },

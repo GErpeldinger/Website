@@ -44,10 +44,13 @@ export const play = (
             if (left <= 0) {
                 return 'done';
             }
-            const { x } = body().position;
+            const { position, scale } = body();
             stance.pose = 'play';
             stance.facing = 'right';
-            stance.row = { from: reach.from - x, to: reach.to - x };
+            stance.row = {
+                from: (reach.from - position.x) / scale,
+                to: (reach.to - position.x) / scale,
+            };
             yield;
         }
     }

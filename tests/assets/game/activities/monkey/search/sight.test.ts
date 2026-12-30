@@ -34,6 +34,24 @@ it.each([
     },
 );
 
+it('is how far it is for him: in his own px, from his place on the page', () => {
+    const big = { ...world, monkeyScale: 1.5 };
+
+    expect(sight(knowing(big))).toMatchObject({
+        x: 600,
+        dx: 200,
+        above: 50 / 1.5,
+        monkeyX: 300,
+        monkeyTop: 630,
+        scale: 1.5,
+    });
+    expect(sight(knowing(world))?.scale).toBe(1);
+    const against = (x: number): number | undefined =>
+        sight(knowing({ ...big, cigarette: { x, y: 580 } }))?.x;
+    expect(against(5)).toBe(30);
+    expect(against(997)).toBe(970);
+});
+
 it.each(Object.keys(world))('is nothing without `%s`', (field) => {
     expect(sight(knowing({ ...world, [field]: undefined }))).toBeUndefined();
 });

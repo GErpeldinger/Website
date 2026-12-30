@@ -30,7 +30,17 @@ const floorAt = (x: number): { soles: { x: number; y: number } } => ({
 const pageOf = (
     name: PageName,
 ): { ways: Ways; specs: PieceSpec[]; floor: number; width: number } => {
-    const { bounds, specs, backdrop } = homePage(name);
+    const { bounds, specs: drawn, backdrop } = homePage(name);
+    const { scale = 1 } = bounds;
+    // As he sees it.
+    const [width, floor] = [bounds.width / scale, bounds.floor / scale];
+    const specs = drawn.map((spec) => ({
+        ...spec,
+        x: spec.x / scale,
+        y: spec.y / scale,
+        width: spec.width / scale,
+        height: spec.height / scale,
+    }));
     const ledges = specs.map(({ id, x, y, width, height, traits }) => ({
         id,
         width,
@@ -38,9 +48,10 @@ const pageOf = (
         body: Bodies.rectangle(x, y, width, height, { isStatic: true }),
     }));
     return {
-        ways: new Ways(ledges, ledges, bounds, backdrop()),
+        ways: new Ways(ledges, ledges, { width, floor }, backdrop()),
         specs,
-        ...bounds,
+        width,
+        floor,
     };
 };
 

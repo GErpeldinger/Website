@@ -26,13 +26,13 @@ import {
 import { UpThere } from './search/up_there';
 import { Way } from './search/way';
 
-// The prototype's timings and distances. Times are in ms of game time, distances in px.
+// The prototype's timings and distances. Times are in ms of game time, distances in his own px.
 // Under a cigarette he cannot reach yet, he looks again this often.
 const WAIT_UNDER = 100;
 const GIVE_UP_AFTER = 12_000;
 // Sooner when there is no way up to it, and no super-monkey to come.
 const GIVE_UP_THERE = 4500;
-// A move that brings him less than this nearer brings him nowhere.
+// A move that brings him less than this nearer, in px of the page, brings him nowhere.
 const NEARER = 1;
 // He walks after the visitor's hand this far at a time, to read where it went again.
 const CHASE_STEP = 40;
@@ -69,7 +69,7 @@ const canTake = (seen: Sight): boolean =>
         withinReach(
             seen.cigarette,
             { x: seen.monkeyX, y: seen.monkeyTop },
-            SNATCH,
+            SNATCH * seen.scale,
         ));
 
 // Out of his reach for 12 s, or held there: it is gone. The time spent suspended does not count.
@@ -122,7 +122,7 @@ const isHeldUp = (act: Act, { held }: Sight, way: Way): boolean =>
     !held && way.isBlocked(act.context());
 
 const walkTo = (
-    { held, monkeyX, onFloor, raised, still, x, dx }: Sight,
+    { held, monkeyX, onFloor, raised, scale, still, x, dx }: Sight,
     through: boolean,
 ): MonkeyRequest => ({
     type: 'go',
@@ -130,7 +130,9 @@ const walkTo = (
     ...(held || (raised && onFloor && !still)
         ? {
               to: {
-                  x: monkeyX + Math.max(-CHASE_STEP, Math.min(CHASE_STEP, dx)),
+                  x:
+                      monkeyX +
+                      Math.max(-CHASE_STEP, Math.min(CHASE_STEP, dx)) * scale,
               },
               pace: 'chase',
           }

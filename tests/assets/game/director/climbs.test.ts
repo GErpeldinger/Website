@@ -33,7 +33,7 @@ describe('sliding him into a hole in the name', () => {
         place({ physics: 'letter' }, rect(40, 100, 90, 80));
         place({ physics: 'letter' }, rect(130, 100, 60, 80));
         place({ physics: 'block' }, rect(0, 300, 400, 40));
-        place({ pose: 'stand' }, rect(300, 600, 40, 70));
+        place({ pose: 'stand' }, rect(290, 563, 60, 144));
 
         expect(slideIntoName()).toBeUndefined();
 
@@ -44,7 +44,8 @@ describe('sliding him into a hole in the name', () => {
             ['pointerdown', 320, 635],
         ]);
         frames.step(40);
-        expect(seen.slice(3)).toEqual([['pointerup', 85, 120]]);
+        // 20 px over it for his art's size, and he is drawn twice as big.
+        expect(seen.slice(3)).toEqual([['pointerup', 85, 100]]);
         expect(frames.pending()).toBe(0);
     });
 
@@ -238,38 +239,38 @@ describe('holding on to the page in the hand', () => {
     it('drags him under the widest link, pulls him off it and lets him go', () => {
         place({ physics: 'link' }, rect(0, 400, 40, 40));
         place({ physics: 'link' }, rect(100, 400, 90, 40));
-        place({ pose: 'stand' }, rect(300, 600, 40, 70));
+        place({ pose: 'stand' }, rect(290, 563, 60, 144));
         const moves = pointerLog('pointermove');
 
         expect(run('Drag him slowly past a link')).toBeUndefined();
 
         expect(seen).toEqual([['pointerdown', 320, 635]]);
         frames.step(12);
-        expect(moves.at(-1)).toEqual(['pointermove', 145, 448]);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 496]);
         // He is seen there for two seconds.
         frames.step(8);
-        expect(moves.at(-1)).toEqual(['pointermove', 145, 448]);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 496]);
         frames.step(36);
-        expect(moves.at(-1)).toEqual(['pointermove', 145, 608]);
-        expect(seen.slice(1)).toEqual([['pointerup', 145, 608]]);
+        expect(moves.at(-1)).toEqual(['pointermove', 145, 656]);
+        expect(seen.slice(1)).toEqual([['pointerup', 145, 656]]);
     });
 
     it('hangs him from the widest letter, and lets go just before the bomb by him blows', () => {
         vi.stubGlobal('scrollX', 10);
         vi.stubGlobal('scrollY', 200);
         place({ physics: 'letter' }, rect(100, 100, 90, 80));
-        place({ pose: 'stand' }, rect(300, 300, 40, 70));
+        place({ pose: 'stand' }, rect(290, 263, 60, 144));
 
         expect(run('Bomb while he hangs from the name')).toBeUndefined();
 
         while (bomb.mock.calls.length === 0) {
             frames.step(1);
         }
-        expect(bomb).toHaveBeenCalledExactlyOnceWith({ x: 155, y: 348 });
+        expect(bomb).toHaveBeenCalledExactlyOnceWith({ x: 155, y: 396 });
         frames.step(12);
         expect(seen).toHaveLength(1);
         frames.step(2);
-        expect(seen.slice(1)).toEqual([['pointerup', 145, 148]]);
+        expect(seen.slice(1)).toEqual([['pointerup', 145, 196]]);
     });
 
     it('says so when he, or what he would hold, is not on the page', () => {
@@ -298,9 +299,9 @@ describe('sitting on a piece', () => {
         place({ physics: 'link' }, rect(100, 400, 90, 40));
         place({ physics: 'block' }, rect(300, 500, 200, 40));
         place({ physics: 'block', projected: '' }, rect(600, 400, 400, 40));
-        place({ pose: 'stand' }, rect(300, 700, 40, 70));
+        place({ pose: 'stand' }, rect(290, 663, 60, 144));
 
-        expect(sit()).toEqual(['pointerup', 400, 445]);
+        expect(sit()).toEqual(['pointerup', 400, 390]);
     });
 
     it('says so when there is none, or no monkey', () => {

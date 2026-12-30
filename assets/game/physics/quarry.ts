@@ -5,7 +5,7 @@ import type { DroppedCigarette } from './dropped_cigarette';
 import { isBeyond } from './holds';
 import type { MonkeyBody } from './monkey_body';
 
-// It lies still once it has stayed this near a point, in px, for this many steps.
+// It lies still once it has stayed this near a point, in px of the page, for this many steps.
 const STAYS = 40;
 const STILL = 30;
 // He works out the ways to it no more often than this, in steps, while the page changes.

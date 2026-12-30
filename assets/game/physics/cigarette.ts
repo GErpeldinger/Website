@@ -11,7 +11,7 @@ export interface CigaretteView {
     angle: number;
 }
 
-// From his mouth: how far in front of his centre, and how far above it.
+// From his mouth: how far in front of his centre, and how far above it, in his own px.
 const MOUTH = { ahead: 17, above: 2 };
 // How much of his speed it keeps, and the jitter it is thrown with.
 const KEEPS = 0.6;
@@ -22,10 +22,16 @@ const LIFT = { least: 3, spread: 3 };
 // His cigarette: in his mouth until it falls, then a body of its own until he picks it up and
 // lights it again. `DroppedCigarette` puts the body this hands over in the page.
 export class Cigarette {
+    // It is his: as big for him at any size.
+    readonly #scale: number;
     // Lit in his mouth, until it falls.
     #lit = true;
     // Lying where it fell, until he picks it up.
     #body: Body | undefined;
+
+    constructor(scale: number) {
+        this.#scale = scale;
+    }
 
     get state(): CigaretteState {
         return this.#body ? 'lying' : this.#lit ? 'lit' : 'unlit';
@@ -51,10 +57,12 @@ export class Cigarette {
         if (!this.#lit) {
             return undefined;
         }
-        const body = cigaretteBody({
-            x: monkey.position.x + facing * MOUTH.ahead,
-            y: monkey.position.y - MOUTH.above,
-        });
+        const scale = this.#scale;
+        const mouth = {
+            x: monkey.position.x + facing * MOUTH.ahead * scale,
+            y: monkey.position.y - MOUTH.above * scale,
+        };
+        const body = cigaretteBody(mouth, scale);
         Body.setVelocity(body, {
             x: monkey.velocity.x * KEEPS + (random() - 0.5) * JITTER,
             y:
@@ -73,7 +81,7 @@ export class Cigarette {
         if (this.#body) {
             return undefined;
         }
-        const body = cigaretteBody({ x, y });
+        const body = cigaretteBody({ x, y }, this.#scale);
         Body.setAngle(body, angle);
         this.#body = body;
         this.#lit = false;

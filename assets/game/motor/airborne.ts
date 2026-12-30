@@ -4,10 +4,11 @@ import { withinReach } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
 import type { MoveContext } from './move';
 
-// Flying, he has the cigarette once it is within this of his centre: a little more than half his
+// Flying, he has the cigarette once it is within this of his centre, in his own px: a little more than half his
 // height, so one that lies on the floor is reached too.
 const CATCH = 40;
 
+// Both in his own px.
 interface Leap {
     vx: number;
     vy: number;
@@ -25,7 +26,11 @@ const isWithin = (
     return (
         reach !== undefined &&
         view !== undefined &&
-        withinReach(view, { x: body.position.x, y: body.top }, reach)
+        withinReach(
+            view,
+            { x: body.position.x, y: body.top },
+            reach * body.scale,
+        )
     );
 };
 
@@ -72,7 +77,7 @@ export function* fly(context: MoveContext): Generator<void, Outcome> {
             body.halt();
             return 'failed';
         }
-        if (withinReach(at, body.position, CATCH)) {
+        if (withinReach(at, body.position, CATCH * body.scale)) {
             body.halt();
             return 'done';
         }

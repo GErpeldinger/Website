@@ -1,8 +1,9 @@
-import { after, centre, slide } from './hand';
+import { after, centre, sizeOf, slide } from './hand';
 
 // It is given this long to fall from his mouth and settle.
 const SETTLE_MS = 700;
-// How far from the middle of him a piece lies within reach of his arm, clear of his body.
+// How far from the middle of him a piece lies within reach of his arm, clear of his body, for his art's
+// size.
 const BESIDE = 35;
 
 // The hand puts the dropped cigarette down on the top edge of `piece`.
@@ -37,7 +38,7 @@ export const putBesideHim = (knockOff: KnockOff): string | undefined => {
     }
     const { x, y } = centre(him);
     const side = x < document.documentElement.clientWidth / 2 ? 1 : -1;
-    const from = BESIDE + link.getBoundingClientRect().width / 2;
+    const from = BESIDE * sizeOf(him) + link.getBoundingClientRect().width / 2;
     slide(link, { x: x + side * from, y }, () => {
         knockOff(() => {
             after(SETTLE_MS, () => {

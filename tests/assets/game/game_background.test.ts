@@ -25,6 +25,7 @@ import { ROOFS } from './physics/roofs';
 // A bench over the ground at (300, 700), where he is half his size.
 const benchAt = (x: number, y = 700): Scenery => ({
     names: ['bench'],
+    scale: 1,
     place: () => ({
         length: 100,
         at: () => ({ x, y: 750, size: 0.5 }),
@@ -176,6 +177,7 @@ describe('his rest', () => {
         });
         playing.game.showScenery({
             names: ['armchair'],
+            scale: 1,
             place: (): Place => ({
                 length: 600,
                 at: (part): Spot => ({

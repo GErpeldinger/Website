@@ -448,6 +448,7 @@ describe('the ledges themselves', () => {
         const ledges = new Ledges(alone, {
             specs: [block()],
             pieces: { exposed },
+            scale: 1,
         });
 
         ledges.follow(cigarette);
@@ -464,6 +465,7 @@ describe('the ledges themselves', () => {
         const ledges = new Ledges(alone, {
             specs: [block()],
             pieces: { exposed },
+            scale: 1,
         });
         ledges.follow(cigarette);
         const [ledge] = space.bodies;
@@ -488,6 +490,7 @@ describe('a contact', () => {
     const contact = (
         pieces = [block()],
         taken = false,
+        scale = 1,
     ): {
         ledges: Ledges;
         cigarette: Body;
@@ -517,6 +520,7 @@ describe('a contact', () => {
                     yield* all;
                 },
             },
+            scale,
         });
         const cigarette = Bodies.rectangle(500, 279, 12, 3);
         ledges.follow(cigarette);
@@ -595,19 +599,23 @@ describe('a contact', () => {
         expect(sensor('collisionActive', 30)).toBe(false);
     });
 
-    // The one it passes in front of goes from 510 to 610: its ends are 5 px from its middle.
+    // The one it passes in front of goes from 510 to 610: its ends are 5 px from its middle, or 10 of a big one.
     it.each([
         { x: 500, held: true },
         { x: 513, held: true },
         { x: 530, held: false },
         { x: 607, held: true },
+        { x: 517, scale: 2, held: true },
+        { x: 530, scale: 2, held: false },
+        { x: 603, scale: 2, held: true },
     ])(
         'holds it ($held) at $x, unless it is all in front of another',
-        ({ x, held }) => {
-            const { cigarette, ledges, meet, tell } = contact([
-                block(),
-                spec(1, 560, 300),
-            ]);
+        ({ x, held, scale }) => {
+            const { cigarette, ledges, meet, tell } = contact(
+                [block(), spec(1, 560, 300)],
+                false,
+                scale,
+            );
             Body.setPosition(cigarette, { x, y: 281 });
             const pair = meet({}, 0);
             tell('collisionStart', [pair, meet({ up: 0 }, 1)]);
@@ -715,11 +723,15 @@ describe('a leaning piece', () => {
                     yield { id: 0, taken: false, body } as Piece;
                 },
             },
+            scale: 1,
         });
-        const cigarette = cigaretteBody({
-            x: 500 + along * Math.cos(angle),
-            y: 300 + along * Math.sin(angle) - 20 / Math.cos(angle) - 10,
-        });
+        const cigarette = cigaretteBody(
+            {
+                x: 500 + along * Math.cos(angle),
+                y: 300 + along * Math.sin(angle) - 20 / Math.cos(angle) - 10,
+            },
+            1,
+        );
         Composite.add(engine.world, cigarette);
         for (let i = 0; i < 240; i++) {
             ledges.follow(cigarette);

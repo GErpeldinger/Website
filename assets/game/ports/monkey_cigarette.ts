@@ -32,7 +32,7 @@ declare module '../brain/behaviour' {
 export const SNEEZE_LEAST = 45_000;
 export const SNEEZE_SPREAD = 30_000;
 
-// A cigarette at `cigarette` is within `reach` px of the top of the head at `head`: the snatch's
+// A cigarette at `cigarette` is within `reach` of the top of the head at `head`: the snatch's
 // distance, for the search that asks for it and the jump that ends on it.
 export const withinReach = (
     cigarette: Point,
@@ -40,7 +40,7 @@ export const withinReach = (
     reach: number,
 ): boolean => Math.hypot(cigarette.x - head.x, cigarette.y - head.y) < reach;
 
-// Beside him, he takes it from there at arm's length.
+// Beside him, he takes it from there at arm's length, in his own px, as all that follows.
 export const ARM = 60;
 // Farther down than this from the top of his head, it lies on something under him: at his feet, the edge may
 // round off under it.

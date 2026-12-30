@@ -23,8 +23,10 @@ const knockOff = (then: () => void): undefined => {
     then();
 };
 
-const him = (x: number): void => {
-    place({ pose: 'stand' }, rect(x - 28, 614, 56, 72));
+const him = (x: number, size = 1): void => {
+    const [width, height] = [56 * size, 72 * size];
+    const box = rect(x - width / 2, 650 - height / 2, width, height);
+    place({ pose: 'stand' }, box);
 };
 
 describe('his cigarette on the name', () => {
@@ -68,9 +70,11 @@ describe('his cigarette on a piece beside him', () => {
     it.each([
         { x: 499, to: 584 },
         { x: 500, to: 415 },
-    ])('lays a link on his roomier side, from $x', ({ x, to }) => {
+        // 35 px more, for one twice as big.
+        { x: 499, to: 619, size: 2 },
+    ])('lays a link on his roomier side, from $x', ({ x, to, size }) => {
         place({ physics: 'link' }, rect(0, 400, 100, 40));
-        him(x);
+        him(x, size);
         const knock = vi.fn(knockOff);
 
         expect(putBesideHim(knock)).toBeUndefined();

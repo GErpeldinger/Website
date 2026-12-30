@@ -14,6 +14,8 @@ export interface VoiceOptions {
     anchor: () => Point;
     // How far under it he is drawn. He eases there, and the bubble with him.
     drop: () => number;
+    // How many times as big as his art he is drawn.
+    size: () => number;
     // What the visitor sees of the page, in page coordinates.
     viewport: () => Box;
 }
@@ -24,13 +26,14 @@ export const LINE_TIME = 3200;
 const READ_TIME = 60;
 export const lineTime = (text: string): number =>
     Math.max(LINE_TIME, READ_TIME * text.length);
-// Between the speaker's centre and the bubble's bottom edge, and from the viewport's edges.
-const ABOVE = 58;
+// From the viewport's edges.
 const MARGIN = 8;
-// Near the top of what is seen, it comes down as far as his hair, then goes beside him or under his feet.
-const HEAD = 38;
-const BESIDE = 34;
-const UNDER = 56;
+// How far his hair, his sides and his feet are from the speaker's centre, in his art, and how much farther the
+// bubble is. Near the top of what is seen, it comes down as far as his hair, then goes beside him or under him.
+const HAIR = 38;
+const ABOVE = { him: 35, gap: 23 };
+const BESIDE = { him: 22, gap: 12 };
+const UNDER = { him: 36, gap: 20 };
 
 const clamp = (value: number, min: number, max: number): number =>
     Math.max(min, Math.min(max, value));
@@ -89,23 +92,27 @@ export class Voice {
     // on the side that has room for it, or under him. `seat` is where he ends, for it to choose once.
     #spot(at: Point, view: Box, down: number, seat: number): Point {
         const { width, height } = this.#size;
+        const size = this.#options.size();
+        const [above, side, under] = [ABOVE, BESIDE, UNDER].map(
+            ({ him, gap }) => him * size + gap,
+        ) as [number, number, number];
         const [left, top] = [view.x + MARGIN, view.y + MARGIN];
         const right = view.x + view.width - width - MARGIN;
         const bottom = view.y + view.height - height - MARGIN;
         const y = at.y + down;
-        if (at.y + seat - HEAD - height >= top) {
+        if (at.y + seat - HAIR * size - height >= top) {
             return {
                 x: clamp(at.x - width / 2, left, right),
-                y: clamp(y - ABOVE - height, top, bottom),
+                y: clamp(y - above - height, top, bottom),
             };
         }
-        const beside = [at.x + BESIDE, at.x - BESIDE - width].find(
+        const beside = [at.x + side, at.x - side - width].find(
             (x) => x >= left && x <= right,
         );
         return beside === undefined
             ? {
                   x: clamp(at.x - width / 2, left, right),
-                  y: clamp(y + UNDER, top, bottom),
+                  y: clamp(y + under, top, bottom),
               }
             : { x: beside, y: clamp(y - height / 2, top, bottom) };
     }

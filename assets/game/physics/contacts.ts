@@ -31,11 +31,11 @@ const PUT_THERE = 4;
 // A step up leaves him this far over it, or the edge would hold him back again.
 const CLEAR = 0.5;
 
-const speedOf = ({ bodyA, bodyB }: Pair): number =>
-    Vector.magnitude(Vector.sub(bodyA.velocity, bodyB.velocity));
+const between = (one: Vector, other: Vector): number =>
+    Vector.magnitude(Vector.sub(one, other));
 
-const isPutThere = (pair: Pair): boolean =>
-    pair.collision.depth > speedOf(pair) + PUT_THERE;
+const isPutThere = ({ bodyA, bodyB, collision }: Pair): boolean =>
+    collision.depth > between(bodyA.velocity, bodyB.velocity) + PUT_THERE;
 
 // What the engine reports of the bodies that touch, kept until the step is over: nothing is
 // freed, and no event is emitted, in the middle of a collision.
@@ -113,7 +113,9 @@ export class Contacts {
 
     // Up there, he steps onto what is a little higher ahead, as the next letter, and goes in front of the
     // rest of what stands in his way: what bears him still does.
-    letPast(him: Pick<MonkeyBody, 'body' | 'heading' | 'soles'>): void {
+    letPast(
+        him: Pick<MonkeyBody, 'body' | 'heading' | 'scale' | 'soles'>,
+    ): void {
         const { body, heading } = him;
         const ahead = this.#met.filter((pair) => {
             const { position } = pair.bodyA;
@@ -124,7 +126,7 @@ export class Contacts {
         });
         for (const pair of ahead) {
             const step = him.soles.y - pair.bodyA.bounds.min.y;
-            if (step > LOW) {
+            if (step > LOW * him.scale) {
                 pair.isSensor = true;
             } else if (step > 0) {
                 raise(body, step + CLEAR);
@@ -159,7 +161,11 @@ export class Contacts {
 
     #collide(pair: Pair): void {
         const { bodyA, bodyB, isSensor } = pair;
-        const speed = speedOf(pair);
+        // Pushed ahead of him, a piece goes as fast as he does: that is no shock.
+        const speed = Math.min(
+            between(bodyA.velocity, bodyB.velocity),
+            between(this.#shockBy(bodyA), this.#shockBy(bodyB)),
+        );
         const { pieces } = this.#options;
         for (const [self, other] of [
             [bodyA, bodyB],
@@ -184,9 +190,17 @@ export class Contacts {
         }
     }
 
+    // How fast a body goes, for a shock. Big, the monkey goes faster by himself: what he meets feels it no more.
+    #shockBy(body: Body): Point {
+        const { hand, monkey } = this.#options;
+        const him = monkey();
+        const isHis = body === him?.body && body !== hand.body;
+        return Vector.div(body.velocity, isHis ? him.effort : 1);
+    }
+
     // Pinned, it does not move: the velocity of what strikes it is that of the shock.
     #strike(piece: Piece, by: Body): void {
-        const velocity = { x: by.velocity.x, y: by.velocity.y };
+        const velocity = this.#shockBy(by);
         const shock = shockOf(velocity);
         if (shock === 'break') {
             this.#broken.set(piece, { by, velocity, mass: by.mass });
@@ -230,7 +244,7 @@ export class Contacts {
         const monkey = this.#options.monkey();
         if (
             self !== monkey?.body ||
-            (inFront && shockOf(self.velocity) !== 'break')
+            (inFront && shockOf(this.#shockBy(self)) !== 'break')
         ) {
             return;
         }
@@ -242,7 +256,7 @@ export class Contacts {
         if (solid && monkey.leaping) {
             return;
         }
-        if (hurtsMonkey(speed, solid)) {
+        if (hurtsMonkey(speed, solid, monkey.spring)) {
             this.#monkeyHits.push({ speed, against });
         }
     }

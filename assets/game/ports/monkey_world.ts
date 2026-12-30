@@ -5,6 +5,8 @@ import type { Facing } from './monkey';
 // in page pixels, and whether he is on his feet.
 export interface MonkeyWorld {
     readonly pageWidth: number;
+    // How many px of the page one of his own is, which his lengths and his speeds are in.
+    readonly monkeyScale: number;
     // What a notch covers of its sides, the wider of the two.
     readonly pageInset: number;
     readonly monkeyX: number;

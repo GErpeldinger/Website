@@ -20,10 +20,16 @@ const play = (
     {
         outcomes = [],
         meanwhile = wheel(homeX),
-    }: { outcomes?: Outcome[]; meanwhile?: LoosePiece } = {},
+        monkeyScale,
+    }: {
+        outcomes?: Outcome[];
+        meanwhile?: LoosePiece;
+        monkeyScale?: number;
+    } = {},
 ): unknown[] => {
     const world = {
         ...context(monkeyX),
+        ...(monkeyScale !== undefined && { monkeyScale }),
         loosePieces: [piece(1, 500), wheel(homeX)],
     };
     const steps = rollHome([wheel(homeX)], world)?.run({
@@ -88,6 +94,12 @@ describe('the photo’s roll', () => {
         expect(play(800, 500)).toEqual([walk(410), kick, 1]);
         expect(play(200, 400)).toEqual([walk(590), kick, 1]);
         expect(play(200, undefined)).toEqual([walk(590), kick, 1]);
+    });
+
+    it('has him stand further from it when he is bigger', () => {
+        const big = { monkeyScale: 1.5 };
+        expect(play(800, 600, big)).toEqual([walk(365), kick, 1]);
+        expect(play(200, 400, big)).toEqual([walk(635), kick, 1]);
     });
 
     it('is over when he cannot get behind it, or finds it gone', () => {

@@ -4,7 +4,7 @@ import type {
     ExitSide,
     Point,
 } from '../../../../assets/game/events/game_events';
-import { put, setup, spec } from './motor_fixture';
+import { put, setup, spec, TWICE } from './motor_fixture';
 
 describe('coming back into the page', () => {
     // Where he is once he entered by `from`, having gone as far as `out`.
@@ -113,4 +113,16 @@ describe('coming back into the page', () => {
         expect(enter.outcomes).toEqual(['done']);
         expect(harness.monkey.destination).toBeUndefined();
     });
+});
+
+it('puts him back whole and clear of the edges when he is twice as big', () => {
+    const entered = (from: ExitSide): Point => {
+        const { monkey, ask } = setup({ bounds: { ...TWICE, inset: 47 } });
+        put(monkey, { x: from === 'top' ? 900 : -500, y: -300 });
+        ask({ type: 'enter', from });
+        return monkey.position;
+    };
+    expect(entered('top')).toEqual({ x: 900, y: 90 });
+    expect(entered('left')).toEqual({ x: 107, y: 1330 });
+    expect(entered('right')).toEqual({ x: 1893, y: 1330 });
 });

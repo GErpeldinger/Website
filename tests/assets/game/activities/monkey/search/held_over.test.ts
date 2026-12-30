@@ -71,6 +71,13 @@ describe('a cigarette held over him, up on a piece', () => {
         expect(isDue({ cigarette: { x: 600, y: 496 } })).toBe(false);
     });
 
+    it('is followed by longer steps when he is bigger', () => {
+        const big = { monkeyScale: 1.5 };
+        expect(following(big).next()).toEqual(along(360));
+        const near = { ...big, cigarette: { x: 330, y: 300 } };
+        expect(following(near).next()).toEqual(along(330));
+    });
+
     it('is followed along it, 40 px at a time', () => {
         const { next } = following();
         expect(next()).toEqual(along(340));

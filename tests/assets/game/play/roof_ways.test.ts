@@ -116,21 +116,12 @@ describe('the ways onto the roof', () => {
         expect(took).toEqual([expect.stringMatching(/^(gable|wing)/)]);
     });
 
-    it('go by the car and the awning in every window, and from the car alone where that leap is a short one', () => {
+    it.each(['car awning', 'car'])('go by the %s in every window', (by) => {
         const without = sizes.filter(
             (size) =>
-                !pageOf(size).backdrop.roofs?.all.some(
-                    ({ by }) => by === 'car awning',
-                ),
+                !pageOf(size).backdrop.roofs?.all.some((way) => way.by === by),
         );
         expect(without).toEqual([]);
-        const direct = sizes.filter((size) =>
-            pageOf(size).backdrop.roofs?.all.some(({ by }) => by === 'car'),
-        );
-        expect(direct).toContain('887x941');
-        expect(direct).toContain('375x812');
-        expect(direct).not.toContain('1280x800');
-        expect(direct).not.toContain('1920x1080');
     });
 
     // How high his hands go over what they reach from the road, in px, and his highest without gathering himself.

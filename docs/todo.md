@@ -13,19 +13,13 @@ What is left around it. Everything below this section is new.
 - In two bands of flat windows, the birds of the power line have their heads behind a card or the foot of the name: from 740 px wide and up to about 355 px high, and over 860 px wide between 501 and 530 px high. **S**
 - The picture of a shared link in an app that crops it to a square: Teams keeps its middle and cuts the name on the left (seen on 2026-12-28; the title and the text are right). **S**
 
-## His size follows the scene
-
-He is 72 px high on every page, while the house grows with it: 1.2 m on a phone, 0.4 m at 1920 by 1080. Right after the new home page.
-
-- 0.67 m at the scene's scale where he walks (the `focal` of the view over the depth of the road), and never under 72 px: 88 px at 1280 by 800, 119 at 1920 by 1080, 72 at 887 by 941 and on a phone. Worked out again on a resize, and the same without the hologram. His body, reach, jumps, seats and bubble follow, and the climbs are measured again. **M**
-
 ## He hangs and climbs
 
 He goes anywhere he has a way to, on the page and on the house ([architecture.md](architecture.md), Decisions, "A way is found among edges"). What is left:
 
 - A grappling hook he takes out now and then: he throws it over a piece and goes up the rope. One more kind of link. A gag, not his usual way. **M**
 - More steps up in the garden: the bins, and the electricity cabinet by the glass door. Each has to become an object of its own in the scene, with its `holds`. The cabinet is a hop of 0.9 m, and the bins 1.07 m, over his metre. **S**
-- 16 of the 143 sizes of window measured have no way up at all, all of them much taller than wide (375 by 1080, 768 by 1366). Super-monkey gets the cigarette there. Without the hologram, a page wider than 860 px has none either: the pieces are too high in the sky for him to climb from the road. Super-monkey gets it after 8 s, or the monkey gives up after 5 s on the lite tier or under reduced motion. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
+- 12 of the 127 sizes of window measured have no way up to the text at all, all of them much taller than wide (375 by 1080, 960 by 1366). Super-monkey gets the cigarette there. Without the hologram, a page wider than 860 px has none either: the pieces are too high in the sky for him to climb from the road. Super-monkey gets it after 8 s, or the monkey gives up after 5 s on the lite tier or under reduced motion. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
 
 ## The drone can be caught and broken
 

@@ -11,6 +11,7 @@ import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
     MONKEY_HEIGHT,
     MONKEY_WIDTH,
+    scaleOf,
     looseFilter,
     pieceBody,
     pinnedFilter,
@@ -34,8 +35,8 @@ const MAX_THROW = 32;
 // and for what a falling piece moves between a mouse's press and its grab.
 const GRAB = 40;
 
-// This near, the monkey touches it, before he pushes it: he goes 3 px a step. What only touches his head
-// or his soles is not in his way.
+// This near, in his own px, the monkey touches it, before he pushes it: he goes 3 px a step. What only
+// touches his head or his soles is not in his way.
 const AHEAD = 4;
 const CLEAR = 6;
 
@@ -241,11 +242,12 @@ export class Pieces {
 
     // The loose pieces the monkey standing there touches on one side: -1 to his left, 1 to his right.
     beside({ x, y }: Point, side: number): number[] {
+        const scale = scaleOf(this.#options.bounds);
         const ahead = Bodies.rectangle(
-            x + side * AHEAD,
+            x + side * AHEAD * scale,
             y,
-            MONKEY_WIDTH,
-            MONKEY_HEIGHT - 2 * CLEAR,
+            MONKEY_WIDTH * scale,
+            (MONKEY_HEIGHT - 2 * CLEAR) * scale,
         );
         return this.#lying()
             .filter(({ body }) => Query.collides(ahead, [body]).length > 0)
@@ -381,8 +383,7 @@ export class Pieces {
         ) {
             return false;
         }
-        const { floor } = this.#options.bounds;
-        piece.turned = leanAtHome(piece, lean, floor);
+        piece.turned = leanAtHome(piece, lean, this.#options.bounds);
         this.#deliveries.start(
             id,
             {

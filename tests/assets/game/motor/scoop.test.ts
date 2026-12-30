@@ -2,7 +2,15 @@ import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { row, setup, solid, taken, type Harness } from './motor_fixture';
+import {
+    row,
+    setup,
+    solid,
+    taken,
+    type Harness,
+    TWICE,
+    twice,
+} from './motor_fixture';
 
 const scoop: MonkeyRequest = {
     type: 'scoop',
@@ -107,4 +115,20 @@ describe('scooping pieces up', () => {
         expect(taken(harness)).toEqual([false, false, false]);
         expect(harness.monkey.destination).toBeUndefined();
     });
+});
+
+it('is from twice as far when he is twice as big, up to over his head', () => {
+    const harness = setup({
+        specs: twice(row),
+        bounds: TWICE,
+        loose: [1, 2, 3],
+    });
+    const { ask, monkey, motor, until } = harness;
+    const { outcomes } = ask({ ...scoop, pieces: [1] });
+    const { x } = harness.at(1);
+    until(() => motor.carrying.length > 0);
+    expect(x - monkey.position.x).toBeLessThanOrEqual(60);
+    expect(x - monkey.position.x).toBeGreaterThan(46);
+    until(() => outcomes.length > 0);
+    expect(heights(harness)[0]).toBe(104);
 });

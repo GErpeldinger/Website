@@ -323,7 +323,7 @@ describe('the hologram', () => {
             [0, -5],
             [0, 0],
         ] as const;
-        const rest = { way, spot: [1, 0.5, 0], tall: 3, pose: 'sit' } as const;
+        const rest = { way, spot: [1, 0.5, 0], pose: 'sit' } as const;
         start({
             scene: { ...scene, objects: [{ ...pole, rest } as SceneObject] },
         });
@@ -331,15 +331,22 @@ describe('the hologram', () => {
 
         expect(shown?.names).toEqual(['pole']);
         expect(shown?.place('moon', 70)).toBeUndefined();
+        // On a page this big one of his own px is more than one of the page, and the places are in his.
+        const scale = shown?.scale ?? 0;
+        expect(scale).toBeCloseTo(1.382, 3);
         const before = shown?.place('pole', 70)?.at(0);
-        expect(before?.y).toBeCloseTo(808);
+        expect((before?.y ?? 0) * scale).toBeCloseTo(808);
         // Twice as tall, half as big for the same place.
         const [big, small] = [70, 140].map(
             (height) => shown?.place('pole', height)?.rest.size ?? 0,
         ) as [number, number];
         expect(small).toBeCloseTo(big / 2);
         page.height = 700;
-        expect(shown?.place('pole', 70)?.at(0).y).toBeCloseTo(608);
+        const smaller = shown?.scale ?? 0;
+        expect(smaller).toBeLessThan(scale);
+        expect((shown?.place('pole', 70)?.at(0).y ?? 0) * smaller).toBeCloseTo(
+            608,
+        );
 
         const lost = canvas();
         context('lost', lost);

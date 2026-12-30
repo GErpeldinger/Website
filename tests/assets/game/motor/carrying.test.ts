@@ -14,6 +14,8 @@ import {
     spec,
     throwing,
     type Harness,
+    TWICE,
+    twice,
 } from './motor_fixture';
 
 describe('carrying a piece', () => {
@@ -550,5 +552,54 @@ describe('in zero gravity', () => {
         expect(harness.monkey.position.x).toBeLessThan(500);
         harness.frame(120);
         expect(harness.monkey.body.speed).toBeLessThan(5);
+    });
+});
+
+describe('carrying a piece twice as big, for one twice as big', () => {
+    const big = (): Harness =>
+        setup({ specs: twice(pieces), bounds: TWICE, loose: [1] });
+
+    it('stops beside it, their sides touching', () => {
+        const harness = big();
+        const before = harness.at(1).x;
+        harness.ask({ type: 'carry', piece: 1 });
+        harness.until(() => harness.world.piece(1)?.taken === true);
+
+        // 140 px apart, and he is there from 20 px.
+        const gap = before - harness.monkey.position.x;
+        expect(gap).toBeGreaterThanOrEqual(138);
+        expect(gap).toBeLessThanOrEqual(160);
+    });
+
+    it('throws it home twice as high, from under it', () => {
+        const harness = big();
+        harness.carryOut({ type: 'carry', piece: 1 });
+        const { outcomes } = harness.ask({ type: 'place', piece: 1 });
+        const from = harness.at(1).y;
+        let highest = from;
+        harness.until(() => {
+            highest = Math.min(highest, harness.at(1).y);
+            return outcomes.length > 0;
+        });
+        expect(outcomes).toEqual(['done']);
+        expect(harness.world.allHome()).toBe(true);
+        // From 104 px over his middle down to its home, 108 px over the middle of the way.
+        const middle = (from + 1360) / 2;
+        expect(middle - highest).toBeGreaterThan(108);
+        expect(middle - highest).toBeLessThan(118);
+    });
+
+    it('is swum with to 104 px under its home where nothing weighs', () => {
+        const harness = setup({
+            specs: twice([spec(1, 500, 300)]),
+            bounds: TWICE,
+            loose: [1],
+        });
+        harness.carryOut({ type: 'carry', piece: 1 });
+        harness.world.setZeroGravity(true);
+        const goTo = vi.spyOn(harness.monkey, 'goTo');
+        harness.ask({ type: 'place', piece: 1 });
+        harness.frame(5);
+        expect(goTo.mock.lastCall?.[2]).toBe(704);
     });
 });

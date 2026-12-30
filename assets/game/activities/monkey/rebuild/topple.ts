@@ -14,11 +14,13 @@ function* collapse(act: Act, pieces: readonly LoosePiece[]): Steps<number> {
     act.say('topple', undefined, { force: true });
     yield wait(look);
     const context = act.context();
+    // As far apart as his stack was high.
+    const { monkeyScale = 1 } = context;
     const fallen = (context.loosePieces ?? [])
         .filter(
             (each) =>
                 pieces.some(({ id }) => id === each.id) &&
-                away(each, context) <= reach,
+                away(each, context) <= reach * monkeyScale,
         )
         .toSorted((a, b) => a.x - b.x);
     return (yield* gather(act, fallen)) === 'done' ? yield* deal(act) : 0;

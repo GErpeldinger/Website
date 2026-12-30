@@ -570,12 +570,16 @@ describe('his place in the background', () => {
         expect(look.element.dataset.plane).toBe('front');
     });
 
-    it('makes him smaller, around his centre', () => {
+    it('makes him smaller, or bigger, around his centre', () => {
         const { look } = mount();
 
         look.place({ x: 300, y: 665 }, 0, 0.45);
         expect(look.element.style.transform).toBe(
             'translate(272.0px, 629.0px) rotate(0.000rad) scale(0.450)',
+        );
+        look.place({ x: 300, y: 665 }, 0, 1.5);
+        expect(look.element.style.transform).toBe(
+            'translate(272.0px, 629.0px) rotate(0.000rad) scale(1.500)',
         );
         look.place({ x: 300, y: 665 }, 0, 1);
         expect(look.element.style.transform).toBe(

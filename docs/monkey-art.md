@@ -1,6 +1,6 @@
 # The monkey's art
 
-The monkey is a small vector character: an SVG drawn in a 56 × 72 frame and shown 72 px tall, the prototype's monkey kept shape for shape with a new look. He has warm grey fur, a messy swept mop, a pointed goatee and a dark hoodie printed with `>_`. His sunglasses carry two white dots, the glow of his eyes behind them. A cigarette with a glowing ember sits in the corner of his mouth, and he lights it with a gold lighter.
+The monkey is a small vector character: an SVG drawn in a 56 × 72 frame and shown at the scale of the scene, 72 px tall on a phone and 119 at 1920 by 1080 ([architecture.md](architecture.md), Decisions, "He is as tall as the scene says"), the prototype's monkey kept shape for shape with a new look. He has warm grey fur, a messy swept mop, a pointed goatee and a dark hoodie printed with `>_`. His sunglasses carry two white dots, the glow of his eyes behind them. A cigarette with a glowing ember sits in the corner of his mouth, and he lights it with a gold lighter.
 
 ## Construction
 

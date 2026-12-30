@@ -39,7 +39,8 @@ describe('the monkey among the letters of the home page', () => {
                 }
                 advance(30);
                 world.release({ x: 0, y: 0 });
-                advance(120);
+                // On the round corner of what is under it, he slips off before long.
+                advance(180);
 
                 expect(monkey.grounded, `letter ${String(id)}`).toBe(true);
                 const tops = page.specs.map((of) => of.y - of.height / 2);
@@ -63,12 +64,12 @@ describe('the monkey among the letters of the home page', () => {
         ['phone', 192, 91.3],
     ])('rests on top of the name where he fits (%s, at %i)', (name, x, top) => {
         const { world, monkey, advance } = withMonkey(homePage(name));
-        put(monkey, { x, y: top - 40 });
+        put(monkey, { x, y: top - 40 * monkey.scale });
 
         advance(300);
 
         expect(monkey.position.x).toBeCloseTo(x, -1);
-        expect(monkey.position.y).toBeCloseTo(top - 35, 0);
+        expect(monkey.position.y).toBeCloseTo(top - 35 * monkey.scale, 0);
         expect(world.resting).toBe(true);
     });
 

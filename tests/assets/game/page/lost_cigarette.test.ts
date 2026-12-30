@@ -47,6 +47,16 @@ describe('the cigarette on the floor', () => {
         );
     });
 
+    it('is as big as he is, around the stick', () => {
+        const effect = new LostCigarette(document.body, false);
+
+        effect.step({ x: 400, y: 690, angle: 0 }, 1.5);
+
+        expect(drawn()[0]?.style.transform).toBe(
+            'translate(392.00px, 670.00px) scale(1.500)',
+        );
+    });
+
     it('turns the stick with the body, in degrees', () => {
         const effect = new LostCigarette(document.body, false);
 

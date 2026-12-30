@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Flight, flightLean } from '../../../../assets/game/physics/flight';
 
-const FLOOR = 700;
+// As low as his middle goes.
+const FLOOR = 665;
 const HERE = { x: 300, y: 400 };
 
 describe('the way to a point', () => {

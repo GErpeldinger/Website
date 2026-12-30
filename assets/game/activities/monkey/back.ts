@@ -1,7 +1,7 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 
-// How far he walks in from the edge he came back by.
+// How far he walks in from the edge he came back by, in his own px.
 const WALK_IN = 90;
 
 // He was out of the page for a while: he says where he has been and is put back. An activity,
@@ -29,11 +29,12 @@ export default defineBehaviour<MonkeyRequest>({
             return;
         }
         // The context read now, not the one the behaviour started with: he was elsewhere then.
-        const { monkeyX } = act.context();
+        const { monkeyX, monkeyScale = 1 } = act.context();
         if (monkeyX !== undefined) {
+            const way = (side === 'left' ? 1 : -1) * WALK_IN * monkeyScale;
             yield {
                 type: 'go',
-                to: { x: monkeyX + (side === 'left' ? WALK_IN : -WALK_IN) },
+                to: { x: monkeyX + way },
                 // A fallen piece as wide as the page would push him out again, for ever.
                 through: true,
                 // The visitor may take him on the way, and put him down by his cigarette.

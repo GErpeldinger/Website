@@ -1,5 +1,5 @@
 import type { Point } from '../events/game_events';
-import type { Bounds } from './bodies';
+import { scaleOf, type Bounds } from './bodies';
 import type { Spot } from './delivery';
 import { FULL_TURN } from './motion';
 
@@ -31,7 +31,7 @@ const LEAST = (25 * FULL_TURN) / 360;
 const MOST = (50 * FULL_TURN) / 360;
 // How much of it is gone in the side.
 const SUNK = 0.2;
-// Under it he walks, 70 px tall.
+// Under it he walks, 70 px tall: both in his own px.
 export const HEADROOM = 100;
 // How far it stays from the top, and from what is over or under it, and by how much it goes up to do
 // so.
@@ -98,10 +98,12 @@ const stuckAt = (
 export const edgeSpot = (
     size: Size,
     side: -1 | 1,
-    { width: page, floor }: Bounds,
+    bounds: Bounds,
     filled: readonly Box[],
     random: () => number,
 ): Stuck | undefined => {
+    const { width: page, floor } = bounds;
+    const head = HEADROOM * scaleOf(bounds);
     const way = random() < 0.5 ? -1 : 1;
     // It may not reach the other side.
     const beyond: Box = {
@@ -114,7 +116,7 @@ export const edgeSpot = (
     for (const lean of [LEAST + (MOST - LEAST) * random(), LEAST]) {
         const angle = way * lean;
         const { bottom: down } = boxOf(size, { x: 0, y: 0, angle });
-        for (let y = floor - HEADROOM - down; y - down >= TOP; y -= UP) {
+        for (let y = floor - head - down; y - down >= TOP; y -= UP) {
             const stuck = stuckAt(size, angle, y, side, page);
             if (
                 ![beyond, ...filled].some((other) => overlap(stuck.box, other))

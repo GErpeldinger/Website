@@ -7,10 +7,11 @@ import { superAllowed } from '../super/allowed';
 // The search's id (a behaviour's id is its path), for the time it spent suspended.
 const SEARCH = 'monkey/search';
 
-// From the top of his head down to this far, in px, it lies on something, not on the floor he is on.
+// From the top of his head down to this far, in his own px, it lies on something, not on the floor he is on.
 const RAISED = 55;
 
-// The cigarette he looks for, as the world is at one moment. Distances are in px.
+// The cigarette he looks for, as the world is at one moment. Places are on the page, and distances from him in
+// his own px.
 export interface Sight {
     readonly cigarette: Point;
     // The visitor has it in hand.
@@ -24,6 +25,8 @@ export interface Sight {
     readonly withheld: boolean;
     readonly monkeyX: number;
     readonly monkeyTop: number;
+    // How many px of the page one of his own is.
+    readonly scale: number;
     readonly onFloor: boolean;
     // Up on the page, he stands on a piece or hangs from it.
     readonly onPiece: boolean;
@@ -46,7 +49,7 @@ export interface Sight {
     readonly searched: number;
 }
 
-// Near enough across to pick it up, or to jump straight up at it.
+// Near enough across to pick it up, or to jump straight up at it, in his own px.
 const REACHED = 10;
 
 export const isUnder = ({ dx }: Pick<Sight, 'dx'>): boolean =>
@@ -81,13 +84,12 @@ export const sight = (context: Context): Sight | undefined => {
     ) {
         return undefined;
     }
-    const x = Math.max(
-        WALL_MARGIN,
-        Math.min(pageWidth - WALL_MARGIN, cigarette.x),
-    );
+    const { monkeyScale: scale = 1 } = context;
+    const margin = WALL_MARGIN * scale;
+    const x = Math.max(margin, Math.min(pageWidth - margin, cigarette.x));
     const held = context.cigaretteHeld === true;
     const outOfReach = context.cigaretteOutOfReach === true;
-    const above = monkeyTop - cigarette.y;
+    const above = (monkeyTop - cigarette.y) / scale;
     return {
         cigarette,
         held,
@@ -97,6 +99,7 @@ export const sight = (context: Context): Sight | undefined => {
         withheld: outOfReach && superAllowed(context),
         monkeyX,
         monkeyTop,
+        scale,
         onFloor,
         onPiece:
             !onFloor && (context.grounded === true || context.hanging === true),
@@ -104,7 +107,7 @@ export const sight = (context: Context): Sight | undefined => {
         pageWidth,
         pageInset: context.pageInset ?? 0,
         x,
-        dx: x - monkeyX,
+        dx: (x - monkeyX) / scale,
         above,
         raised: above > -RAISED,
         below: above < -UNDERFOOT,

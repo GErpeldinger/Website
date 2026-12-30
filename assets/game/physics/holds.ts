@@ -5,9 +5,12 @@ import { MONKEY_WIDTH, type PieceSpec } from './bodies';
 // His hands on an edge, from the middle of the two to each.
 export const HAND = 18;
 
+// What he needs of a body.
+export type Outline = Pick<Body, 'angle' | 'bounds' | 'position' | 'vertices'>;
+
 // A piece whose top he could hold: its body, as it hangs now.
 export interface Edge {
-    readonly body: Body;
+    readonly body: Outline;
     readonly traits: { readonly round: boolean };
 }
 

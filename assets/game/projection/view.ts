@@ -37,7 +37,7 @@ const DRAWN = { width: 1440, height: 900, focal: 1173 };
 
 // What `viewOf` is told of the page: its size and where its road starts. When it is low, also what a
 // notch covers of its sides.
-interface Page {
+export interface Page {
     width: number;
     height: number;
     ground: number;
@@ -90,17 +90,21 @@ const low = ({ width, ground }: Page, { left, right }: Sides): Framing => {
 const densityOf = (focal: number): number =>
     focal < 600 ? 0.4 : focal < 1000 ? 0.7 : focal < 1600 ? 1 : 1.6;
 
+const isNarrow = ({ low: isLow, width }: Page): boolean =>
+    !isLow && width <= NARROW;
+
+const framingOf = (page: Page): Framing =>
+    page.low ? low(page, page.low) : isNarrow(page) ? tall(page) : wide(page);
+
+export const focalOf = (page: Page): number => framingOf(page).focal;
+
 export const viewOf = (
     page: Page,
     { camera, floor, road }: Pick<Scene, 'camera' | 'floor' | 'road'>,
 ): View => {
     const { width, height, ground } = page;
-    const narrow = !page.low && width <= NARROW;
-    const framing = page.low
-        ? low(page, page.low)
-        : narrow
-          ? tall(page)
-          : wide(page);
+    const narrow = isNarrow(page);
+    const framing = framingOf(page);
     const { focal, drone } = framing;
     // The farthest floor in sight, at the foot of the page, is where the page's road starts.
     const horizon = ground - (focal * (camera.eye[1] - floor)) / road;

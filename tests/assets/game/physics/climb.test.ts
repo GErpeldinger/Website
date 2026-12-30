@@ -22,6 +22,8 @@ import {
     put,
     setup as openWorld,
     spec,
+    TWICE,
+    twice,
     withMonkey,
     type MonkeyHarness,
 } from './world_fixture';
@@ -31,6 +33,8 @@ const WALL = [
     spec(1, 500, 520, { width: 200 }),
     spec(2, 500, 460, { width: 200 }),
 ];
+
+type Perches = PhysicsWorld['climb']['perches'];
 
 // Loose, and at the other end of the road.
 const away = (world: PhysicsWorld, id: number): void => {
@@ -731,5 +735,90 @@ describe('a way onto a roof', () => {
         const { world } = inPicture();
         const way = world.climb.way('down', {}, { roof: BY_PIPE, part: 3 });
         expect(way?.steps[0]).toMatchObject({ type: 'roof', part: 0 });
+    });
+});
+
+describe('on a page twice as big, for one twice as big', () => {
+    const big = (): Climbs =>
+        climber({ specs: twice(WALL), bounds: TWICE, monkeyAt: 960 });
+
+    it('is the same way, by the same moves', () => {
+        const [his, other] = [climber(), big()].map((him) =>
+            him.wayTo('rest'),
+        ) as [Way, Way];
+        expect(other.steps.map(({ type }) => type)).toEqual(
+            his.steps.map(({ type }) => type),
+        );
+        expect(other.seconds).toBeCloseTo(his.seconds, 1);
+        const [last] = other.steps.slice(-1);
+        expect(last).toMatchObject({ type: expect.any(String) as string });
+    });
+
+    it('takes him there, and down again', () => {
+        const him = big();
+        him.go('rest');
+        him.advance(20);
+        expect(him.monkey.soles.y).toBeCloseTo(880, 0);
+        expect(him.world.allHome()).toBe(true);
+        expect(him.world.climb.isUp).toBe(true);
+        // Along what he stands on, to its end.
+        const small = climber();
+        small.go('rest');
+        const end = small.world.climb.alongFooting(5000);
+        expect(him.world.climb.alongFooting(5000)).toBeCloseTo(2 * end, 0);
+        expect(him.world.climb.alongFooting(2 * end - 20)).toBeCloseTo(
+            2 * end - 20,
+            0,
+        );
+        him.go('down');
+        him.advance(60);
+        expect(him.monkey.onFloor).toBe(true);
+    });
+
+    it('has his body and his hands where they are, twice as far, step by step', () => {
+        const seen = (him: Climbs, by: number): number[][] => {
+            const step = him.wayTo('rest').steps.find(isHold);
+            if (!step) {
+                throw new Error('He has nothing to hold.');
+            }
+            him.world.climb.start(step);
+            return Array.from({ length: 200 }, () => {
+                him.advance(1);
+                const { x, y } = him.monkey.position;
+                const at = him.world.holdAt ?? { x: 0, y: 0 };
+                return [x, y, at.x, at.y].map((one) => one / by);
+            });
+        };
+        const his = seen(climber(), 1);
+        const other = seen(big(), 2);
+        for (const [i, at] of his.entries()) {
+            for (const [j, one] of at.entries()) {
+                expect(other[i]?.[j]).toBeCloseTo(one, 0);
+            }
+        }
+    });
+
+    it('has the same places, twice as far', () => {
+        const [his, other] = [climber(), big()].map(
+            ({ world }) => world.climb.perches,
+        ) as [Perches, Perches];
+        expect(other).toHaveLength(his.length);
+        for (const [i, { x, y, from, to }] of his.entries()) {
+            expect(other[i]?.x).toBeCloseTo(2 * x, 0);
+            expect(other[i]?.y).toBeCloseTo(2 * y, 0);
+            expect(other[i]?.from).toBeCloseTo(2 * from, 0);
+            expect(other[i]?.to).toBeCloseTo(2 * to, 0);
+        }
+    });
+
+    it('is near something to hold from twice as far, and goes on from there', () => {
+        const him = big();
+        put(him.monkey, { x: 960, y: 2 * 500 + 88 });
+        expect(him.world.climb.isNearHold).toBe(true);
+        expect(him.world.climb.way('rest')).toBeDefined();
+        expect(him.world.climb.wayFrom(960, 'rest')?.seconds).toBeCloseTo(
+            climber().world.climb.wayFrom(480, 'rest')?.seconds ?? 0,
+            1,
+        );
     });
 });

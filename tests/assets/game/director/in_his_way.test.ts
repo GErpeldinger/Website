@@ -12,8 +12,10 @@ const screen = (width: number): void => {
 };
 
 // His picture, with its middle at (x, 650), and two links 100 px wide and a block of 300 above him.
-const stage = (x: number): void => {
-    place({ pose: 'stand' }, rect(x - 28, 614, 56, 72));
+const stage = (x: number, size = 1): void => {
+    const [width, height] = [56 * size, 72 * size];
+    const box = rect(x - width / 2, 650 - height / 2, width, height);
+    place({ pose: 'stand' }, box);
     place({ physics: 'block' }, rect(0, 0, 10, 10));
     place({ physics: 'block' }, rect(0, 0, 20, 10));
     place({ physics: 'link' }, rect(0, 400, 100, 40));
@@ -43,6 +45,16 @@ describe('laying pieces in his way', () => {
         // 45 px from him, and 10 px apart.
         expect(laid()).toEqual([295, 405, 615]);
         expect(knockOff).toHaveBeenCalledOnce();
+    });
+
+    it('starts farther from him the bigger he is', () => {
+        screen(1000);
+        stage(200, 2);
+
+        blockHisWay(vi.fn());
+        frames.step(200);
+
+        expect(laid()).toEqual([340, 450, 660]);
     });
 
     it.each([

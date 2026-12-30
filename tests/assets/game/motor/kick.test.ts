@@ -1,7 +1,15 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
-import { lay, setup, solid, spec, type Harness } from './motor_fixture';
+import {
+    lay,
+    setup,
+    solid,
+    spec,
+    type Harness,
+    TWICE,
+    twice,
+} from './motor_fixture';
 
 const specs = [450, 650, 850].map((x, index) => spec(index + 1, x, 300));
 const kick: Extract<MonkeyRequest, { type: 'kick' }> = {
@@ -190,4 +198,18 @@ describe('kicking pieces home', () => {
         expect(harness.at(1).y).toBeCloseTo(y, 6);
         expect(harness.at(1).x).toBeGreaterThan(x);
     });
+});
+
+it('is when his side meets that of a piece, twice as big too', () => {
+    const { ask, until, world, monkey } = setup({
+        specs: twice(specs),
+        bounds: TWICE,
+        loose: [1, 2, 3],
+    });
+    lay(world, 1, { x: 900, y: 1360 });
+    ask({ ...kick, pieces: [1] });
+    until(() => world.flying.length > 0);
+    const gap = 900 - monkey.position.x;
+    expect(gap).toBeLessThanOrEqual(140);
+    expect(gap).toBeGreaterThan(126);
 });

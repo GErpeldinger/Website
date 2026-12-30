@@ -433,6 +433,17 @@ describe('the visitor holding the cigarette', () => {
         expect(at(325)).toEqual(chase(325));
     });
 
+    it('is chased by longer steps, and snatched from further, when he is bigger', () => {
+        const at = (x: number, y = 690): unknown =>
+            held({ monkeyScale: 1.5, cigarette: { x, y } }).asked();
+
+        expect(at(600)).toEqual(chase(360));
+        expect(at(100)).toEqual(chase(240));
+        expect(at(345)).toEqual(chase(345));
+        expect(at(300, 586)).toEqual(pickup);
+        expect(at(300, 584)).toMatchObject({ type: 'jump' });
+    });
+
     it('is chased too as it falls over his head, once let go of, but only from the road', () => {
         const falls = { cigarette: { x: 600, y: 300 }, cigaretteStill: false };
         expect(searching(falls).asked()).toEqual(chase(340));

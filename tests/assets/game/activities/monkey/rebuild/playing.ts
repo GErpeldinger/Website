@@ -19,6 +19,7 @@ interface Playing {
     caught?: readonly number[];
     // The visitor switches gravity off meanwhile.
     weightless?: MonkeyRequestType;
+    monkeyScale?: number;
 }
 
 // The world once he has done what he was asked: the pieces go from the floor to his hands, and from
@@ -77,10 +78,17 @@ const after = (
 export const playing = (
     number: ShowNumber,
     pieces: readonly LoosePiece[],
-    { failing = [], fallen = pieces, caught = [], weightless }: Playing = {},
+    {
+        failing = [],
+        fallen = pieces,
+        caught = [],
+        weightless,
+        monkeyScale,
+    }: Playing = {},
 ): unknown[] | undefined => {
     let world: World = {
         ...knowing({ monkeyX: 400, grounded: true, zeroGravity: false }),
+        ...(monkeyScale !== undefined && { monkeyScale }),
         loosePieces: pieces,
     };
     const log: unknown[] = [];

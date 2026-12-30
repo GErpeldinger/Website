@@ -17,14 +17,14 @@ const sequence =
 
 // He lost it, and it lies where it fell.
 const lost = (): Cigarette => {
-    const cigarette = new Cigarette();
+    const cigarette = new Cigarette(1);
     cigarette.lose(monkey(), 1, sequence());
     return cigarette;
 };
 
 describe('the cigarette in his mouth', () => {
     it('is lit and shows nothing on the page', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
 
         expect(cigarette.state).toBe('lit');
         expect(cigarette.view()).toBeUndefined();
@@ -32,7 +32,7 @@ describe('the cigarette in his mouth', () => {
     });
 
     it('cannot be taken or lit', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
 
         expect(cigarette.take()).toBeUndefined();
         expect(cigarette.light()).toBe(false);
@@ -42,8 +42,8 @@ describe('the cigarette in his mouth', () => {
 
 describe('losing it', () => {
     it('drops a body at his mouth, 17 px in front of him and 2 above his centre', () => {
-        const right = new Cigarette();
-        const left = new Cigarette();
+        const right = new Cigarette(1);
+        const left = new Cigarette(1);
 
         const a = right.lose(monkey(), 1, sequence());
         const b = left.lose(monkey(), -1, sequence());
@@ -55,7 +55,7 @@ describe('losing it', () => {
     });
 
     it('throws it with 0.6 of his speed and a random jitter, never downwards', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
 
         // x: 0.6 * 10 + (1 - 0.5) * 6; y: min(0.6 * 5, 0) - 3 - 1 * 3; spin (0.75 - 0.5) * 0.6.
         const body = cigarette.lose(
@@ -70,7 +70,7 @@ describe('losing it', () => {
     });
 
     it('keeps the upward part of his speed, and is thrown up by at least 3', () => {
-        const body = new Cigarette().lose(
+        const body = new Cigarette(1).lose(
             monkey({ x: -10, y: -20 }),
             1,
             sequence(0.5, 0, 0.5),
@@ -88,7 +88,7 @@ describe('losing it', () => {
     });
 
     it('is seen where it lies, turned as it is', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
         const body = cigarette.lose(monkey(), 1, sequence());
         if (!body) {
             throw new Error('He should have lost it.');
@@ -102,7 +102,7 @@ describe('losing it', () => {
 
 describe('finding it again', () => {
     it('takes the body and leaves it unlit in his mouth', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
         const body = cigarette.lose(monkey(), 1, sequence());
 
         expect(cigarette.take()).toBe(body);
@@ -141,7 +141,7 @@ describe('taking it from him', () => {
     const drawn = { x: 316, y: 660, angle: -0.2 };
 
     it('is where he had it, still, turned as it was, and no longer lit', () => {
-        const cigarette = new Cigarette();
+        const cigarette = new Cigarette(1);
 
         const body = cigarette.give(drawn);
 
@@ -167,5 +167,21 @@ describe('taking it from him', () => {
 
         expect(cigarette.give(drawn)).toBeUndefined();
         expect(cigarette.body).toBe(body);
+    });
+});
+
+describe('of one twice as big', () => {
+    it('falls from his mouth, twice as far from his middle, and is as big for him', () => {
+        const body = new Cigarette(2).lose(monkey(), 1, sequence());
+
+        expect(body?.position).toEqual({ x: 334, y: 661 });
+        const { min, max } = body?.bounds ?? Bodies.circle(0, 0, 0).bounds;
+        expect(max.x - min.x).toBeCloseTo(24);
+    });
+
+    it('is as big put back where it lay', () => {
+        const body = new Cigarette(2).give({ x: 100, y: 600, angle: 0 });
+        const { min, max } = body?.bounds ?? Bodies.circle(0, 0, 0).bounds;
+        expect(max.x - min.x).toBeCloseTo(24);
     });
 });

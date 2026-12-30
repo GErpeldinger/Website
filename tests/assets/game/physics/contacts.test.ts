@@ -1,5 +1,6 @@
 import { Body, Composite, Engine, Events } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import type { GameEvents } from '../../../../assets/game/events/game_events';
 import { Contacts } from '../../../../assets/game/physics/contacts';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
@@ -7,6 +8,7 @@ import { Pieces } from '../../../../assets/game/physics/pieces';
 import {
     MONKEY,
     type PhysicsWorld,
+    type PieceSpec,
 } from '../../../../assets/game/physics/world';
 import {
     loosen,
@@ -15,6 +17,8 @@ import {
     put,
     setup,
     spec,
+    TWICE,
+    twice,
     withMonkey,
     type Harness,
     type MonkeyHarness,
@@ -502,6 +506,213 @@ describe('the moves of the monkey against a pinned piece', () => {
     });
 });
 
+describe('the moves of one twice as big', () => {
+    const big = (piece: PieceSpec, monkeyAt = 600): MonkeyHarness =>
+        withMonkey({ specs: twice([piece]), bounds: TWICE, monkeyAt });
+    const isHome = ({ world }: MonkeyHarness): boolean => world.allHome();
+
+    it('bump a piece by his highest jump, which is felt as it was', () => {
+        const harness = big(spec(1, 300, 560, { width: 300, height: 100 }));
+        harness.advance(5);
+
+        harness.monkey.launch(0, -14);
+        harness.advance(60);
+
+        expect(isHome(harness)).toBe(true);
+        const [bumped] = harness.events('item.bumped');
+        expect(bumped?.velocity.y).toBeLessThan(-13);
+        expect(bumped?.velocity.y).toBeGreaterThan(-14);
+        expect(harness.monkey.spring * 13.5).toBeGreaterThan(17.5);
+    });
+
+    it('hit no loose piece harder as he runs into it', () => {
+        const harness = big(spec(1, 420, 680), 640);
+        loosen(harness.world, 1);
+        harness.advance(20);
+        harness.monkey.goTo(1900, 6);
+        let fastest = 0;
+        for (let i = 0; i < 40; i++) {
+            harness.advance(1);
+            const { x } = harness.monkey.body.velocity;
+            fastest = Math.max(fastest, x);
+        }
+
+        expect(fastest).toBeGreaterThan(7);
+        expect(harness.events('item.hit')).toEqual([]);
+        expect(harness.events('monkey.hit')).toEqual([]);
+    });
+
+    it('break one all the same when he is thrown at it', () => {
+        const harness = big(spec(1, 700, 300), 1000);
+        put(harness.monkey, { x: 1000, y: 600 }, { x: 26, y: 0 });
+        harness.advance(30);
+
+        expect(isHome(harness)).toBe(false);
+    });
+
+    it('in the hand, are the hand’s', () => {
+        const harness = big(spec(1, 700, 300), 1000);
+        const { monkey, world, advance } = harness;
+        put(monkey, { x: 1000, y: 600 });
+        world.grab(MONKEY, monkey.position);
+        monkey.goTo(1900, 5);
+        for (let x = 1000; x < 1800; x += 40) {
+            world.drag({ x, y: 600 });
+            advance(1);
+        }
+        expect(isHome(harness)).toBe(false);
+    });
+
+    // He hangs from a piece 1.65 times as big, over this one, and it comes loose with him.
+    const fallsOn = (
+        height: number,
+        under?: PieceSpec,
+        { isLoose = false, goal = false } = {},
+    ): MonkeyHarness => {
+        const scale = 1.65;
+        const harness = withMonkey({
+            specs: [spec(1, 800, 1155 - height), ...(under ? [under] : [])],
+            bounds: { width: 1650, floor: 1155, scale },
+        });
+        const { world, monkey, advance } = harness;
+        if (isLoose) {
+            loosen(world, 2);
+        }
+        put(monkey, { x: 800, y: 1155 - height - 20 + 44 * scale });
+        world.hangFor(60_000);
+        advance(2);
+        expect(world.hang).toBe('hanging');
+        if (goal) {
+            monkey.goTo(1600, 5);
+        }
+        // What he does by his hands is his, until what they hold falls with him.
+        expect(monkey.effort).toBe(scale);
+        loosen(world, 1);
+        advance(1);
+        expect(monkey.effort).toBe(1);
+        advance(89);
+        return harness;
+    };
+    // As big, a fall hurts him from 12.8 px a step.
+    const falls = (height: number): GameEvents['monkey.hit'][] =>
+        fallsOn(height).events('monkey.hit');
+
+    it('do not soften a fall he rides down by his hands', () => {
+        const [hit] = falls(680);
+        expect(hit?.against).toBe('floor');
+        expect(hit?.speed).toBeGreaterThan(14);
+        expect(hit?.speed).toBeLessThan(15);
+        expect(falls(400)).toEqual([]);
+    });
+
+    it('do not soften it when he was going somewhere', () => {
+        const [hit] = fallsOn(680, undefined, { goal: true }).events(
+            'monkey.hit',
+        );
+        expect(hit?.speed).toBeGreaterThan(14);
+        expect(hit?.speed).toBeLessThan(15);
+    });
+
+    // The hand takes him on his way, and throws him from so near that he has just left it.
+    const thrown = (vy: number, specs: PieceSpec[] = []): MonkeyHarness => {
+        const harness = withMonkey({
+            specs,
+            bounds: { width: 1650, floor: 1155, scale: 1.65 },
+            monkeyAt: 800,
+        });
+        const { world, monkey, advance } = harness;
+        advance(5);
+        monkey.goTo(1600, 5);
+        const { x, y } = monkey.position;
+        world.grab(MONKEY, { x, y });
+        world.drag({ x, y: y - 60 });
+        advance(20);
+        world.release({ x: 0, y: vy });
+        advance(10);
+        return harness;
+    };
+
+    it('do not soften a throw at the floor when he was going somewhere', () => {
+        const [hit] = thrown(18).events('monkey.hit');
+        expect(hit?.against).toBe('floor');
+        expect(hit?.speed).toBeGreaterThan(17);
+    });
+
+    it('do not soften a throw at a piece over him either', () => {
+        const over = spec(1, 800, 930, { width: 300 });
+        expect(thrown(-20, [over]).world.allHome()).toBe(false);
+    });
+
+    it('do not soften it on a loose piece either, which hurts from 7', () => {
+        const [hit] = fallsOn(500, spec(2, 800, 1135), {
+            isLoose: true,
+        }).events('monkey.hit');
+        expect(hit?.against).toBe('piece');
+        expect(hit?.speed).toBeGreaterThan(10);
+        expect(hit?.speed).toBeLessThan(12.8);
+    });
+
+    it('do not soften what a pinned piece takes from it', () => {
+        const [bumped] = fallsOn(500, spec(2, 800, 1055)).events('item.bumped');
+        expect(bumped).toMatchObject({ id: 2 });
+        expect(bumped?.velocity.y).toBeGreaterThan(10);
+    });
+
+    it('do not hurt him on the wall of a piece he runs into, however big', () => {
+        const { world, monkey, advance, events } = withMonkey({
+            specs: [spec(1, 2500, 2700, { width: 400, height: 600 })],
+            bounds: { width: 4000, floor: 3000, scale: 3.3 },
+            monkeyAt: 1500,
+        });
+        advance(5);
+        monkey.goTo(3900, 6.5);
+        let fastest = 0;
+        for (let i = 0; i < 80; i++) {
+            advance(1);
+            fastest = Math.max(fastest, monkey.body.velocity.x);
+        }
+        // Over what a fall would hurt him from.
+        expect(fastest).toBeGreaterThan(10 * monkey.spring);
+        expect(events('monkey.hit')).toEqual([]);
+        expect(world.allHome()).toBe(true);
+    });
+
+    it('do not hurt him on a piece he swims into where nothing weighs', () => {
+        const { world, monkey, advance, events } = withMonkey({
+            specs: [spec(1, 1100, 700, { height: 200 })],
+            bounds: { width: 2200, floor: 1540, scale: 2.2 },
+            monkeyAt: 500,
+        });
+        world.setZeroGravity(true);
+        loosen(world, 1);
+        put(monkey, { x: 500, y: 700 });
+        monkey.goTo(2100, 6.5, 700);
+        let fastest = 0;
+        for (let i = 0; i < 90; i++) {
+            advance(1);
+            fastest = Math.max(fastest, monkey.body.velocity.x);
+        }
+        expect(fastest).toBeGreaterThan(7);
+        expect(events('monkey.hit')).toEqual([]);
+        expect(events('item.hit')).toEqual([]);
+    });
+
+    it('in the hand, are the hand’s even as fast as he walks', () => {
+        const harness = big(spec(1, 700, 670, { height: 60 }), 1000);
+        const { monkey, world, advance } = harness;
+        advance(10);
+        world.grab(MONKEY, monkey.position);
+        const { y } = monkey.position;
+        monkey.goTo(1900, 40);
+        for (let x = 1000; x < 1400; x += 22) {
+            world.drag({ x, y });
+            advance(1);
+        }
+        const [bumped] = harness.events('item.bumped');
+        expect(bumped?.velocity.x).toBeGreaterThan(15);
+    });
+});
+
 describe('a striker that is stopped before the piece it struck leaves', () => {
     it.each([
         [
@@ -793,6 +1004,7 @@ describe('a piece in his way up there', () => {
     const passed = (
         step: number,
         heading: -1 | 1 = 1,
+        scale = 1,
     ): { up: number; isSensor: boolean } => {
         const monkey = new MonkeyBody(300, 700);
         const { engine, contacts, body } = told(monkey, spec(1, 360, 665));
@@ -808,6 +1020,7 @@ describe('a piece in his way up there', () => {
         contacts.letPast({
             body: monkey.body,
             heading,
+            scale,
             soles: { x: 300, y: top + step },
         });
         return { up: y - monkey.position.y, isSensor: pair.isSensor };
@@ -823,6 +1036,11 @@ describe('a piece in his way up there', () => {
         expect(passed(step)).toEqual({ up, isSensor });
         // Going the other way, it is behind him.
         expect(passed(step, -1)).toEqual({ up: 0, isSensor: false });
+    });
+
+    it('is stepped onto from higher the bigger he is', () => {
+        expect(passed(30, 1, 1.5)).toEqual({ up: 30.5, isSensor: false });
+        expect(passed(30.1, 1, 1.5)).toEqual({ up: 0, isSensor: true });
     });
 });
 

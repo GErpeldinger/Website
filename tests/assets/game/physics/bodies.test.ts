@@ -20,6 +20,7 @@ import {
     pieceBody,
     pinnedFilter,
     raise,
+    scaleOf,
     takenFilter,
     wallBodies,
 } from '../../../../assets/game/physics/bodies';
@@ -110,7 +111,7 @@ describe('the filters', () => {
     });
 
     it('make the monkey stand on the ground and every piece, and be pushed by bombs, but leave the ceiling and the side walls out of his way', () => {
-        expect(monkeyBody(100, 700).collisionFilter).toEqual({
+        expect(monkeyBody(100, 700, 1).collisionFilter).toEqual({
             category: 16,
             mask: GROUND | 4 | 8 | 32,
             group: 0,
@@ -123,7 +124,7 @@ describe('the filters', () => {
             mask: GROUND | 4 | 32,
             group: 0,
         });
-        expect(monkeyFilter()).toEqual(monkeyBody(100, 700).collisionFilter);
+        expect(monkeyFilter()).toEqual(monkeyBody(100, 700, 1).collisionFilter);
     });
 
     it('close the ceiling and the side walls on the monkey when asked', () => {
@@ -160,7 +161,7 @@ describe('the filters', () => {
 
 describe('monkeyBody', () => {
     it('is the prototype’s 40 by 70 rectangle, standing on the floor at x', () => {
-        const body = monkeyBody(300, 700);
+        const body = monkeyBody(300, 700, 1);
 
         expect(MONKEY_WIDTH).toBe(40);
         expect(MONKEY_HEIGHT).toBe(70);
@@ -174,7 +175,7 @@ describe('monkeyBody', () => {
     });
 
     it('has the prototype feel: grippy, hardly bouncy, a little denser than a piece', () => {
-        const body = monkeyBody(300, 700);
+        const body = monkeyBody(300, 700, 1);
 
         expect(body.friction).toBe(0.8);
         expect(body.restitution).toBe(0.15);
@@ -182,7 +183,7 @@ describe('monkeyBody', () => {
     });
 
     it('rounds its corners by 14 px', () => {
-        expect(startsAt(monkeyBody(300, 700), 280, 644)).toBe(true);
+        expect(startsAt(monkeyBody(300, 700, 1), 280, 644)).toBe(true);
     });
 });
 
@@ -219,7 +220,7 @@ describe('cigaretteBody', () => {
     const at = { x: 400, y: 600 };
 
     it('is the prototype’s 12 by 3 stick at the given point, light, grippy and a little bouncy', () => {
-        const body = cigaretteBody(at);
+        const body = cigaretteBody(at, 1);
 
         expect(body.isStatic).toBe(false);
         expect(body.position).toEqual(at);
@@ -232,12 +233,12 @@ describe('cigaretteBody', () => {
     });
 
     it('collides with the ground and the walls, the ceiling included, and the ledges of the pieces, and nothing else', () => {
-        expect(cigaretteBody(at).collisionFilter).toEqual({
+        expect(cigaretteBody(at, 1).collisionFilter).toEqual({
             category: 128,
             mask: GROUND | SIDE | LEDGE,
             group: 0,
         });
-        expect(cigaretteFilter()).toEqual(cigaretteBody(at).collisionFilter);
+        expect(cigaretteFilter()).toEqual(cigaretteBody(at, 1).collisionFilter);
         expect(cigaretteFilter()).not.toBe(cigaretteFilter());
     });
 
@@ -314,5 +315,38 @@ describe('raising a body', () => {
         raise(body, 7);
         expect(body.position).toEqual({ x: 100, y: 193 });
         expect(body.velocity).toEqual({ x: 2, y: 0 });
+    });
+});
+
+describe('at another size', () => {
+    it('is 1 px of the page for one of his own when it is not said', () => {
+        expect(scaleOf({ width: 1000, floor: 700 })).toBe(1);
+        expect(scaleOf({ width: 1000, floor: 700, scale: 1.5 })).toBe(1.5);
+    });
+
+    it('stands him as much bigger on the same floor, his corners as round for him', () => {
+        const { min, max } = monkeyBody(300, 700, 1.5).bounds;
+        expect(min.x).toBeCloseTo(270);
+        expect(max.x).toBeCloseTo(330);
+        expect(min.y).toBeCloseTo(595);
+        expect(max.y).toBeCloseTo(700);
+        expect(startsAt(monkeyBody(300, 700, 1.5), 270, 616)).toBe(true);
+    });
+
+    it('slows him less in the air, for his longer jumps to keep their shape', () => {
+        expect(monkeyBody(300, 700, 1).frictionAir).toBe(0.01);
+        expect(monkeyBody(300, 700, 4).frictionAir).toBe(0.005);
+    });
+
+    it('weighs no more, or what he breaks would fly off faster', () => {
+        const { mass } = monkeyBody(300, 700, 1);
+        expect(monkeyBody(300, 700, 1.65).mass).toBeCloseTo(mass, 1);
+        expect(monkeyBody(300, 700, 2.2).mass).toBeCloseTo(mass, 1);
+    });
+
+    it('makes his cigarette as much bigger', () => {
+        const { min, max } = cigaretteBody({ x: 100, y: 200 }, 2).bounds;
+        expect(max.x - min.x).toBeCloseTo(24);
+        expect(max.y - min.y).toBeCloseTo(6);
     });
 });

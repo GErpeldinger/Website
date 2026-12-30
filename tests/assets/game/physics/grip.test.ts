@@ -16,6 +16,8 @@ import {
     setup,
     solid,
     spec,
+    TWICE,
+    twice,
     withMonkey,
     type MonkeyHarness,
 } from './world_fixture';
@@ -575,5 +577,158 @@ describe('a piece that comes loose while he hangs from it', () => {
         restored.advance(1);
         expect(restored.world.hang).toBe('failed');
         expect(restored.world.allHome()).toBe(true);
+    });
+});
+
+describe('one twice as big', () => {
+    const big = (over = 0): MonkeyHarness => {
+        const harness = withMonkey({
+            specs: twice([spec(1, 500, 300)]),
+            bounds: TWICE,
+        });
+        put(harness.monkey, { x: 1000, y: 2 * HANGS - over });
+        harness.world.hangFor(LONG);
+        harness.advance(1);
+        return harness;
+    };
+    const hands = ({ position, angle }: MonkeyBody): Point => ({
+        x: position.x + 88 * Math.sin(angle),
+        y: position.y - 88 * Math.cos(angle),
+    });
+
+    it('takes an edge from twice as far, and hangs from it at arm’s length', () => {
+        const { world, monkey, advance } = big();
+        expect(world.hang).toBe('hanging');
+        expect(big(31).world.hang).toBe('hanging');
+        expect(big(33).world.hang).not.toBe('hanging');
+
+        advance(180);
+        expect(hands(monkey).y).toBeCloseTo(2 * EDGE, 0);
+        expect(Math.abs(monkey.angle)).toBeLessThan(0.05);
+    });
+
+    it('needs as much more room under him', () => {
+        const above = (y: number): boolean => {
+            const { world, monkey } = withMonkey({
+                specs: twice([spec(1, 500, y + 20)]),
+                bounds: TWICE,
+            });
+            put(monkey, { x: 1000, y: 2 * y - 70 });
+            return world.edgeBelow;
+        };
+        expect(above(559)).toBe(true);
+        expect(above(560)).toBe(false);
+    });
+
+    it('finds the edge under him as far down as it is drawn', () => {
+        const ink = { top: 4, bottom: 20 };
+        const { world, monkey } = withMonkey({
+            specs: twice([spec(1, 500, 300, { ink })]),
+            bounds: TWICE,
+        });
+        put(monkey, { x: 1000, y: 2 * EDGE - 70 });
+        expect(world.edgeBelow).toBe(true);
+    });
+
+    it('takes it with his hands where his body turns them', () => {
+        const { world, monkey, advance } = withMonkey({
+            specs: twice([spec(1, 500, 300)]),
+            bounds: TWICE,
+        });
+        put(monkey, { x: 1000 - 88, y: 2 * EDGE });
+        Body.setAngle(monkey.body, Math.PI / 2);
+        world.hangFor(LONG);
+        advance(2);
+        expect(world.hang).toBe('hanging');
+        expect(hands(monkey).x).toBeCloseTo(1000, -1);
+        expect(world.holdAt?.x).toBeCloseTo(1000, -1);
+        expect(hands(monkey).y).toBeCloseTo(2 * EDGE, -1);
+    });
+
+    it('opens his hands onto what he touches, and drops to what is 6 px lower', () => {
+        const under = spec(2, 500, HANGS + 35 + 3 + 20);
+        const { world, monkey, advance } = withMonkey({
+            specs: twice([spec(1, 500, 300), under]),
+            bounds: TWICE,
+        });
+        put(monkey, { x: 1000, y: 2 * HANGS });
+        world.hangFor(500);
+        advance(1);
+        let { y } = monkey.position;
+        while (world.hang === 'hanging') {
+            ({ y } = monkey.position);
+            advance(1);
+        }
+        expect(monkey.position.y - y).toBeLessThan(2);
+    });
+
+    // The visitor has just taken him, in front of an edge his hands then close on.
+    const taken = (
+        at: Point = { x: 1000, y: 2 * HANGS },
+        specs = [spec(1, 500, 300)],
+    ): MonkeyHarness & { to: (at: Point, steps?: number) => void } => {
+        const harness = withMonkey({ specs: twice(specs), bounds: TWICE });
+        const { world, monkey, advance } = harness;
+        put(monkey, { x: 1000, y: 2 * HANGS });
+        world.grab(MONKEY, monkey.position);
+        world.drag(at);
+        advance(5);
+        expect(world.hang).toBe('hanging');
+        return {
+            ...harness,
+            to: (aim, steps = 1): void => {
+                world.drag(aim);
+                advance(steps);
+            },
+        };
+    };
+
+    it('is held in the hand by an arm twice as long, and is back under his hands as soon', () => {
+        const still = taken();
+        still.advance(40);
+        expect(still.monkey.position.y).toBeCloseTo(2 * HANGS, 0);
+
+        const { world, monkey, advance, to } = taken();
+        to({ x: 1000, y: 2 * HANGS - 60 }, 3);
+        const before = monkey.position.y;
+        expect(before).toBeLessThan(2 * HANGS - 25);
+        world.release({ x: 0, y: 0 });
+        advance(8);
+        expect(world.hang).toBe('hanging');
+        expect(monkey.position.y).toBeGreaterThan(2 * HANGS - 12);
+    });
+
+    it('is pulled off by the hand from twice as far', () => {
+        const at = { x: 1000, y: 2 * HANGS };
+        const { world, to } = taken();
+        to({ ...at, x: at.x + 120 });
+        expect(world.hang).toBe('hanging');
+        to({ ...at, x: at.x + 121 });
+        expect(world.hang).toBe('failed');
+    });
+
+    it('slips when the hand stays twice as far from where he hangs', () => {
+        const slipsAt = (far: number): boolean => {
+            // From there it does not pull him off: only where it stays counts.
+            const { world, to } = taken({ x: 1000, y: 2 * HANGS - 60 });
+            to({ x: 1000, y: 2 * HANGS - far }, 20);
+            return world.hang !== 'hanging';
+        };
+        expect(slipsAt(151)).toBe(false);
+        expect(slipsAt(153)).toBe(true);
+    });
+
+    it('is put down on an edge twice as far under his soles', () => {
+        const stands = (under: number): boolean => {
+            const soles = HANGS + 35;
+            const { world } = taken(undefined, [
+                spec(1, 500, 300),
+                spec(2, 500, soles + under + 20),
+            ]);
+            world.release({ x: 0, y: 0 });
+            return world.hang !== 'hanging';
+        };
+        expect(stands(19)).toBe(true);
+        expect(stands(21)).toBe(false);
     });
 });

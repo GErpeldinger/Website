@@ -1,9 +1,8 @@
 import type { Point } from '../events/game_events';
-import { MONKEY_HEIGHT } from './bodies';
 
-// He takes off at this speed, in pixels per step, gains this much at each up to his full speed, then
-// a little for ever: the visitor can dodge him for a while, and never outruns him. At full speed he
-// breaks what he strikes (`shock.ts`), and not before.
+// He takes off at this speed, in px of the page per step whatever his size, gains this much at each up to his
+// full speed, then a little for ever: the visitor can dodge him for a while, and never outruns him. At full
+// speed he breaks what he strikes (`shock.ts`), and not before.
 const TAKE_OFF = 5;
 const ACCELERATION = 0.6;
 const FULL_SPEED = 22;
@@ -35,10 +34,10 @@ export class Flight {
         this.#speed *= share;
     }
 
-    // His velocity for the next step from `x`, `y`: straight at the point, never past it nor under the floor.
-    next({ x, y }: Point, floor: number): Point {
+    // His velocity for the next step from `x`, `y`: straight at the point, never past it nor under `lowest`.
+    next({ x, y }: Point, lowest: number): Point {
         const dx = this.to.x - x;
-        const dy = Math.min(this.to.y, floor - MONKEY_HEIGHT / 2) - y;
+        const dy = Math.min(this.to.y, lowest) - y;
         const part = Math.min(1, this.#speed / Math.hypot(dx, dy));
         this.#speed += this.#speed < FULL_SPEED ? ACCELERATION : GAIN;
         return { x: dx * part, y: dy * part };

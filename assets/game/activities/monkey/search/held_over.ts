@@ -3,7 +3,7 @@ import type { MonkeyRequest } from '../../../ports/monkey';
 import { hasMoved, isOnRoof, isUnder, type Sight } from './sight';
 
 const WAIT = 100;
-// He follows it this far at a time, to read where it went again, in px.
+// He follows it this far at a time, to read where it went again, in his own px.
 const STEP = 40;
 // As near to it as he gets up there, he waits this long, in ms, before he goes and jumps for it from the road.
 const PATIENCE = 1000;
@@ -26,9 +26,9 @@ export class HeldOver {
 
     // Along what he stands on, to its end. Then he gets down for one he can jump at from the road.
     *follow(act: Act, seen: Sight): Run<MonkeyRequest> {
-        const { dx, monkeyX, now, outOfReach } = seen;
+        const { dx, monkeyX, now, outOfReach, scale } = seen;
         if (!isUnder(seen) && !isOnRoof(act.context())) {
-            const step = Math.max(-STEP, Math.min(STEP, dx));
+            const step = Math.max(-STEP, Math.min(STEP, dx)) * scale;
             yield {
                 type: 'go',
                 to: { x: monkeyX + step },

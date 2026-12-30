@@ -220,7 +220,7 @@ Every page is drawn under the notch of a phone (`viewport-fit=cover`), and its t
 
 ### Named Rules
 
-**The Ground Line Rule.** Content hangs above the road and stops the monkey's height plus 10 px above it, so the standing monkey never covers a line. The road holds only the dock, the monkey and whatever falls there.
+**The Ground Line Rule.** Content hangs above the road, higher than the monkey is tall, so the standing monkey never covers a line. The road holds only the dock, the monkey and whatever falls there.
 
 **The 44 Rule.** Every pressable thing (pill, card, dock tool, legal notice, director toggle) is at least 44 by 44 px.
 
@@ -312,7 +312,7 @@ The monkey's voice. A Chalk bubble with Workshop Night text, 15 px bold, 12px co
 
 ### The monkey
 
-The one warm, drawn thing on the page: a 56 × 72 vector character shown 72 px tall, warm grey fur, a dark `>_` hoodie, sunglasses with two white dots, an orange ember and a gold lighter. States are data attributes (`data-pose`, `data-mood`, `data-facing`, `data-walking`, `data-cigarette`), every animation is a CSS transform, and none runs under reduced motion. His design and rules are in [docs/monkey-art.md](docs/monkey-art.md).
+The one warm, drawn thing on the page: a 56 × 72 vector character shown 0.67 m tall at the scale of the scene and never under 72 px (88 at 1280 by 800, 119 at 1920 by 1080), warm grey fur, a dark `>_` hoodie, sunglasses with two white dots, an orange ember and a gold lighter. States are data attributes (`data-pose`, `data-mood`, `data-facing`, `data-walking`, `data-cigarette`), every animation is a CSS transform, and none runs under reduced motion. His design and rules are in [docs/monkey-art.md](docs/monkey-art.md).
 
 ### Focus
 

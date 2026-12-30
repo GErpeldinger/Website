@@ -19,7 +19,7 @@ export function* kick(
     let swing = 0;
     let outcome: Outcome = 'failed';
     const run = runPast(context, pieces, pace, {
-        near: ({ width }) => (width + MONKEY_WIDTH) / 2,
+        near: ({ width }) => (width + MONKEY_WIDTH * body().scale) / 2,
         ready: () => stance.pose !== 'kick',
         passing: (id, { position }) => {
             if (world().flying.length >= mostFlying) {

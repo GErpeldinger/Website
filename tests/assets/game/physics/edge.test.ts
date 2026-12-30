@@ -188,3 +188,11 @@ describe('the room it needs', () => {
         expect(spot.angle / DEGREE).toBeCloseTo(-25);
     });
 });
+
+it('leaves the room he walks in under it, as big as he is', () => {
+    const lowest = (scale: number): number =>
+        planted(letter, 1, [], { ...bounds, scale } as typeof bounds).bottom;
+
+    expect(lowest(1)).toBeCloseTo(600);
+    expect(lowest(1.5)).toBeCloseTo(550);
+});

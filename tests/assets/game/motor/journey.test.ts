@@ -56,7 +56,7 @@ describe('a climb', () => {
                 ).toEqual(['done']);
                 expect(monkey.grounded).toBe(true);
                 // On the roof he is smaller, about his middle.
-                const soles = monkey.position.y + 35 * monkey.size;
+                const soles = monkey.position.y + 35 * monkey.drawn;
                 expect(soles).toBeCloseTo(to.y, -0.5);
                 expect(Math.abs(monkey.position.x - to.x)).toBeLessThan(12);
                 expect(heard('item.freed')).toEqual([]);
@@ -79,7 +79,7 @@ describe('a climb', () => {
             for (const [index, from] of places.entries()) {
                 const to = places[(index + 1) % places.length];
                 const { monkey, ask, frame, until, heard } = onPage(name);
-                put(monkey, { x: from.x, y: from.y - 35 });
+                put(monkey, { x: from.x, y: from.y - 35 * monkey.scale });
                 frame(30);
                 const { outcomes } = ask({
                     type: 'go',

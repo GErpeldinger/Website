@@ -42,6 +42,8 @@ export {
     put,
     solid,
     spec,
+    TWICE,
+    twice,
 } from '../physics/world_fixture';
 
 // A piece on the floor at 600, to be loosened, and a pinned one up in the page.
@@ -105,9 +107,12 @@ export interface Harness {
 }
 
 // The roofs that go with the background, if it has any.
-const climbed = (backdrop: Options['backdrop']): Scenery | undefined => {
+const climbed = (
+    backdrop: Options['backdrop'],
+    scale = 1,
+): Scenery | undefined => {
     const roofs = backdrop?.().roofs;
-    return roofs && { names: [], roofs, place: () => undefined };
+    return roofs && { names: [], scale, roofs, place: () => undefined };
 };
 
 // The monkey, a real body in a real world, driven by the Motor frame by frame.
@@ -144,7 +149,9 @@ export const setup = ({
         clock,
         wake,
         mostFlying,
-        scenery: scenery ?? ((): Scenery | undefined => climbed(backdrop)),
+        scenery:
+            scenery ??
+            ((): Scenery | undefined => climbed(backdrop, bounds?.scale)),
         accordion,
     });
     const frame = (count = 1, elapsed = STEP): void => {

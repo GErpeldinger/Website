@@ -37,6 +37,7 @@ export const senses = ({
         return {
             pageWidth: bounds.width,
             pageInset: bounds.inset ?? 0,
+            monkeyScale: monkey.scale,
             monkeyX: monkey.position.x,
             monkeyTop: monkey.top,
             onFloor: monkey.onFloor,

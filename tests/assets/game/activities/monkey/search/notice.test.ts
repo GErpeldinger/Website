@@ -105,6 +105,18 @@ describe('going the wrong way first', () => {
         expect(atRight.asked()).toMatchObject({ type: 'go', to: { x: 913 } });
     });
 
+    it('goes as far for him when he is bigger, and stops as far inside', () => {
+        const big = { monkeyScale: 1.5, monkeyX: 400 };
+        const x = (over: object): unknown =>
+            looked({ ...big, ...over }).asked();
+
+        expect(x({})).toMatchObject({ to: { x: 235 } });
+        expect(x({ monkeyX: 100 })).toMatchObject({ to: { x: 60 } });
+        expect(
+            x({ monkeyX: 900, cigarette: { x: 100, y: 690 } }),
+        ).toMatchObject({ to: { x: 940 } });
+    });
+
     it('says where is it again once he has gone, if he has not just spoken', () => {
         const spoken = looked();
         spoken.next();

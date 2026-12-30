@@ -1,6 +1,7 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
 import { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
+import { LOW } from '../../../../assets/game/physics/rules';
 import { put, solid } from './world_fixture';
 
 // The body is stepped by hand: each test sets what the engine would have left in it, so that
@@ -1750,5 +1751,224 @@ describe('in the background', () => {
 
         expect(monkey.away).toBe(false);
         expect(monkey.position).toEqual({ x: 100, y: 665 });
+    });
+});
+
+describe('being half as big again', () => {
+    const tall = (): MonkeyBody => new MonkeyBody(300, FLOOR, 1.5);
+    // His middle when he stands, and his soles so far over the floor.
+    const over = (monkey: MonkeyBody, far: number): void => {
+        at(monkey, monkey.position.x, FLOOR - 52.5 - far);
+    };
+
+    it('is a bigger body on the same floor, drawn as big', () => {
+        const monkey = tall();
+        expect(monkey.position).toEqual({ x: 300, y: 647.5 });
+        expect(monkey.top).toBe(595);
+        expect(monkey.soles).toEqual({ x: 300, y: 700 });
+        expect(monkey).toMatchObject({ scale: 1.5, drawn: 1.5, size: 1 });
+        expect(monkey.spring).toBeCloseTo(Math.sqrt(1.5));
+        expect(standing()).toMatchObject({ scale: 1, spring: 1, drawn: 1 });
+    });
+
+    it('is drawn smaller in the background, as much as at any size', () => {
+        const monkey = tall();
+        monkey.recede({ x: 400, y: 500 }, 0.4);
+        expect(monkey.drawn).toBeCloseTo(0.6);
+        expect(monkey.position).toEqual({ x: 400, y: 479 });
+    });
+
+    it('walks as much faster, and arrives as much sooner', () => {
+        const monkey = tall();
+        monkey.goTo(500, 3);
+        step(monkey);
+        expect(monkey.body.velocity.x).toBeCloseTo(4.5);
+
+        expect(monkey.arrival).toBe(15);
+        at(monkey, 484.9, 647.5);
+        step(monkey);
+        expect(monkey.destination).toBe(500);
+        at(monkey, 485.1, 647.5);
+        step(monkey);
+        expect(monkey.destination).toBeUndefined();
+    });
+
+    it('turns to a goal once it is further than he arrives', () => {
+        const facing = (x: number): number => {
+            const monkey = tall();
+            monkey.goTo(200, 3, 100);
+            at(monkey, x, 647.5);
+            swim(monkey);
+            return monkey.heading;
+        };
+        expect(facing(185.1)).toBe(-1);
+        expect(facing(184.9)).toBe(1);
+        const back = (x: number): number => {
+            const monkey = tall();
+            monkey.goTo(400, 3, 100);
+            at(monkey, x, 647.5);
+            swim(monkey);
+            return monkey.heading;
+        };
+        expect(back(414.9)).toBe(1);
+        expect(back(415.1)).toBe(-1);
+    });
+
+    it('swims there, and stops as near', () => {
+        const monkey = tall();
+        monkey.goTo(500, 3);
+        swim(monkey);
+        expect(monkey.body.velocity.x).toBeCloseTo(4.5 * 0.6);
+        at(monkey, 485.1, 647.5);
+        swim(monkey);
+        expect(monkey.destination).toBeUndefined();
+    });
+
+    it('drops straight over the spot he goes to', () => {
+        const fallsAt = (x: number): number => {
+            const monkey = tall();
+            monkey.goTo(500, 3);
+            put(monkey, { x, y: 300 }, { x: 2, y: 5 });
+            step(monkey);
+            return monkey.body.velocity.x;
+        };
+        expect(fallsAt(484.9)).toBe(2);
+        expect(fallsAt(485.1)).toBe(0);
+    });
+
+    it('jumps and hops as high for his size: as much again', () => {
+        const spring = Math.sqrt(1.5);
+        const monkey = tall();
+        monkey.launch(2, -10);
+        expect(monkey.body.velocity.x).toBeCloseTo(2 * spring);
+        expect(monkey.body.velocity.y).toBeCloseTo(-10 * spring);
+
+        const stuck = tall();
+        stuck.goTo(500, 3);
+        for (let i = 0; i < 23; i++) {
+            at(stuck, 300, 647.5);
+            step(stuck);
+        }
+        expect(stuck.body.velocity.y).toBeCloseTo(-9 * spring);
+    });
+
+    it('steps over what is as low for him', () => {
+        const isUp = (far: number): boolean => {
+            const monkey = tall();
+            over(monkey, far);
+            return monkey.isUp;
+        };
+        expect(isUp(LOW * 1.5 - 0.1)).toBe(false);
+        expect(isUp(LOW * 1.5 + 0.1)).toBe(true);
+
+        const monkey = tall();
+        over(monkey, 200);
+        monkey.support(true);
+        monkey.stepDown();
+        over(monkey, 200 - LOW * 1.5);
+        expect(monkey.leaving).toBe(true);
+        over(monkey, 199.9 - LOW * 1.5);
+        expect(monkey.leaving).toBe(false);
+    });
+
+    it('tumbles when thrown faster than he hops', () => {
+        const tumbles = (vy: number): boolean => {
+            const monkey = tall();
+            put(monkey, { x: 300, y: 300 }, { x: 0, y: vy });
+            monkey.afterStep(false);
+            return monkey.tumbling;
+        };
+        expect(tumbles(12.2)).toBe(false);
+        expect(tumbles(12.3)).toBe(true);
+    });
+
+    it('flies no lower than he stands', () => {
+        const monkey = tall();
+        monkey.fly({ x: 300, y: 900 });
+        step(monkey);
+        expect(monkey.body.velocity.y).toBeCloseTo(0);
+    });
+
+    it('counts his own moves for no more than at the size of his art', () => {
+        const spring = Math.sqrt(1.5);
+        const monkey = tall();
+        expect(monkey.effort).toBe(1);
+        monkey.goTo(500, 3);
+        expect(monkey.effort).toBe(1.5);
+        // A blast takes him faster than he walks, either way.
+        lift(monkey, 0, 4.5);
+        expect(monkey.effort).toBe(1.5);
+        lift(monkey, 0, 4.6);
+        expect(monkey.effort).toBe(1);
+        lift(monkey, 0, -4.6);
+        expect(monkey.effort).toBe(1);
+        // Off the ground for 5 steps he still walks, then he falls.
+        lift(monkey, 4.5);
+        for (let i = 0; i < 5; i++) {
+            monkey.afterStep(false);
+        }
+        expect(monkey.effort).toBe(1.5);
+        monkey.afterStep(false);
+        expect(monkey.effort).toBe(1);
+        monkey.launch(0, -10);
+        expect(monkey.effort).toBeCloseTo(spring);
+        monkey.fly({ x: 0, y: 0 });
+        step(monkey);
+        expect(monkey.leaping).toBe(true);
+        expect(monkey.effort).toBe(1);
+        monkey.halt();
+        monkey.hang(true);
+        expect(monkey.effort).toBe(1.5);
+    });
+
+    it('counts for the hand’s the way it throws him, however short he is in the air', () => {
+        const monkey = new MonkeyBody(300, FLOOR, 4);
+        monkey.goTo(500, 3);
+        lift(monkey, 12);
+        expect(monkey.effort).toBe(4);
+        lift(monkey, 12.1);
+        expect(monkey.effort).toBe(1);
+        // He hops at 18.
+        lift(monkey, -18);
+        expect(monkey.effort).toBe(4);
+        lift(monkey, -18.1);
+        expect(monkey.effort).toBe(1);
+    });
+
+    it('counts for his own what he does by his hands, but on a piece that falls with him', () => {
+        const monkey = tall();
+        monkey.goTo(900, 3);
+        monkey.hang(true);
+        expect(monkey.effort).toBe(1.5);
+        monkey.beforeStep(false);
+        expect(monkey.effort).toBe(1.5);
+        monkey.beforeStep(false, false, true);
+        expect(monkey.effort).toBe(1);
+        monkey.beforeStep(false);
+        expect(monkey.effort).toBe(1.5);
+    });
+
+    it('counts his swim as his own, however long he is off the ground', () => {
+        const monkey = tall();
+        monkey.goTo(900, 3, 300);
+        lift(monkey, 0);
+        for (let i = 0; i < 10; i++) {
+            monkey.beforeStep(false, true);
+            monkey.afterStep(false);
+        }
+        expect(monkey.effort).toBe(1.5);
+        // Carried off faster than his goal, 4.5 px a step, whichever way.
+        Body.setVelocity(monkey.body, { x: 0, y: -4.5 });
+        expect(monkey.effort).toBe(1.5);
+        Body.setVelocity(monkey.body, { x: 3, y: -3.5 });
+        expect(monkey.effort).toBe(1);
+        // Gravity is back: he falls.
+        Body.setVelocity(monkey.body, { x: 0, y: 0 });
+        monkey.beforeStep(false);
+        expect(monkey.effort).toBe(1);
+        // Going nowhere, he only drifts.
+        monkey.halt();
+        monkey.beforeStep(false, true);
+        expect(monkey.effort).toBe(1);
     });
 });

@@ -1,7 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
 import { retargets } from '../../../../assets/game/motor/walking';
-import { ARRIVED } from '../../../../assets/game/physics/monkey_body';
 import { CIGARETTE, MONKEY, STEP } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import {
@@ -13,8 +12,14 @@ import {
     setup,
     spec,
     type Harness,
+    TWICE,
+    twice,
+    lay,
 } from './motor_fixture';
 import { cigaretteAt } from '../physics/world_fixture';
+
+// Within this of the goal he has arrived.
+const ARRIVED = 10;
 
 describe('walking', () => {
     it('goes to the spot, steps all the way, and ends within 10 px of it', () => {
@@ -769,5 +774,69 @@ describe('standing', () => {
 
         expect(stand.outcomes).toEqual([]);
         expect(motor.busy).toBe(false);
+    });
+});
+
+describe('walking twice as big', () => {
+    it('is twice as fast, and ends within 20 px of the spot', () => {
+        const { monkey, carryOut } = setup({ bounds: TWICE });
+        const walked = [undefined, TWICE].map((bounds) => {
+            const harness = setup({ ...(bounds && { bounds }) });
+            harness.ask({ type: 'go', to: { x: 900 } });
+            harness.frame(10);
+            return harness.monkey.position.x - 300;
+        }) as [number, number];
+        expect(walked[1] / walked[0]).toBeCloseTo(2, 0);
+        expect(carryOut({ type: 'go', to: { x: 1200 } })).toEqual(['done']);
+        expect(1200 - monkey.position.x).toBeLessThanOrEqual(20);
+        expect(1200 - monkey.position.x).toBeGreaterThan(10);
+    });
+
+    it('stops where he is whole in the page', () => {
+        const { monkey, ask, frame } = setup({ bounds: TWICE });
+        const goTo = vi.spyOn(monkey, 'goTo');
+        for (const x of [0, 2000]) {
+            ask({ type: 'go', to: { x } });
+            frame();
+        }
+        expect(goTo.mock.calls.map(([x]) => x)).toEqual([40, 1960]);
+    });
+
+    it('swims so too', () => {
+        const swims = (y: number): number | undefined => {
+            const harness = setup({
+                specs: twice([spec(1, 500, 300)]),
+                bounds: TWICE,
+                loose: [1],
+            });
+            const { world, monkey, ask, frame } = harness;
+            world.setZeroGravity(true);
+            lay(world, 1, { x: 1000, y });
+            const goTo = vi.spyOn(monkey, 'goTo');
+            ask({ type: 'carry', piece: 1 });
+            frame();
+            return goTo.mock.lastCall?.[2];
+        };
+        expect(swims(45)).toBe(70);
+        expect(swims(1355)).toBe(1330);
+    });
+
+    it('has his cigarette at hand up there from twice as far', () => {
+        const from = (away: number): readonly unknown[] => {
+            const harness = setup({
+                specs: twice([spec(1, 500, 300, { width: 400 })]),
+                bounds: TWICE,
+            });
+            const { world, monkey, ask, frame } = harness;
+            holdCigarette(harness, () => ({ x: 1000, y: 530 }));
+            world.release({ x: 0, y: 0 });
+            put(monkey, { x: 800, y: 560 - 70 });
+            frame(60);
+            const { x } = cigaretteAt(world);
+            put(monkey, { x: x - away, y: monkey.position.y });
+            return ask({ type: 'go', to: { x }, wary: true }).outcomes;
+        };
+        expect(from(120)).toEqual(['done']);
+        expect(from(121)).toEqual([]);
     });
 });

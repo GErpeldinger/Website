@@ -5,6 +5,7 @@ import type {
     PieceSpec,
 } from '../../../../assets/game/physics/bodies';
 import { heightScaleOf, traitsOf } from '../../../../assets/game/physics/kinds';
+import { scaleOn } from '../../../../assets/game/projection/stature';
 import measured from './pages.json';
 import { pictureOn } from './picture';
 
@@ -52,12 +53,13 @@ export const pageOf = (size: string, picture = true): Page => {
     const { width, height, floor, role, boxes } = page;
     const low =
         width >= 640 && height <= 500 ? { left: 0, right: 0 } : undefined;
+    const shown = { width, height, ground: floor, low };
     const all = pieces[role].flatMap(([kind, text, more], index) => {
         const box = boxes[index];
         return box ? [{ kind, text: text || 'a dot', more, box }] : [];
     });
     return {
-        bounds: { width, floor },
+        bounds: { width, floor, scale: scaleOn(shown) },
         specs: all.map(
             ({ kind, text, more = {}, box: [left, top, wide, high] }, id) => ({
                 id,
@@ -72,7 +74,7 @@ export const pageOf = (size: string, picture = true): Page => {
             }),
         ),
         backdrop: {
-            ...(picture && pictureOn({ width, height, ground: floor, low })),
+            ...(picture && pictureOn(shown)),
         },
     };
 };

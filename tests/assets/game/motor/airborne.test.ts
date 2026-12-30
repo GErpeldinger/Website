@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
+import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import { MONKEY, type PieceSpec } from '../../../../assets/game/physics/world';
 import {
     holdCigarette,
@@ -7,6 +9,8 @@ import {
     spec,
     underway,
     type Harness,
+    TWICE,
+    cigaretteAt,
 } from './motor_fixture';
 
 describe('jumping', () => {
@@ -330,5 +334,35 @@ describe('flying at the cigarette', () => {
 
         expect(outcomes).toEqual(['failed']);
         expect(harness.monkey.flying).toBe(false);
+    });
+});
+
+describe('one twice as big', () => {
+    // How far the cigarette, held up there, is from him as he has it.
+    const taken = (
+        request: MonkeyRequest,
+        from: (monkey: MonkeyBody) => number,
+    ): number => {
+        const harness = setup({ bounds: TWICE });
+        holdCigarette(harness, () => ({ x: 640, y: 900 }));
+        put(harness.monkey, { x: 640, y: 1330 });
+        harness.frame(5);
+        expect(harness.carryOut(request)).toEqual(['done']);
+        const { x, y } = cigaretteAt(harness.world);
+        const { monkey } = harness;
+        return Math.hypot(monkey.position.x - x, from(monkey) - y);
+    };
+
+    it('has it within 60 px of his head in a jump', () => {
+        const jump = { type: 'jump', vx: 0, vy: -14, reach: 30 } as const;
+        const far = taken(jump, ({ top }) => top);
+        expect(far).toBeLessThanOrEqual(60);
+        expect(far).toBeGreaterThan(40);
+    });
+
+    it('has it within 80 px of his middle in flight', () => {
+        const far = taken({ type: 'fly' }, ({ position }) => position.y);
+        expect(far).toBeLessThanOrEqual(80);
+        expect(far).toBeGreaterThan(55);
     });
 });

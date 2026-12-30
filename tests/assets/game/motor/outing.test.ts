@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import type { Scenery, Spot } from '../../../../assets/game/ports/scenery';
-import { loosen, setup, spec, type Harness } from './motor_fixture';
+import { loosen, setup, spec, type Harness, TWICE } from './motor_fixture';
 
 // A bench up to the right: 300 px of the road to walk from x = 500, where he gets half as big. Its
 // seat is further to the left.
 const benchAt = (shift = 0): Scenery => ({
     names: ['bench'],
+    scale: 1,
     place: (name, height) =>
         name === 'bench' && height === 70
             ? {
@@ -39,6 +40,22 @@ const garden = (options: Parameters<typeof setup>[0] = {}): Garden => {
         },
     );
 };
+
+it('goes to a place of a picture in his own px, twice as far on the page', () => {
+    const { monkey, motor, carryOut, ask, until } = setup({
+        monkeyAt: 700,
+        bounds: TWICE,
+        scenery: () => ({ ...benchAt(), scale: 2 }),
+    });
+    ask({ type: 'visit', place: 'bench' });
+    until(() => motor.away);
+    // Within 20 px of where the way leaves the road.
+    expect(monkey.position.x).toBeGreaterThan(979);
+    expect(monkey.position.x).toBeLessThan(1001);
+    carryOut({ type: 'visit', place: 'bench' });
+    expect(monkey.soles.x).toBeCloseTo(1120);
+    expect(monkey.drawn).toBeCloseTo(0.8);
+});
 
 const VISIT: MonkeyRequest = { type: 'visit', place: 'bench' };
 
@@ -153,6 +170,7 @@ describe('going to a place of the background', () => {
         const bench = benchAt().place('bench', 70);
         harness.show({
             names: ['bench'],
+            scale: 1,
             place: () =>
                 bench && {
                     ...bench,
@@ -244,6 +262,7 @@ describe('going to a place of the background', () => {
         const bench = benchAt();
         harness.show({
             names: ['bench', 'step'],
+            scale: 1,
             place: (name) =>
                 name === 'step'
                     ? benchAt(-200).place('bench', 70)

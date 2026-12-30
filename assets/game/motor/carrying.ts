@@ -10,7 +10,7 @@ import { walkTo, type Target } from './walking';
 
 const LIFT_TIME = 250;
 const TOSS_TIME = 300;
-// How high a piece arcs on its way home.
+// How high a piece arcs on its way home, in his own px.
 const TOSS_ARC = 54;
 
 // The side of a piece he takes it from, and where the piece was when he chose it.
@@ -45,8 +45,10 @@ function* approach(
             return undefined;
         }
         const { x, y } = piece.position;
-        near = sideOf(body().position.x, { x, width: piece.width }, near);
-        return { x: x + (near.side * (piece.width + MONKEY_WIDTH)) / 2, y };
+        const { position, scale } = body();
+        near = sideOf(position.x, { x, width: piece.width }, near);
+        const apart = (piece.width + MONKEY_WIDTH * scale) / 2;
+        return { x: x + near.side * apart, y };
     };
     return (yield* walkTo(context, beside, pace)) === 'failed'
         ? undefined
@@ -100,11 +102,16 @@ export function* place(
         return 'failed';
     }
     const { home, offset: from, angle } = carried;
+    const { scale } = body();
     // The page measured again on the way: the piece is not his any more.
     const under = (y: number) => (): Target | undefined =>
         hands.holding(id) && { x: home.x, y };
     // His overhead piece at home, so the toss is short (under gravity only the x counts).
-    let outcome = yield* walkTo(context, under(home.y - OVERHEAD.y), pace);
+    let outcome = yield* walkTo(
+        context,
+        under(home.y - OVERHEAD.y * scale),
+        pace,
+    );
     // Where a floating bomb blocks that spot (pinned pieces let him through) he falls back to the
     // floor under home, where he stands in gravity, and the toss then reads as the usual one.
     if (outcome === 'failed' && world().zeroGravity) {
@@ -121,7 +128,7 @@ export function* place(
                 x: lerp(from.x, home.x - at.x, t),
                 y:
                     lerp(from.y, home.y - at.y, t) -
-                    Math.sin(t * Math.PI) * TOSS_ARC,
+                    Math.sin(t * Math.PI) * TOSS_ARC * scale,
             },
             lerp(angle, 0, t),
         );

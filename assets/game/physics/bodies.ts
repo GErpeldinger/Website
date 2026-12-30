@@ -11,7 +11,11 @@ export interface Bounds {
     // How far from both sides the monkey stays when he chooses his place: a notch covers less.
     // The pieces go to the edge, and he follows them there.
     inset?: number;
+    // How many px of the page one of the monkey's own is: 1 when not said, where he is as he is drawn.
+    scale?: number;
 }
+
+export const scaleOf = ({ scale = 1 }: Bounds): number => scale;
 
 export interface Zone {
     readonly min: Point;
@@ -137,20 +141,26 @@ export const pieceBody = ({ x, y, width, height, traits }: PieceSpec): Body => {
     return body;
 };
 
-// The prototype's monkey: a chamfered rectangle that stands on the floor, at `x`.
+// The prototype's monkey: a chamfered rectangle that stands on the floor, at `x`. In his own px, as every length
+// of his.
 export const MONKEY_WIDTH = 40;
 export const MONKEY_HEIGHT = 70;
-export const monkeyBody = (x: number, floor: number): Body =>
+// What the air takes of a body's speed at each step, the engine's own.
+const AIR = 0.01;
+export const monkeyBody = (x: number, floor: number, scale: number): Body =>
     Bodies.rectangle(
         x,
-        floor - MONKEY_HEIGHT / 2,
-        MONKEY_WIDTH,
-        MONKEY_HEIGHT,
+        floor - (MONKEY_HEIGHT / 2) * scale,
+        MONKEY_WIDTH * scale,
+        MONKEY_HEIGHT * scale,
         {
             friction: 0.8,
+            // His jumps last longer the bigger he is: they keep their shape (`launch`).
+            frictionAir: AIR / Math.sqrt(scale),
             restitution: 0.15,
-            density: 0.002,
-            chamfer: { radius: 14 },
+            // As heavy at any size: what he breaks and pushes goes as far.
+            density: 0.002 / scale ** 2,
+            chamfer: { radius: 14 * scale },
             collisionFilter: monkeyFilter(),
         },
     );
@@ -165,8 +175,8 @@ export const bombBody = (at: Point, floor: number): Body =>
     });
 
 // The cigarette that falls from his mouth, from the prototype.
-export const cigaretteBody = (at: Point): Body =>
-    Bodies.rectangle(at.x, at.y, 12, 3, {
+export const cigaretteBody = (at: Point, scale: number): Body =>
+    Bodies.rectangle(at.x, at.y, 12 * scale, 3 * scale, {
         density: 0.0006,
         friction: 0.9,
         frictionAir: 0.02,

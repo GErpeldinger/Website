@@ -51,6 +51,15 @@ describe('the stack that topples', () => {
         expect(steps?.at(-1)).toBe(2);
     });
 
+    it('comes down as far from him as it was high: further when he is bigger', () => {
+        const steps = playing(topple, three, {
+            fallen: [light(1, 565), light(2, 566), light(3, 235)],
+            monkeyScale: 1.5,
+        });
+
+        expect(steps?.[6]).toMatchObject({ pieces: [3, 1] });
+    });
+
     it('does not come down where nothing weighs: it goes straight home', () => {
         expect(
             playing(topple, three, { weightless: 'scoop' })?.slice(3),

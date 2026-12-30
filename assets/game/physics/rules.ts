@@ -1,7 +1,8 @@
 import type { ExitSide, Point } from '../events/game_events';
-import { MONKEY_HEIGHT, MONKEY_WIDTH } from './bodies';
+import { MONKEY_HEIGHT, MONKEY_WIDTH, scaleOf, type Bounds } from './bodies';
 
-// The physics feel, from the prototype. Speeds are in pixels per 60 Hz step, Matter's own unit.
+// The physics feel, from the prototype. Speeds are in pixels per 60 Hz step, Matter's own unit. The lengths of the
+// monkey's are in his own px.
 
 // How long, in ms of game time, the monkey stays out of the page before he is said to have left.
 export const LEFT_AFTER = 1500;
@@ -15,42 +16,46 @@ export const WITHHELD_AFTER = 8000;
 export const JUMP_REACH = 285;
 
 // Held at `y`, the cigarette is higher than any jump of his from the floor.
-export const outOfJump = (y: number, floor: number): boolean =>
-    y < floor - MONKEY_HEIGHT - JUMP_REACH;
+export const outOfJump = (y: number, bounds: Bounds): boolean =>
+    y < bounds.floor - (MONKEY_HEIGHT + JUMP_REACH) * scaleOf(bounds);
 
 // How far over his standing head his hand takes it: the snatch's.
 const ARM_REACH = 30;
 
 // At `y`, it is higher than he takes it from the floor without a jump.
-export const outOfArm = (y: number, floor: number): boolean =>
-    y < floor - MONKEY_HEIGHT - ARM_REACH;
+export const outOfArm = (y: number, bounds: Bounds): boolean =>
+    y < bounds.floor - (MONKEY_HEIGHT + ARM_REACH) * scaleOf(bounds);
 
 // The side the monkey is out of the page by. By a side, while any of him is inside, he is not: one set
 // down on the edge is no exit. By the top, once his head and half of his body are: nothing brings him
 // down from a piece that high. A side wins over the top, as he falls past the end of the floor.
 export const exitSide = (
     { x, y }: Point,
-    width: number,
-): ExitSide | undefined =>
-    x < -MONKEY_WIDTH / 2
-        ? 'left'
-        : x > width + MONKEY_WIDTH / 2
-          ? 'right'
-          : y < 0
-            ? 'top'
-            : undefined;
+    bounds: Bounds,
+): ExitSide | undefined => {
+    const half = (MONKEY_WIDTH / 2) * scaleOf(bounds);
+    if (x < -half) {
+        return 'left';
+    }
+    if (x > bounds.width + half) {
+        return 'right';
+    }
+    return y < 0 ? 'top' : undefined;
+};
 
 // A collision this hard is worth an event (a reaction, a sound).
 export const isHardHit = (relativeSpeed: number): boolean => relativeSpeed >= 7;
 
 // A hit on the monkey is worth an event from the same speed; the floor or a pinned piece, which
-// he falls onto, only from a hard fall.
+// he falls onto, only from a fall that is hard for his size: `spring` times the speed.
 export const hurtsMonkey = (
     relativeSpeed: number,
     againstSolid: boolean,
-): boolean => (againstSolid ? relativeSpeed >= 10 : isHardHit(relativeSpeed));
+    spring: number,
+): boolean =>
+    againstSolid ? relativeSpeed >= 10 * spring : isHardHit(relativeSpeed);
 
-// He gets over what is no higher than this over his soles with a hop.
+// He gets over what is no higher than this over his soles, in his own px, with a hop.
 export const LOW = 20;
 
 // On his feet: not falling or rising, and either his soles are within 6 px of the floor or
@@ -61,6 +66,11 @@ export const isGrounded = (
     floor: number,
     supported: boolean,
 ): boolean => Math.abs(velocityY) < 0.8 && (soles >= floor - 6 || supported);
+
+// On his legs he goes no faster than `top`, along or down, and leaves the ground at `hop`: past them, a hand or a
+// fall moves him.
+export const isStride = ({ x, y }: Point, top: number, hop: number): boolean =>
+    Math.abs(x) <= top && y <= top && y >= hop;
 
 // A contact holds him up when it pushes mostly upward (the contact normal is steeper than 45
 // degrees) and the other body is below his centre: a piece he stands on, not one he bumps his

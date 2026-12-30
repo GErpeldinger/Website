@@ -48,6 +48,17 @@ describe('the monkey fleeing a bomb', () => {
         ]);
     });
 
+    it('stops where he is whole when he is bigger', () => {
+        const big = { ...world, pageInset: 47, monkeyScale: 1.5 };
+
+        expect(fleeing(700, big).motor.requests).toMatchObject([
+            { to: { x: 107 } },
+        ]);
+        expect(fleeing(300, big).motor.requests).toMatchObject([
+            { to: { x: 893 } },
+        ]);
+    });
+
     it.each([
         { monkeyX: 400, x: 960 },
         { monkeyX: 500, x: 40 },

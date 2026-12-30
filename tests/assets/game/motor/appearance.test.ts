@@ -254,6 +254,7 @@ describe('how far under his body he is drawn', () => {
         away: false,
         position: { x: 300, y: 400 },
         angle: 0,
+        scale: 1,
     };
     const situation: Situation = {
         stance: { pose: 'stand', mood: 'calm', facing: 'right', pace: 'walk' },
@@ -297,5 +298,23 @@ describe('how far under his body he is drawn', () => {
         expect(sink).toBe(5);
         expect(limbs?.hands[0]).toEqual({ x: 10, y: -55 });
         expect(limbs?.feet[1]).toEqual({ x: 10, y: -55 });
+    });
+
+    it('is all in his own px: what holds him on the page, and his move', () => {
+        const at = { x: 160, y: 175 };
+        const big = {
+            ...situation,
+            body: { ...body, scale: 2 },
+            hold: { x: 340, y: 300 },
+        };
+        expect(appearanceIn(big).reach).toEqual({ x: 20, y: -50 });
+        const { limbs } = appearanceIn({
+            ...big,
+            climbing: {
+                pose: 'climb',
+                posture: { sink: 5, hands: [at, at], feet: [at, at] },
+            } as unknown as NonNullable<Situation['climbing']>,
+        });
+        expect(limbs?.hands[0]).toEqual({ x: 10, y: -30 });
     });
 });

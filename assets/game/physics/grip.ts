@@ -4,18 +4,18 @@ import type { GameEvents, Point, SlipCause } from '../events/game_events';
 import type { HangState } from '../ports/monkey';
 import { MONKEY_HEIGHT, raise, type Bounds } from './bodies';
 import type { Hand } from './hand';
-import { clamp, isBeyond, nearestHold, type Hold } from './holds';
+import { clamp, isBeyond } from './holds';
 import { capSpeed, limitSpeed, tilt } from './motion';
 import type { MonkeyBody } from './monkey_body';
+import { OwnPage, type Grasped } from './own_page';
 import type { Piece, Pieces } from './pieces';
 import { Jerk } from './jerk';
 import { isOnFloor, type Stillness } from './rules';
-import { edgeUnder, sinkUnder } from './seat';
 import { shockOf } from './shock';
 import { Stay } from './stay';
 import { ARMS } from './strokes';
 
-// They close on an edge this near.
+// They close on an edge this near. In his own px, as every length here that is not said to be the page's.
 const REACH = 16;
 // It holds them by a spring, or he would stop dead: this stiff, a hand is never off the edge by more
 // than a pixel.
@@ -30,14 +30,15 @@ const LEANS = 0.9;
 const SPINS = 0.7;
 // Let go of there, he comes back under his hands by this much a step. All at once, it would fling him.
 const REEL = 5;
-// Once the visitor's hand has gone this far, in px, his own open, for this many steps. At the speed of a
+// Once the visitor's hand has gone this far, his own open, for this many steps. At the speed of a
 // violent shock, the piece goes instead.
 const PULL = 60;
 const TIRED = 60;
 // So do they when it stays that far from where he hangs, for this many steps.
 const STEADY = 6;
 // Pulled off, he springs back into the visitor's hand. While they are that tired he comes to each step no
-// faster than this, or he would break what is on his way; the spring then moves him by up to twice that.
+// faster than this, in px of the page, or he would break what is on his way; the spring then moves him by up to
+// twice that.
 const SPRUNG = 48;
 const SPRING = 15;
 // Put down, he goes on for this many steps, unless an edge is this near under his feet.
@@ -47,7 +48,7 @@ const STANDING = 20;
 // at a line of text, under a finger that hides it; when he lets go by himself, he is where he hung.
 const AIMED = 20;
 const HUNG = 12;
-// This near over an edge, he touches it already, or will at the next step.
+// This near over an edge, on the page, he touches it already, or will at the next step.
 const TOUCHING = 2;
 // Of his speed, what is left once caught, then after each step: he swings for about 2 s.
 const CAUGHT = 0.4;
@@ -111,15 +112,16 @@ const holdOf = ({ piece, spring }: Held): Point => {
 };
 
 // From his middle to his hands, over his head.
-const armsOf = ({ angle }: MonkeyBody): Point => ({
-    x: ARMS * Math.sin(angle),
-    y: -ARMS * Math.cos(angle),
+const armsOf = ({ angle, scale }: MonkeyBody): Point => ({
+    x: ARMS * scale * Math.sin(angle),
+    y: -ARMS * scale * Math.cos(angle),
 });
 
 // The monkey's hands on the edge of a piece: a spring from it to them, so that he swings, and goes down
 // with a piece that comes loose. His weight never counts, nor does a catch break anything.
 export class Grip {
     readonly #options: GripOptions;
+    readonly #page: OwnPage<Piece>;
     #held: Held | undefined;
     // The steps he will hang for, while his hands look for an edge.
     #wanted: number | undefined;
@@ -128,6 +130,7 @@ export class Grip {
 
     constructor(options: GripOptions) {
         this.#options = options;
+        this.#page = new OwnPage(options);
     }
 
     get state(): HangState {
@@ -145,15 +148,16 @@ export class Grip {
 
     // Under his soles is an edge to hang from, with room for him under it, and to drop.
     get isOver(): boolean {
-        const { bounds, monkey, pieces } = this.#options;
+        const { bounds, monkey } = this.#options;
         const him = monkey();
         if (!him) {
             return false;
         }
+        const { scale } = this.#page;
         const { x, y } = him.soles;
-        const drawn = y + sinkUnder(pieces.holds(), him.soles);
+        const drawn = y + this.#page.sinkAt({ x, y }) * scale;
         return (
-            y < bounds.floor - 2 * MONKEY_HEIGHT &&
+            y < bounds.floor - 2 * MONKEY_HEIGHT * scale &&
             this.#near({ x, y: drawn }) !== undefined
         );
     }
@@ -200,6 +204,11 @@ export class Grip {
         return this.#held?.piece.id;
     }
 
+    // It came loose, with him.
+    get isLoose(): boolean {
+        return this.#held?.piece.pinned === false;
+    }
+
     // From now on his hands close on the first edge they pass, and hang from it for so many steps.
     reach(steps: number): void {
         this.#wanted = steps;
@@ -231,16 +240,13 @@ export class Grip {
 
     // The visitor lets go of him, gently: at an edge, he stands on it, whatever his hands hold.
     setDown(): void {
-        const { monkey, pieces } = this.#options;
-        const him = monkey();
+        const him = this.#options.monkey();
         if (!him) {
             return;
         }
         // Still turning, as in the hand, he would land on his side and roll off.
         Body.setAngularVelocity(him.body, 0);
-        if (
-            edgeUnder(pieces.edges(), him.soles, STANDING, AIMED) !== undefined
-        ) {
+        if (this.#page.edgeUnder(him.soles, STANDING, AIMED) !== undefined) {
             this.open();
             this.#land(him, AIMED);
         }
@@ -279,9 +285,8 @@ export class Grip {
         }
     }
 
-    #near(at: Point): Hold<Piece> | undefined {
-        const { bounds, pieces } = this.#options;
-        return nearestHold(pieces.holds(), at, REACH, bounds.width);
+    #near(at: Point): Grasped<Piece> | undefined {
+        return this.#page.holdNear(at, REACH);
     }
 
     #look(him: MonkeyBody, steps: number, around: Surroundings): void {
@@ -307,7 +312,7 @@ export class Grip {
     // One more contact, never a violent one: the piece gives if he comes fast enough.
     #catch(
         him: MonkeyBody,
-        { piece, at }: Hold<Piece>,
+        { piece, at }: Grasped<Piece>,
         left: number,
         dragged: boolean,
     ): void {
@@ -390,10 +395,9 @@ export class Grip {
     // At an edge, he is on it: all of him a pixel over it, leaning too, he parts from it and finds it solid.
     #land(him: MonkeyBody, over: number): void {
         const { max } = him.body.bounds;
-        const top = edgeUnder(
-            this.#options.pieces.edges(),
+        const top = this.#page.edgeUnder(
             him.soles,
-            max.y - him.soles.y + TOUCHING,
+            (max.y - him.soles.y + TOUCHING) / this.#page.scale,
             over,
         );
         if (top !== undefined) {
@@ -417,7 +421,7 @@ export class Grip {
             jerk: new Jerk(),
             stay: new Stay(),
         };
-        spring.length = by ? ARMS : 0;
+        spring.length = by ? ARMS * this.#page.scale : 0;
         spring.stiffness = STIFFNESS;
         spring.pointB = by
             ? { x: 0, y: 0 }
@@ -429,8 +433,9 @@ export class Grip {
     // The visitor pulls him away: his hand slips, or the piece comes off with a jerk.
     #pull(him: MonkeyBody, held: Held, drag: Drag, aim: Point): void {
         const { x, y } = holdOf(held);
+        const [arms, far] = [ARMS * this.#page.scale, PULL * this.#page.scale];
         const away = Math.hypot(him.position.x - x, him.position.y - y);
-        held.spring.stiffness = STRETCH * clamp(away - ARMS, 0, 1);
+        held.spring.stiffness = STRETCH * clamp(away - arms, 0, 1);
         Body.setAngle(him.body, tilt(him.body.angle) * LEANS);
         Body.setAngularVelocity(him.body, him.body.angularVelocity * SPINS);
         const pull = Math.hypot(aim.x - drag.from.x, aim.y - drag.from.y);
@@ -438,8 +443,8 @@ export class Grip {
         drag.stay.at(aim);
         const stays =
             drag.stay.steps >= STEADY &&
-            isBeyond(aim, { x, y: y + ARMS }, PULL + REACH);
-        if (pull <= PULL && !stays) {
+            isBeyond(aim, { x, y: y + arms }, far + REACH * this.#page.scale);
+        if (pull <= far && !stays) {
             return;
         }
         if (shockOf({ x: jerk, y: 0 }) === 'break') {
@@ -483,7 +488,10 @@ export class Grip {
     #reel(him: MonkeyBody, spring: Constraint): void {
         const hands = armsOf(him);
         const { x, y } = spring.pointB;
-        const step = capSpeed({ x: hands.x - x, y: hands.y - y }, REEL);
+        const step = capSpeed(
+            { x: hands.x - x, y: hands.y - y },
+            REEL * this.#page.scale,
+        );
         spring.pointB = { x: x + step.x, y: y + step.y };
     }
 

@@ -13,11 +13,14 @@ import {
     isGrounded,
     isHardHit,
     isOnFloor,
+    isStride,
     isThrow,
     Stillness,
 } from '../../../../assets/game/physics/rules';
 
 // Each rule is a threshold: its boundary is tested on both sides.
+const PAGE = { width: 1000, floor: 700 };
+
 describe('isHardHit', () => {
     it('counts a relative speed of 7 px per step and more', () => {
         expect(isHardHit(6.99)).toBe(false);
@@ -27,14 +30,14 @@ describe('isHardHit', () => {
 
 describe('hurtsMonkey', () => {
     it('counts a hit of 7 px per step and more, like any piece', () => {
-        expect(hurtsMonkey(6.99, false)).toBe(false);
-        expect(hurtsMonkey(7, false)).toBe(true);
+        expect(hurtsMonkey(6.99, false, 1)).toBe(false);
+        expect(hurtsMonkey(7, false, 1)).toBe(true);
     });
 
     it('counts the floor, or a pinned piece, only from a fall of 10 px per step', () => {
-        expect(hurtsMonkey(9.99, true)).toBe(false);
-        expect(hurtsMonkey(10, true)).toBe(true);
-        expect(hurtsMonkey(7, true)).toBe(false);
+        expect(hurtsMonkey(9.99, true, 1)).toBe(false);
+        expect(hurtsMonkey(10, true, 1)).toBe(true);
+        expect(hurtsMonkey(7, true, 1)).toBe(false);
     });
 });
 
@@ -57,6 +60,20 @@ describe('isGrounded', () => {
         expect(isGrounded(0, 500, 700, true)).toBe(true);
         expect(isGrounded(0, 500, 700, false)).toBe(false);
         expect(isGrounded(1, 500, 700, true)).toBe(false);
+    });
+});
+
+describe('isStride', () => {
+    it.each([
+        [3, 3, true],
+        [-3, 0, true],
+        [3.1, 0, false],
+        [-3.1, 0, false],
+        [0, 3.1, false],
+        [0, -9, true],
+        [0, -9.1, false],
+    ])('of his legs at 3, his hop at 9: %d along, %d down: %s', (x, y, is) => {
+        expect(isStride({ x, y }, 3, -9)).toBe(is);
     });
 });
 
@@ -147,13 +164,13 @@ describe('blastRadius', () => {
 
 describe('the cigarette out of his reach', () => {
     it('is more than 285 px over his head, standing 70 px tall on the floor', () => {
-        expect(outOfJump(345, 700)).toBe(false);
-        expect(outOfJump(344.9, 700)).toBe(true);
+        expect(outOfJump(345, PAGE)).toBe(false);
+        expect(outOfJump(344.9, PAGE)).toBe(true);
     });
 
     it('is more than 30 px over it where a piece stops his jump', () => {
-        expect(outOfArm(600, 700)).toBe(false);
-        expect(outOfArm(599.9, 700)).toBe(true);
+        expect(outOfArm(600, PAGE)).toBe(false);
+        expect(outOfArm(599.9, PAGE)).toBe(true);
     });
 
     it('is withheld after 8 s of game time', () => {
@@ -163,21 +180,21 @@ describe('the cigarette out of his reach', () => {
 
 describe('exitSide', () => {
     it('is undefined while any of him is inside the sides, or half of him under the top', () => {
-        expect(exitSide({ x: 500, y: 300 }, 1000)).toBeUndefined();
-        expect(exitSide({ x: -20, y: 300 }, 1000)).toBeUndefined();
-        expect(exitSide({ x: 1020, y: 300 }, 1000)).toBeUndefined();
-        expect(exitSide({ x: 500, y: 0 }, 1000)).toBeUndefined();
+        expect(exitSide({ x: 500, y: 300 }, PAGE)).toBeUndefined();
+        expect(exitSide({ x: -20, y: 300 }, PAGE)).toBeUndefined();
+        expect(exitSide({ x: 1020, y: 300 }, PAGE)).toBeUndefined();
+        expect(exitSide({ x: 500, y: 0 }, PAGE)).toBeUndefined();
     });
 
     it('is the side his whole body went past, or the top once half of it did', () => {
-        expect(exitSide({ x: -20.1, y: 300 }, 1000)).toBe('left');
-        expect(exitSide({ x: 1020.1, y: 300 }, 1000)).toBe('right');
-        expect(exitSide({ x: 500, y: -0.1 }, 1000)).toBe('top');
+        expect(exitSide({ x: -20.1, y: 300 }, PAGE)).toBe('left');
+        expect(exitSide({ x: 1020.1, y: 300 }, PAGE)).toBe('right');
+        expect(exitSide({ x: 500, y: -0.1 }, PAGE)).toBe('top');
     });
 
     it('prefers a side to the top, as he falls beyond the floor’s end', () => {
-        expect(exitSide({ x: -25, y: -50 }, 1000)).toBe('left');
-        expect(exitSide({ x: 1025, y: -50 }, 1000)).toBe('right');
+        expect(exitSide({ x: -25, y: -50 }, PAGE)).toBe('left');
+        expect(exitSide({ x: 1025, y: -50 }, PAGE)).toBe('right');
     });
 
     it('waits 1.5 s of game time before he is said to have left', () => {
@@ -190,5 +207,30 @@ describe('isOnFloor', () => {
         expect(isOnFloor(692, 700)).toBe(true);
         expect(isOnFloor(691.9, 700)).toBe(false);
         expect(isOnFloor(700.5, 700)).toBe(true);
+    });
+});
+
+describe('for one twice as big', () => {
+    const BIG = { ...PAGE, scale: 2 };
+
+    it('is out of his jump, or his arm, twice as high', () => {
+        expect(outOfJump(700 - 710, BIG)).toBe(false);
+        expect(outOfJump(700 - 710.1, BIG)).toBe(true);
+        expect(outOfArm(700 - 200, BIG)).toBe(false);
+        expect(outOfArm(700 - 200.1, BIG)).toBe(true);
+    });
+
+    it('is out of the page once he is whole: 40 px on each side', () => {
+        expect(exitSide({ x: -40, y: 600 }, BIG)).toBeUndefined();
+        expect(exitSide({ x: -40.1, y: 600 }, BIG)).toBe('left');
+        expect(exitSide({ x: 1040, y: 600 }, BIG)).toBeUndefined();
+        expect(exitSide({ x: 1040.1, y: 600 }, BIG)).toBe('right');
+    });
+
+    it('is hurt by the floor from a fall as high for him', () => {
+        expect(hurtsMonkey(14.1, true, Math.SQRT2)).toBe(false);
+        expect(hurtsMonkey(14.2, true, Math.SQRT2)).toBe(true);
+        // What the page throws at him is what it is.
+        expect(hurtsMonkey(7, false, Math.SQRT2)).toBe(true);
     });
 });

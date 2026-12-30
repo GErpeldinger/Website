@@ -36,6 +36,20 @@ export const spec = (
     ...over,
 });
 
+// A page twice as big, for one who is too: all he does there is the same in his own px.
+export const TWICE: Bounds = { width: 2000, floor: 1400, scale: 2 };
+export const twice = (specs: PieceSpec[]): PieceSpec[] =>
+    specs.map((one) => ({
+        ...one,
+        x: 2 * one.x,
+        y: 2 * one.y,
+        width: 2 * one.width,
+        height: 2 * one.height,
+        ...(one.ink && {
+            ink: { top: 2 * one.ink.top, bottom: 2 * one.ink.bottom },
+        }),
+    }));
+
 // The clock and the bus of a page, and what is heard there.
 export interface Page {
     clock: Clock;

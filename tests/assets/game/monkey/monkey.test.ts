@@ -22,6 +22,7 @@ import { bubbleIn } from '../voice/bubble';
 interface Options {
     reducedMotion?: boolean;
     scroll?: () => Point;
+    scale?: number;
 }
 
 interface Harness {
@@ -39,7 +40,11 @@ interface Harness {
     pupils: () => (string | null)[];
 }
 
-const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
+const setup = ({
+    reducedMotion = false,
+    scroll,
+    scale = 1,
+}: Options = {}): Harness => {
     const host = document.createElement('div');
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
@@ -47,7 +52,7 @@ const setup = ({ reducedMotion = false, scroll }: Options = {}): Harness => {
     onTestFinished(() => {
         abort.abort();
     });
-    const world = new PhysicsWorld({ width: 1000, floor: 700 }, [], {
+    const world = new PhysicsWorld({ width: 1000, floor: 700, scale }, [], {
         events,
         clock,
         random: (): number => 0.5,
@@ -303,6 +308,39 @@ describe('his eyes', () => {
         move({ x: 900, y: 665 });
 
         expect(pupils()).toEqual([null, null]);
+    });
+});
+
+describe('half as big again', () => {
+    it('is drawn so, and his bubble stands off him', () => {
+        const { monkey, bubble, say } = setup({ scale: 1.5 });
+        monkey.step(0);
+        say('Salut');
+
+        // His centre is at 647.5.
+        expect(monkey.look.element.style.transform).toBe(
+            'translate(272.0px, 611.5px) rotate(0.000rad) scale(1.500)',
+        );
+        expect(bubble().style.transform).toBe('translate(250.0px, 542.0px)');
+    });
+
+    it('comes down by as much more as he sits, his bubble too', () => {
+        const { monkey, bubble, say } = setup({ scale: 1.5 });
+        vi.spyOn(monkey.look, 'drop', 'get').mockReturnValue(10);
+        monkey.step(0);
+        say('Salut');
+
+        expect(bubble().style.translate).toBe('0px 15.0px');
+    });
+
+    it('is under a press on as much more of him in the background', () => {
+        const { monkey, body, host } = setup({ scale: 1.5 });
+        const at = (x: number, y: number): boolean =>
+            monkey.pick(host, { x, y }) === MONKEY;
+        // 48 by 84 px, his centre at 500.
+        body.recede({ x: 300, y: 542 }, 0.8);
+        expect([at(324, 500), at(325, 500)]).toEqual([true, false]);
+        expect([at(300, 542), at(300, 543)]).toEqual([true, false]);
     });
 });
 

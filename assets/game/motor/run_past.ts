@@ -14,12 +14,12 @@ export const looseNow = (
         : undefined;
 };
 
-// A piece this far under him, in px, is out of reach: he is in the air. One that lies higher is not:
+// A piece this far under him, in his own px, is out of reach: he is in the air. One that lies higher is not:
 // he pulls it down, as he does to carry it.
 const REACH_DOWN = 60;
 
 export interface Passing {
-    // How far from a piece he passes it, across: more than the 10 px within which he arrives.
+    // How far from a piece he passes it, across, on the page: more than what he arrives within.
     near: (piece: PieceInfo) => number;
     // Told each as he passes it.
     passing: (id: number, piece: PieceInfo) => void;
@@ -41,10 +41,10 @@ export function* runPast(
     for (const id of pieces) {
         const reached = (): PieceInfo | undefined => {
             const piece = looseNow(world(), id);
-            const { x, y } = body().position;
+            const { position, scale } = body();
             return piece &&
-                Math.abs(piece.position.x - x) <= near(piece) &&
-                piece.position.y - y <= REACH_DOWN
+                Math.abs(piece.position.x - position.x) <= near(piece) &&
+                piece.position.y - position.y <= REACH_DOWN * scale
                 ? piece
                 : undefined;
         };

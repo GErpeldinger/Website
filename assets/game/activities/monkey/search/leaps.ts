@@ -3,6 +3,7 @@ import type { MonkeyRequest } from '../../../ports/monkey';
 import { jumpFor } from './jump';
 import type { Sight } from './sight';
 
+// In his own px.
 const HIGH = 6;
 const JUMP_RANGE = 90;
 const JUMP_EVERY = 700;

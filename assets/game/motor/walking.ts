@@ -1,5 +1,6 @@
 import { MONKEY_HEIGHT } from '../physics/bodies';
-import { ARRIVED, type MonkeyBody } from '../physics/monkey_body';
+import type { MonkeyBody } from '../physics/monkey_body';
+import { own } from '../physics/world';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
 import { ARM, isAtArm, isLevel } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
@@ -7,14 +8,14 @@ import { journey } from './journey';
 import { hang } from './hanging';
 import type { MoveContext } from './move';
 
-// Pixels per 60 Hz step, from the prototype.
+// His own px per 60 Hz step, from the prototype.
 const SPEEDS: Record<Pace, number> = {
     walk: 3,
     run: 6.5,
     // After his cigarette in the visitor's hand: the prototype's 4.2.
     chase: 4.2,
 };
-// A target that moves this far makes him turn to the new spot.
+// A target that moves this far on the page makes him turn to the new spot.
 const RETARGET = 8;
 // On his way down from the top of the page, he hangs from it for this long, in ms, then drops.
 const HANG_MS = 250;
@@ -48,18 +49,20 @@ const isUp = ({ world, body }: MoveContext): boolean => {
 
 // As near to it as he can be.
 const isOver = ({ body }: MoveContext, x: number | undefined): boolean =>
-    x !== undefined && Math.abs(x - body().position.x) <= ARRIVED;
+    x !== undefined && Math.abs(x - body().position.x) <= body().arrival;
 
 // The road is where he walks to: up there, he goes down once over it, or at once at a run.
 const goesDown = (context: MoveContext, pace: Pace, x?: number): boolean =>
     isUp(context) && (pace === 'run' || isOver(context, x));
 
 // Where he can be, the nearest to a target.
-const inPage = ({ world }: MoveContext, { x, y }: Target): Target => {
+const inPage = ({ world, body }: MoveContext, { x, y }: Target): Target => {
     const { width, floor } = world().bounds;
-    const half = MONKEY_HEIGHT / 2;
+    const { scale } = body();
+    const half = (MONKEY_HEIGHT / 2) * scale;
+    const margin = WALL_MARGIN * scale;
     return {
-        x: Math.max(WALL_MARGIN, Math.min(width - WALL_MARGIN, x)),
+        x: Math.max(margin, Math.min(width - margin, x)),
         y:
             y === undefined
                 ? undefined
@@ -154,16 +157,18 @@ export function* walkTo(
 // His cigarette lies up there with him, at arm's length or behind him. By his hands, only at arm's length: he
 // hangs on his way down too.
 const isAtHand = ({ world, body }: MoveContext): boolean => {
-    const cigarette = world().cigarette();
-    const { grounded, hanging, heading, onFloor, position, top } = body();
-    const head = { x: position.x, y: top };
+    const lies = world().cigarette();
+    const { grounded, hanging, heading, onFloor, position, scale, top } =
+        body();
+    const cigarette = lies && own(lies, scale);
+    const head = own({ x: position.x, y: top }, scale);
     if (cigarette && hanging) {
         return isAtArm(cigarette, head);
     }
     if (!cigarette || !grounded || onFloor || !isLevel(cigarette, head)) {
         return false;
     }
-    const dx = cigarette.x - position.x;
+    const dx = cigarette.x - head.x;
     return Math.abs(dx) <= ARM || Math.sign(dx) === -heading;
 };
 

@@ -77,15 +77,9 @@ export class Monkey {
             events,
             clock,
             actor: 'monkey',
-            // Small, he has his head nearer his centre: the bubble comes down with it.
-            anchor: (): Point => {
-                const { position, size } = body();
-                return {
-                    x: position.x,
-                    y: position.y + (MONKEY_HEIGHT / 2) * (1 - size),
-                };
-            },
-            drop: (): number => this.look.drop,
+            anchor: (): Point => body().position,
+            drop: (): number => this.look.drop * body().drawn,
+            size: (): number => body().drawn,
             viewport,
         });
         // He talks while the line is up: a gesture over whatever he is doing.
@@ -157,15 +151,15 @@ export class Monkey {
     // A press at `at` is on him. In the background he is behind the boxes of the content, which the
     // pointer meets first, even where they are empty: he is found by his place, and no smaller than a finger.
     #isUnder(target: EventTarget | null, at?: Point): boolean {
-        const { away, position, size } = this.#options.body();
+        const { away, drawn, position } = this.#options.body();
         return (
             this.look.contains(target) ||
             (away &&
                 at !== undefined &&
                 Math.abs(at.x - position.x) <=
-                    Math.max(FINGER, (MONKEY_WIDTH / 2) * size) &&
+                    Math.max(FINGER, (MONKEY_WIDTH / 2) * drawn) &&
                 Math.abs(at.y - position.y) <=
-                    Math.max(FINGER, (MONKEY_HEIGHT / 2) * size))
+                    Math.max(FINGER, (MONKEY_HEIGHT / 2) * drawn))
         );
     }
 
@@ -178,7 +172,7 @@ export class Monkey {
     step(elapsed: number): void {
         this.motor.step(elapsed);
         const body = this.#options.body();
-        this.look.place(body.position, body.angle, body.size);
+        this.look.place(body.position, body.angle, body.drawn);
         this.#voice.place();
     }
 

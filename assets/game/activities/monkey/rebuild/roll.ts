@@ -15,11 +15,12 @@ const isBehind = (
 // He gets behind it, then sends it off with a kick.
 function* rollOff(act: Act, piece: LoosePiece): Steps<number> {
     const { id, x, homeX } = piece;
+    const { monkeyScale = 1 } = act.context();
     act.say('roll');
     if (!isBehind(piece, act.context())) {
         yield {
             type: 'go',
-            to: { x: x + Math.sign(x - homeX) * beside },
+            to: { x: x + Math.sign(x - homeX) * beside * monkeyScale },
             pace: 'run',
             through: true,
         };

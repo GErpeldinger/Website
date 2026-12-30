@@ -9,6 +9,8 @@ import {
     positionOf,
     setup,
     spec,
+    TWICE,
+    twice,
     withMonkey,
     type Harness,
     type MonkeyHarness,
@@ -202,6 +204,25 @@ describe('the pieces in his way', () => {
         expect(ahead(225, 680, -1)).toEqual([]);
         expect(ahead(227)).toEqual([]);
         expect(ahead(373, 680, -1)).toEqual([]);
+    });
+
+    it('are as near for him when he is twice as big', () => {
+        const near = (x: number, y = 1360): boolean => {
+            const { world } = withMonkey({
+                specs: twice([spec(1, 600, 300)]),
+                bounds: TWICE,
+                monkeyAt: 600,
+            });
+            world.loseCigarette(1, 'hit');
+            loosen(world, 1);
+            lay(world, 1, { x, y });
+            return world.inHisWay().length > 0;
+        };
+        expect(near(747)).toBe(true);
+        expect(near(749)).toBe(false);
+        // Under his soles, but for 12 px.
+        expect(near(680, 1427)).toBe(true);
+        expect(near(680, 1429)).toBe(false);
     });
 
     it('are not the one he stands on, nor one that only brushes his head', () => {

@@ -12,7 +12,7 @@ import type { LoosePiece, TurnedPiece } from '../ports/monkey_pieces';
 import {
     isInside,
     MAX_SPEED,
-    MONKEY_WIDTH,
+    scaleOf,
     wallBodies,
     type Bounds,
     type PieceSpec,
@@ -34,14 +34,14 @@ import {
     type Way,
 } from './climb';
 import { CIGARETTE, Hand, MONKEY, SMOKED } from './hand';
-import { stayIn } from './in_page';
+import { standIn, stayIn } from './in_page';
 import { Ledges } from './ledges';
-import { MonkeyBody } from './monkey_body';
+import type { MonkeyBody } from './monkey_body';
 import { limitSpeed } from './motion';
+import { OwnPage } from './own_page';
 import { Quarry } from './quarry';
 import { Pieces, type PieceInfo, type Placement, type Sending } from './pieces';
 import { Stillness, exitSide, isCalm } from './rules';
-import { seatsUnder, sinkUnder } from './seat';
 import { takeHim } from './take_him';
 import { Tornado, type TornadoView } from './tornado';
 import { watchHim, type Watch } from './watch';
@@ -58,6 +58,7 @@ const CALM_STEPS = 30;
 
 export { CIGARETTE, MONKEY, SMOKED };
 export { ontoRoof, onwardFrom, outOf, stillAt } from './courses';
+export { onPage, own } from './own_px';
 export type { Course, Limbs, Shown } from './courses';
 export type { Perch } from './climb';
 export type {
@@ -99,6 +100,8 @@ export interface WorldOptions {
 // answers for them all. Matter.js lives in this folder and nowhere else.
 export class PhysicsWorld {
     readonly #bounds: Bounds;
+    // The same as the monkey sees it.
+    readonly #own: OwnPage;
     readonly #options: WorldOptions;
     readonly #engine = Engine.create();
     readonly #still = new Stillness(CALM_STEPS);
@@ -131,9 +134,11 @@ export class PhysicsWorld {
         this.#hand = new Hand(shared);
         const reachable = { ...shared, hand: this.#hand };
         this.#pieces = new Pieces(specs, reachable);
+        this.#own = new OwnPage({ bounds, pieces: this.#pieces });
         this.#ledges = new Ledges(this.#engine, {
             specs,
             pieces: this.#pieces,
+            scale: scaleOf(bounds),
         });
         this.#cigarette = new DroppedCigarette({
             ...reachable,
@@ -291,11 +296,7 @@ export class PhysicsWorld {
 
     // The monkey stands on the floor at `x`, or at the nearest spot his body fits between the walls, clear of a notch.
     addMonkey(x: number): MonkeyBody {
-        const reach = MONKEY_WIDTH / 2 + (this.#bounds.inset ?? 0);
-        const monkey = new MonkeyBody(
-            Math.max(reach, Math.min(this.#bounds.width - reach, x)),
-            this.#bounds.floor,
-        );
+        const monkey = standIn(this.#bounds, x);
         this.#monkey = monkey;
         Composite.add(this.#engine.world, monkey.body);
         return monkey;
@@ -319,13 +320,14 @@ export class PhysicsWorld {
             !him.onFloor &&
             !this.#zero &&
             this.monkeyFree
-            ? seatsUnder(this.#pieces.holds(), him.soles)
+            ? this.#own.seats(him.soles)
             : [];
     }
 
-    // How far under his soles what he sits on is drawn: the body of a letter is as tall for an `m` as for an `l`.
+    // How far under his soles what he sits on is drawn, in his own px: the body of a letter is as tall for an `m`
+    // as for an `l`.
     sinkAt(soles: Point): number {
-        return sinkUnder(this.#pieces.holds(), soles);
+        return this.#own.sinkAt(soles);
     }
 
     // What he stands on is an edge he can hang from, high enough to be worth it, and he would drop.
@@ -560,13 +562,13 @@ export class PhysicsWorld {
         const { width } = this.#bounds;
         monkey.closeIn(this.#zero, isInside(monkey.body, width));
         monkey.rejoin((pinned) => this.#pieces.overlap(monkey.body, pinned));
-        monkey.beforeStep(held, this.#zero);
+        monkey.beforeStep(held, this.#zero, this.#grip.isLoose);
         stayIn(monkey, width);
     }
 
     #outside(): ExitSide | undefined {
         const monkey = this.#monkey;
-        return monkey && exitSide(monkey.position, this.#bounds.width);
+        return monkey && exitSide(monkey.position, this.#bounds);
     }
 
     #calm(): boolean {

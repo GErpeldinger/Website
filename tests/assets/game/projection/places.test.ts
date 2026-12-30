@@ -29,7 +29,6 @@ const scene: Scene = {
                     [10, 10],
                 ],
                 spot: [0, 0.5, 0.5],
-                tall: 3.5,
                 pose: 'sit',
             },
             shapes: [],
@@ -43,7 +42,6 @@ const scene: Scene = {
                     [0, 10],
                 ],
                 spot: [0, 0.5, 10],
-                tall: 3.5,
                 pose: 'sit',
             },
             shapes: [],
@@ -56,7 +54,7 @@ const view = {
     horizon: 300,
     focal: 100,
 };
-const placeOf = (name: string, seen = view, height = 70): Place => {
+const placeOf = (name: string, seen = view, height = 0.67 * 20): Place => {
     const place = placeIn(scene, seen, name, height);
     if (!place) {
         throw new Error(`There is no ${name}.`);
@@ -112,8 +110,8 @@ describe('the way to a place', () => {
     });
 
     it('turns the size of the perspective into the one that suits the object', () => {
-        // Half as tall as it wants: twice as big there, half of that on the way.
-        const { at, rest } = placeOf('bench', view, 35);
+        // Half as tall as he is in the scene, of 20 px a metre: twice as big there, half of that on the way.
+        const { at, rest } = placeOf('bench', view, 0.67 * 10);
 
         expect(at(0).size).toBe(1);
         expect(at(2 / 3).size).toBeCloseTo(0.5 * (1 + 2 / 3));

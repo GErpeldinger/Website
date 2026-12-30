@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { Accordion, Reach } from '../../../../assets/game/ports/accordion';
-import { put, setup, spec, type Harness } from './motor_fixture';
+import { put, setup, spec, type Harness, TWICE, twice } from './motor_fixture';
 
 const PLAY = { type: 'play', ms: 1000 } as const;
 
@@ -200,4 +200,23 @@ describe('playing the row of cards', () => {
         low.frame(30);
         expect(low.ask(PLAY).outcomes).toEqual(['failed']);
     });
+});
+
+it('has his hands on both ends of the row, in his own px', () => {
+    const reach: Reach = { from: 500, to: 692, watched: false };
+    const { ask, frame, last, monkey, until, world } = setup({
+        specs: twice([spec(1, 300, 400, { width: 120, height: 44 })]),
+        bounds: TWICE,
+        accordion: () => ({
+            seat: { x: 600, y: 756 },
+            play: (): Reach => reach,
+            rest: (): undefined => undefined,
+        }),
+    });
+    put(monkey, { x: 600, y: 756 - 71 });
+    until(() => monkey.grounded && world.resting, 300);
+    ask(PLAY);
+    frame();
+    const { x } = monkey.position;
+    expect(last().row).toEqual({ from: (500 - x) / 2, to: (692 - x) / 2 });
 });

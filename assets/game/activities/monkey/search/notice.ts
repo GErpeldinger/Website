@@ -2,7 +2,7 @@ import { wait, type Act, type Run } from '../../../brain/behaviour';
 import type { Facing, MonkeyRequest } from '../../../ports/monkey';
 import type { Sight } from './sight';
 
-// The prototype's timings, in ms of game time, and distances, in px.
+// The prototype's timings, in ms of game time, and distances, in his own px.
 const NOTICE = 700;
 const NOTICE_AFTER_SNEEZE = 900;
 const LOOK = 1500;
@@ -43,13 +43,14 @@ export function* notice(act: Act, sneezed: boolean): Run<MonkeyRequest> {
 // he doesn't go on with that.
 export function* goTheWrongWay(
     act: Act,
-    { cigarette, held, monkeyX, pageWidth, pageInset }: Sight,
+    { cigarette, held, monkeyX, pageWidth, pageInset, scale }: Sight,
 ): Run<MonkeyRequest> {
     if (held) {
         return;
     }
-    const x = monkeyX + (cigarette.x > monkeyX ? -WRONG_WAY : WRONG_WAY);
-    const inset = pageInset + MARGIN;
+    const side = cigarette.x > monkeyX ? -1 : 1;
+    const x = monkeyX + side * WRONG_WAY * scale;
+    const inset = pageInset + MARGIN * scale;
     yield {
         type: 'go',
         to: { x: Math.max(inset, Math.min(pageWidth - inset, x)) },

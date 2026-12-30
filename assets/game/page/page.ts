@@ -2,6 +2,9 @@ import type { Box, PieceKind, Point } from '../events/game_events';
 import { heightScaleOf, kindOf, traitsOf } from '../physics/kinds';
 import type { Bounds, PieceSpec, Placement } from '../physics/world';
 import { inkOf } from './ink';
+import { scaleOn } from '../projection/stature';
+import { LOW_PAGE } from '../projection/view';
+import { pageSize } from './page_size';
 import { safeSides } from './safe_area';
 
 // The game's reading and writing of the page. Everything that measures or styles an element is
@@ -144,14 +147,15 @@ export interface PageBounds extends Bounds {
 export const hasMoved = (from: PageBounds, to: PageBounds): boolean =>
     from.width !== to.width ||
     from.floor !== to.floor ||
+    from.scale !== to.scale ||
     from.sides.left !== to.sides.left ||
     from.sides.right !== to.sides.right;
 
 // The floor is the top of the ground strip, which the CSS places: it is measured, never assumed.
-// Without a strip the page's own bottom is the floor.
+// Without a strip the page's own bottom is the floor. The scene behind the page says how big the monkey is on it.
 export const measureBounds = (scroll: Point): PageBounds => {
     const root = document.documentElement;
-    const ground = document.querySelector('[data-ground]');
+    const ground = document.querySelector<HTMLElement>('[data-ground]');
     const sides = safeSides();
     return {
         width: root.clientWidth,
@@ -159,6 +163,15 @@ export const measureBounds = (scroll: Point): PageBounds => {
             ? ground.getBoundingClientRect().top + scroll.y
             : Math.max(root.scrollHeight, root.clientHeight),
         inset: Math.max(sides.left, sides.right),
+        ...(ground?.parentElement && {
+            scale: scaleOn(
+                pageSize(
+                    ground.parentElement,
+                    ground,
+                    window.matchMedia(LOW_PAGE).matches,
+                ),
+            ),
+        }),
         sides,
     };
 };

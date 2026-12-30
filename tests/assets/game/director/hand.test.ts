@@ -7,6 +7,7 @@ import {
     moveBy,
     nextFrame,
     now,
+    sizeOf,
     slide,
     take,
 } from '../../../../assets/game/director/hand';
@@ -49,6 +50,11 @@ describe('the director’s hand', () => {
 
     it('finds the middle of an element on the screen', () => {
         expect(centre(target())).toEqual({ x: 150, y: 70 });
+    });
+
+    it('measures how big he is drawn by his art, 72 px tall', () => {
+        const him = place({ pose: 'stand' }, rect(0, 0, 84, 108));
+        expect(sizeOf(him)).toBe(1.5);
     });
 
     it('drags from the middle, a move a frame, then lets go where it is', () => {

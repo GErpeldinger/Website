@@ -17,14 +17,11 @@ const TOPS: Record<string, number> = { [BARN]: 3, [CART]: 5, [LAST]: 7 };
 
 // He is on the road of the made-up picture, or on one of its roofs.
 class Scene {
-    body = new MonkeyBody(200, 700);
+    body: MonkeyBody;
     readonly bombs: string[] = [];
     readonly stance = { facing: 'right', pace: 'walk' };
-    scenery: Scenery | undefined = {
-        names: [],
-        roofs: ROOFS,
-        place: () => undefined,
-    };
+    scenery: Scenery | undefined;
+
     readonly outing = new Outing({
         body: (): MonkeyBody => this.body,
         scenery: (): Scenery | undefined => this.scenery,
@@ -40,6 +37,16 @@ class Scene {
         stance: this.stance,
         outing: this.outing,
     } as unknown as MoveContext;
+
+    constructor(scale = 1) {
+        this.body = new MonkeyBody(200 * scale, 700 * scale, scale);
+        this.scenery = {
+            names: [],
+            roofs: ROOFS,
+            scale,
+            place: (): undefined => undefined,
+        };
+    }
 
     climb(id: string, part = TOPS[id] ?? 0, pace: Pace = 'run'): Steps {
         return this.outing.climb(this.context, { id, part }, pace);
@@ -167,6 +174,7 @@ describe('onto a roof', () => {
             scene.scenery = {
                 names: [],
                 roofs: { ...ROOFS, all },
+                scale: 1,
                 place: (): undefined => undefined,
             };
             scene.outing.follow();
@@ -184,6 +192,7 @@ describe('onto a roof', () => {
         scene.scenery = {
             names: [],
             roofs: { ...ROOFS, all: [...ROOFS.all].reverse() },
+            scale: 1,
             place: (): undefined => undefined,
         };
         scene.outing.follow();
@@ -300,5 +309,67 @@ describe('the leap from a roof to the page', () => {
         expect(back.next().done).toBe(true);
         expect(scene.outing.away).toBe(false);
         expect(scene.body.away).toBe(false);
+    });
+});
+
+describe('on a page twice as big, for one twice as big', () => {
+    it('is the same way, twice as far, and as big for his size', () => {
+        const [his, other] = [new Scene(), new Scene(2)];
+        const steps = [his, other].map((scene) => scene.climb(BARN)) as [
+            Steps,
+            Steps,
+        ];
+        for (let done = false; !done;) {
+            const [one, two] = steps.map((each) => each.next()) as [
+                IteratorResult<unknown>,
+                IteratorResult<unknown>,
+            ];
+            expect(two.done).toBe(one.done);
+            expect(other.body.position.x).toBeCloseTo(2 * his.body.position.x);
+            expect(other.body.position.y).toBeCloseTo(2 * his.body.position.y);
+            expect(other.body.size).toBeCloseTo(his.body.size);
+            done = one.done === true;
+        }
+        expect(other.outing.roof).toEqual({ roof: BARN, part: 3 });
+        expect(other.body.drawn).toBeCloseTo(4 / 3);
+    });
+
+    it('is as big as the picture says until he is measured again', () => {
+        const scene = Scene.on(BARN);
+        const { x } = scene.body.position;
+        scene.scenery = scene.scenery && { ...scene.scenery, scale: 1.5 };
+        scene.outing.follow();
+        expect(scene.body.position.x).toBeCloseTo(1.5 * x);
+        expect(scene.body.drawn).toBeCloseTo(1);
+    });
+
+    it('leaps out to where he was going while the page takes its new size', () => {
+        const [as, resized] = [Scene.on(BARN), Scene.on(BARN)];
+        const { x } = as.body.position;
+        const [his, other] = [as, resized].map((scene) => {
+            const steps = scene.leap(x + 40);
+            run(steps, 5);
+            return steps;
+        }) as [Steps, Steps];
+        resized.scenery = resized.scenery && {
+            ...resized.scenery,
+            scale: 1.5,
+        };
+        for (const scene of [as, resized]) {
+            scene.outing.follow();
+        }
+        his.next();
+        other.next();
+        expect(resized.body.position).toEqual(as.body.position);
+        expect(resized.body.size).toBe(as.body.size);
+        run(other);
+        expect(resized.body.position.x).toBeCloseTo(x + 40, 0);
+    });
+
+    it('starts from where he left the road', () => {
+        const scene = new Scene(2);
+        scene.body = new MonkeyBody(430, 1400, 2);
+        run(scene.climb(BARN), 1);
+        expect(scene.body.position.x - 430).toBeLessThan(10);
     });
 });

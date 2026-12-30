@@ -82,7 +82,8 @@ describe('a window that takes another size as he climbs', () => {
                       (x - eye.center) * (eye.focal / (eye.focal + z))
                     : 0,
             );
-            const { x } = game.monkey.position;
+            const { position, scale } = game.monkey;
+            const x = position.x / scale;
             expect(x).toBeGreaterThan(Math.min(...seen));
             expect(x).toBeLessThan(Math.max(...seen));
         }

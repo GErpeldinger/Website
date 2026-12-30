@@ -15,6 +15,7 @@ import {
     setState,
     writePlacements,
 } from '../../../../assets/game/page/page';
+import { LOW_PAGE } from '../../../../assets/game/projection/view';
 import * as inks from '../../../../assets/game/page/ink';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { byId, rect, select } from '../dom';
@@ -356,8 +357,28 @@ describe('measureBounds', () => {
             width: 1000,
             floor: 650,
             inset: 0,
+            scale: 1,
             sides: { left: 0, right: 0 },
         });
+    });
+
+    it('says how big he is, by the scene behind the page and where its road is', () => {
+        document.body.innerHTML = '<div><footer data-ground></footer></div>';
+        const query = vi.fn(() => ({ matches: false }) as MediaQueryList);
+        vi.spyOn(window, 'matchMedia').mockImplementation(query);
+        const sized = (
+            selector: string,
+            name: keyof HTMLElement,
+            size: number,
+        ): void => {
+            Object.defineProperty(select(selector), name, { value: size });
+        };
+        sized('div', 'offsetWidth', 1920);
+        sized('div', 'offsetHeight', 1080);
+        sized('footer', 'offsetTop', 988);
+
+        expect(measureBounds({ x: 0, y: 0 }).scale).toBeCloseTo(1.658, 3);
+        expect(query).toHaveBeenCalledExactlyOnceWith(LOW_PAGE);
     });
 
     it('falls back to the bottom of the document without a ground strip', () => {
@@ -409,6 +430,7 @@ describe('a page under a notch', () => {
             width: 844,
             floor: 390,
             inset: 47,
+            scale: 1,
             sides: { left: 47, right: 0 },
         };
         const moved = (to: Partial<typeof bounds>): boolean =>
@@ -417,6 +439,7 @@ describe('a page under a notch', () => {
         expect(moved({ sides: { left: 47, right: 0 } })).toBe(false);
         expect(moved({ width: 843 })).toBe(true);
         expect(moved({ floor: 391 })).toBe(true);
+        expect(moved({ scale: 1.1 })).toBe(true);
         expect(moved({ sides: { left: 0, right: 47 } })).toBe(true);
         expect(moved({ sides: { left: 47, right: 47 } })).toBe(true);
         expect(moved({ sides: { left: 30, right: 0 } })).toBe(true);

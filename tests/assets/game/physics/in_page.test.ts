@@ -1,6 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import { stayIn } from '../../../../assets/game/physics/in_page';
+import { standIn, stayIn } from '../../../../assets/game/physics/in_page';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import { put, withMonkey } from './world_fixture';
@@ -10,8 +10,11 @@ const after = (
     x: number,
     speed: number,
     ready: (monkey: MonkeyBody) => void = () => undefined,
+    scale = 1,
 ): number => {
-    const { monkey, advance } = withMonkey();
+    const { monkey, advance } = withMonkey({
+        bounds: { width: 1000, floor: 700, scale },
+    });
     advance(5);
     put(monkey, { x, y: monkey.position.y });
     ready(monkey);
@@ -59,6 +62,23 @@ describe('his own moves', () => {
         expect(after(30, -20, flies)).toBe(-20);
         expect(after(30, -20, leaves)).toBe(-20);
     });
+
+    it('are not a fall, nor what is left of it as he rolls on the ground', () => {
+        const falls = (monkey: MonkeyBody): void => {
+            put(monkey, { x: monkey.position.x, y: 400 });
+            monkey.support(false);
+            expect([monkey.grounded, monkey.tumbling]).toEqual([false, false]);
+        };
+        const rolls = (monkey: MonkeyBody): void => {
+            const { x, y } = monkey.position;
+            put(monkey, { x, y: 400 }, { x: 0, y: 20 });
+            monkey.afterStep(false);
+            put(monkey, { x, y });
+            expect([monkey.grounded, monkey.tumbling]).toEqual([true, true]);
+        };
+        expect(after(30, -20, falls)).toBe(-20);
+        expect(after(30, -20, rolls)).toBe(-20);
+    });
 });
 
 describe('at each step of the world', () => {
@@ -74,5 +94,26 @@ describe('at each step of the world', () => {
         world.drag({ x: -30, y: monkey.position.y });
         advance(20);
         expect(monkey.position.x).toBeLessThan(10);
+    });
+});
+
+describe('one half as big again', () => {
+    it('stops where he is still whole in the page', () => {
+        const still = (): void => undefined;
+        expect(after(40, -20, still, 1.5)).toBe(-10);
+        expect(after(960, 20, still, 1.5)).toBe(10);
+    });
+
+    it('stands between the walls, clear of a notch', () => {
+        const page = { width: 1000, floor: 700, scale: 1.5 };
+        const at = (x: number, inset?: number): number =>
+            standIn(inset === undefined ? page : { ...page, inset }, x).position
+                .x;
+        expect(at(500)).toBe(500);
+        expect(at(0)).toBe(30);
+        expect(at(1000)).toBe(970);
+        expect(at(0, 47)).toBe(77);
+        expect(at(1000, 47)).toBe(923);
+        expect(standIn(page, 500)).toMatchObject({ scale: 1.5, top: 595 });
     });
 });

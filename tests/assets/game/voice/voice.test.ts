@@ -20,8 +20,8 @@ interface Setup {
     events: EventBus<GameEvents>;
     clock: Clock;
     anchor: Point;
-    // How far he has sat down.
-    seat: { drop: number };
+    // How far he has sat down, and how big he is drawn.
+    seat: { drop: number; size: number };
     viewport: Box;
     bubble: () => HTMLElement;
     say: (text: string, actor?: string) => void;
@@ -33,7 +33,7 @@ const setup = (): Setup => {
     const events = new EventBus<GameEvents>();
     const clock = new Clock();
     const anchor = { x: 500, y: 665 };
-    const seat = { drop: 0 };
+    const seat = { drop: 0, size: 1 };
     const viewport = { x: 0, y: 0, width: 1000, height: 800 };
     const voice = new Voice({
         host,
@@ -42,6 +42,7 @@ const setup = (): Setup => {
         actor: 'monkey',
         anchor: (): Point => anchor,
         drop: (): number => seat.drop,
+        size: (): number => seat.size,
         viewport: (): Box => viewport,
     });
     bubbleIn(host);
@@ -237,6 +238,27 @@ describe('placing it', () => {
         say('Salut');
         voice.place();
         expect(bubble().style.transform).toBe('translate(60.0px, 116.0px)');
+    });
+
+    it('is as far from the edges of him whatever his size', () => {
+        const { bubble, say, anchor, seat, viewport, voice } = setup();
+        const at = (x: number, y: number): string => {
+            anchor.x = x;
+            anchor.y = y;
+            voice.place();
+            return bubble().style.transform;
+        };
+        seat.size = 1.5;
+        say('Salut');
+        // 23 px over his hair, which is 52.5 px over his middle.
+        expect(at(500, 665)).toBe('translate(450.0px, 559.5px)');
+        // From 57 px, his hair is under it: 12 px from his side.
+        expect(at(500, 95)).toBe('translate(450.0px, 8.0px)');
+        expect(at(500, 94)).toBe('translate(545.0px, 79.0px)');
+        expect(at(900, 94)).toBe('translate(755.0px, 79.0px)');
+        // 20 px under his feet.
+        viewport.width = 220;
+        expect(at(110, 60)).toBe('translate(60.0px, 134.0px)');
     });
 
     it('comes down with him as he sits, by itself so that the stylesheet can ease it', () => {

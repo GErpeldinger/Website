@@ -48,6 +48,7 @@
         left: 0;
         width: var(--cigarette-width);
         height: var(--cigarette-height);
+        transform-origin: 8px 20px;
         overflow: visible;
         pointer-events: none;
     }

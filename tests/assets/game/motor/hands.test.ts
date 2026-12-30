@@ -16,6 +16,8 @@ import {
     taken,
     throwing,
     type Harness,
+    TWICE,
+    twice,
 } from './motor_fixture';
 
 describe('what he holds', () => {
@@ -207,7 +209,7 @@ describe('a stack', () => {
         hands.follow(60);
         hands.follow(40);
 
-        const { x, angle } = sway(1, 100);
+        const { x, angle } = sway(1, 100, 1);
         const top = world.piece(2);
         expect(top?.position.x).toBeCloseTo(monkey.position.x + x, 6);
         expect(top?.angle).toBeCloseTo(angle, 6);
@@ -366,4 +368,19 @@ describe('the page measured again on the frame a tween ends', () => {
 
         expect(outcomes).toEqual(['failed']);
     });
+});
+
+it('is as high over him when he is twice as big', () => {
+    const { ask, at, monkey, until, frame } = setup({
+        specs: twice(pieces),
+        bounds: TWICE,
+        monkeyAt: 1060,
+        loose: [1],
+    });
+    const { outcomes } = ask({ type: 'carry', piece: 1 });
+    until(() => outcomes.length > 0);
+    frame();
+    expect(outcomes).toEqual(['done']);
+    expect(at(1).x).toBeCloseTo(monkey.position.x, 0);
+    expect(monkey.position.y - at(1).y).toBeCloseTo(104, 0);
 });

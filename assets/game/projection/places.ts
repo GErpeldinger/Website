@@ -9,6 +9,7 @@ import {
     subtract,
     type Point,
 } from './vector';
+import { TALL } from './stature';
 import type { View } from './view';
 
 // A point of the scene on the page, and the size there of who is his own size on the road.
@@ -31,8 +32,8 @@ export interface Place {
 export const placesOf = ({ objects }: Scene): string[] =>
     objects.filter(({ rest }) => rest).map(({ name }) => name);
 
-// Someone that high on the road, in pixels, is as tall for the object as it says once he is there, on
-// every page: on his way, the perspective's size turns into that one.
+// Someone that high on the road, in pixels, is as tall as he is in the scene once he is there: where the page
+// has him bigger, the perspective's size turns into that one on his way.
 // Each step on the way is as long in the scene, so it is shorter on the page the farther it is.
 export const placeIn = (
     scene: Scene,
@@ -46,7 +47,7 @@ export const placeIn = (
     }
     const { at = [0, 0, 0], narrow = 0, rest } = object;
     const aside: Point = [view.narrow ? narrow : 0, 0, 0];
-    const fit = (rest.tall * view.focal) / scene.road / height;
+    const fit = (TALL * view.focal) / scene.road / height;
     const spotOf = (point: Point, part: number): Spot => {
         const { x, y, depth } = land(add(point, aside), scene.camera, view);
         return { x, y, size: (scene.road / depth) * lerp(1, fit, part) };

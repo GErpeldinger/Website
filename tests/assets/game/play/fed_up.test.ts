@@ -98,6 +98,7 @@ describe('robbed twice within a minute', () => {
 
     // He lands on his side, where there is no way up, before he is on his feet again.
     it.each([
+        [5, 1],
         [62, 1],
         [4, 0.8],
     ])(

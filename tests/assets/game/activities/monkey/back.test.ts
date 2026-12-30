@@ -62,6 +62,16 @@ describe('the monkey coming back into the page', () => {
         });
     });
 
+    it('walks in from further when he is bigger', () => {
+        const context: LiveContext = { monkeyX: -300, monkeyScale: 1.5 };
+        const { events, motor } = stage({ back }, { context });
+        events.emit('monkey.left', { side: 'left' });
+        context.monkeyX = 45;
+        motor.finish();
+
+        expect(motor.requests.at(-1)).toMatchObject({ to: { x: 180 } });
+    });
+
     it('does not walk when the world does not say where he is', () => {
         const { events, motor, log } = stage({ back });
 

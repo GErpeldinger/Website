@@ -30,7 +30,7 @@ const UPRIGHT = 0.9;
 const TIP = 0.05;
 // It lies on what leans less than 45 degrees.
 const FLAT = 0.7;
-// How far from its middle its ends are.
+// How far from its middle its ends are, in the monkey's own px.
 const END = 5;
 // Letters overlap by this much: at a seam, the stick would meet the side of the next one, not its top.
 const SEAM = 4;
@@ -40,6 +40,8 @@ const SIDES = 28;
 export interface LedgesOptions {
     specs: readonly PieceSpec[];
     pieces: Pick<Pieces, 'exposed'>;
+    // How many px of the page one of the monkey's own is, whose cigarette it is.
+    scale: number;
 }
 
 const ledgeOf = ({ traits, width, height, ink }: PieceSpec): Body => {
@@ -56,8 +58,8 @@ const ledgeOf = ({ traits, width, height, ink }: PieceSpec): Body => {
         : Bodies.rectangle(0, 0, width, height, options);
 };
 
-const endsOf = ({ angle, position }: Body): Vector[] =>
-    [-END, END].map((x) =>
+const endsOf = ({ angle, position }: Body, scale: number): Vector[] =>
+    [-END * scale, END * scale].map((x) =>
         Vector.add(position, Vector.rotate({ x, y: 0 }, angle)),
     );
 
@@ -67,15 +69,17 @@ export class Ledges {
     readonly #space: Composite;
     readonly #pieces: LedgesOptions['pieces'];
     readonly #specs: ReadonlyMap<number, PieceSpec>;
+    readonly #scale: number;
     readonly #ledges = new Map<Piece, Body>();
     #cigarette: Body | undefined;
     #holder: Piece | undefined;
     // How fast it came down as it met a ledge: it only bounces if that one holds it.
     #landed = 0;
 
-    constructor(engine: Engine, { specs, pieces }: LedgesOptions) {
+    constructor(engine: Engine, { specs, pieces, scale }: LedgesOptions) {
         this.#space = engine.world;
         this.#pieces = pieces;
+        this.#scale = scale;
         this.#specs = new Map(specs.map((spec) => [spec.id, spec]));
         Events.on(engine, 'collisionStart', ({ pairs }) => {
             this.#meet(pairs, CATCHES);
@@ -204,7 +208,7 @@ export class Ledges {
         const inside = met.some(
             ({ ledge, pair }) =>
                 pair.isSensor &&
-                endsOf(cigarette).every((end) =>
+                endsOf(cigarette, this.#scale).every((end) =>
                     Vertices.contains(ledge.vertices, end),
                 ),
         );

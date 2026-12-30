@@ -1,7 +1,7 @@
 import { Composite, type Body } from 'matter-js';
 import type { EventBus } from '../events/event_bus';
 import type { CigaretteLoss, GameEvents, Point } from '../events/game_events';
-import type { Bounds } from './bodies';
+import { scaleOf, type Bounds } from './bodies';
 import {
     Cigarette,
     type CigaretteState,
@@ -12,7 +12,7 @@ import type { Ledges } from './ledges';
 import { isOnFloor, outOfArm, outOfJump, type Stillness } from './rules';
 
 const MAX_THROW = 30;
-// A press this close takes it, whatever lies under the pointer.
+// A press this close, in his own px, takes it, whatever lies under the pointer.
 const GRAB = 22;
 
 export interface DroppedCigaretteOptions {
@@ -31,10 +31,13 @@ export interface DroppedCigaretteOptions {
 // again and lights it, and each is said.
 export class DroppedCigarette {
     readonly #options: DroppedCigaretteOptions;
-    readonly #cigarette = new Cigarette();
+    readonly #scale: number;
+    readonly #cigarette: Cigarette;
 
     constructor(options: DroppedCigaretteOptions) {
         this.#options = options;
+        this.#scale = scaleOf(options.bounds);
+        this.#cigarette = new Cigarette(this.#scale);
     }
 
     get state(): CigaretteState {
@@ -60,9 +63,7 @@ export class DroppedCigarette {
     // Higher than any jump of his from the road.
     get isTooHigh(): boolean {
         const view = this.view();
-        return (
-            view !== undefined && outOfJump(view.y, this.#options.bounds.floor)
-        );
+        return view !== undefined && outOfJump(view.y, this.#options.bounds);
     }
 
     // It lies on a piece of the page, higher than he takes it from the road: a jump would only strike the
@@ -74,7 +75,7 @@ export class DroppedCigarette {
             view !== undefined &&
             !this.held &&
             ledges.holder !== undefined &&
-            outOfArm(view.y, bounds.floor) &&
+            outOfArm(view.y, bounds) &&
             !isOnFloor(ledges.holder.body.bounds.max.y, bounds.floor)
         );
     }
@@ -89,7 +90,7 @@ export class DroppedCigarette {
         const view = this.view();
         return (
             view !== undefined &&
-            Math.hypot(view.x - at.x, view.y - at.y) <= GRAB
+            Math.hypot(view.x - at.x, view.y - at.y) <= GRAB * this.#scale
         );
     }
 

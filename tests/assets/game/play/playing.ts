@@ -7,6 +7,7 @@ import type {
 } from '../../../../assets/game/events/game_events';
 import { senses } from '../../../../assets/game/monkey/senses';
 import { MonkeyMotor } from '../../../../assets/game/motor/monkey_motor';
+import { scaleOf } from '../../../../assets/game/physics/bodies';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import {
     CIGARETTE,
@@ -123,8 +124,15 @@ export const playOn = (
     };
     let scene = build(page, 64);
     let { roofs } = page.backdrop;
+    // The picture's, which takes the new size before the page is measured again.
+    let scale = scaleOf(page.bounds);
     const scenery = (): Scenery | undefined =>
-        roofs && { names: [], roofs, place: () => undefined };
+        roofs && {
+            names: [],
+            scale,
+            roofs,
+            place: () => undefined,
+        };
     let pose: Pose | undefined;
     const motor = new MonkeyMotor({
         world: (): PhysicsWorld => scene.world,
@@ -234,6 +242,7 @@ export const playOn = (
                 .map((each) => each.payload),
         resize: (to): void => {
             ({ roofs } = to.backdrop);
+            scale = scaleOf(to.bounds);
             tick(SETTLES);
             scene.world.dispose();
             scene = build(to, scene.monkey.position.x);

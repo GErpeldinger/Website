@@ -4,7 +4,7 @@ import { lift } from './carrying';
 import type { MoveContext } from './move';
 import { runPast } from './run_past';
 
-// How near a piece he takes it, across.
+// How near a piece he takes it, across, in his own px.
 const REACH = 30;
 
 // Takes loose pieces on the run, each going up to the stack as he makes for the next. The ones he
@@ -17,7 +17,7 @@ export function* scoop(
     const { hands, body } = context;
     let lifts: Generator<void>[] = [];
     const run = runPast(context, pieces, pace, {
-        near: () => REACH,
+        near: () => REACH * body().scale,
         passing: (id) => {
             const taken = hands.take(id);
             if (taken) {

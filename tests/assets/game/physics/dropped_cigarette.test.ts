@@ -1,7 +1,7 @@
 import { Composite } from 'matter-js';
 import { describe, expect, it, vi } from 'vitest';
 import { CIGARETTE, SMOKED } from '../../../../assets/game/physics/world';
-import { setup, spec, withMonkey } from './world_fixture';
+import { cigaretteAt, setup, spec, TWICE, withMonkey } from './world_fixture';
 
 // His cigarette in the world.
 describe('his cigarette to begin with', () => {
@@ -273,5 +273,21 @@ describe('taking it from him', () => {
 
         expect(world.monkeyHeld).toBe(true);
         expect(world.cigaretteHeld).toBe(false);
+    });
+});
+
+describe('that of one twice as big', () => {
+    it('is as near for him, to be taken', () => {
+        const { world, advance } = withMonkey({
+            bounds: TWICE,
+            monkeyAt: 600,
+        });
+        world.loseCigarette(1, 'hit');
+        advance(120);
+        const { x, y } = cigaretteAt(world);
+
+        expect(y).toBeGreaterThan(1395);
+        expect(world.cigaretteNear({ x, y: y - 43.9 })).toBe(true);
+        expect(world.cigaretteNear({ x, y: y - 44.1 })).toBe(false);
     });
 });

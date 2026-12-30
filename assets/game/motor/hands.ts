@@ -1,7 +1,7 @@
 import type { Point } from '../events/game_events';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { tilt } from '../physics/motion';
-import type { PhysicsWorld, Sending } from '../physics/world';
+import { onPage, type PhysicsWorld, type Sending } from '../physics/world';
 import type { DeliveryPath } from '../ports/monkey';
 import { OVERHEAD, slots, sway } from './stack';
 
@@ -57,7 +57,7 @@ export class Hands {
 
     // Where piece `id` rests, over his head or on the ones he took before.
     slot(id: number): Point {
-        return this.#slots()[this.pieces.indexOf(id)] ?? OVERHEAD;
+        return this.#slots()[this.pieces.indexOf(id)] ?? this.#overhead;
     }
 
     // Holds one otherwise. Nothing once it is not his any more: he does not take it back.
@@ -78,7 +78,7 @@ export class Hands {
         const at = this.#slots();
         this.#stack = this.#stack.map((carried, level) => ({
             ...carried,
-            offset: at[level] ?? OVERHEAD,
+            offset: at[level] ?? this.#overhead,
             angle: 0,
         }));
     }
@@ -125,9 +125,9 @@ export class Hands {
     // They go where he goes, swaying. After `forget`: what is left is his, and taken.
     follow(elapsed: number): void {
         this.#time += elapsed;
-        const at = this.#body().position;
+        const { position: at, scale } = this.#body();
         for (const [level, { id, offset, angle }] of this.#stack.entries()) {
-            const lean = sway(level, this.#time);
+            const lean = sway(level, this.#time, scale);
             this.#world().carry(
                 id,
                 { x: at.x + offset.x + lean.x, y: at.y + offset.y },
@@ -136,7 +136,14 @@ export class Hands {
         }
     }
 
+    get #overhead(): Point {
+        return onPage(OVERHEAD, this.#body().scale);
+    }
+
     #slots(): readonly Point[] {
-        return slots(this.#stack.map(({ height }) => height));
+        return slots(
+            this.#stack.map(({ height }) => height),
+            this.#body().scale,
+        );
     }
 }

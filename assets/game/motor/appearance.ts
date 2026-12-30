@@ -1,6 +1,6 @@
 import type { Point } from '../events/game_events';
 import type { Appearance } from '../look/look';
-import type { CigaretteState, Climbing } from '../physics/world';
+import { own, type CigaretteState, type Climbing } from '../physics/world';
 import type {
     ChosenPose,
     CigaretteLook,
@@ -47,7 +47,7 @@ const AT_EASE: ReadonlySet<Pose> = new Set([
 // which says how his legs step while he moves.
 export interface Stance {
     pose: ChosenPose | 'play';
-    // The ends of the row of cards he plays, from his middle.
+    // The ends of the row of cards he plays, from his middle, in his own px.
     row?: Appearance['row'];
     mood: Mood;
     facing: Facing;
@@ -68,6 +68,8 @@ export interface Situation {
         away: boolean;
         position: Point;
         angle: number;
+        // How many px of the page one of his own is.
+        scale: number;
     };
     outing: Pick<Outing, 'limbs' | 'pose' | 'walking'>;
     // The visitor has him in hand.
@@ -75,7 +77,7 @@ export interface Situation {
     // He has a piece in his hands.
     carrying: boolean;
     cigarette: CigaretteState;
-    // Where his hands hold the page.
+    // Where his hands hold the page, on it.
     hold: Point | undefined;
     // He goes from hold to hold.
     climbing: Climbing | undefined;
@@ -119,10 +121,14 @@ const poseIn = ({
     return overlay.pose ?? (body.tumbling ? 'tumble' : own);
 };
 
-// A point of the page as he sees it: from his middle, turned as he is.
-const fromHim = ({ position, angle }: Situation['body'], at: Point): Point => {
-    const x = at.x - position.x;
-    const y = at.y - position.y;
+// A point as he sees it, all in his own px: from his middle, turned as he is.
+const fromHim = (
+    { position, angle, scale }: Situation['body'],
+    at: Point,
+): Point => {
+    const him = own(position, scale);
+    const x = at.x - him.x;
+    const y = at.y - him.y;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     return { x: x * cos + y * sin, y: y * cos - x * sin };
 };
@@ -181,7 +187,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
         held,
         behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
-        reach: hold && fromHim(body, hold),
+        reach: hold && fromHim(body, own(hold, body.scale)),
         watch: atEase ? overlay.watch : undefined,
         sink: sinkIn(situation),
         limbs: limbsOf(situation),

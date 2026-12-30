@@ -434,9 +434,6 @@ describe('the visitor holding the cigarette', () => {
     it('is chased too as it falls over his head, once let go of, but only from the road', () => {
         const falls = { cigarette: { x: 600, y: 300 }, cigaretteStill: false };
         expect(searching(falls).asked()).toEqual(chase(340));
-        expect(searching({ ...falls, onFloor: false }).asked()).toEqual(
-            walk(600),
-        );
         expect(
             searching({ ...falls, cigarette: { x: 600, y: 690 } }).asked(),
         ).toEqual(walk(600));
@@ -770,6 +767,7 @@ describe('up on a piece', () => {
     const up = {
         onFloor: false,
         grounded: true,
+        upOnPage: (): boolean => true,
         cigarette: { x: 360, y: 700 },
     };
     // From a piece, he does not go the wrong way first: he is done looking about.
@@ -834,9 +832,110 @@ describe('up on a piece', () => {
         ).toEqual({ type: 'go', to: { x: 190 }, wary: true });
     });
 
-    it('goes after the hand that takes it', () => {
+    // Up there, not to be led down to the road.
+    const along = (x: number): unknown => ({
+        type: 'go',
+        to: { x },
+        pace: 'chase',
+        wary: true,
+        stays: true,
+    });
+
+    it('goes after the hand that takes it, no further than the end of that piece', () => {
         const { asked } = held({ ...up, cigarette: { x: 360, y: 700 } });
+        expect(asked()).toEqual(along(340));
+    });
+
+    it('goes after it as from the road when it is a fallen one he stands on', () => {
+        const { asked } = held({
+            ...up,
+            upOnPage: () => false,
+            cigarette: { x: 360, y: 700 },
+        });
         expect(asked()).toEqual(chase(340));
+    });
+
+    it('doesn’t take from a roof what is held at the front of the page: he comes out first', () => {
+        const near = {
+            ...up,
+            grounded: false,
+            upOnPage: (): boolean => false,
+            cigarette: { x: 300, y: 620 },
+        };
+        expect(held(near).asked()).toEqual(pickup);
+
+        const s = fallen({
+            ...near,
+            cigaretteHeld: true,
+            inBackground: true,
+            seats: [-1],
+        });
+        // He notices, then lets the hand a second.
+        s.advance(1600);
+        expect(s.motor.requests).not.toContainEqual(pickup);
+        s.advance(300);
+        expect(s.asked()).toEqual({ type: 'go', to: { x: 300 } });
+        expect(s.next({ inBackground: false, seats: [] })).toEqual(pickup);
+    });
+
+    it('gets down after a hand under his feet', () => {
+        const { asked } = held({ ...up, cigarette: { x: 360, y: 726 } });
+        expect(asked()).toEqual(chase(340));
+    });
+
+    it('gives the hand that takes it once more as long a wait at the end of that piece', () => {
+        const end = { ...up, cigarette: { x: 600, y: 500 } };
+        const s = held(end);
+        s.next();
+        s.advance(100);
+        s.next({ cigaretteHeld: false, cigaretteStill: false });
+        // He sees it fall, for a second.
+        s.advance(1000);
+        expect(s.asked()).toBeUndefined();
+        s.context.cigaretteHeld = true;
+        s.advance(100);
+        expect(s.asked()).toMatchObject({ stays: true });
+        // Not at once down to the road: the second starts over.
+        expect(s.next()).toBeUndefined();
+    });
+
+    it('waits until it lies still, wherever it falls, before he goes', () => {
+        const at = (over: LiveContext): ReturnType<typeof looked> =>
+            looked({ ...up, cigaretteStill: false, ...over });
+        const over = { cigarette: { x: 600, y: 300 } };
+        const under = { cigarette: { x: 600, y: 900 } };
+        for (const where of [over, { ...over, grounded: false }]) {
+            expect(at(where).asked()).toBeUndefined();
+        }
+        const s = at(under);
+        // The wrong way first, for one under him.
+        expect(s.next()).toBeUndefined();
+        s.advance(100);
+        expect(s.asked()).toBeUndefined();
+        s.context.cigaretteStill = true;
+        s.advance(100);
+        expect(s.asked()).toEqual(walk(600));
+    });
+
+    it('swims after one that floats', () => {
+        const { next } = looked({
+            ...up,
+            grounded: false,
+            zeroGravity: true,
+            cigaretteStill: false,
+            cigarette: { x: 600, y: 300 },
+        });
+        expect(next()).toEqual(walk(600));
+    });
+
+    it('doesn’t get down from a roof to stand up first', () => {
+        const roof = { inBackground: true, seats: [-1], onFloor: false };
+        expect(fallen(roof).asked()).toBeUndefined();
+        for (const over of [{ seats: [] }, { inBackground: false }]) {
+            expect(fallen({ ...roof, ...over }).asked()).toEqual({
+                type: 'stand',
+            });
+        }
     });
 });
 

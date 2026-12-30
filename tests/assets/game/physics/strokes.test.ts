@@ -54,6 +54,7 @@ const LEAPS: [string, Point][] = [
     ['near it', { x: 0, y: 40 }],
     ['aside', { x: -90, y: 120 }],
     ['far aside', { x: 170, y: 60 }],
+    ['as far as he can', { x: 250, y: 44 }],
     ['as high as he can', { x: 0, y: 290 }],
 ];
 
@@ -129,12 +130,12 @@ describe('a leap', () => {
             flightTo(from, { x, y: -up }) !== undefined;
         expect(can(0, 260)).toBe(true);
         expect(can(0, 270)).toBe(false);
-        expect(can(220, 0)).toBe(true);
-        expect(can(228, 0)).toBe(false);
-        expect(can(200, 150)).toBe(false);
+        expect(can(262, 0)).toBe(true);
+        expect(can(263, 0)).toBe(false);
+        expect(can(230, 150)).toBe(false);
         // Counting on no more than what he can do.
-        expect(flightTo(from, { x: 215, y: 0 }, 1)).toBeDefined();
-        expect(flightTo(from, { x: 216, y: 0 }, 1)).toBeUndefined();
+        expect(flightTo(from, { x: 250, y: 0 }, 1)).toBeDefined();
+        expect(flightTo(from, { x: 251, y: 0 }, 1)).toBeUndefined();
         expect(can(-200, 0)).toBe(true);
         expect(flightTo(from, { x: 0, y: -260 }, 1)).toBeUndefined();
         expect(leapTo({ x: 0, y: 320 }, HOLD, 0)).toBeUndefined();

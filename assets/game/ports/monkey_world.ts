@@ -18,6 +18,9 @@ export interface MonkeyWorld {
     // Not by his hands, with something to hold or to land on within reach. Asked for only when it matters: his ways
     // may have to be worked out again for it, and a bomb frees many pieces, one after the other.
     readonly nearHold: () => boolean;
+    // On his feet on a piece that hangs, from where he has ways: not on the road nor on a loose piece. Asked for
+    // only when it matters, for the same reason.
+    readonly upOnPage: () => boolean;
     // In the page and not in the visitor's hand.
     readonly free: boolean;
     readonly facing: Facing;

@@ -160,7 +160,8 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             if (request.through === true) {
                 passThrough();
             }
-            const walk = walkTo(context, () => ({ x: to.x }), pace);
+            const x = request.stays ? world().climb.alongFooting(to.x) : to.x;
+            const walk = walkTo(context, () => ({ x }), pace, request.stays);
             return {
                 steps: request.wary
                     ? warily(context, walk, request.through)

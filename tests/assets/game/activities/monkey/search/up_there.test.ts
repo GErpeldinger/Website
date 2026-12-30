@@ -98,6 +98,41 @@ describe('a cigarette up on the page', () => {
     });
 });
 
+describe('when he fails to go, up on a piece', () => {
+    const ON_PIECE = { onFloor: false, grounded: true };
+    const DOWN = { type: 'go', to: { x: 300 } };
+
+    it('he gets down after three times in a row, and starts again from the road', () => {
+        const { see } = setup(ON_PIECE);
+        const fails = (): unknown => see({}, 'failed');
+        expect([fails(), fails(), fails()]).toEqual([
+            [GOES, WAIT],
+            [GOES, WAIT],
+            [GOES, DOWN],
+        ]);
+        expect(fails()).toEqual([GOES, WAIT]);
+    });
+
+    it('he stays up there as long as he gets somewhere in between', () => {
+        const { see } = setup(ON_PIECE);
+        for (let time = 0; time < 3; time++) {
+            see({}, 'failed');
+            expect(see({}, 'failed')).toEqual([GOES, WAIT]);
+            expect(see({ now: 11_000 + time })).toEqual([GOES]);
+        }
+    });
+
+    it('he only waits on the road, or in the visitor’s hand', () => {
+        for (const over of [{}, { onFloor: false }]) {
+            const { see } = setup(over);
+            see();
+            for (let time = 0; time < 4; time++) {
+                expect(see({}, 'failed')).toEqual([GOES, WAIT]);
+            }
+        }
+    });
+});
+
 describe('with no way there', () => {
     const NONE = { cigaretteOutOfReach: true };
 

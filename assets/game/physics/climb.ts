@@ -177,6 +177,18 @@ export class Climb {
         );
     }
 
+    // The nearest to `x` he can walk to on what he stands on.
+    alongFooting(x: number): number {
+        const him = this.#options.monkey();
+        return him ? this.#among.alongFooting(him.soles, x) : x;
+    }
+
+    // He stands on a piece that hangs, not on the road nor on a loose one.
+    get isUp(): boolean {
+        const him = this.#options.monkey();
+        return him !== undefined && this.#among.isUpOn(him.soles);
+    }
+
     // What he does to get there from where he is: undefined when there is no way.
     way(
         goal: Goal,

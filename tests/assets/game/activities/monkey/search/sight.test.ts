@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { sight } from '../../../../../../assets/game/activities/monkey/search/sight';
+import {
+    isOnRoof,
+    sight,
+} from '../../../../../../assets/game/activities/monkey/search/sight';
 import { knowing } from '../acting';
 
 const world = {
@@ -109,4 +112,20 @@ it.each([
     expect(
         sight(knowing({ ...world, onFloor: false, ...known })),
     ).toMatchObject({ onPiece });
+});
+
+it('tells a roof from the armchair and from a piece', () => {
+    const on = (over: Parameters<typeof knowing>[0]): boolean =>
+        isOnRoof(knowing(over));
+
+    expect(on({ inBackground: true, seats: [-1] })).toBe(true);
+    expect(on({ inBackground: true, seats: [] })).toBe(false);
+    expect(on({ inBackground: true })).toBe(false);
+    expect(on({ inBackground: false, seats: [3] })).toBe(false);
+});
+
+it('tells the picture from the page', () => {
+    expect(sight(knowing({ ...world, inBackground: true }))?.away).toBe(true);
+    expect(sight(knowing({ ...world, inBackground: false }))?.away).toBe(false);
+    expect(sight(knowing(world))?.away).toBe(false);
 });

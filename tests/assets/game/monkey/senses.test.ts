@@ -11,7 +11,7 @@ const world = {
     monkeyFree: true,
     zeroGravity: false,
     seats: [4],
-    climb: { perches: [{ x: 1, y: 2 }] },
+    climb: { perches: [{ x: 1, y: 2 }], isUp: true },
     allHome: (): boolean => true,
     loose: (): string[] => ['loose'],
     turned: (): string[] => ['turned'],
@@ -67,6 +67,7 @@ describe('what the monkey knows of the world', () => {
             grounded: true,
             hanging: false,
             nearHold: expect.any(Function) as unknown,
+            upOnPage: expect.any(Function) as unknown,
             free: true,
             facing: 'left',
             zeroGravity: false,
@@ -110,6 +111,16 @@ describe('what the monkey knows of the world', () => {
         const { nearHold } = told({ climb }) as Pick<MonkeyWorld, 'nearHold'>;
         expect(isNearHold).not.toHaveBeenCalled();
         expect(nearHold()).toBe(true);
+    });
+
+    it('is whether he is up on the page, looked for when it is asked for only', () => {
+        const isUp = vi.fn(() => true);
+        const climb = Object.defineProperty({ perches: [] }, 'isUp', {
+            get: isUp,
+        });
+        const { upOnPage } = told({ climb }) as Pick<MonkeyWorld, 'upOnPage'>;
+        expect(isUp).not.toHaveBeenCalled();
+        expect(upOnPage()).toBe(true);
     });
 
     it('is that his cigarette is still moving', () => {

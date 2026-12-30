@@ -27,6 +27,8 @@ export interface Sight {
     readonly onFloor: boolean;
     // Up on the page, he stands on a piece or hangs from it.
     readonly onPiece: boolean;
+    // In the picture, smaller than on the page and behind it.
+    readonly away: boolean;
     readonly pageWidth: number;
     // What a notch covers of its sides.
     readonly pageInset: number;
@@ -49,6 +51,10 @@ const REACHED = 10;
 
 export const isUnder = ({ dx }: Pick<Sight, 'dx'>): boolean =>
     Math.abs(dx) <= REACHED;
+
+// At rest on a roof of the picture, where he can stay as well as on a piece.
+export const isOnRoof = ({ inBackground, seats = [] }: Context): boolean =>
+    inBackground === true && seats.length > 0;
 
 // The time the search has had: a flee does not count.
 export const searchedFor = ({ now, away }: Context): number =>
@@ -86,6 +92,7 @@ export const sight = (context: Context): Sight | undefined => {
         onFloor,
         onPiece:
             !onFloor && (context.grounded === true || context.hanging === true),
+        away: context.inBackground === true,
         pageWidth,
         pageInset: context.pageInset ?? 0,
         x,

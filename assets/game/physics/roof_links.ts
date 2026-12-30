@@ -11,13 +11,13 @@ import {
     type Spot,
     type Step,
 } from './steps';
-import { durationOf, LEAP } from './strokes';
+import { durationOf } from './strokes';
 
 // He looks for where to jump from this often along a roof, in px of the road.
 const APART = 28;
 // What the leap costs him besides its time, in seconds, and more as it is longer.
 const EFFORT = 1;
-const FAR = 1.2;
+const FAR = 1.2 / 215 ** 2;
 
 export const alongRoof = (
     { id, way }: RoofEdge,
@@ -148,7 +148,7 @@ export const outOf = (
                     seconds:
                         flies +
                         EFFORT +
-                        FAR * ((rise ** 2 + far ** 2) / LEAP ** 2) +
+                        FAR * (rise ** 2 + far ** 2) +
                         (taken ? durationOf('rise', 0) / 2 : 0.2),
                 },
             ],

@@ -363,6 +363,27 @@ describe('walking to a spot under what he stands on', () => {
         expect(monkey.onFloor).toBe(true);
     });
 
+    it.each([
+        ['on its other side', 380, 900, 687],
+        ['right over it', 500, 500, 500],
+    ])('stays up there when told so, %s', (_, from, to, end) => {
+        const harness = setup({
+            specs: [spec(1, 500, 300, { width: 400 })],
+            bounds: { width: 1000, floor: 700 },
+        });
+        const { monkey, frame, carryOut } = harness;
+        put(monkey, { x: from, y: 280 - 35 });
+        frame(30);
+        const request = { type: 'go', to: { x: to }, pace: 'chase' } as const;
+        expect(carryOut({ ...request, stays: true })).toEqual(['done']);
+        // Nothing is left to call him back there once he is pushed.
+        expect(monkey.destination).toBeUndefined();
+        frame(60);
+        expect(monkey.grounded).toBe(true);
+        expect(monkey.onFloor).toBe(false);
+        expect(Math.abs(monkey.position.x - end)).toBeLessThanOrEqual(ARRIVED);
+    });
+
     it('leaves the loose piece he stands on too', () => {
         const harness = setup({
             specs: [

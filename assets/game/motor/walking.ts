@@ -44,6 +44,10 @@ const isUp = ({ world, body }: MoveContext): boolean => {
 const isOver = ({ body }: MoveContext, x: number | undefined): boolean =>
     x !== undefined && Math.abs(x - body().position.x) <= ARRIVED;
 
+// The road is where he walks to: up there, he goes down once over it, or at once at a run.
+const goesDown = (context: MoveContext, pace: Pace, x?: number): boolean =>
+    isUp(context) && (pace === 'run' || isOver(context, x));
+
 // Where he can be, the nearest to a target.
 const inPage = ({ world }: MoveContext, { x, y }: Target): Target => {
     const { width, floor } = world().bounds;
@@ -72,18 +76,24 @@ function* climbDown(context: MoveContext, pace: Pace): Generator<void, void> {
 
 // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
 // swims, to its `y` too (without one, at his height). Over it, up on the page, he goes down from edge to
-// edge; running, from where he is.
+// edge; running, from where he is. Not when he `stays` up there.
 export function* walkTo(
     context: MoveContext,
     target: () => Target | undefined,
     asked?: Pace,
+    stays = false,
 ): Generator<void, Outcome> {
     let goal: (Target & { body: MonkeyBody }) | undefined;
     // Not a default of the parameter: the director's free JSON may hold a null.
     const pace = asked ?? 'walk';
     context.stance.pace = pace;
     for (;;) {
-        if (isUp(context) && (pace === 'run' || isOver(context, goal?.x))) {
+        if (stays) {
+            if (isOver(context, goal?.x)) {
+                context.body().halt();
+                return 'done';
+            }
+        } else if (goesDown(context, pace, goal?.x)) {
             yield* climbDown(context, pace);
             goal = undefined;
         }

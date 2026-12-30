@@ -41,9 +41,10 @@ export const GRAVITY = 0.278;
 // the less.
 export const HOP_UP = 140;
 const HIGHEST = 255;
-export const LEAP = 215;
-// Further across than this, he opens his arms on the way.
+export const LEAP = 250;
+// Further across than this, he opens his arms on the way, and all the way from that.
 const WIDE = 110;
+const WIDEST = 195;
 // A leap goes this far over what he takes, less when that is hardly higher than he is, and more as it is further.
 const OVER = 12;
 const LOW_OVER = 4;
@@ -309,7 +310,7 @@ const wings = (
     { far, flown, takes }: { far: number; flown: number; takes: number },
 ): { arms: [Point, Point]; trail: number } => {
     const open =
-        ease(Math.abs(far), WIDE, LEAP - 20) *
+        ease(Math.abs(far), WIDE, WIDEST) *
         Math.sin(clamp(flown / takes, 0, 1) * Math.PI);
     const hold: [Point, Point] = [
         atArm(to.hands[0], at, 0),

@@ -1,5 +1,41 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`the moves he has the choice of, and what they cost him > are a drop to the road only where he lands on nothing before it 1`] = `
+{
+  "a pixel under": [
+    "reach drop to the road by his feet at 447: 3.677 s",
+  ],
+  "as far as its end": [
+    "reach reach drop to the road by his feet at 400: 4.068 s",
+  ],
+  "as far as the other end": [
+    "reach reach drop to the road by his feet at 600: 4.068 s",
+  ],
+  "at his feet": [
+    "drop to the road by his feet at 500: 3.235 s",
+  ],
+  "just beside him": [
+    "drop to the road by his feet at 500: 3.235 s",
+  ],
+  "nearer that end": [
+    "reach drop to the road by his feet at 593: 3.677 s",
+  ],
+  "nothing under him": [
+    "drop to the road by his feet at 500: 3.235 s",
+  ],
+  "on his other side": [
+    "drop to the road by his feet at 500: 3.235 s",
+  ],
+  "to neither end of what he holds": [],
+  "under one of his feet": [
+    "drop to the road by his feet at 499: 3.235 s",
+  ],
+  "under the other": [
+    "drop to the road by his feet at 501: 3.235 s",
+  ],
+}
+`;
+
 exports[`the moves he has the choice of, and what they cost him > are leaps from the road, straight up, aside and high 1`] = `
 {
   "as low as he takes": [
@@ -39,7 +75,6 @@ exports[`the moves he has the choice of, and what they cost him > are reaches an
     "spring to edge 2 by his hands at 500: 1.076 s",
     "rise to edge 1 by his feet at 500: 1.100 s",
     "drop on it to edge 2 by his feet at 500: 0.802 s",
-    "drop to the road by his feet at 500: 3.068 s",
   ],
   "all the way along": [
     "reach reach reach reach to edge 2 by his hands at 620: 1.833 s",
@@ -87,7 +122,6 @@ exports[`the moves he has the choice of, and what they cost him > are reaches an
   "too long a fall": [
     "rise to edge 1 by his feet at 500: 1.100 s",
     "drop on it to edge 2 by his feet at 500: 0.803 s",
-    "drop to the road by his feet at 500: 3.068 s",
   ],
 }
 `;

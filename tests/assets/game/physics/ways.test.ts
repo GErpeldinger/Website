@@ -85,11 +85,11 @@ describe('the way up', () => {
     });
 
     it.each([
-        ['level', 0, 170, true],
-        ['level, too far', 0, 190, false],
-        ['up', 100, 140, true],
-        ['up, as far across', 100, 184, false],
-        ['down', -100, 170, true],
+        ['level', 0, 210, true],
+        ['level, too far', 0, 225, false],
+        ['up', 100, 184, true],
+        ['up, as far across', 100, 225, false],
+        ['down', -100, 210, true],
     ])('leaps across: %s', (_, rise, gap, isWay) => {
         // The first is reached from the floor, the second only from it.
         const ways = over([
@@ -447,6 +447,38 @@ describe('the way to where he can stay', () => {
         ).toMatchInlineSnapshot(`"leap 500,330 > rise 500,330 > 1.801 s"`);
     });
 
+    it('is down one line after the other: he lands on the next', () => {
+        const ways = over([
+            ledge(1, [400, 300, 200]),
+            ledge(2, [400, 400, 200]),
+        ]);
+        expect(
+            told(ways.find({ soles: { x: 500, y: 300 } }, 'down')),
+        ).toMatchInlineSnapshot(
+            `"lower 500,300 > reach 500,400 > drop down > 5.002 s"`,
+        );
+    });
+
+    it('starts up there from a piece that hangs only', () => {
+        const ways = over([ledge(1, [400, 500, 200])]);
+        expect(ways.isUpOn({ x: 500, y: 500 })).toBe(true);
+        expect(ways.isUpOn({ x: 500, y: 450 })).toBe(false);
+        expect(ways.isUpOn({ x: 500, y: 700 })).toBe(false);
+    });
+
+    it('is along what he stands on, to its end', () => {
+        const ways = over([ledge(1, [400, 500, 200])]);
+        const from = (x: number, y: number, to: number): number =>
+            ways.alongFooting({ x, y }, to);
+        expect(from(500, 500, 560)).toBe(560);
+        expect(from(500, 500, 900)).toBe(587);
+        expect(from(500, 500, 100)).toBe(413);
+        // Nothing he knows of holds him there.
+        expect(from(500, 450, 900)).toBe(500);
+        expect(from(500, 700, 900)).toBe(900);
+        expect(from(500, 700, 1200)).toBe(980);
+    });
+
     it('is from what he holds, as it hangs, or from the bare hold', () => {
         const ways = over([
             ledge(1, [400, 400, 200]),
@@ -460,7 +492,7 @@ describe('the way to where he can stay', () => {
             'as near as he takes': hang(1, 405),
             'past it': hang(1, 404),
             'another one': hang(2, 800),
-            'the edge of something else': hang(3, 500),
+            'the edge of something else': hang(3, 440),
         }).toMatchSnapshot();
     });
 });

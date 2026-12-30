@@ -42,7 +42,7 @@ const WHOLE = 76;
 const TOUCH = 1;
 
 // His hips are this far from its ends, whose corners are round.
-const EDGE = HIPS + 3;
+export const EDGE = HIPS + 3;
 
 const fits = ({ from, to }: Span): boolean => to >= from;
 

@@ -56,6 +56,43 @@ describe('a climb', () => {
         },
     );
 
+    // On the desktop page, the last place is further from the first than he leaps.
+    it.each<[PageName, number]>([
+        ['desktop', 1],
+        ['phone', 0],
+        ['small', 0],
+    ])(
+        'goes from each place to the next, by the road where no leap gets there only (%s)',
+        (name, byRoad) => {
+            let onRoad = 0;
+            const places = onPage(name).world.climb.perches.filter(
+                ({ far }) => far !== true,
+            );
+            for (const [index, from] of places.entries()) {
+                const to = places[(index + 1) % places.length];
+                const { monkey, ask, frame, until, heard } = onPage(name);
+                put(monkey, { x: from.x, y: from.y - 35 });
+                frame(30);
+                const { outcomes } = ask({
+                    type: 'go',
+                    to: { rest: to ?? from },
+                    pace: 'run',
+                });
+                const wasOnRoad: boolean[] = [];
+                until(() => {
+                    wasOnRoad.push(monkey.onFloor);
+                    return outcomes.length > 0;
+                }, 3000);
+                onRoad += wasOnRoad.includes(true) ? 1 : 0;
+                expect(outcomes).toEqual(['done']);
+                expect(monkey.soles.y).toBeCloseTo((to ?? from).y, -0.5);
+                expect(heard('item.freed')).toEqual([]);
+                expect(heard('monkey.hit')).toEqual([]);
+            }
+            expect(onRoad).toBe(byRoad);
+        },
+    );
+
     it('goes up by his hands, which stay on the edges, without a jump in his place', () => {
         const { ask, frame, monkey, last, world } = setup({
             specs: wall,

@@ -20,6 +20,7 @@ import {
     lay,
     loosen,
     put,
+    setup as openWorld,
     spec,
     withMonkey,
     type MonkeyHarness,
@@ -604,6 +605,33 @@ describe('what he can climb', () => {
         expect(far?.seconds).toBeGreaterThan(near?.seconds ?? Infinity);
         const none = withMonkey({ specs: [] }).world.climb;
         expect(none.wayFrom(480, 'rest')).toBeUndefined();
+    });
+
+    it('is up on a piece that hangs, not on the road nor on a loose one', () => {
+        const { world, monkey, advance } = climber();
+        expect(world.climb.isUp).toBe(false);
+        put(monkey, { x: 500, y: 424 });
+        advance(30);
+        expect(world.climb.isUp).toBe(true);
+        loosen(world, 1);
+        lay(world, 1, { x: 850, y: 680 });
+        put(monkey, { x: 850, y: 620 });
+        advance(60);
+        expect(monkey.onFloor).toBe(false);
+        expect(monkey.grounded).toBe(true);
+        expect(world.climb.isUp).toBe(false);
+        expect(openWorld({ specs: WALL }).world.climb.isUp).toBe(false);
+    });
+
+    it('goes no further along what he stands on than its end', () => {
+        const { world, monkey, advance } = climber();
+        expect(world.climb.alongFooting(900)).toBe(900);
+        put(monkey, { x: 500, y: 424 });
+        advance(30);
+        expect(world.climb.alongFooting(900)).toBe(587);
+        expect(openWorld({ specs: WALL }).world.climb.alongFooting(900)).toBe(
+            900,
+        );
     });
 
     it('is near his hands in the air only', () => {

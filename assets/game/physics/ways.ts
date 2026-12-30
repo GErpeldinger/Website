@@ -204,6 +204,21 @@ export class Ways {
         return gripOn(this.#rails, id, at);
     }
 
+    // The nearest to `x` he can walk to without leaving what he stands on.
+    alongFooting(soles: Point, x: number): number {
+        const { from, to } = this.#footing(soles)?.feet ?? {
+            from: soles.x,
+            to: soles.x,
+        };
+        return clamp(x, from, to);
+    }
+
+    // On a piece that hangs, where his ways start from: not on the road, nor on a loose piece.
+    isUpOn(soles: Point): boolean {
+        const edge = this.#footing(soles);
+        return edge !== undefined && edge !== this.#road;
+    }
+
     // What he does to get there, in order: nothing when he is there already, undefined when there is no way.
     find(start: Start, goal: Goal, asking: Asking = {}): Way | undefined {
         // Nothing up there takes him down.
@@ -425,23 +440,26 @@ export class Ways {
             return this.#held(start.id, start.hands);
         }
         const { x, y } = start.soles;
+        return {
+            edge: this.#footing(start.soles) ?? {
+                feet: { at: (): number => y, from: x, to: x, rests: [] },
+            },
+            by: 'feet',
+            x,
+        };
+    }
+
+    // What he stands on. By the end of a piece, half of him is past it: he can still go from there.
+    #footing({ x, y }: Point): Edge | undefined {
         const off = ({ feet, roof }: Edge): number =>
             feet !== undefined &&
             !roof &&
             Math.abs(feet.at(clamp(x, feet.from, feet.to)) - y) <= UNDER
                 ? Math.abs(clamp(x, feet.from, feet.to) - x)
                 : Infinity;
-        // By the end of a piece, half of him is past it: he can still go from there.
-        const edge = [...this.#edges, this.#road]
+        return [...this.#edges, this.#road]
             .filter((each) => off(each) <= MONKEY_WIDTH)
             .sort((a, b) => off(a) - off(b))[0];
-        return {
-            edge: edge ?? {
-                feet: { at: (): number => y, from: x, to: x, rests: [] },
-            },
-            by: 'feet',
-            x,
-        };
     }
 
     // The edge his hands are on, or only what they hold when it is none of them.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from '../../../../assets/game/events/game_events';
 import { CIGARETTE, MONKEY } from '../../../../assets/game/physics/world';
+import { lay, loosen, positionOf, put } from '../physics/world_fixture';
 import {
     layOn,
     pageOf,
@@ -151,7 +152,7 @@ describe('the cigarette laid on any piece', LONG, () => {
     });
 });
 
-// As much of him as his body.
+// As much of him as his body, on the page: less in the picture, where he is smaller.
 const HALF = 20;
 
 describe('the page of a phone', LONG, () => {
@@ -165,8 +166,9 @@ describe('the page of a phone', LONG, () => {
             const piece = named(game, text);
             let [left, right] = [Infinity, -Infinity];
             const watch = (): void => {
-                left = Math.min(left, monkey.position.x);
-                right = Math.max(right, monkey.position.x);
+                const half = HALF * monkey.size;
+                left = Math.min(left, monkey.position.x - half);
+                right = Math.max(right, monkey.position.x + half);
             };
             world.loseCigarette(1, 'hit');
             tick(18);
@@ -180,10 +182,96 @@ describe('the page of a phone', LONG, () => {
                 return has(game)();
             }, 12);
             expect(has(game)()).toBe(true);
-            expect(left).toBeGreaterThanOrEqual(HALF - 0.5);
-            expect(right).toBeLessThanOrEqual(page.bounds.width - HALF + 0.5);
+            expect(left).toBeGreaterThanOrEqual(-0.5);
+            expect(right).toBeLessThanOrEqual(page.bounds.width + 0.5);
         }
     });
+});
+
+// Taken from him where he sits on the last letter of the first name, and laid on another piece: he looks for
+// it where it lies, not where it was.
+describe('the cigarette taken from him up there', LONG, () => {
+    it.each([
+        ['887x941', 'the photo'],
+        ['1280x800', 'the photo'],
+        ['1280x800', 'Je con'],
+        ['375x812', 'the photo'],
+    ])(
+        'is his again without going down to the road (%s, on %s)',
+        (size, text) => {
+            const game = playOn(pageOf(size));
+            const { page, world, monkey, tick, until, drag, names } = game;
+            const e = page.specs.find(({ text: said }) => said === 'e');
+            if (!e) {
+                throw new Error('There is no letter.');
+            }
+            put(monkey, { x: e.x, y: topOf(e) - 35 });
+            tick(60);
+            expect(monkey.onFloor).toBe(false);
+            world.loseCigarette(1, 'taken');
+            const from = world.cigarette();
+            const piece = named(game, text);
+            const to = { x: piece.x, y: topOf(piece) - 8 };
+            expect(from && drag(CIGARETTE, from, to, 30)).toBe(true);
+
+            const wasOnRoad: boolean[] = [];
+            const isDone = until(() => {
+                wasOnRoad.push(monkey.onFloor);
+                return has(game)();
+            }, 12);
+            expect(isDone).toBe(true);
+            expect(wasOnRoad).not.toContain(true);
+            expect(names('monkey.hit')).toEqual([]);
+            expect(names('item.freed')).toEqual([]);
+        },
+    );
+});
+
+describe('the cigarette held over him, not up on the page', LONG, () => {
+    // Where he stands, the hand stays 100 px to his side, over the road.
+    const holdBeside = (game: Played, up: number): void => {
+        const { world, monkey, page, tick } = game;
+        world.loseCigarette(1, 'taken');
+        const from = world.cigarette();
+        const { x } = monkey.position;
+        const to = {
+            x: x + (x < page.bounds.width / 2 ? 100 : -100),
+            y: page.bounds.floor - up,
+        };
+        if (!from) {
+            throw new Error('He still has it.');
+        }
+        world.grab(CIGARETTE, from);
+        for (let step = 1; step <= 20; step++) {
+            world.drag({
+                x: from.x + ((to.x - from.x) * step) / 20,
+                y: from.y + ((to.y - from.y) * step) / 20,
+            });
+            tick();
+        }
+    };
+
+    it.each(['375x812', '320x568', '844x390'])(
+        'is followed from a fallen letter as from the road (%s)',
+        (size) => {
+            const game = playOn(pageOf(size));
+            const { page, world, monkey, tick, until } = game;
+            const id = page.specs.findIndex(({ text }) => text === 'r');
+            const x = page.bounds.width / 2;
+            loosen(world, id);
+            tick(30);
+            lay(world, id, { x, y: page.bounds.floor - 12 }, Math.PI / 2);
+            tick(60);
+            const letter = positionOf(world, id);
+            put(monkey, { x: letter.x, y: letter.y - 60 });
+            tick(40);
+            expect(monkey.onFloor).toBe(false);
+            expect(monkey.grounded).toBe(true);
+
+            holdBeside(game, 180);
+            expect(until(has(game), 5)).toBe(true);
+        },
+    );
 });
 
 describe('put down by the hand', LONG, () => {

@@ -169,6 +169,33 @@ describe('the moves he has the choice of, and what they cost him', () => {
         }).toMatchSnapshot();
     });
 
+    it('are a drop to the road only where he lands on nothing before it', () => {
+        const from = line(1, 400, 600, 300);
+        const past = (
+            left: number,
+            right: number,
+            y = 450,
+            x = 500,
+        ): string[] =>
+            all(under(from, x), [
+                from,
+                { feet: line(2, left, right, y).feet },
+            ]).filter((each) => each.includes('to the road'));
+        expect({
+            'nothing under him': past(700, 800),
+            'just beside him': past(533, 600),
+            'under one of his feet': past(532, 600),
+            'on his other side': past(400, 467),
+            'under the other': past(400, 468),
+            'nearer that end': past(480, 560, 450, 540),
+            'to neither end of what he holds': past(410, 590),
+            'as far as its end': past(433, 700),
+            'as far as the other end': past(300, 567),
+            'at his feet': past(480, 560, 379),
+            'a pixel under': past(480, 560, 380),
+        }).toMatchSnapshot();
+    });
+
     it('are a drop from his feet only to the road, and from low', () => {
         const down = (y: number): string[] =>
             all(onto(line(1, 400, 600, y), 420), []).filter((each) =>

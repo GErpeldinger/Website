@@ -8,12 +8,15 @@ const LOOK_MS = 350;
 const GRUMBLE_EVERY = 3500;
 const GRUMBLE_MS = 900;
 const WAIT = 100;
+// Up on a piece, he gets down once he has failed to go so many times in a row: he goes from the road instead.
+const FAILURES = 3;
 
 // What he does about a cigarette that lies up on the page, over one search.
 export class UpThere {
     #looked = false;
     #grumbledAt = -Infinity;
     #wentAt: number | undefined;
+    #failures = 0;
 
     // Not with a piece in his hands: he throws that home first.
     isDue(act: Act, { up }: Sight): boolean {
@@ -36,7 +39,12 @@ export class UpThere {
             const went = yield { type: 'go', to: 'cigarette', pace: 'run' };
             // He got nowhere: he thinks again.
             const { now } = act.context();
-            if (went === 'failed' || now === this.#wentAt) {
+            this.#failures =
+                went === 'failed' && seen.onPiece ? this.#failures + 1 : 0;
+            if (this.#failures >= FAILURES) {
+                this.#failures = 0;
+                yield { type: 'go', to: { x: seen.monkeyX } };
+            } else if (went === 'failed' || now === this.#wentAt) {
                 yield wait(WAIT);
             }
             this.#wentAt = now;

@@ -8,6 +8,7 @@ import {
 import type { MonkeyRequest } from '../../ports/monkey';
 import { ARM, withinReach } from '../../ports/monkey_cigarette';
 import type { Outcome } from '../../ports/motor';
+import { HeldOver } from './search/held_over';
 import { Leaps, SNATCH } from './search/leaps';
 import {
     lightWhatCameBack,
@@ -15,7 +16,13 @@ import {
     type Taking,
 } from './search/lighting';
 import { goTheWrongWay, notice } from './search/notice';
-import { isUnder, searchedFor, sight, type Sight } from './search/sight';
+import {
+    isOnRoof,
+    isUnder,
+    searchedFor,
+    sight,
+    type Sight,
+} from './search/sight';
 import { UpThere } from './search/up_there';
 import { Way } from './search/way';
 
@@ -34,12 +41,18 @@ const STUNNED = 900;
 const isUpWithHim = (seen: Sight): boolean =>
     seen.onPiece && !seen.held && !seen.below;
 
-// ... or he is about to land there, just let go of: a step the wrong way would take him down.
+// ... or he is about to land there, just let go of, and the visitor has not taken it.
+const isOffFloor = (act: Act, { held, onFloor }: Sight): boolean =>
+    !onFloor && !held && act.context().zeroGravity !== true;
+
+// A step the wrong way would take him down.
 const staysUp = (act: Act, seen: Sight): boolean =>
-    !seen.onFloor &&
-    !seen.held &&
-    !seen.below &&
-    act.context().zeroGravity !== true;
+    isOffFloor(act, seen) && !seen.below;
+
+// By his hands with nothing to take from there, he will drop. From up there, he sees where it falls or rolls to
+// before he goes: maybe onto another piece.
+const isWaiting = (act: Act, seen: Sight): boolean =>
+    act.context().hanging === true || (isOffFloor(act, seen) && !seen.still);
 
 // Lying at his feet, or no higher than his arm on a piece, beside him or under him.
 const isAtHand = (seen: Sight): boolean =>
@@ -47,9 +60,15 @@ const isAtHand = (seen: Sight): boolean =>
         ? seen.above <= SNATCH && Math.abs(seen.dx) <= ARM
         : seen.onFloor && !seen.held && isUnder(seen);
 
+// In the picture, he is behind the page: he takes nothing from there.
 const canTake = (seen: Sight): boolean =>
-    isAtHand(seen) ||
-    withinReach(seen.cigarette, { x: seen.monkeyX, y: seen.monkeyTop }, SNATCH);
+    !seen.away &&
+    (isAtHand(seen) ||
+        withinReach(
+            seen.cigarette,
+            { x: seen.monkeyX, y: seen.monkeyTop },
+            SNATCH,
+        ));
 
 // Out of his reach for 12 s, or held there: it is gone. The time spent suspended does not count.
 const isHopeless = (seen: Sight, since: Sight): boolean =>
@@ -78,6 +97,10 @@ const takingOf = (seen: Sight, since: Sight): Taking | undefined => {
 // Floating up to it, a walk would stop him in the air.
 const waitsUnder = (act: Act, seen: Sight): boolean =>
     isUnder(seen) && (seen.onFloor || act.context().zeroGravity === true);
+
+// By a fallen piece on his way to one that lies.
+const isHeldUp = (act: Act, { held }: Sight, way: Way): boolean =>
+    !held && way.isBlocked(act.context());
 
 const walkTo = (
     { held, monkeyX, onFloor, raised, still, x, dx }: Sight,
@@ -118,10 +141,12 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
     let squeeze = false;
     const leaps = new Leaps();
     const upThere = new UpThere();
+    let heldOver = new HeldOver();
     const way = new Way();
     for (let seen = yield* find(act); seen; seen = yield* find(act)) {
         if (hasChanged(seen, since)) {
             since = seen;
+            heldOver = new HeldOver();
             // Lying again, it is worth another throw.
             squeeze &&= seen.held;
         }
@@ -132,14 +157,15 @@ function* goAfterIt(act: Act, first: Sight): Run<MonkeyRequest> {
             yield wait(WAIT_UNDER);
         } else if (upThere.isDue(act, seen)) {
             yield* upThere.seeTo(act, seen);
-        } else if (act.context().hanging === true) {
-            // It is not up there with him: he will drop.
+        } else if (isWaiting(act, seen)) {
             yield wait(WAIT_UNDER);
+        } else if (heldOver.isDue(act, seen)) {
+            yield* heldOver.follow(act, seen);
         } else if (leaps.isDue(seen)) {
             yield* leaps.leap(act, seen);
         } else if (waitsUnder(act, seen)) {
             yield wait(WAIT_UNDER);
-        } else if (!seen.held && !squeeze && way.isBlocked(act.context())) {
+        } else if (!squeeze && isHeldUp(act, seen, way)) {
             squeeze = !(yield* way.clear(act));
             // The 12 s are paused while he throws.
             const thrown = searchedFor(act.context()) - seen.searched;
@@ -179,8 +205,10 @@ export default defineBehaviour<MonkeyRequest>({
         'missed',
     ],
     *run({ trigger }, act) {
-        // Knocked over, he gets on his feet first.
-        yield { type: 'stand' };
+        // Knocked over, he gets on his feet first. From a roof, that would bring him back to the road.
+        if (!isOnRoof(act.context())) {
+            yield { type: 'stand' };
+        }
         const cause =
             trigger?.name === 'cig.lost' ? trigger.payload.cause : undefined;
         const isTaken = cause === 'taken';

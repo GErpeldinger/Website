@@ -39,6 +39,7 @@ export const senses = ({
             grounded: monkey.grounded,
             hanging: monkey.hanging,
             nearHold: () => world.climb.isNearHold,
+            upOnPage: () => world.climb.isUp,
             free: world.monkeyFree,
             facing,
             zeroGravity: world.zeroGravity,

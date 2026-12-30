@@ -7,7 +7,9 @@ import {
     type Span,
 } from './edges';
 import { clamp } from './holds';
+import { MONKEY_WIDTH } from './bodies';
 import type { Pace } from '../ports/monkey';
+import { EDGE } from './places';
 import type { Grip } from './rails';
 import { alongRoof, backDown, onwardTo, outOf, upOnto } from './roof_links';
 import { quickest, walk, type Link, type Spot, type Step } from './steps';
@@ -28,11 +30,17 @@ const LOWEST = 25;
 // What an effort costs him besides its time, in seconds: a leap, the more the longer it is, so that two small
 // ones beat a big one; one higher than twice himself; and a long fall.
 const LEAPS = 0.3;
-const FAR = 1.2;
+const FAR = 1.2 / 215 ** 2;
 const HIGH = 1.5;
 const FALLS = 2;
 const LONG_FALL = 140;
 const FALL_SECONDS = 0.7;
+
+// The edges of a page, and its road.
+interface Place {
+    readonly edges: readonly Edge[];
+    readonly road: Edge & { feet: Feet };
+}
 
 const across = (from: Grasp, to: Grasp): number =>
     Math.hypot(to.at.x - from.at.x, to.at.y - from.at.y);
@@ -98,7 +106,7 @@ const isFar = (from: Span, to: Span): boolean =>
 
 const effort = (rise: number, far: number): number =>
     LEAPS +
-    FAR * ((Math.max(0, rise) ** 2 + far ** 2) / LEAP ** 2) +
+    FAR * (Math.max(0, rise) ** 2 + far ** 2) +
     (rise > HOP_UP ? HIGH : 0);
 
 const leapSeconds = (
@@ -210,17 +218,52 @@ const dropSeconds = (fall: number): number =>
 const isOver = (one: Span, other: Span): boolean =>
     one.from <= other.to && one.to >= other.from;
 
+// Falling this near where he can stand on a piece, he lands on it.
+const LANDS = MONKEY_WIDTH / 2 + EDGE;
+
+// The nearest point of `from` with nothing to land on between his feet and the road: undefined when there is none.
+const clearOf = (
+    from: Hands | Feet,
+    soles: number,
+    others: readonly Edge[],
+    x: number,
+): number | undefined => {
+    const under = others.flatMap(({ feet }) =>
+        feet && feet.at(x) > soles
+            ? [{ from: feet.from - LANDS, to: feet.to + LANDS }]
+            : [],
+    );
+    return [x, ...under.flatMap(({ from: left, to: right }) => [left, right])]
+        .filter(
+            (each) =>
+                each >= from.from &&
+                each <= from.to &&
+                !under.some((span) => each > span.from && each < span.to),
+        )
+        .sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
+};
+
 // Onto what is under his hands, or from what is so low that his feet would touch the road before his arms are
 // straight.
-const drops = (spot: Spot, to: Edge & { feet: Feet }, road: Edge): Link[] => {
+const drops = (
+    spot: Spot,
+    to: Edge & { feet: Feet },
+    { edges, road }: Place,
+): Link[] => {
     const { edge, by, x } = spot;
     const from = edge[by];
     if (!from || !isOver(from, to.feet)) {
         return [];
     }
-    const start = clamp(clamp(x, to.feet.from, to.feet.to), from.from, from.to);
+    const hangs = by === 'hands' ? TALL : 0;
+    const near = clamp(clamp(x, to.feet.from, to.feet.to), from.from, from.to);
+    const start =
+        to === road ? clearOf(from, from.at(near) + hangs, edges, near) : near;
+    if (start === undefined) {
+        return [];
+    }
     const soles = { x: start, y: to.feet.at(start) };
-    const fall = soles.y - from.at(start) - (by === 'hands' ? TALL : 0);
+    const fall = soles.y - from.at(start) - hangs;
     return fall > 0 && (by === 'hands' || (to === road && fall < TALL + 20))
         ? [
               {
@@ -252,7 +295,7 @@ const canLandOn = (edge: Edge): edge is Edge & { feet: Feet; hands: Hands } =>
 // himself.
 export const linksFrom = (
     spot: Spot,
-    { edges, road }: { edges: readonly Edge[]; road: Edge & { feet: Feet } },
+    { edges, road }: Place,
     { tall, pace }: { tall: boolean; pace: Pace },
 ): Link[] => {
     const { edge, by } = spot;
@@ -285,7 +328,7 @@ export const linksFrom = (
     });
     const down = [...others, road]
         .filter(hasFeet)
-        .flatMap((to) => quickest(drops(spot, to, road)));
+        .flatMap((to) => quickest(drops(spot, to, { edges: others, road })));
     return [
         ...up,
         ...turnOver(spot),

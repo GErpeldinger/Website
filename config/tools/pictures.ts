@@ -44,18 +44,19 @@ for (const [i, picture] of pictures.entries()) {
 }
 writeFileSync('public/favicon.ico', Buffer.concat([header, ...pictures]));
 
-// The picture of a shared link: the site itself by night, with the name, the hologram and the monkey
-// alone. Larger than life by a quarter, as it is seen small, and less of the empty road. Some apps only
-// show the square in its middle: the name, on two lines, and the monkey stand in it.
+// The picture of a shared link: the site itself by night, without its dock, its counts (all at 0 here)
+// and what he says. Larger than life by a quarter, as it is seen small, and less of the empty road. Some
+// apps only show the square in its middle: the name, on two lines, the role, the cards and he stand in it.
 // Without a graphics card, Chromium leaves out the part of a canvas that something opaque covers,
 // but at the wrong end: the road cut the top of the beam and of the trees. So the road isn't opaque.
 const width = 960;
 const height = 504;
 const stage = `<style>
-    .cards, [data-projectable], .legal, .dock { display: none !important; }
+    .figure, .bubble, .legal, .dock { display: none !important; }
     :root {
         --name-size: 82px; --first-x: 264px; --first-y: 152px; --last-x: 264px; --last-y: 230px;
-        --role-size: 32px; --role-x: 266px; --role-y: 280px;
+        --role-size: 32px; --role-x: 266px; --role-y: 284px;
+        --cards-x: 628px; --cards-y: 251px;
     }
     .monkey { translate: 396px; }
     .ground { opacity: 0.999; }

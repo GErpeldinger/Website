@@ -1,4 +1,12 @@
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    onTestFinished,
+    vi,
+} from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
 import type { Outcome } from '../../../assets/game/ports/motor';
 import { visitorActions } from '../../../assets/game/ports/visitor_actions';
@@ -196,16 +204,34 @@ describe('resizing', () => {
         expect(heard('item.grabbed')).toHaveLength(2);
     });
 
-    describe('when the device is turned over, its notch on the other side', () => {
+    // Turned over, a phone keeps its size, and says where its notch is when it can.
+    describe('when its notch goes to the other side', () => {
         const { style } = document.documentElement;
+        let gauges = new Set<() => void>();
         const notch = (left: string, right: string): void => {
             style.setProperty('--safe-left', left);
             style.setProperty('--safe-right', right);
+            for (const change of gauges) {
+                change();
+            }
         };
-        const turn = (): void => {
-            screen.orientation.dispatchEvent(new Event('change'));
-        };
+        beforeEach(() => {
+            gauges = new Set();
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(readonly change: () => void) {}
+                    observe(): void {
+                        gauges.add(this.change);
+                    }
+                    disconnect(): void {
+                        gauges.delete(this.change);
+                    }
+                },
+            );
+        });
         afterEach(() => {
+            vi.unstubAllGlobals();
             document.documentElement.removeAttribute('style');
         });
 
@@ -215,9 +241,6 @@ describe('resizing', () => {
             dropBlock();
             run();
 
-            turn();
-            // The browser may only say after it where the notch is.
-            run(3);
             notch('0px', '40px');
             run();
 
@@ -226,29 +249,15 @@ describe('resizing', () => {
             expect(browser.pending).toBe(false);
         });
 
-        it('still does when a resize that changes nothing comes in between', () => {
+        it('leaves it as it is when the notch is back before that', () => {
             notch('40px', '0px');
-            const { heard, run, resize } = play();
-            turn();
-            resize({});
-            notch('0px', '40px');
-            run();
-            expect(heard('page.measured')).toHaveLength(1);
-
-            // It owes nothing after that.
-            resize({});
-            notch('40px', '0px');
-            run();
-            expect(heard('page.measured')).toHaveLength(1);
-        });
-
-        it('leaves it as it is when the notch covers as much of each side', () => {
-            notch('40px', '40px');
             const { browser, heard, run } = play();
             dropBlock();
             run();
 
-            turn();
+            notch('0px', '40px');
+            run(3);
+            notch('40px', '0px');
             run();
 
             expect(byId('block').dataset.state).toBe('loose');
@@ -259,29 +268,23 @@ describe('resizing', () => {
         it('measures it once when its size changes too', () => {
             const { heard, run, resize } = play();
             resize({ width: 700 });
-            turn();
+            notch('0px', '40px');
             run();
             expect(heard('page.measured')).toHaveLength(1);
 
-            turn();
+            notch('40px', '0px');
             resize({ width: 1000 });
             run();
             expect(heard('page.measured')).toHaveLength(2);
         });
 
         it('listens to it until the game stops', () => {
-            const listen = vi.spyOn(screen.orientation, 'addEventListener');
-            const { game, browser } = play();
-            const signal = (
-                listen.mock.calls[0]?.[2] as AddEventListenerOptions
-            ).signal;
-            expect(signal?.aborted).toBe(false);
+            const { game } = play();
+            expect(gauges.size).toBe(1);
 
             game.stop();
-            turn();
 
-            expect(signal?.aborted).toBe(true);
-            expect(browser.requested).toBe(0);
+            expect(gauges.size).toBe(0);
         });
     });
 

@@ -33,6 +33,7 @@ import { Cracks } from './page/cracks';
 import { Landings } from './page/landings';
 import { LostCigarette } from './page/lost_cigarette';
 import { Scorches } from './page/scorches';
+import { watchSides } from './page/safe_area';
 import { Shake } from './page/shake';
 import { splitWords } from './page/split';
 import { Tornado } from './page/tornado';
@@ -196,7 +197,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const tornado = new Tornado(stage, clock, () => scene.bounds.floor);
     const blasts = new Blasts({ parent: stage, clock, random, calm });
     let resizing = false;
-    let turning = false;
     let scenery: Scenery | undefined;
     // Measured when it is asked for, once the page or the picture has changed.
     let backdrop: Backdrop | undefined;
@@ -409,29 +409,21 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     };
 
     // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never moves it):
-    // measure again when a real resize changed the layout. Turned over, a phone says no resize, and may
-    // only say later where its notch is: what changed is then known at the end of the delay.
-    const relayout = (turned: boolean) => (): void => {
-        const moved = (): boolean =>
-            hasMoved(scene.bounds, measureBounds(scrollOffset()));
+    // measure again when a real resize changed the layout, or a notch the sides of the content.
+    const relayout = (): void => {
         // Back to the built layout, no rebuild is owed any more.
         cancelResize?.();
-        // A resize between the turn and the new place of the notch leaves the turn owed.
-        turning ||= turned;
-        resizing = turning || moved();
+        resizing = hasMoved(scene.bounds, measureBounds(scrollOffset()));
         if (resizing) {
             cancelResize = clock.after(RESIZE_DELAY, () => {
-                resizing = turning = false;
-                if (moved()) {
-                    remeasure();
-                }
+                resizing = false;
+                remeasure();
             });
             wake();
         }
     };
-    const { signal } = abort;
-    window.addEventListener('resize', relayout(false), { signal });
-    screen.orientation.addEventListener('change', relayout(true), { signal });
+    window.addEventListener('resize', relayout, { signal: abort.signal });
+    const stopWatching = watchSides(relayout);
 
     // What the page asks for: nothing once the game has stopped, and the loop runs to show it.
     const live =
@@ -486,6 +478,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             abort.abort();
             frame.stop();
             stopListening();
+            stopWatching();
             engine.stop();
             monkey.stop();
             scene.world.dispose();

@@ -7,6 +7,3 @@ Element.prototype.animate = function (keyframes, options): Animation {
     animation.finished.catch(() => undefined);
     return animation;
 };
-
-// It has no `screen.orientation`, which every browser of the target has.
-Object.defineProperty(screen, 'orientation', { value: new EventTarget() });

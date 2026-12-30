@@ -326,6 +326,10 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         // Whatever happens may start a behaviour, which needs the clock to run.
         events.onAny(wake),
         events.on('item.freed', show('loose')),
+        // What falls once he is quiet is tidied up too, when it has had the time to lie still.
+        events.on('item.freed', () => {
+            quiet.stir();
+        }),
         events.on('item.grabbed', show('held')),
         events.on('item.dropped', show('loose')),
         events.on('item.thrown', show('loose')),

@@ -6,7 +6,7 @@ import type { Listening } from './listening';
 declare module '../brain/behaviour' {
     interface ContextFields {
         // The visitor's silence was told (`visitor.idle`), and he has touched nothing since. For what
-        // waits its turn: the event says it only once.
+        // waits its turn: the event doesn't say it again for that.
         readonly visitorIdle: boolean;
         // How long he has touched nothing, or has been there if he never has, in ms of game time.
         readonly quietFor: number;

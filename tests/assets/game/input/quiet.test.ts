@@ -42,6 +42,41 @@ describe('the visitor’s silence', () => {
         expect(onQuiet).toHaveBeenCalledTimes(2);
     });
 
+    it('is told again as long after something stirs in it, the first time only', () => {
+        const { clock, quiet, onQuiet } = setup();
+        quiet.touch();
+        clock.tick(1000);
+
+        quiet.stir();
+        clock.tick(600);
+        quiet.stir();
+        clock.tick(399);
+        expect(onQuiet).toHaveBeenCalledTimes(1);
+        clock.tick(1);
+
+        expect(onQuiet).toHaveBeenCalledTimes(2);
+    });
+
+    it('is no longer in coming for what stirs before it is told', () => {
+        const { clock, quiet, onQuiet } = setup();
+        quiet.touch();
+        clock.tick(900);
+
+        quiet.stir();
+        clock.tick(100);
+
+        expect(onQuiet).toHaveBeenCalledTimes(1);
+    });
+
+    it('is told to who never touched anything, once something stirs', () => {
+        const { clock, quiet, onQuiet } = setup();
+
+        quiet.stir();
+        clock.tick(1000);
+
+        expect(onQuiet).toHaveBeenCalledTimes(1);
+    });
+
     it('waits for nothing before the first touch, and after it is stopped', () => {
         const { clock, quiet, onQuiet } = setup();
         clock.tick(5000);

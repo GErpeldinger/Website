@@ -186,7 +186,8 @@ export interface GameEvents {
     'climb.wished': { to: readonly Point[]; by?: string | undefined };
     // The game has started on a page that has just been opened: once, and not when it is measured again.
     'visitor.arrived': undefined;
-    // The visitor has touched nothing for a while: the monkey may tidy up on his own.
+    // The visitor has touched nothing for a while: the monkey may tidy up on his own. Said again a while after a
+    // piece comes loose, if he still has not.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.
     'behaviour.started': {

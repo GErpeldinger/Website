@@ -196,6 +196,38 @@ describe('the visitor’s silence', () => {
         expect(heard('visitor.idle')).toEqual([]);
     });
 
+    it('has him bring home what falls in it, fifteen seconds later', () => {
+        const playing = play({
+            behaviours: monkeys({ lazy_rebuild: lazyRebuild }),
+        });
+        const { game, heard, browser, run } = playing;
+        const { clock } = game.engine;
+        const fell: number[] = [];
+        const told: number[] = [];
+        game.events.on('item.freed', () => {
+            fell.push(clock.now());
+        });
+        game.events.on('visitor.idle', () => {
+            told.push(clock.now());
+        });
+        window.dispatchEvent(new KeyboardEvent('keydown'));
+        untilSilence(playing);
+        expect(told).toHaveLength(1);
+
+        // Asked of the game: no press of the visitor's.
+        game.bomb({ x: 500, y: 250 });
+        for (let i = 0; i < 10 && told.length === 1; i++) {
+            run();
+            browser.fireTimeout();
+        }
+
+        const [first = NaN] = fell;
+        expect(told[1]).toBeGreaterThanOrEqual(first + 15_000);
+        expect(told[1]).toBeLessThan(first + 15_100);
+        run();
+        expect(heard('item.restored')).toHaveLength(fell.length);
+    });
+
     it('is measured from the real time of the press, not from where a sleeping clock stood', () => {
         const { heard, browser, run } = play();
         run();

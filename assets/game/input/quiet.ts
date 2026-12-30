@@ -8,7 +8,8 @@ export interface QuietOptions {
 }
 
 // Tells when the visitor has done nothing for a while: each `touch` restarts the wait, and the
-// silence is told once, not again until the next touch. Nothing is waiting before the first.
+// silence is told once, not again until the next touch, or until something stirs in it. Nothing is waiting
+// before the first.
 export class Quiet {
     readonly #options: QuietOptions;
     #cancel: (() => void) | undefined;
@@ -23,6 +24,13 @@ export class Quiet {
             this.#cancel = undefined;
             this.#options.onQuiet();
         });
+    }
+
+    // Something happened that he did not do: his silence is told as long after it, unless it is about to be.
+    stir(): void {
+        if (!this.#cancel) {
+            this.touch();
+        }
     }
 
     // A property, so that it can be handed over as it is to whoever stops the game's listeners.

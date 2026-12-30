@@ -53,10 +53,6 @@
         transform-origin: 28px 60px;
     }
 
-    .monkey .tail {
-        transform-origin: 40px 55px;
-    }
-
     .monkey .head {
         transform-origin: 28px 40px;
     }
@@ -527,7 +523,7 @@
     }
 
     /* Hanging: his hands are where the body holds the edge, both arms straight up. The rest of him is dead
-       weight: legs loose, one lower than the other, the tail straight down. */
+       weight: legs loose, one lower than the other. */
     .monkey:is([data-pose='hang'], [data-pose='slip']) .arms-up {
         display: block;
     }
@@ -561,10 +557,6 @@
         transform: translateY(2px) rotate(-9deg);
     }
 
-    .monkey[data-pose='hang'] .tail {
-        transform: rotate(74deg);
-    }
-
     /* From hold to hold, and over an edge: the Look puts his hands and his feet where they are on the page. */
     .monkey:is([data-pose='climb'], [data-pose='pullup'], [data-pose='shin'])
         .limbs {
@@ -588,10 +580,6 @@
         display: none;
     }
 
-    .monkey:is([data-pose='climb'], [data-pose='shin']) .tail {
-        transform: rotate(74deg);
-    }
-
     /* The ambient and the walking animations. Under reduced motion he only changes position
        and pose: nothing here moves. */
     @media (prefers-reduced-motion: no-preference) {
@@ -603,10 +591,6 @@
 
         .monkey .breath {
             animation: monkey-breath 2.6s ease-in-out infinite;
-        }
-
-        .monkey .tail {
-            animation: monkey-tail 2.2s ease-in-out infinite;
         }
 
         /* He sits down on an edge, and gets up. */
@@ -854,10 +838,6 @@
             animation: monkey-step-b 260ms linear infinite;
         }
 
-        .monkey[data-walking] .tail {
-            animation: monkey-tail-trail 520ms ease-in-out infinite alternate;
-        }
-
         .monkey[data-walking] .puff {
             animation-name: monkey-puff-trail;
         }
@@ -882,10 +862,6 @@
 
         .monkey[data-pose='tumble'] .leg-b {
             animation: monkey-kick 0.2s ease-in-out infinite alternate-reverse;
-        }
-
-        .monkey[data-pose='tumble'] .tail {
-            animation: monkey-tail-run 0.22s ease-in-out infinite alternate;
         }
 
         /* Carrying: the load sways him, and his arms give a little. */
@@ -914,10 +890,6 @@
 
         .monkey[data-pose='hang'] .leg-b {
             animation: monkey-dangle-b 1.4s ease-in-out infinite alternate;
-        }
-
-        .monkey[data-pose='hang'] .tail {
-            animation: monkey-dangle-tail 1.4s ease-in-out infinite alternate;
         }
 
         /* Kicking a piece as he runs: he leans back and his front leg swings up. It lasts as long
@@ -965,10 +937,6 @@
 
         .monkey[data-walking='run'] .leg-b {
             animation: monkey-run-leg 0.32s linear infinite reverse;
-        }
-
-        .monkey[data-walking='run'] .tail {
-            animation: monkey-tail-run 0.16s ease-in-out infinite alternate;
         }
 
         .monkey[data-walking='run'] .puff {
@@ -1070,10 +1038,6 @@
 
     .monkey[data-mood='burnt'] .leg-b {
         fill: var(--monkey-burnt-leg-b);
-    }
-
-    .monkey[data-mood='burnt'] .tail {
-        stroke: var(--monkey-burnt-tail);
     }
 
     /* The cough's puff of soot: shown, but only the animation makes it visible. */
@@ -1408,16 +1372,6 @@
 
         to {
             transform: translateY(2px) rotate(-14deg);
-        }
-    }
-
-    @keyframes monkey-dangle-tail {
-        from {
-            transform: rotate(82deg);
-        }
-
-        to {
-            transform: rotate(62deg);
         }
     }
 
@@ -1825,12 +1779,6 @@
     @keyframes monkey-breath {
         50% {
             transform: scaleY(1.025);
-        }
-    }
-
-    @keyframes monkey-tail {
-        50% {
-            transform: rotate(10deg);
         }
     }
 
@@ -2329,16 +2277,6 @@
         }
     }
 
-    @keyframes monkey-tail-trail {
-        from {
-            transform: rotate(-4deg);
-        }
-
-        to {
-            transform: rotate(6deg);
-        }
-    }
-
     @keyframes monkey-flail-r {
         from {
             transform: rotate(-150deg);
@@ -2469,16 +2407,6 @@
         100% {
             opacity: 0;
             transform: translateX(-5px);
-        }
-    }
-
-    @keyframes monkey-tail-run {
-        from {
-            transform: rotate(-14deg);
-        }
-
-        to {
-            transform: rotate(-26deg);
         }
     }
 

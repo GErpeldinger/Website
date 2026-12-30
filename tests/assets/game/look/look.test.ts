@@ -80,10 +80,14 @@ describe('the art', () => {
         expect(look.element.getAttribute('viewBox')).toBe('0 0 56 72');
     });
 
+    it('has no tail: he is a chimpanzee', () => {
+        expect(mount().look.element.querySelector('.tail')).toBeNull();
+    });
+
     it('is made of the parts the stylesheet moves', () => {
         const { look } = mount();
         const parts = [
-            '.behind > .flip .pose .breath .tail',
+            '.behind > .flip .pose .breath .cape',
             '.leg-a',
             '.leg-b',
             '.lap .shin-b',

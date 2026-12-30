@@ -312,10 +312,6 @@
         animation: breath 2.6s ease-in-out infinite;
         transform-origin: 28px 60px;
     }
-    .m .tail {
-        transform-origin: 40px 55px;
-        animation: tail 2.2s ease-in-out infinite;
-    }
     .m .head {
         transform-origin: 28px 40px;
     }
@@ -686,9 +682,6 @@
     .m.walk .pose {
         animation: walk-bob 260ms ease-in-out infinite;
     }
-    .m.walk .tail {
-        animation: tail-trail 520ms ease-in-out infinite alternate;
-    }
     /* the smoke stays behind him instead of riding along */
     .m.walk .puff,
     .m.run .puff {
@@ -725,10 +718,7 @@
     .m.run .arm-l .fore {
         transform: rotate(-75deg);
     }
-    .m.run .tail {
-        animation: tail-run 0.16s ease-in-out infinite alternate;
-    }
-    /* jumping: crouch, launch, hang, fall, land, settle; arms, hair and tail lag behind */
+    /* jumping: crouch, launch, hang, fall, land, settle; arms and hair lag behind */
     .m.jump .pose {
         transform-origin: 28px 72px;
         animation: jump 1.3s infinite;
@@ -756,9 +746,6 @@
     .m.jump .hair {
         animation: jump-hair 1.3s ease-in-out infinite;
     }
-    .m.jump .tail {
-        animation: jump-tail 1.3s ease-in-out infinite;
-    }
     /* tumbling through the air when thrown */
     .m.tumble .pose {
         transform-origin: 28px 38px;
@@ -777,9 +764,6 @@
     .m.tumble .leg-b {
         transform-origin: 34px 58px;
         animation: kick 0.2s ease-in-out infinite alternate-reverse;
-    }
-    .m.tumble .tail {
-        animation: tail-run 0.22s ease-in-out infinite alternate;
     }
     /* floating in zero gravity */
     .m.float .pose {
@@ -807,9 +791,6 @@
         transform-origin: 34px 58px;
         animation: float-lb 2.6s ease-in-out infinite alternate;
     }
-    .m.float .tail {
-        animation: float-tail 3.6s ease-in-out infinite alternate;
-    }
     .m.float .mouth {
         display: none;
     }
@@ -834,9 +815,6 @@
     .m.wind .hair {
         transform-origin: 28px 12px;
         animation: hair-wind 0.3s ease-in-out infinite alternate;
-    }
-    .m.wind .tail {
-        animation: tail-wind 0.25s ease-in-out infinite alternate;
     }
     .m.wind .arm-r .upper {
         transform: rotate(-28deg);
@@ -892,9 +870,6 @@
     }
     .m.burnt .leg-b {
         fill: #3d3934;
-    }
-    .m.burnt .tail {
-        stroke: #2a2724;
     }
     .m.burnt .cig {
         display: none;
@@ -1131,9 +1106,6 @@
     }
     .m.nap .breath {
         animation: breath-deep 3s ease-in-out infinite;
-    }
-    .m.nap .tail {
-        animation: tail 6s ease-in-out infinite;
     }
     .m.nap .pupil,
     .m.nap .cig {
@@ -1627,10 +1599,6 @@
     .m.rage-beam .leg-b {
         fill: #c8920f;
     }
-    .m.rage-charge .tail,
-    .m.rage-beam .tail {
-        stroke: #c8920f;
-    }
     .m.rage-charge .beard,
     .m.rage-beam .beard {
         fill: #f2cf55;
@@ -1650,11 +1618,6 @@
     }
     .m.rage-up .leg-b {
         animation: g-leg-b 2.6s ease-in infinite;
-    }
-    .m.rage-up .tail {
-        animation:
-            g-tail 2.6s ease-in infinite,
-            tail 2.2s ease-in-out infinite;
     }
     .m.rage-up .beard {
         animation: g-beard 2.6s ease-in infinite;
@@ -1704,17 +1667,6 @@
         55%,
         92% {
             fill: #c8920f;
-        }
-    }
-    @keyframes g-tail {
-        0%,
-        30%,
-        100% {
-            stroke: #3b3834;
-        }
-        55%,
-        92% {
-            stroke: #c8920f;
         }
     }
     @keyframes g-beard {
@@ -1866,11 +1818,6 @@
     @keyframes breath {
         50% {
             transform: scaleY(1.025);
-        }
-    }
-    @keyframes tail {
-        50% {
-            transform: rotate(10deg);
         }
     }
     @keyframes ember {
@@ -2519,14 +2466,6 @@
         }
         to {
             transform: skewX(-22deg);
-        }
-    }
-    @keyframes tail-wind {
-        from {
-            transform: rotate(-40deg);
-        }
-        to {
-            transform: rotate(-28deg);
         }
     }
     @keyframes streak {
@@ -3719,14 +3658,6 @@
             transform: translateY(-0.9px);
         }
     }
-    @keyframes tail-trail {
-        from {
-            transform: rotate(-4deg);
-        }
-        to {
-            transform: rotate(6deg);
-        }
-    }
     @keyframes puff-trail {
         0% {
             opacity: 0;
@@ -3738,14 +3669,6 @@
         100% {
             opacity: 0;
             transform: translate(-14px, -8px) scale(2.2);
-        }
-    }
-    @keyframes tail-run {
-        from {
-            transform: rotate(-14deg);
-        }
-        to {
-            transform: rotate(-26deg);
         }
     }
     @keyframes jump-rf {
@@ -3852,28 +3775,6 @@
             transform: scaleY(1.05);
         }
     }
-    @keyframes jump-tail {
-        0%,
-        14%,
-        100% {
-            transform: rotate(0);
-        }
-        30% {
-            transform: rotate(18deg);
-        }
-        52% {
-            transform: rotate(0);
-        }
-        68% {
-            transform: rotate(-20deg);
-        }
-        78% {
-            transform: rotate(14deg);
-        }
-        88% {
-            transform: rotate(-4deg);
-        }
-    }
     @keyframes float-la {
         from {
             transform: rotate(14deg);
@@ -3888,14 +3789,6 @@
         }
         to {
             transform: rotate(-24deg);
-        }
-    }
-    @keyframes float-tail {
-        from {
-            transform: rotate(-12deg);
-        }
-        to {
-            transform: rotate(14deg);
         }
     }
     @keyframes gust {
@@ -4471,7 +4364,7 @@
                 </li>
                 <li>
                     <b>Warm fur</b>, a messy swept mop, a pointed goatee, a
-                    slimmer body, a tail.
+                    slimmer body.
                 </li>
                 <li>
                     <b>Red eyes</b> whenever the glasses lift or fly off; the
@@ -4655,7 +4548,6 @@
 <ellipse class="aura" cx="28" cy="38" rx="28" ry="40" fill="url(#auraG)"/>
 <rect class="ledge" x="-8" y="57" width="72" height="18" fill="#17262c"/><path class="ledge" d="M-8 57h72" stroke="#3fe0ff" stroke-width="1" stroke-dasharray="0 2.6" stroke-linecap="round"/>
 <path class="cape" d="M16 40Q28 43 40 40L47 70Q28 74 9 70z" fill="#b8323c"/>
-<path class="tail" d="M39 55q12 1 11-9t-6-9" fill="none" stroke="${C.furDark}" stroke-width="3.2" stroke-linecap="round"/>
 <rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="${C.leg}"/>
 <rect class="leg-b" x="30" y="56" width="8" height="15" rx="3" fill="${C.legBack}"/>
 <g class="up-l"><rect x="6" y="3" width="8" height="23" rx="4" fill="${C.hood}"/><circle cx="10" cy="3" r="3.4" fill="${C.skin}"/></g>
@@ -4996,7 +4888,7 @@ ${arm('l')}${arm('r')}
             [
                 [
                     'Calm',
-                    'Default: breathing, a weight shift, blinks, tail, ember and smoke.',
+                    'Default: breathing, a weight shift, blinks, ember and smoke.',
                     '',
                     'calm',
                 ],

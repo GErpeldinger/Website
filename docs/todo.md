@@ -18,7 +18,6 @@ What is left around it. Everything below this section is new.
 He is 72 px high on every page, while the house grows with it: 1.2 m on a phone, 0.4 m at 1920 by 1080. Right after the new home page.
 
 - 0.67 m at the scene's scale where he walks (the `focal` of the view over the depth of the road), and never under 72 px: 88 px at 1280 by 800, 119 at 1920 by 1080, 72 at 887 by 941 and on a phone. Worked out again on a resize, and the same without the hologram. His body, reach, jumps, seats and bubble follow, and the climbs are measured again. **M**
-- No tail: he is a chimpanzee. **S**
 
 ## He hangs and climbs
 

@@ -6,7 +6,6 @@
 <clipPath id="monkey-seat"><path d="M-60-80H116V72H-60z"/></clipPath></defs>
 <g class="behind"><g class="flip"><g class="speed" stroke="#c8d2d8" stroke-width="1.4" stroke-linecap="round" opacity=".7"><path d="M-14 30h9M-18 40h12M-13 50h8"/></g><g class="pose"><g class="breath">
 <path class="cape" d="M16 40Q28 43 40 40L47 70Q28 74 9 70z" fill="#b8323c"/>
-<path class="tail" d="M39 55q12 1 11-9t-6-9" fill="none" stroke="#3b3834" stroke-width="3.2" stroke-linecap="round"/>
 <rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="#6a645d"/>
 <rect class="leg-b" x="30" y="56" width="8" height="15" rx="3" fill="#57524c"/>
 <g class="arms-up">

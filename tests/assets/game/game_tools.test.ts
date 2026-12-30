@@ -50,13 +50,25 @@ describe('the bomb', () => {
         game.bomb({ x: 500, y: 330 });
         run(100);
 
-        expect(select('[data-scorch]').parentElement?.id).toBe('scene');
+        const layer = select('[data-scorch]').parentElement;
+        expect(layer?.parentElement?.id).toBe('scene');
+    });
+
+    it('has it gone by itself, the loop asleep meanwhile', () => {
+        const { game, run, finish } = play();
+        game.bomb({ x: 500, y: 330 });
+        run(92);
+        expect(selectAll('[data-scorch]')).toHaveLength(1);
+        finish();
+        expect(selectAll('[data-scorch]')).toHaveLength(0);
     });
 
     it('keeps at most 12 marks, and wipes them on request', () => {
         const { game, run } = play();
-        for (let i = 0; i < 13; i++) {
-            game.bomb({ x: 900, y: 100 });
+        for (let i = 0; i < 3; i++) {
+            for (const x of [100, 300, 500, 700, 900]) {
+                game.bomb({ x, y: 100 });
+            }
             run(100);
         }
         expect(selectAll('[data-scorch]')).toHaveLength(12);

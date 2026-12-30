@@ -44,13 +44,3 @@
     z-index: 2;
     cursor: grabbing;
 }
-
-/*
- * A bomb's mark sits above the ground and below the legal notice, so it never dims a text. Equal
- * z-indexes paint in tree order: the backdrop, the ground, then the marks added last.
- */
-[data-scorch] {
-    z-index: -2;
-    background: radial-gradient(circle, var(--scorch), transparent 70%);
-    pointer-events: none;
-}

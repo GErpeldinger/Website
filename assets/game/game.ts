@@ -192,7 +192,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     // them along. The ground's parent is the scene, whose box starts at the page's origin.
     const stage =
         document.querySelector('[data-ground]')?.parentElement ?? document.body;
-    const scorches = new Scorches(stage, MAX_SCORCHES);
+    const scorches = new Scorches(stage, clock, MAX_SCORCHES);
     const cracks = new Cracks(stage);
     const landings = new Landings(reducedMotion);
     const bombs = new Bombs(stage, calm);

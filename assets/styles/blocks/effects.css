@@ -91,6 +91,32 @@
         animation: splinter 600ms ease-in forwards;
     }
 
+    /*
+     * The marks of the bombs sit above the ground and below the legal notice, so they never dim a text. Equal
+     * z-indexes paint in tree order: the backdrop, the ground, then the marks added last. They are one layer, that
+     * lets the page show through: however many lie on one spot, it is never black.
+     */
+    [data-scorches] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: -2;
+        opacity: 0.7;
+        pointer-events: none;
+    }
+
+    [data-scorch] {
+        background: radial-gradient(circle, var(--scorch), transparent 70%);
+    }
+
+    /* Whole for four seconds, then gone little by little, or at once under reduced motion: the game gives how long
+       one lasts, and takes it off the page. */
+    @media (prefers-reduced-motion: no-preference) {
+        [data-scorch] {
+            animation: scorch-fade linear forwards;
+        }
+    }
+
     [data-blast] {
         position: absolute;
         z-index: 3;
@@ -202,6 +228,16 @@
         to {
             opacity: 0;
             transform: translate(1px, -14px);
+        }
+    }
+
+    @keyframes scorch-fade {
+        30% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
         }
     }
 

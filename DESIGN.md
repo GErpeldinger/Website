@@ -141,7 +141,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 - **Fuse Spark** (`spark-hot`) and **Ember Orange-Red** (`spark-warm`): the bomb's fuse and its sparks.
 - **Blast Flash** (`blast-flash`), **Blast Ring** (`blast-ring`) and **Blast Ember** (`blast-ember`): the explosion's flash, its ring and its particles.
 - **Dust Grey** (`tornado`): the tornado's dashed funnel.
-- **Scorch** (`scorch`): a bomb's mark, a radial fade to transparent, painted under the content.
+- **Scorch** (`scorch`): a bomb's mark, a radial fade to transparent, painted under the content in a layer at 70%, and gone within 13 s.
 - **Cracks** (`muted`): what a piece stuck in the side of the page does to it, thin broken lines and three falling splinters, painted under the content.
 
 ### Neutral

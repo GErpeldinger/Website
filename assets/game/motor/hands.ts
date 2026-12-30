@@ -5,9 +5,6 @@ import type { PhysicsWorld, Sending } from '../physics/world';
 import type { DeliveryPath } from '../ports/monkey';
 import { OVERHEAD, slots, sway } from './stack';
 
-// How he holds one: overhead, straining at an edge, or pulling it behind him.
-export type Grip = 'carry' | 'strain' | 'drag';
-
 // A piece in his hands: where it belongs, where he holds it from his centre, and how it leans.
 export interface Carried {
     readonly id: number;
@@ -15,9 +12,6 @@ export interface Carried {
     readonly home: Point;
     readonly offset: Point;
     readonly angle: number;
-    readonly grip: Grip;
-    // Taken by an edge, however he holds it since: it is too heavy to go where he goes.
-    readonly byEdge: boolean;
 }
 
 // The pieces he carries, stacked, from the moment he takes each: they go where he goes, whatever
@@ -38,18 +32,13 @@ export class Hands {
         return this.#stack.map(({ id }) => id);
     }
 
-    // How he holds the last one he took.
-    get grip(): Grip | undefined {
-        return this.#stack.at(-1)?.grip;
-    }
-
     // Piece `id` as he holds it, or undefined if it is not in his hands.
     holding(id: number): Carried | undefined {
         return this.#stack.find((carried) => carried.id === id);
     }
 
     // Takes a piece from where it lies; undefined if it cannot be taken.
-    take(id: number, grip: Grip = 'carry'): Carried | undefined {
+    take(id: number): Carried | undefined {
         const piece = this.#world().piece(id);
         if (!piece || !this.#world().take(id)) {
             return undefined;
@@ -61,8 +50,6 @@ export class Hands {
             home: piece.home,
             offset: { x: piece.position.x - at.x, y: piece.position.y - at.y },
             angle: tilt(piece.angle),
-            grip,
-            byEdge: grip !== 'carry',
         };
         this.#stack = [...this.#stack, taken];
         return taken;
@@ -74,25 +61,20 @@ export class Hands {
     }
 
     // Holds one otherwise. Nothing once it is not his any more: he does not take it back.
-    hold(id: number, offset: Point, angle: number, grip: Grip = 'carry'): void {
+    hold(id: number, offset: Point, angle: number): void {
         this.#stack = this.#stack.map((carried) =>
-            carried.id === id ? { ...carried, offset, angle, grip } : carried,
+            carried.id === id ? { ...carried, offset, angle } : carried,
         );
     }
 
-    // More than one piece, or one he took by an edge: he cannot hold on to it when he is carried off
-    // himself.
+    // More than one piece: he cannot hold on to them when he is carried off himself.
     get unsteady(): boolean {
-        return this.#stack.length > 1 || this.#byEdge;
+        return this.#stack.length > 1;
     }
 
     // His move is cut short, which must not leave the pieces frozen half way: overhead and upright at
-    // once, or where it is if he took it by an edge.
+    // once.
     settle(): void {
-        if (this.#byEdge) {
-            this.drop();
-            return;
-        }
         const at = this.#slots();
         this.#stack = this.#stack.map((carried, level) => ({
             ...carried,
@@ -152,10 +134,6 @@ export class Hands {
                 angle + lean.angle,
             );
         }
-    }
-
-    get #byEdge(): boolean {
-        return this.#stack.at(-1)?.byEdge === true;
     }
 
     #slots(): readonly Point[] {

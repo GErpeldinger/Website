@@ -22,7 +22,7 @@ export interface Stage {
     advance: (ms: number) => void;
 }
 
-// A loose piece lying at `x`: neither light nor heavy, from straight above, unless told otherwise.
+// A loose piece lying at `x`: not light, from straight above, unless told otherwise.
 export const piece = (
     id: number,
     x: number,
@@ -34,7 +34,6 @@ export const piece = (
     letter: false,
     ofName: false,
     light: false,
-    heavy: false,
     area: 0,
     round: false,
     onFloor: false,

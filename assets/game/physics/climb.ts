@@ -71,7 +71,7 @@ const SAME = 3;
 // By his hands with nothing more to do, he lets go after this many steps.
 const WAITS = 150;
 
-const NOTHING: Backdrop = { texts: [] };
+const NOTHING: Backdrop = {};
 
 // He goes from hold to hold in front of the page, one move at a time: his hands are on the edges as they
 // are drawn, and what they hold takes him down with it. The way there is worked out once for the pieces

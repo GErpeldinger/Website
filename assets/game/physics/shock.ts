@@ -2,7 +2,7 @@ import type { Point } from '../events/game_events';
 
 // The one rule of what a contact does to a pinned piece, whoever brings it: the speed of what
 // strikes it, in pixels per step, and nothing else. Its weight is left out because what gives way is
-// the pin, the same for a letter and for the board. Measured on the real page: docs/architecture.md.
+// the pin, the same for a letter and for a long word. Measured on the real page: docs/architecture.md.
 
 // Over it the shock is violent. The highest jump (14) and a fall down a page of 800 px (15) stay
 // under it, a throw at the cap still has 20 after 700 px. A longer fall can pass it: from the top

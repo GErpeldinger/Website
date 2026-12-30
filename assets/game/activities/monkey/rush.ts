@@ -1,6 +1,5 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
-import { HAUL_LINES } from './rebuild/haul';
 import { rushHome } from './rebuild/rush';
 import { canRush } from './rebuild/state';
 
@@ -13,7 +12,7 @@ export default defineBehaviour<MonkeyRequest>({
     triggers: ['rebuild.requested'],
     resumes: 'choosing',
     canStart: canRush,
-    lines: ['rush', ...HAUL_LINES],
+    lines: ['rush'],
     *run(_context, act) {
         act.say('rush', undefined, { force: true });
         yield* rushHome(act);

@@ -42,10 +42,6 @@ export type CigaretteLoss = 'hit' | 'sneeze' | 'fright' | 'taken';
 // forgotten, dusts his hands and lights up, or takes a bow.
 export type Finale = 'frame' | 'letter' | 'light' | 'bow';
 
-// How he struggles with the board: he pulls it along the floor, lifts an edge and fails, or counts to
-// three.
-export type Gag = 'drag' | 'fail' | 'count';
-
 // A number of the monkey's rebuild, and the style he plays it in (docs/rebuild.md).
 export type RebuildNumber =
     'stomp' | 'armful' | 'kick' | 'roll' | 'throw' | 'carry';
@@ -71,7 +67,6 @@ export interface RebuildWish {
     style?: RebuildStyle;
     opener?: RebuildNumber;
     finale?: Finale;
-    gag?: Gag;
     surprise?: Surprise;
 }
 

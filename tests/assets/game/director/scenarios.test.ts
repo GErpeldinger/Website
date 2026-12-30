@@ -325,40 +325,6 @@ describe('the rehearsals', () => {
         },
     );
 
-    it.each([
-        ['The board: he heaves it and fails', 'fail'],
-        ['The board: he counts to three', 'count'],
-    ])('%s: keeps the board and five pieces broken', (label, gag) => {
-        const { game, back } = rehearse(label, 9);
-
-        expect(back).toEqual([5, 6, 7]);
-        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ gag });
-    });
-
-    it('The board: he drags it: has the hand pull it aside first', () => {
-        const { game } = setup();
-        const frames = framesEvery(100);
-        place({ physics: 'block' }, rect(0, 0, 20, 20));
-        place({ physics: 'block' }, rect(100, 0, 20, 20));
-        place({ physics: 'block' }, rect(400, 200, 200, 100));
-        const seen = pointerLog('pointerdown', 'pointermove', 'pointerup');
-
-        run('The board: he drags it', game);
-        frames.step(11);
-        expect(seen).toEqual([]);
-        frames.step(12);
-        expect(seen[0]).toEqual(['pointerdown', 500, 250]);
-        expect(game.rebuild).not.toHaveBeenCalled();
-        frames.step(1);
-        expect(game.rebuild).toHaveBeenCalledExactlyOnceWith({ gag: 'drag' });
-        frames.step(30);
-
-        expect(seen.filter(([type]) => type === 'pointermove')).toHaveLength(
-            30,
-        );
-        expect(seen.at(-1)).toEqual(['pointerup', 200, 130]);
-    });
-
     it('Rebuild opening with a dot rolled home: has the hand drag it to the floor, alone', () => {
         const { game } = setup();
         const frames = framesEvery(100);
@@ -398,16 +364,6 @@ describe('the rehearsals', () => {
             'There is no dot on the page.',
         );
         expect(game.setZeroGravity).not.toHaveBeenCalled();
-    });
-
-    it('The board: he drags it: does without a board', () => {
-        const { game } = setup();
-        const frames = framesEvery(100);
-
-        run('The board: he drags it', game);
-        frames.step(24);
-
-        expect(game.rebuild).toHaveBeenCalledOnce();
     });
 });
 
@@ -973,9 +929,6 @@ describe('the list', () => {
             ['Rebuild while he looks for his cigarette', true],
             ['Catch pieces in the air', true],
             ['Rebuild pressed twice', true],
-            ['The board: he drags it', true],
-            ['The board: he heaves it and fails', true],
-            ['The board: he counts to three', true],
             ['Finale: he frames the page', true],
             ['Finale: the forgotten letter', true],
             ['Finale: he dusts his hands and lights up', true],
@@ -1012,11 +965,6 @@ describe('the list', () => {
             'Wrecks the page and knocks it off, then asks for the rebuild 3 s later: he starts at once, and looks for it again afterwards.',
             'Wrecks the page, asks for the rebuild, then the hand catches four pieces on their way home: he answers three times, then lets it go.',
             'Wrecks the page, asks for the rebuild, and asks again 1.5 s later: he throws everything home. Under reduced motion, he only answers.',
-            ...Array.from(
-                { length: 3 },
-                () =>
-                    'Without the hologram, which projects the board: breaks the board and five pieces, and struggles in full, however few they are.',
-            ),
             ...Array.from(
                 { length: 4 },
                 () =>

@@ -6,7 +6,7 @@ import { BY_CART, BY_PIPE, FURTHER, ROOFS } from './roofs';
 
 const PAGE = { width: 1000, floor: 700 };
 const edges = (...ledges: Ledge[]): ReturnType<typeof edgesOf>['edges'] =>
-    edgesOf(ledges, ledges, PAGE, { texts: [] }).edges;
+    edgesOf(ledges, ledges, PAGE, {}).edges;
 
 describe('the edges of a page', () => {
     it('are as high over his soles as he is with both arms up', () => {
@@ -14,7 +14,7 @@ describe('the edges of a page', () => {
     });
 
     it('are its road, from a wall to the other, where he may not stay', () => {
-        const { road } = edgesOf([], [], PAGE, { texts: [] });
+        const { road } = edgesOf([], [], PAGE, {});
         expect(road.feet).toMatchObject({ from: 20, to: 980, rests: [] });
         expect(road.feet.at(500)).toBe(700);
     });
@@ -83,13 +83,11 @@ describe('the edges of a page', () => {
         expect(edge?.hands?.grip(170)).toBe(edge?.hands?.grip(170));
     });
 
-    it('have the pieces and the texts he may not cover', () => {
+    it('have the pieces he may not cover', () => {
         const piece = ledge(1, [100, 300, 200]);
-        const text = { min: { x: 180, y: 250 }, max: { x: 220, y: 290 } };
+        const text = ledge(3, [180, 250, 40]);
         const other = ledge(2, [270, 250, 60]);
-        const [edge] = edgesOf([piece], [piece, other], PAGE, {
-            texts: [text],
-        }).edges;
+        const [edge] = edgesOf([piece], [piece, text, other], PAGE, {}).edges;
         expect(edge?.feet?.rests).toEqual([
             { from: 113, to: 160 },
             { from: 240, to: 250 },
@@ -99,7 +97,6 @@ describe('the edges of a page', () => {
     it('are the roofs of the picture after them', () => {
         const all = edgesOf([ledge(1, [100, 300, 200])], [], PAGE, {
             roofs: ROOFS,
-            texts: [],
         }).edges;
         expect(all.map(({ roof }) => roof?.id)).toEqual([
             undefined,

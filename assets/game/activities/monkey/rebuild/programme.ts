@@ -36,7 +36,7 @@ export interface Scene {
 }
 
 const { sizes } = repertoire;
-// Of the page's seed, so that the slots do not go in pairs (the gag and the finale have theirs).
+// Of the page's seed, so that the slots do not go in pairs (the finale has its own).
 const SHIFTS = { style: 0.59, opener: 0.83 };
 // The first rebuild of a page is not left to chance: it has the first of each.
 const styles = Object.keys(repertoire.styles) as [

@@ -11,7 +11,6 @@ import { lose } from './cigarette';
 import { enter } from './enter';
 import { hang } from './hanging';
 import { journey } from './journey';
-import { drag, strain } from './hauling';
 import { kick } from './kick';
 import { misplace } from './misplace';
 import type { Ending, Move, MoveContext, SteppedMove } from './move';
@@ -199,10 +198,6 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
         }
         case 'place':
             return passingThrough(place(context, request.piece, request.pace));
-        case 'strain':
-            return passingThrough(strain(context, request.piece, request));
-        case 'drag':
-            return passingThrough(drag(context, request.piece, request.pace));
         case 'send': {
             const { pieces, path, gap, held, lean = 0 } = request;
             const may = (id: number): boolean =>

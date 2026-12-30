@@ -46,7 +46,7 @@ export interface RoofEdge {
     readonly way: RoofWay;
 }
 
-// A line of the place he can use: the letters of a word, a card, the top of the board, the road.
+// A line of the place he can use: the letters of a word, a card, the road.
 export interface Edge {
     // A roof of the picture, behind the page: he gets there by its pipe, and out of it by a leap.
     readonly roof?: RoofEdge;
@@ -119,9 +119,9 @@ export const edgesOf = (
     ledges: readonly Ledge[],
     solid: readonly Pick<Ledge, 'body'>[],
     { width, floor }: Bounds,
-    { roofs, texts }: Backdrop,
+    { roofs }: Backdrop,
 ): { edges: Edge[]; road: Edge & { feet: Feet }; rails: Rail[] } => {
-    const zones = [...solid.map(({ body }) => body.bounds), ...texts];
+    const zones = solid.map(({ body }) => body.bounds);
     const rails = railsOf(ledges);
     const left = new Set(rails);
     const lines = placesOn(ledges, zones, { width }).map((place): Edge => {

@@ -1,7 +1,6 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { ASK_LINES } from './rebuild/ask';
-import { HAUL_LINES } from './rebuild/haul';
 import { NUMBER_LINES } from './rebuild/numbers';
 import { open, OPENING_LINES, openingLine } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
@@ -31,7 +30,6 @@ export default defineBehaviour<MonkeyRequest>({
         'done',
         'oneMissing',
         ...ASK_LINES,
-        ...HAUL_LINES,
     ],
     // The live context: this rebuild is counted in it.
     *run(_context, act) {

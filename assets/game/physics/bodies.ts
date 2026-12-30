@@ -22,8 +22,6 @@ export interface Zone {
 export interface Backdrop {
     // Where he can climb in the picture, behind all of the page.
     readonly roofs?: Roofs | undefined;
-    // The text he may not rest over, besides the pieces.
-    readonly texts: readonly Zone[];
 }
 
 // One element of the page, measured: its centre and size in page coordinates.

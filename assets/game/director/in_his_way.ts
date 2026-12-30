@@ -14,8 +14,8 @@ const FAST = 25;
 const BOUNCES = 28;
 const UP = 12;
 
-// The links, then the last block, which is the largest: light ones he would push along.
-const heavy = (): Element[] => [
+// The links, then the last word of the role.
+const pieces = (): Element[] => [
     ...document.querySelectorAll('[data-physics="link"]'),
     ...[...document.querySelectorAll('[data-physics="block"]')].slice(-1),
 ];
@@ -54,7 +54,5 @@ export const blockHisWay = (
         });
         return true;
     };
-    return lay(heavy(), CLEAR)
-        ? undefined
-        : 'Nothing heavy enough fits beside him here.';
+    return lay(pieces(), CLEAR) ? undefined : 'No piece fits beside him here.';
 };

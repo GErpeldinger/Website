@@ -24,7 +24,7 @@ const onTheBarn = { type: 'go', to: { rest: { x: 433, y: 400 } } } as const;
 const inPicture = (
     specs = [spec(1, 900, 300)],
 ): { harness: Harness; show: (roofs: Roofs) => void } => {
-    let backdrop = { roofs: ROOFS, texts: [] };
+    let backdrop = { roofs: ROOFS };
     const harness = setup({
         specs,
         monkeyAt: 200,
@@ -33,7 +33,7 @@ const inPicture = (
     return {
         harness,
         show: (roofs): void => {
-            backdrop = { roofs, texts: [] };
+            backdrop = { roofs };
         },
     };
 };

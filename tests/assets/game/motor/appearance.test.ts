@@ -261,7 +261,7 @@ describe('how far under his body he is drawn', () => {
         body,
         outing: { limbs: undefined, pose: undefined, walking: false },
         held: false,
-        grip: undefined,
+        carrying: false,
         cigarette: 'lit',
         hold: undefined,
         climbing: undefined,
@@ -272,7 +272,7 @@ describe('how far under his body he is drawn', () => {
         expect(appearanceIn(situation).sink).toBe(12);
         for (const over of [
             { held: true },
-            { grip: 'carry' as const },
+            { carrying: true },
             { body: { ...body, hanging: true } },
             { body: { ...body, tumbling: true } },
             { body: { ...body, away: true } },

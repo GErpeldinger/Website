@@ -602,7 +602,6 @@ describe('the motor console', () => {
         ).toEqual([
             'carry',
             'discard',
-            'drag',
             'drop',
             'duck',
             'enter',
@@ -624,7 +623,6 @@ describe('the motor console', () => {
             'send',
             'stand',
             'stop',
-            'strain',
             'topple',
             'visit',
             'watch',

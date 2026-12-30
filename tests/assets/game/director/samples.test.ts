@@ -26,7 +26,6 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
     expect(Object.keys(requests).sort()).toEqual([
         'carry',
         'discard',
-        'drag',
         'drop',
         'duck',
         'enter',
@@ -48,7 +47,6 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'send',
         'stand',
         'stop',
-        'strain',
         'topple',
         'visit',
         'watch',

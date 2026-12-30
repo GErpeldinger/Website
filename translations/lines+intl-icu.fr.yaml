@@ -119,11 +119,6 @@ doneLetter:
 doneBow:
     - 'Merci, merci. Je suis là toute la semaine.'
     - 'Tu peux applaudir. Si, si.'
-heavy:
-    - 'Qui l’a fait en plomb, celui-là ?'
-    - 'Plie les genoux, qu’ils disaient.'
-onThree:
-    - 'À trois. Un, deux… Attends.'
 oneMissing:
     - 'Il en manque une. Je sais qui l’a.'
     - 'Garde-la, alors. Moi, j’ai fini.'

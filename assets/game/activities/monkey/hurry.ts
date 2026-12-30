@@ -1,7 +1,6 @@
 import { defineBehaviour } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
 import { ASK_LINES } from './rebuild/ask';
-import { HAUL_LINES } from './rebuild/haul';
 import { NUMBER_LINES } from './rebuild/numbers';
 import { open, STYLES } from './rebuild/opening';
 import { programmeFor } from './rebuild/programme';
@@ -25,7 +24,6 @@ export default defineBehaviour<MonkeyRequest>({
         ...ASK_LINES,
         ...NUMBER_LINES,
         ...Object.values(STYLES).map(({ line }) => line),
-        ...HAUL_LINES,
     ],
     *run(_context, act) {
         const programme = programmeFor(act.context());

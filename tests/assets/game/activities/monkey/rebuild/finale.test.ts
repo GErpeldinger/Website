@@ -81,25 +81,6 @@ describe('the forgotten letter', () => {
         ]);
     });
 
-    it('is the nearest to where the board goes, while the board is out', () => {
-        const board = piece(9, 0, {
-            homeX: 650,
-            heavy: true,
-            area: 60_000,
-            onFloor: true,
-        });
-        const loosePieces = [
-            light(0, 100),
-            light(1, 700),
-            light(3, 420),
-            board,
-        ];
-
-        expect(
-            forgotten('letter', knowing({ loosePieces, monkeyX: 690 })),
-        ).toEqual([loosePieces[1]]);
-    });
-
     it('is none for another ending, in zero gravity, or when no light piece is left', () => {
         const loosePieces = [light(0, 100)];
 

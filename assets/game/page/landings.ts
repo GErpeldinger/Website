@@ -3,7 +3,7 @@ import type { PieceSpec } from '../physics/world';
 import type { Measured } from './page';
 
 const DURATION = 180;
-// The most a side gives, in px: the same few pixels squash a letter and hardly move the board.
+// The most a side gives, in px: the same few pixels squash a letter and hardly move a long word.
 const SQUASH = 12;
 const MAX_DEPTH = 0.2;
 // How far apart two edges may be, in px, for a landing to be felt.

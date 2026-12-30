@@ -46,7 +46,6 @@ import { stopAll } from './ports/listening';
 import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
-import { measureBackdrop } from './page/backdrop';
 import { sneezes, thefts } from './ports/monkey_cigarette';
 import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
@@ -87,9 +86,6 @@ export interface Game {
     climb(to: readonly Point[], by?: string): void;
     // Where he can climb to from the floor and stay, on the page as it is now.
     readonly perches: readonly Perch[];
-    // Changes which elements are pieces, then measures the page again: at once while it is whole and
-    // still, or as soon as it is. A later call takes the place of one that waits.
-    reshape(change: () => void): void;
     // The background is there, with the places the monkey can go to, or gone: he falls from it.
     showScenery(shown: Scenery | undefined): void;
     stop(): void;
@@ -204,7 +200,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     let scenery: Scenery | undefined;
     // Measured when it is asked for, once the page or the picture has changed.
     let backdrop: Backdrop | undefined;
-    let reshaping: (() => void) | undefined;
     let cancelResize: (() => void) | undefined;
 
     // The monkey stands on the ground at `monkeyX`.
@@ -219,8 +214,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             random,
             calm,
             tall: !reducedMotion,
-            backdrop: (): Backdrop =>
-                (backdrop ??= measureBackdrop(root, scrollOffset(), scenery)),
+            backdrop: (): Backdrop => (backdrop ??= { roofs: scenery?.roofs }),
             smoked: (): CigaretteView | undefined => monkey.cigarette,
         });
         const body = world.addMonkey(monkeyX);
@@ -239,7 +233,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             tornado.step(scene.world.tornado());
             monkey.step(elapsed);
             shake.step(elapsed);
-            reshapeOnceWhole();
         },
         idle: (): boolean =>
             scene.world.resting && !shake.active && !resizing && !monkey.busy,
@@ -415,26 +408,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         backdrop = undefined;
     };
 
-    // What is in play would be lost with the old world, and the monkey starts anew on the floor: he
-    // would drop from a piece he stands on. In the background he keeps his place.
-    const whole = (): boolean =>
-        scene.monkey.grounded &&
-        (scene.monkey.onFloor || scene.monkey.away) &&
-        scene.world.monkeyFree &&
-        scene.world.cigaretteState === 'lit' &&
-        !scene.world.zeroGravity &&
-        scene.world.allHome() &&
-        !scene.world.holding &&
-        !scene.world.tornado() &&
-        scene.world.bombs().length === 0;
-    const reshapeOnceWhole = (): void => {
-        if (reshaping && whole()) {
-            reshaping();
-            reshaping = undefined;
-            remeasure();
-        }
-    };
-
     // The ground sits at the bottom of the scene (`svh`, so the toolbar of a phone never moves it):
     // measure again when a real resize changed the layout. Turned over, a phone says no resize, and may
     // only say later where its notch is: what changed is then known at the end of the delay.
@@ -503,9 +476,6 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         }),
         rebuild: live((wish) => {
             events.emit('rebuild.requested', wish);
-        }),
-        reshape: live((change) => {
-            reshaping = change;
         }),
         showScenery: live((shown) => {
             scenery = shown;

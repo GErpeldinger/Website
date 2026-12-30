@@ -8,7 +8,6 @@ import { bring, deliver } from './bring';
 import { askForIt, LOOK_MS, PATIENCE_MS } from './ask';
 import { deservesFinale, finaleFor, forgotten } from './finale';
 import { flick } from './flick';
-import { deservesStruggle, haul, haulOf } from './haul';
 import { nearest } from './near';
 import type { Programme } from './programme';
 import { RunningOrder } from './running_order';
@@ -27,7 +26,7 @@ export interface Pause {
 export interface Tidying {
     pace: Pace;
     // Plays the numbers of a show, where motion is welcome, rather than carrying each piece home, then
-    // the board and the finale.
+    // the finale.
     programme?: Programme;
     pause: (placed: number) => Pause | undefined;
     // How many pieces were away when he set to work, if some may have gone home since.
@@ -53,12 +52,11 @@ export function* tidy(
     let size = before;
     // Which of the pieces he brought home was the letter he flicked, if any.
     let flicked = -1;
-    // The numbers do not see what is left for the end.
-    const act = hiding(whole, (context) => [
-        ...(programme ? haulOf(context) : []),
-        ...(deservesFinale(size) ? forgotten(finale, context) : []),
-    ]);
-    // Of a rebuild that has a programme; the others have no order, and leave nothing for the end.
+    // The numbers do not see the letter left for the end.
+    const act = hiding(whole, (context) =>
+        deservesFinale(size) ? forgotten(finale, context) : [],
+    );
+    // Of a rebuild that has a programme; the others have no order.
     const showing = ({ reducedMotion }: Context): boolean =>
         reducedMotion === false;
 
@@ -108,20 +106,12 @@ export function* tidy(
         return yield* straighten(act, piece);
     }
 
-    // The board, then the forgotten letter.
+    // The forgotten letter.
     function* bringLast(piece: LoosePiece, context: Context): Steps<number> {
         if (tries.of(piece.id) >= SURE_AFTER) {
             return yield* sendOff([piece.id], context);
         }
-        const again = tries.of(piece.id) > 0;
         tries.add([piece.id]);
-        if (!piece.light) {
-            const held =
-                showing(context) && deservesStruggle(size) && !again
-                    ? yield* haul(whole, piece, size)
-                    : yield { type: 'carry', piece: piece.id, pace };
-            return held === 'failed' ? 0 : yield* deliver(act, piece.id, pace);
-        }
         if ((yield* flick(whole, piece)) === 'failed') {
             return 0;
         }
@@ -132,8 +122,8 @@ export function* tidy(
     let placed = 0;
     let waited = 0;
 
-    // What he can bring home now, if anything: what is in his hands, a number, or what is left for the
-    // end. `context` hides that from the numbers, and `all` does not.
+    // What he can bring home now, if anything: what is in his hands, a number, or the letter left for
+    // the end. `context` hides it from the numbers, and `all` does not.
     const nextTrip = (
         all: Context,
         context: Context,
@@ -153,10 +143,7 @@ export function* tidy(
         if (turned) {
             return setRight(turned, all);
         }
-        const [last] = [
-            ...tries.least(haulOf(all)),
-            ...tries.least(all.loosePieces ?? []),
-        ];
+        const [last] = tries.least(all.loosePieces ?? []);
         return last && bringLast(last, context);
     };
 

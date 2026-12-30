@@ -1,4 +1,4 @@
-import type { Finale, Gag, Point, RebuildWish } from '../events/game_events';
+import type { Finale, Point, RebuildWish } from '../events/game_events';
 import type { Game } from '../game';
 import { catchFlying } from './catch';
 import { climbs, type ClimbGame } from './climbs';
@@ -107,7 +107,7 @@ const knockOff = (
     return refusal;
 };
 
-// Heavy pieces in front of him, on a whole page, and his cigarette beyond them. `first` comes before
+// Pieces in front of him, on a whole page, and his cigarette beyond them. `first` comes before
 // he loses it.
 const blockIt =
     (first?: (game: ScenarioGame) => void): Scenario['run'] =>
@@ -181,12 +181,12 @@ const physical = (): HTMLElement[] => [
 ];
 
 // Which pieces stay broken: a piece's id is its place among the `count` physics elements of the page.
-type Loose = (id: number, count: number) => boolean;
+type Loose = (id: number) => boolean;
 
 // Puts every piece back, but the loose ones.
 const putBack = (game: ScenarioGame, loose: Loose): void => {
-    physical().forEach((_, id, { length }) => {
-        if (!loose(id, length)) {
+    physical().forEach((_, id) => {
+        if (!loose(id)) {
             game.restore(id);
         }
     });
@@ -218,21 +218,6 @@ const finales: Record<Finale, string> = {
 // The first pieces of the name.
 const FEW = 6;
 const few: Loose = (id) => id < FEW;
-
-const gags: Record<Gag, string> = {
-    drag: 'he drags it',
-    fail: 'he heaves it and fails',
-    count: 'he counts to three',
-};
-
-// The board is the last piece of the page, and falls under its home: the hand pulls it aside, for
-// him to have it to drag back.
-const pullAside = (): void => {
-    const board = physical().at(-1);
-    if (board) {
-        moveBy(board, { x: -10, y: -4 }, 30);
-    }
-};
 
 // A dot of the name lands on what lies under it, and rolls only from the floor: they fall together, the hand
 // drags it off them, and the rest goes home before he starts.
@@ -378,15 +363,6 @@ export const scenarios: readonly Scenario[] = [
             });
         },
     },
-    ...(Object.keys(gags) as Gag[]).map((gag) => ({
-        label: `The board: ${gags[gag]}`,
-        note: 'Without the hologram, which projects the board: breaks the board and five pieces, and struggles in full, however few they are.',
-        run: rehearse(
-            { gag },
-            (id, count) => id < FEW - 1 || id === count - 1,
-            gag === 'drag' ? pullAside : undefined,
-        ),
-    })),
     ...(Object.keys(finales) as Finale[]).map((finale) => ({
         label: `Finale: ${finales[finale]}`,
         note: 'Breaks six pieces, and plays it once he has put them back.',

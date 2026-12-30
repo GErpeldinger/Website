@@ -10,7 +10,6 @@ export interface LoosePiece {
     readonly ofName: boolean;
     // He can throw it.
     readonly light: boolean;
-    readonly heavy: boolean;
     // How big it is, in square px.
     readonly area: number;
     // It rolls.

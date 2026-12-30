@@ -292,7 +292,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 body: body(),
                 outing,
                 held: world().monkeyHeld,
-                grip: hands.grip,
+                carrying: hands.pieces.length > 0,
                 cigarette: world().cigaretteState,
                 hold: world().holdAt,
                 climbing: world().climb.shown,

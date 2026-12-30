@@ -44,13 +44,10 @@ describe('passing through the loose pieces', () => {
         },
     );
 
-    it.each<MonkeyRequest>([
-        { type: 'strain', piece: 1, lifts: 1, angle: 0.1, ms: 300 },
-        { type: 'drag', piece: 1 },
-    ])('does so on the way to a $type, and stops dead if cut', (request) => {
+    it('does so on the way to a carry, and stops dead if cut', () => {
         const harness = oneLoose();
 
-        const { task } = harness.ask(request);
+        const { task } = harness.ask({ type: 'carry', piece: 1 });
         harness.frame(5);
         expect(solid(harness.monkey)).toBe(false);
         expect(harness.monkey.destination).toBeDefined();
@@ -176,7 +173,7 @@ describe('from a roof of the picture', () => {
     const onRoof = (): Harness => {
         const harness = setup({
             monkeyAt: 200,
-            backdrop: () => ({ roofs: ROOFS, texts: [] }),
+            backdrop: () => ({ roofs: ROOFS }),
         });
         const { climb } = harness.world;
         const roof = climb.perches.find(({ far }) => far === true);

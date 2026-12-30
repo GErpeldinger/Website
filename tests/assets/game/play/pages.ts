@@ -73,8 +73,6 @@ export const pageOf = (size: string, picture = true): Page => {
         ),
         backdrop: {
             ...(picture && pictureOn({ width, height, ground: floor, low })),
-            // The page has no text but its pieces.
-            texts: [],
         },
     };
 };

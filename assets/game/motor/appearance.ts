@@ -9,7 +9,6 @@ import type {
     Pace,
     Pose,
 } from '../ports/monkey';
-import type { Grip } from './hands';
 import type { Outing } from './outing';
 import type { Overlay } from './overlays';
 
@@ -70,8 +69,8 @@ export interface Situation {
     outing: Pick<Outing, 'limbs' | 'pose' | 'walking'>;
     // The visitor has him in hand.
     held: boolean;
-    // How he holds the piece in his hands, if there is one.
-    grip: Grip | undefined;
+    // He has a piece in his hands.
+    carrying: boolean;
     cigarette: CigaretteState;
     // Where his hands hold the page.
     hold: Point | undefined;
@@ -90,7 +89,7 @@ const poseIn = ({
     overlay,
     body,
     outing,
-    grip,
+    carrying,
     climbing,
 }: Situation): Pose => {
     if (outing.pose) {
@@ -110,8 +109,8 @@ const poseIn = ({
         return stance.pose;
     }
     // A line's gesture would leave what he carries in the air, unheld.
-    if (grip && !body.tumbling) {
-        return grip;
+    if (carrying && !body.tumbling) {
+        return 'carry';
     }
     const own = perched ? 'stand' : stance.pose;
     return overlay.pose ?? (body.tumbling ? 'tumble' : own);
@@ -130,7 +129,7 @@ const fromHim = ({ position, angle }: Situation['body'], at: Point): Point => {
 const sinkIn = ({
     body,
     held,
-    grip,
+    carrying,
     climbing,
     sink,
 }: Situation): number | undefined => {
@@ -138,7 +137,7 @@ const sinkIn = ({
         return climbing.posture.sink;
     }
     const stands = !held && !body.hanging && !body.tumbling && !body.away;
-    return stands && !body.flying && !body.onFloor && !grip
+    return stands && !body.flying && !body.onFloor && !carrying
         ? sink()
         : undefined;
 };

@@ -2,7 +2,7 @@ import type { CigaretteLoss, ExitSide, Point } from '../events/game_events';
 import type { RestPose } from './scenery';
 
 // How the monkey looks, written by the Motor onto the art (`look`) as data attributes. `carry`,
-// `strain`, `drag`, `tumble`, `fly`, `hang`, `climb`, `pullup` and `shin` follow the body, and `sit` the place he
+// `tumble`, `fly`, `hang`, `climb`, `pullup` and `shin` follow the body, and `sit` the place he
 // rests at; a behaviour chooses the others. Walking is not a pose: it is the legs, whatever the upper body does.
 export type Pose =
     | 'stand'
@@ -24,8 +24,6 @@ export type Pose =
     // Seated on the edge of what he stands on.
     | 'perch'
     | 'carry'
-    | 'strain'
-    | 'drag'
     | 'tumble'
     | 'fly'
     | 'hang'
@@ -37,16 +35,7 @@ export type Pose =
     | RestPose;
 export type ChosenPose = Exclude<
     Pose,
-    | 'carry'
-    | 'strain'
-    | 'drag'
-    | 'tumble'
-    | 'fly'
-    | 'hang'
-    | 'climb'
-    | 'pullup'
-    | 'shin'
-    | RestPose
+    'carry' | 'tumble' | 'fly' | 'hang' | 'climb' | 'pullup' | 'shin' | RestPose
 >;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
@@ -129,19 +118,6 @@ export type MonkeyRequest =
     // Walks, carrying, to the piece's home and puts it back there. It answers `done`, his hands
     // free, before the piece is restored and `item.restored` is heard: it is still taken then.
     | { type: 'place'; piece: number; pace?: Pace }
-    // Walks to a loose piece, lifts its near edge `lifts` times by `angle` radians in `ms`, and lets it
-    // fall back. Cut short, it falls from where it is.
-    | {
-          type: 'strain';
-          piece: number;
-          lifts: number;
-          angle: number;
-          ms: number;
-          pace?: Pace;
-      }
-    // Runs to a loose piece and pulls it along the floor at `pace` until it is under its home: it is
-    // then in his hands, for `place`. Cut short, it stays where it is.
-    | { type: 'drag'; piece: number; pace?: Pace }
     // Sends pieces home, `gap` ms apart, each flying there by itself: those in his hands, or loose
     // ones from where they lie. `done` once the last has left, not landed; `failed` if none could.
     // `held`: only those still in his hands, and it is over once none is. `lean`: how they end at home,

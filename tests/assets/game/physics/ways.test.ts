@@ -215,7 +215,7 @@ describe('the way from the air', () => {
     });
 
     it('is never by a roof of the picture', () => {
-        const ways = new Ways([], [], PAGE, { roofs: ROOFS, texts: [] });
+        const ways = new Ways([], [], PAGE, { roofs: ROOFS });
         expect(ways.isNear({ x: 400, y: 380 })).toBe(false);
         expect(
             ways.find({ middle: { x: 400, y: 380 } }, 'down'),
@@ -309,7 +309,7 @@ describe('the way to what lies on the page', () => {
     });
 
     it('is never from a roof: that is far behind it', () => {
-        const ways = new Ways([], [], PAGE, { roofs: ROOFS, texts: [] });
+        const ways = new Ways([], [], PAGE, { roofs: ROOFS });
         expect(
             ways.find({ roof: BY_PIPE, part: 4 }, { reach: { x: 400, y: 380 } })
                 ?.steps[0]?.type,
@@ -532,7 +532,6 @@ describe('where he can stay with no hold to it', () => {
 describe('the way onto a roof of the picture', () => {
     const ways = new Ways([ledge(1, [100, 560, 200])], [], PAGE, {
         roofs: ROOFS,
-        texts: [],
     });
     // The middle of the first one, as it is seen on the page.
     const ON_BARN = { x: 433, y: 400 };
@@ -580,7 +579,6 @@ describe('the way onto a roof of the picture', () => {
                 eye: ROOFS.eye,
                 all: barn ? [barn, { ...barn, by: 'barn 2' }] : [],
             },
-            texts: [],
         });
         const after = (last?: string): unknown =>
             two

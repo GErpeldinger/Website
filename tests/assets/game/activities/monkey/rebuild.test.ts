@@ -241,45 +241,23 @@ describe('the monkey rebuilding', () => {
         ['rebuild', { rebuild, flee }, []],
         ['hurry', { hurry, flee }, ['monkey/lazy_rebuild']],
     ])(
-        'does not play a struggle again that a bomb cut short: what it broke goes first (%s)',
+        'goes for what a bomb broke before the piece it kept him from (%s)',
         (_name, modules, running) => {
-            const board = piece(9, 0, {
-                heavy: true,
-                area: 60_000,
-                onFloor: true,
-            });
             const context: LiveContext = {
                 pageWidth: 1000,
                 monkeyX: 0,
-                reducedMotion: false,
+                reducedMotion: true,
                 running,
-                loosePieces: [board, ...pieces(1, 2, 3, 4, 5)],
+                loosePieces: pieces(100),
             };
-            const { events, motor, log } = stage(modules, { context });
-            events.emit('rebuild.requested', { gag: 'count' });
-            // His face for the show, then the pieces.
-            motor.finish();
-            motor.finish();
-            context.loosePieces = [board];
-            motor.finish();
-            expect(motor.requests.at(-1)).toMatchObject({ type: 'strain' });
+            const { events, motor } = stage(modules, { context });
+            events.emit('rebuild.requested', {});
+            expect(motor.requests.at(-1)).toEqual(carry(0));
 
             events.emit('bomb.placed', { id: 1, at: { x: 300, y: 700 } });
-            context.loosePieces = [board, piece(3, 900)];
+            context.loosePieces = pieces(100, 900);
             motor.finish();
-
-            expect(motor.requests.at(-1)).toMatchObject({
-                type: 'carry',
-                piece: 3,
-            });
-            motor.finish();
-            context.loosePieces = [board];
-            motor.finish();
-            expect(motor.requests.at(-1)).toMatchObject({
-                type: 'carry',
-                piece: 9,
-            });
-            expect(log.filter((line) => line === 'onThree')).toHaveLength(1);
+            expect(motor.requests.at(-1)).toEqual(carry(1));
         },
     );
 

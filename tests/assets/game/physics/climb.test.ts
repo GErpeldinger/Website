@@ -571,11 +571,11 @@ describe('what he can climb', () => {
     });
 
     it('is worked out again when the picture has changed', () => {
-        let backdrop = { texts: [] };
+        let backdrop = {};
         const { world } = climber({ backdrop: () => backdrop });
         const { version } = world.climb;
         expect(world.climb.version).toBe(version);
-        backdrop = { texts: [] };
+        backdrop = {};
         expect(world.climb.version).toBe(version + 1);
     });
 
@@ -688,7 +688,7 @@ describe('what he can climb', () => {
 
 describe('a way onto a roof', () => {
     const inPicture = (): Climbs =>
-        climber({ backdrop: () => ({ roofs: ROOFS, texts: [] }) });
+        climber({ backdrop: () => ({ roofs: ROOFS }) });
 
     it('says what he steps on, part by part', () => {
         const { world, events } = inPicture();

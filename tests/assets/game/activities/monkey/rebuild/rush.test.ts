@@ -5,13 +5,6 @@ import { piece } from '../stage';
 
 const letter = (id: number, x: number): ReturnType<typeof piece> =>
     piece(id, x, { light: true });
-const board = piece(9, 300, {
-    homeX: 100,
-    heavy: true,
-    area: 50_000,
-    onFloor: true,
-});
-
 // The rush, answered step by step, and the `first` of them.
 const script = (
     fields: Changing,
@@ -187,49 +180,10 @@ describe('what is left of a rebuild, in a rush', () => {
         expect(run.next({ carrying: [] })).toMatchObject({ type: 'jump' });
     });
 
-    it('ends with the board, in short: strained at once, never dragged, never thrown', () => {
-        const run = script({
-            loosePieces: [board, piece(1, 500)],
-            seed: 0,
-        });
-        expect(run.first).toMatchObject({ type: 'carry', piece: 1 });
-        expect(run.next({ loosePieces: [board] }, 'failed')).toMatchObject({
-            type: 'strain',
-            piece: 9,
-            pace: 'run',
-        });
-        // No pause.
-        expect(run.next()).toEqual({ type: 'carry', piece: 9, pace: 'run' });
-        expect(run.next()).toEqual({ type: 'place', piece: 9, pace: 'run' });
-        expect(run.next({ loosePieces: [] })).toBe('end');
-    });
-
-    it('never drags the board, whatever the draw', () => {
-        for (let turn = 1; turn <= 6; turn++) {
-            const { first } = script({
-                loosePieces: [board],
-                seed: 0.5,
-                starts: { 'monkey/rebuild': turn },
-            });
-
-            expect(first).toMatchObject({ type: 'strain' });
-        }
-    });
-
-    it('leaves the board after two tries, and drops it if it does not fit', () => {
-        const run = script({ loosePieces: [board] });
-        expect(run.next({}, 'failed')).toMatchObject({ type: 'strain' });
-        run.next();
-        expect(run.next()).toMatchObject({ type: 'place' });
-        expect(run.next({}, 'failed')).toEqual({ type: 'drop' });
-
-        expect(run.next()).toBe('end');
-    });
-
-    it('sends everything from where it lies where nothing weighs, the board included', () => {
+    it('sends everything from where it lies where nothing weighs, the heavy ones included', () => {
         const run = script({
             zeroGravity: true,
-            loosePieces: [board, letter(1, 500), piece(2, 450)],
+            loosePieces: [piece(9, 300), letter(1, 500), piece(2, 450)],
         });
         expect(run.first).toEqual({ type: 'pose', pose: 'flick', ms: 200 });
 

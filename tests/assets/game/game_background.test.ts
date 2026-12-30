@@ -20,6 +20,7 @@ import {
     play,
     type Playing,
 } from './game_fixture';
+import { ROOFS } from './physics/roofs';
 
 // A bench over the ground at (300, 700), where he is half his size.
 const benchAt = (x: number, y = 700): Scenery => ({
@@ -142,6 +143,15 @@ describe('the background', () => {
 
         expect(heard('item.grabbed')).toHaveLength(1);
         expect(heard('monkey.grabbed')).toHaveLength(0);
+    });
+
+    it('gives him its roofs to stay on, as long as it is there', () => {
+        const { game } = play();
+        const without = game.perches;
+        game.showScenery({ ...benchAt(300), roofs: ROOFS });
+        expect(game.perches.length).toBeGreaterThan(without.length);
+        game.showScenery(undefined);
+        expect(game.perches).toEqual(without);
     });
 
     it('is no longer shown to a stopped game', () => {

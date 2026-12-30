@@ -164,7 +164,7 @@ export class Ways {
         ledges: readonly Ledge[],
         solid: readonly Pick<Ledge, 'body'>[],
         bounds: Bounds,
-        backdrop: Backdrop = { texts: [] },
+        backdrop: Backdrop = {},
         version = 0,
     ) {
         const { edges, road, rails } = edgesOf(ledges, solid, bounds, backdrop);

@@ -19,7 +19,6 @@ export const asLoose = (piece: Piece, floor: number): LoosePiece => {
         letter: kind === 'letter',
         ofName,
         light: traits.weight === 'light',
-        heavy: traits.weight === 'heavy',
         area: body.area,
         round: traits.round,
         onFloor: isOnFloor(body.bounds.max.y, floor),

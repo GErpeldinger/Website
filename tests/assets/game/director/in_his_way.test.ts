@@ -81,9 +81,7 @@ describe('laying pieces in his way', () => {
         screen(300);
         stage(150);
         const knockOff = vi.fn();
-        expect(blockHisWay(knockOff)).toBe(
-            'Nothing heavy enough fits beside him here.',
-        );
+        expect(blockHisWay(knockOff)).toBe('No piece fits beside him here.');
         frames.step(50);
         expect(seen).toEqual([]);
         expect(knockOff).not.toHaveBeenCalled();

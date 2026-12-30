@@ -446,15 +446,12 @@
         pointer-events: none;
     }
 
-    /* The board is too much for him, or a letter is not where it should be: teeth clenched, whatever the
-       mood. */
-    .monkey:is([data-pose='strain'], [data-pose='drag'], [data-pose='swat'])
-        .mouth {
+    /* A letter is not where it should be: teeth clenched, whatever the mood. */
+    .monkey[data-pose='swat'] .mouth {
         display: none;
     }
 
-    .monkey:is([data-pose='strain'], [data-pose='drag'], [data-pose='swat'])
-        .mouth-cross {
+    .monkey[data-pose='swat'] .mouth-cross {
         display: block;
     }
 
@@ -496,50 +493,6 @@
 
     .monkey[data-pose='whistle'] .arm-l .fore {
         transform: rotate(-84deg);
-    }
-
-    /* Straining at its edge: bent over it, knees apart, both arms down at it. */
-    .monkey[data-pose='strain'] .pose {
-        transform-origin: 28px 58px;
-        transform: rotate(16deg);
-    }
-
-    .monkey[data-pose='strain'] .leg-a {
-        transform-origin: 22px 57px;
-        transform: rotate(4deg);
-    }
-
-    .monkey[data-pose='strain'] .leg-b {
-        transform-origin: 34px 57px;
-        transform: rotate(-34deg);
-    }
-
-    .monkey[data-pose='strain'] .arm-r .upper {
-        transform: rotate(-62deg);
-    }
-
-    .monkey[data-pose='strain'] .arm-l .upper {
-        transform: rotate(-74deg);
-    }
-
-    /* Pulling it behind him: leaning away from it, both arms held back by it. */
-    .monkey[data-pose='drag'] .pose {
-        transform-origin: 28px 58px;
-        transform: rotate(20deg);
-    }
-
-    .monkey[data-pose='drag'] .leg-a,
-    .monkey[data-pose='drag'] .leg-b {
-        transform-origin: 28px 58px;
-        transform: rotate(-20deg);
-    }
-
-    .monkey[data-pose='drag'] .arm-r .upper {
-        transform: rotate(44deg);
-    }
-
-    .monkey[data-pose='drag'] .arm-l .upper {
-        transform: rotate(58deg);
     }
 
     /* Hanging: his hands are where the body holds the edge, both arms straight up. The rest of him is dead
@@ -824,16 +777,6 @@
 
         .monkey[data-pose='whistle'] .tune path:nth-child(3) {
             animation-delay: 120ms;
-        }
-
-        /* Straining: he shakes with it. */
-        .monkey[data-pose='strain'] .pose {
-            animation: monkey-strain 120ms linear infinite;
-        }
-
-        /* Pulling: he throws himself forward at each step. */
-        .monkey[data-pose='drag'] .pose {
-            animation: monkey-haul 520ms ease-in-out infinite;
         }
 
         /* A bow, once: down, held, and up again. */
@@ -1457,28 +1400,6 @@
         48%,
         72% {
             transform: rotate(-3deg) translateY(0.5px);
-        }
-    }
-
-    @keyframes monkey-strain {
-        0%,
-        100% {
-            transform: translateX(-0.7px) rotate(16deg);
-        }
-
-        50% {
-            transform: translateX(0.7px) rotate(17.5deg);
-        }
-    }
-
-    @keyframes monkey-haul {
-        0%,
-        100% {
-            transform: rotate(15deg);
-        }
-
-        50% {
-            transform: rotate(26deg);
         }
     }
 

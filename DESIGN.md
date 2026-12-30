@@ -311,7 +311,7 @@ The visitor's remote: signs and words painted on the road, with no box around th
 
 ### The speech bubble
 
-The monkey's voice. A Chalk bubble with Workshop Night text, 15 px bold, 12px corners, at most 240 px wide. It is always in the page and empty when he is silent, fading in over 120 ms (no fade under reduced motion).
+The monkey's voice. A Chalk bubble with Workshop Night text, 15 px bold, 12px corners, at most 240 px wide. It is always in the page and empty when he is silent, fading in over 120 ms (no fade under reduced motion). A line stays 3.2 s, a long one 60 ms a character.
 
 ### The monkey
 

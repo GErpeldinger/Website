@@ -3,6 +3,7 @@
 # {kind, select, ...}. Reactions and behaviours name a key; a test checks that it exists in both
 # languages (docs/architecture.md, The behaviour engine). A key that ends in a number is only
 # valid as a list item (`grab.0`, `grab.1`): `level.2: x` would read as a variant of `level`.
+hello: 'Lui, il construit des trucs avec de l’IA. Moi, je les répare. Vas-y, casse quelque chose.'
 grab:
     - 'Hé ! Tu fais quoi avec ça ?'
     - 'Repose ça.'

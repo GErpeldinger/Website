@@ -231,12 +231,12 @@ describe('what he says', () => {
         expect(monkey.look.element.dataset.pose).toBe('stand');
     });
 
-    it('talks no longer than the bubble stays', () => {
+    it('is done talking before the bubble of a long line goes', () => {
         const { monkey, say, wait } = setup();
 
         say('x'.repeat(200));
 
-        wait(3199);
+        wait(8599);
         expect(monkey.look.element.dataset.pose).toBe('talk');
         wait(1);
         expect(monkey.look.element.dataset.pose).toBe('stand');

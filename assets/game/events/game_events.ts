@@ -189,6 +189,8 @@ export interface GameEvents {
     // The director panel sends the monkey up to the first of these points he has a way to, onto a roof by the one
     // that is said.
     'climb.wished': { to: readonly Point[]; by?: string | undefined };
+    // The game has started on a page that has just been opened: once, and not when it is measured again.
+    'visitor.arrived': undefined;
     // The visitor has touched nothing for a while: the monkey may tidy up on his own.
     'visitor.idle': undefined;
     // The Brain started a behaviour; `resumed` when an interrupted activity went on.

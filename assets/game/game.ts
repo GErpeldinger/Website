@@ -264,6 +264,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     });
     engine.attach('monkey', monkey.motor, { speaks: true });
     monkey.step(0);
+    events.emit('visitor.arrived', undefined);
     // The Brain's idle timer is on the game clock: the loop runs once, then sleeps to that timer.
     wake();
 

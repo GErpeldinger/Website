@@ -6,7 +6,11 @@ import type {
     GameEvents,
     Point,
 } from '../../../../assets/game/events/game_events';
-import { LINE_TIME, Voice } from '../../../../assets/game/voice/voice';
+import {
+    LINE_TIME,
+    lineTime,
+    Voice,
+} from '../../../../assets/game/voice/voice';
 import { pass } from '../clock/pass';
 import { bubbleIn } from './bubble';
 
@@ -102,6 +106,18 @@ describe('the bubble', () => {
         expect(LINE_TIME).toBe(3200);
         expect(bubble().dataset.state).toBe('hidden');
         expect(bubble().textContent).toBe('');
+    });
+
+    it('stays longer for a long line: 60 ms a character', () => {
+        const { bubble, say, wait } = setup();
+        expect(lineTime('x'.repeat(53))).toBe(LINE_TIME);
+        expect(lineTime('x'.repeat(54))).toBe(3240);
+        say('x'.repeat(90));
+
+        wait(5399);
+        expect(bubble().dataset.state).toBe('shown');
+        wait(1);
+        expect(bubble().dataset.state).toBe('hidden');
     });
 
     it('gives way to the next line, which gets its whole time', () => {

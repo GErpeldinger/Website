@@ -18,8 +18,12 @@ export interface VoiceOptions {
     viewport: () => Box;
 }
 
-// How long a line stays up, in ms of game time (the prototype's).
+// How long a line stays up at least, in ms of game time (the prototype's), and what a long one takes
+// to read, a character.
 export const LINE_TIME = 3200;
+const READ_TIME = 60;
+export const lineTime = (text: string): number =>
+    Math.max(LINE_TIME, READ_TIME * text.length);
 // Between the speaker's centre and the bubble's bottom edge, and from the viewport's edges.
 const ABOVE = 58;
 const MARGIN = 8;
@@ -31,8 +35,8 @@ const UNDER = 56;
 const clamp = (value: number, min: number, max: number): number =>
     Math.max(min, Math.min(max, value));
 
-// The speech bubble: one at a time, clear of the speaker's face and kept inside the viewport, gone after
-// 3.2 s. The element is in the page from the start and only its text changes, so that a screen
+// The speech bubble: one at a time, clear of the speaker's face and kept inside the viewport, gone once
+// it has been read. The element is in the page from the start and only its text changes, so that a screen
 // reader (`role="status"`, polite) announces each line as it arrives.
 export class Voice {
     readonly #options: VoiceOptions;
@@ -128,7 +132,7 @@ export class Voice {
         } else {
             this.#show(text);
         }
-        this.#cancelHide = this.#options.clock.after(LINE_TIME, () => {
+        this.#cancelHide = this.#options.clock.after(lineTime(text), () => {
             this.#hide();
         });
     }

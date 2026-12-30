@@ -73,6 +73,26 @@ describe('the monkey', () => {
         expect(select('#scene > .bubble').textContent).toBe('Hello there');
     });
 
+    it('is told once that a visitor has come', () => {
+        const heard: string[] = [];
+        const listen: Behaviour = {
+            id: 'monkey/listen',
+            actor: 'monkey',
+            kind: 'line',
+            priority: 0,
+            triggers: ['visitor.arrived'],
+            canStart: () => true,
+            // eslint-disable-next-line require-yield
+            *run(): Run {
+                heard.push('arrived');
+            },
+        };
+
+        play({ behaviours: [listen] });
+
+        expect(heard).toEqual(['arrived']);
+    });
+
     it('takes part in the engine whatever the registry found', () => {
         const { game } = play();
 

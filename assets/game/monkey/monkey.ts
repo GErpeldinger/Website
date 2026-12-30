@@ -13,7 +13,7 @@ import {
     type PhysicsWorld,
 } from '../physics/world';
 import type { Scenery } from '../ports/scenery';
-import { Voice, LINE_TIME } from '../voice/voice';
+import { Voice } from '../voice/voice';
 
 export interface MonkeyOptions {
     // The scene: the picture and the bubble go into it, outside the content the shake moves.
@@ -41,9 +41,8 @@ export interface MonkeyOptions {
 // Half of the least a finger can aim at, in px.
 const FINGER = 22;
 
-// The talk lasts with the line, never past its bubble.
-const talkTime = (text: string): number =>
-    Math.min(LINE_TIME, 600 + 40 * text.length);
+// The talk lasts with the line, always less than its bubble (`lineTime`).
+const talkTime = (text: string): number => 600 + 40 * text.length;
 
 // The monkey as a whole: his picture (Look), his bubble (Voice) and his body's driver (Motor),
 // wired to each other and to the page. What he does is the Brain's: this only gives it a body.

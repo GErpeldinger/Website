@@ -917,6 +917,23 @@ describe('up on a piece', () => {
         expect(s.asked()).toEqual(walk(600));
     });
 
+    it('has 12 s once he is out of the picture, however long the way down from a roof was', () => {
+        const s = searching({
+            inBackground: true,
+            onFloor: false,
+            monkeyTop: 300,
+        });
+        expect(s.asked()).toEqual(walk(600));
+        s.advance(11_500);
+        expect(s.next({ inBackground: false, onFloor: true })).toEqual(
+            walk(600),
+        );
+        s.advance(11_999);
+        expect(s.next({}, 'failed')).toMatchObject({ type: 'go' });
+        s.advance(1);
+        expect(s.next()).toEqual({ type: 'discard' });
+    });
+
     it('swims after one that floats', () => {
         const { next } = looked({
             ...up,

@@ -1,7 +1,7 @@
 import { MONKEY_HEIGHT } from '../physics/bodies';
 import { ARRIVED, type MonkeyBody } from '../physics/monkey_body';
 import { WALL_MARGIN, type Pace } from '../ports/monkey';
-import { ARM, isLevel } from '../ports/monkey_cigarette';
+import { ARM, isAtArm, isLevel } from '../ports/monkey_cigarette';
 import type { Outcome } from '../ports/motor';
 import { journey } from './journey';
 import { hang } from './hanging';
@@ -34,6 +34,12 @@ export const retargets = (known: number, wanted: number): boolean =>
 const hasMoved = (from: Target, { x, y }: Target): boolean =>
     retargets(from.x, x) || (y !== undefined && retargets(from.y ?? y, y));
 
+type Goal = Target & { body: MonkeyBody };
+
+// The body is another one when the page was measured again: it starts over.
+const isSame = (from: Goal | undefined, to: Goal): boolean =>
+    from?.body === to.body && !hasMoved(from, to);
+
 // On his feet on top of the page, and not leaving it.
 const isUp = ({ world, body }: MoveContext): boolean => {
     const { grounded, isUp: high, leaving } = body();
@@ -62,17 +68,37 @@ const inPage = ({ world }: MoveContext, { x, y }: Target): Target => {
 };
 
 // Down to the floor hold by hold at a calm pace. In a hurry, or with no way, one level down: he hangs from
-// the edge under him if there is room for it, and lands on what comes next.
-function* climbDown(context: MoveContext, pace: Pace): Generator<void, void> {
-    if (pace === 'walk') {
-        yield* journey(context, () => 'down');
-    }
+// the edge under him if there is room for it, and lands on what comes next. Whether his way down, if he took
+// one, went well.
+function* climbDown(
+    context: MoveContext,
+    pace: Pace,
+): Generator<void, boolean> {
+    const isFine =
+        pace !== 'walk' || (yield* journey(context, () => 'down')) === 'done';
     if (context.world().edgeBelow) {
         yield* hang(context, HANG_MS);
     }
     // His hands took him from there already, or they are full.
     context.world().stepDown();
+    return isFine;
 }
+
+// `wary`, he goes down once more only if the last time went well: what caught him on his way would catch him again.
+const descents = (
+    context: MoveContext,
+    pace: Pace,
+    wary: boolean,
+): (() => Generator<void, boolean>) => {
+    let isCaught = false;
+    return function* () {
+        if (isCaught) {
+            return false;
+        }
+        isCaught = !(yield* climbDown(context, pace)) && wary;
+        return true;
+    };
+};
 
 // Walks to what `target` says, which may move, and ends once he is there. In zero gravity he
 // swims, to its `y` too (without one, at his height). Over it, up on the page, he goes down from edge to
@@ -81,12 +107,13 @@ export function* walkTo(
     context: MoveContext,
     target: () => Target | undefined,
     asked?: Pace,
-    stays = false,
+    { stays, wary }: { stays?: boolean; wary?: boolean } = {},
 ): Generator<void, Outcome> {
-    let goal: (Target & { body: MonkeyBody }) | undefined;
+    let goal: Goal | undefined;
     // Not a default of the parameter: the director's free JSON may hold a null.
     const pace = asked ?? 'walk';
     context.stance.pace = pace;
+    const goDown = descents(context, pace, wary === true);
     for (;;) {
         if (stays) {
             if (isOver(context, goal?.x)) {
@@ -94,7 +121,10 @@ export function* walkTo(
                 return 'done';
             }
         } else if (goesDown(context, pace, goal?.x)) {
-            yield* climbDown(context, pace);
+            if (!(yield* goDown())) {
+                context.body().halt();
+                return 'failed';
+            }
             goal = undefined;
         }
         const wanted = target();
@@ -104,10 +134,10 @@ export function* walkTo(
             return 'failed';
         }
         const { x, y } = inPage(context, wanted);
-        // The body is another one when the page was measured again: it starts over.
-        if (goal?.body !== body || hasMoved(goal, { x, y })) {
+        const next = { body, x, y };
+        if (!isSame(goal, next)) {
             body.goTo(x, SPEEDS[pace], y);
-            goal = { body, x, y };
+            goal = next;
         }
         if (body.blocked) {
             body.halt();
@@ -121,16 +151,16 @@ export function* walkTo(
     }
 }
 
-// His cigarette lies up there with him, at arm's length or behind him.
+// His cigarette lies up there with him, at arm's length or behind him. By his hands, only at arm's length: he
+// hangs on his way down too.
 const isAtHand = ({ world, body }: MoveContext): boolean => {
     const cigarette = world().cigarette();
-    const { grounded, heading, onFloor, position, top } = body();
-    if (
-        !cigarette ||
-        !grounded ||
-        onFloor ||
-        !isLevel(cigarette, { x: position.x, y: top })
-    ) {
+    const { grounded, hanging, heading, onFloor, position, top } = body();
+    const head = { x: position.x, y: top };
+    if (cigarette && hanging) {
+        return isAtArm(cigarette, head);
+    }
+    if (!cigarette || !grounded || onFloor || !isLevel(cigarette, head)) {
         return false;
     }
     const dx = cigarette.x - position.x;
@@ -148,8 +178,7 @@ const grabs = ({ world }: MoveContext): (() => boolean) => {
 };
 
 // The same walk, cut short once the visitor takes him, or his cigarette changes hands. To one that lies, also
-// once a loose piece is in his way (unless he goes `past` them), or he is where he can take it: hanging, or up
-// there with it.
+// once a loose piece is in his way (unless he goes `past` them), or he is where he can take it.
 export function* warily(
     context: MoveContext,
     walk: Generator<void, Outcome>,
@@ -162,9 +191,7 @@ export function* warily(
         !isGrabbed() &&
         world().cigaretteHeld === held &&
         (held ||
-            (!body().hanging &&
-                (past || world().inHisWay().length === 0) &&
-                !isAtHand(context)))
+            ((past || world().inHisWay().length === 0) && !isAtHand(context)))
     ) {
         const step = walk.next();
         if (step.done) {

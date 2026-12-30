@@ -384,6 +384,32 @@ describe('walking to a spot under what he stands on', () => {
         expect(Math.abs(monkey.position.x - end)).toBeLessThanOrEqual(ARRIVED);
     });
 
+    // With no way down, he goes a line at a time.
+    it.each([
+        ['stops at the next line when his way down failed, wary', true],
+        ['goes on down when it failed, if he is not', false],
+    ])('%s', (_, wary) => {
+        const harness = setup({
+            specs: [
+                spec(1, 500, 300, { width: 400 }),
+                spec(2, 500, 480, { width: 400 }),
+            ],
+        });
+        const { world, monkey, frame, carryOut } = harness;
+        put(monkey, { x: 500, y: 280 - 35 });
+        frame(30);
+        vi.spyOn(world.climb, 'way').mockReturnValue(undefined);
+        holdCigarette(harness, () => ({ x: 520, y: 690 }));
+        world.release({ x: 0, y: 0 });
+
+        const request = { type: 'go', to: { x: 500 } } as const;
+        expect(carryOut(wary ? { ...request, wary: true } : request)).toEqual([
+            wary ? 'failed' : 'done',
+        ]);
+        expect(monkey.onFloor).toBe(!wary);
+        expect(monkey.destination).toBeUndefined();
+    });
+
     it('leaves the loose piece he stands on too', () => {
         const harness = setup({
             specs: [
@@ -485,16 +511,23 @@ describe('walking to his cigarette, wary of what he meets', () => {
         expect(inHand).toEqual(['done']);
     });
 
-    it('ends as soon as he hangs from a piece, where it may lie', () => {
-        const { monkey, ask, frame } = setup();
-        const { outcomes } = ask(wary);
-        frame(10);
-        expect(outcomes).toEqual([]);
+    it('goes on as he hangs on his way down, and ends once he hangs within an arm of it', () => {
+        const harness = setup({ specs: [spec(1, 500, 300, { width: 400 })] });
+        const { world, monkey, ask, frame } = harness;
+        holdCigarette(harness, () => ({ x: 500, y: 262 }));
+        world.release({ x: 0, y: 0 });
+        frame(60);
+        const { x, y } = cigaretteAt(world);
+        const hangingAt = (away: number): readonly unknown[] => {
+            put(monkey, { x: x - away, y: y + 40 });
+            monkey.hang(true);
+            const { outcomes } = ask(wary);
+            frame();
+            return outcomes;
+        };
 
-        monkey.hang(true);
-        frame();
-
-        expect(outcomes).toEqual(['done']);
+        expect(hangingAt(61)).toEqual([]);
+        expect(hangingAt(60)).toEqual(['done']);
         expect(monkey.destination).toBeUndefined();
     });
 

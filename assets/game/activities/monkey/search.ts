@@ -80,11 +80,13 @@ const isHopeless = (seen: Sight, since: Sight): boolean =>
 
 const isLostUpThere = ({ up, outOfReach }: Sight): boolean => up && outOfReach;
 
-// It went from hand to hand, or in or out of his reach, or up on the page, or his way there came or went.
+// It went from hand to hand, or in or out of his reach, or up on the page, or his way there came or went. Or he
+// is out of the picture, where the way down from a roof is long.
 const hasChanged = (seen: Sight, since: Sight): boolean =>
     seen.held !== since.held ||
     seen.withheld !== since.withheld ||
     seen.up !== since.up ||
+    seen.away !== since.away ||
     isLostUpThere(seen) !== isLostUpThere(since);
 
 const takingOf = (seen: Sight, since: Sight): Taking | undefined => {

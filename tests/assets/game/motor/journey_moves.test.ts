@@ -520,6 +520,33 @@ describe('how long it may take', () => {
         expect(after(1499, 5)).toBe('stays');
         expect(after(1500, 5)).toBe('lost: too long');
     });
+
+    // He drops, climbs back up, and is told to drop again, from this far.
+    const again = (x: number, y = 0): string[] => {
+        const { climb, him, trip, log } = setup();
+        climb.ways = [way([drop]), way([rise, drop])];
+        const { frames } = trip();
+        frames(2);
+        him.position = { x: 100 + x, y: 665 + y };
+        frames(5);
+        return log;
+    };
+
+    it('is too long once he drops where he already did, as what caught him would again', () => {
+        const caught = ['drop', 'rise', 'stops', 'lost: too long'];
+        expect(again(0)).toEqual(caught);
+        expect(again(-6, 7)).toEqual(caught);
+        const passes = ['drop', 'rise', 'drop', 'stops', 'stays'];
+        expect(again(-6, 8)).toEqual(passes);
+        expect(again(8, 6)).toEqual(passes);
+    });
+
+    it('is no longer for a move he makes twice, but a drop', () => {
+        const { climb, trip, log } = setup();
+        climb.ways = [way([leap, leap])];
+        expect(trip().frames(5)).toBe('done');
+        expect(log).toEqual(['leap', 'leap', 'stops', 'stays']);
+    });
 });
 
 describe('what ends it', () => {

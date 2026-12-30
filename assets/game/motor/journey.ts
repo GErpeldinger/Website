@@ -21,6 +21,9 @@ const ELSEWHERE = 40;
 // He only changes his way for one this much shorter than what is left of it.
 const SHORTER = 0.75;
 
+// He lets go within this far of where he did before: the same drop, in px.
+const SAME_DROP = 10;
+
 type Step = Way['steps'][number];
 
 interface Trip {
@@ -193,6 +196,21 @@ class Plan {
     }
 }
 
+// Whether he drops from where he already did on this trip: a fallen piece caught him, and would again.
+const circles = (): ((step: Step, at: Point) => boolean) => {
+    const drops: Point[] = [];
+    return ({ type }, { x, y }) => {
+        if (type !== 'drop') {
+            return false;
+        }
+        const isAgain = drops.some(
+            (from) => Math.hypot(from.x - x, from.y - y) < SAME_DROP,
+        );
+        drops.push({ x, y });
+        return isAgain;
+    };
+};
+
 // Waits where he is until there is something to go for again.
 function* patience(
     { elapsed }: MoveContext,
@@ -253,6 +271,7 @@ function* travel(
     const { grounded, hanging, isUp } = body();
     const rises = grounded && isUp && !hanging;
     const plan = new Plan(trip, () => context.outing.roof);
+    const isAgain = circles();
     let left: number | undefined;
     let to: Goal | undefined;
     while (goesOn()) {
@@ -276,6 +295,9 @@ function* travel(
             if (!(yield* rising(context, rises, goesOn))) {
                 return 'taken';
             }
+        }
+        if (isAgain(step, body().position)) {
+            return 'too long';
         }
         const steps = moveOn(context, step, trip);
         let part = steps.next();

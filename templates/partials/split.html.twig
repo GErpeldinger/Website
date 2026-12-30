@@ -1,0 +1,4 @@
+{# Text whose words are each a piece, or come apart into letters where the game finds the room (assets/game/page/split.ts). #}
+{% for word in text|split(' ') %}
+    {{ include('partials/split_word.html.twig', {word: word}) }}{{ loop.last ? '' : ' ' }}
+{% endfor %}

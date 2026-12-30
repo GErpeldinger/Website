@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import smoke from '../../../assets/game/activities/monkey/smoke';
 import type { Outcome } from '../../../assets/game/ports/motor';
 import type { Spot } from '../../../assets/game/ports/scenery';
@@ -43,6 +43,38 @@ describe('starting', () => {
         expect(game.engine.clock.now()).toBe(5000);
         expect(monkey().dataset.pose).toBe('smoke');
         expect(byId('block').dataset.state).toBe('pinned');
+    });
+});
+
+describe('a word that comes apart', () => {
+    const word =
+        '<b data-split="block" data-physics="block"><span>w</span></b>';
+    const pieces = (): string[] =>
+        selectAll('b, b span').flatMap(({ dataset: { physics, state } }) =>
+            physics ? [`${physics} ${String(state)}`] : [],
+        );
+
+    it('is one piece or its letters by the size of the page, measured again with it', () => {
+        const { run, resize } = play({ more: word });
+        expect(pieces()).toEqual(['letter pinned']);
+
+        const { innerWidth } = window;
+        onTestFinished(() => {
+            window.innerWidth = innerWidth;
+        });
+        window.innerWidth = 700;
+        resize({ width: 700 });
+        run();
+
+        expect(pieces()).toEqual(['block pinned']);
+    });
+
+    it('is whole again once the game stops', () => {
+        const { game } = play({ more: word });
+
+        game.stop();
+
+        expect(pieces()).toEqual(['block undefined']);
     });
 });
 

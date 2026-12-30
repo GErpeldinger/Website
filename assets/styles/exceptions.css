@@ -1,8 +1,16 @@
 /* State, read from the data attributes the game writes. No state changes layout. */
 
 /* A transform ignores an inline box. */
-[data-physics='letter'] {
+[data-physics='letter'],
+[data-split] {
     display: inline-block;
+}
+
+/* A letter that may come out of its word is where it will be from the start (assets/game/page/split.ts). */
+@media (width > 860px) and (height > 500px) {
+    [data-split] > * {
+        display: inline-block;
+    }
 }
 
 /* Once the game runs: no text selection, and no callout under a finger that rests. */

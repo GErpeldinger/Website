@@ -75,6 +75,8 @@ interface PlayOptions extends Partial<GameOptions> {
     settle?: boolean;
     // The page has a sky, where the planes fly.
     sky?: boolean;
+    // What else is in the content.
+    more?: string;
 }
 
 // The game on a page 1000 px wide and 800 px high, with a block at (500, 300), a locked one at
@@ -83,6 +85,7 @@ export const play = ({
     width = 1000,
     settle = true,
     sky = false,
+    more = '',
     ...options
 }: PlayOptions = {}): Playing => {
     document.body.innerHTML = `<div id="scene">
@@ -93,6 +96,7 @@ export const play = ({
             <p id="locked" data-physics="block" data-grabbable="false">locked</p>
             <a id="link" href="#x" data-physics="link">link</a>
             <p id="plain">plain</p>
+            ${more}
         </main>
     </div>`;
     const size = { width, floor: 800 };

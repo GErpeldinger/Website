@@ -133,6 +133,18 @@ it('reads the name as real text, a span per letter', function (string $locale): 
         ->and(implode('', $letters))->toBe('GuillaumeErpeldinger');
 })->with(['fr', 'en']);
 
+it('writes the role a span per word and per letter, whose words are whole pieces for the script to split', function (string $locale, array $words, int $letters): void {
+    $role = homePage(static::createClient(), $locale)->filter('header [data-split]');
+
+    expect($role->each(static fn (Crawler $word): string => $word->text()))->toBe($words)
+        ->and($role->each(static fn (Crawler $word): bool => $word->attr('data-split') === $word->attr('data-physics')))->toBe([true, true])
+        ->and($role->filter('span > span')->each(static fn (Crawler $letter): int => mb_strlen($letter->text())))->toBe(array_fill(0, $letters, 1))
+        ->and($role->filter('span > [data-physics]')->count())->toBe(0);
+})->with([
+    'fr' => ['fr', ['Développeur', 'web'], 14],
+    'en' => ['en', ['Web', 'developer'], 12],
+]);
+
 it('shows every piece of content, in each language', function (string $locale, array $texts): void {
     $crawler = homePage(static::createClient(), $locale);
     $page = $crawler->filter('main')->text();
@@ -338,7 +350,7 @@ it('marks the letters, the links and the content blocks as bodies', function ():
 
     expect($crawler->filter('h1 [data-physics="letter"]')->count())->toBe(20)
         ->and($crawler->filter('nav a[data-physics="link"]')->count())->toBe(2)
-        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(5);
+        ->and($crawler->filter('main [data-physics="block"]')->count())->toBe(6);
 });
 
 it('marks no more text than the hologram can dim behind', function (string $locale): void {

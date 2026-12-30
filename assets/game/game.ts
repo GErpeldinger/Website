@@ -34,6 +34,7 @@ import { Landings } from './page/landings';
 import { LostCigarette } from './page/lost_cigarette';
 import { Scorches } from './page/scorches';
 import { Shake } from './page/shake';
+import { splitWords } from './page/split';
 import { Tornado } from './page/tornado';
 import type { MonkeyBody } from './physics/monkey_body';
 import { CIGARETTE, PhysicsWorld } from './physics/world';
@@ -208,6 +209,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
 
     // The monkey stands on the ground at `monkeyX`.
     const build = (monkeyX: number): Scene => {
+        splitWords(root);
         const scroll = scrollOffset();
         const measured = measurePieces(root, scroll);
         const bounds = measureBounds(scroll);
@@ -518,6 +520,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
             monkey.stop();
             scene.world.dispose();
             reset();
+            splitWords(root, false);
         },
     };
 };

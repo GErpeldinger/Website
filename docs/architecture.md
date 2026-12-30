@@ -12,13 +12,15 @@ The game is a layer on top. Elements opt in with `data-physics` attributes in Tw
 
 An element becomes a body with `data-physics`, and only then. The home page (`templates/home.html.twig`) uses:
 
-| `data-physics` | Used for                                              | Defaults (grabbable, hangable, breakable, weight) |
-| -------------- | ----------------------------------------------------- | ------------------------------------------------- |
-| `letter`       | One letter of the name, a span holding real text      | yes, yes, no, light                               |
-| `block`        | A box of content: greeting, role, photo, intro, board | yes, yes, no, heavy                               |
-| `link`         | A link of the navigation                              | yes, yes, no, medium                              |
+| `data-physics` | Used for                                                | Defaults (grabbable, hangable, breakable, weight) |
+| -------------- | ------------------------------------------------------- | ------------------------------------------------- |
+| `letter`       | One letter of the name or the role, a span of real text | yes, yes, no, light                               |
+| `block`        | A box of content: greeting, role, photo, intro, board   | yes, yes, no, heavy                               |
+| `link`         | A link of the navigation                                | yes, yes, no, medium                              |
 
-A property attribute overrides the kind's default, and only exists on an element that has `data-physics`: `data-grabbable`, `data-hangable` and `data-breakable` take `true` or `false`; `data-weight` takes a weight named in `kinds.json`; `data-shape` takes `round`, for a piece that can roll. The page sets `data-breakable="true"` on the photo, the intro and the board, `data-shape="round"` on the photo, and `data-weight="light"` on the greeting and the role. The engine takes its defaults from `assets/game/physics/kinds.json`, so a page states only its exceptions.
+A property attribute overrides the kind's default, and only exists on an element that has `data-physics`: `data-grabbable`, `data-hangable` and `data-breakable` take `true` or `false`; `data-weight` takes a weight named in `kinds.json`; `data-shape` takes `round`, for a piece that can roll. The page sets `data-breakable="true"` on the photo, the intro and the board, `data-shape="round"` on the photo, and `data-weight="light"` on the greeting and the words of the role. The engine takes its defaults from `assets/game/physics/kinds.json`, so a page states only its exceptions.
+
+A word of the role has `data-split` as well, with the kind it is when it is whole. On a page wider than 860 px and higher than 500 px, the game marks its letters instead of the word (`splitWords`, `page/split.ts`), before each measure: 14 more letters to throw where there is room, two words where they would be too small to take and too many for a phone. The server writes the words whole.
 
 Nesting: a body's children are not bodies unless they carry `data-physics` themselves. The board is one block, its counters are not bodies. `tests/Page/Controller/HomeControllerTest.php` fails on an unknown kind or property value, and on a property outside a body; the kinds and weights it accepts are read from `kinds.json`, and `kinds.test.ts` fails when this table stops matching it. A new kind is added to the JSON and to this table; a new property, to the test and this text.
 

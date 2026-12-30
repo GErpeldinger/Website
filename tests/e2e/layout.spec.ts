@@ -19,6 +19,10 @@ for (const path of pages) {
                         'main, main *, .dock, .dock *',
                     ),
                 ]
+                    // The name of a closed card is cut by it, and see-through.
+                    .filter((element) =>
+                        element.checkVisibility({ opacityProperty: true }),
+                    )
                     .filter((element) => {
                         const { left, right } = element.getBoundingClientRect();
                         return left < 0 || right > width;

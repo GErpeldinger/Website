@@ -55,7 +55,11 @@ const config: Config = {
                 //
                 // touch-action: older Safari lacks only some values and keeps its default.
                 // Grab cursors: iOS has no cursor to show.
+                //
+                // scripting media feature: a browser without it skips the block, and the cards
+                // still open when pointed at or focused.
                 ignore: [
+                    'css-media-scripting',
                     'css-clip-path',
                     'css-masks',
                     'css-nesting',

@@ -12,7 +12,13 @@
         <p class="role" data-quiet>{{ include('partials/split.html.twig', {text: 'home.role'|trans}) }}</p>
 
         {# What the power line shows keeps clear of them, and of what they may open to on each side. #}
-        <nav class="cards" aria-label="{{ 'home.links'|trans }}" data-clear="100">
+        <nav
+            class="cards"
+            aria-label="{{ 'home.links'|trans }}"
+            data-clear="100"
+            data-controller="cards"
+            data-action="pointerover->cards#point pointermove->cards#point pointerdown->cards#point pointerleave->cards#leave focusin->cards#focus focusout->cards#blur resize@window->cards#measure pageshow@window->cards#back"
+        >
             <ul>
                 {{ include('partials/card.html.twig', {href: 'https://www.linkedin.com/in/guillaumeerpeldinger/', icon: 'linkedin', label: 'LinkedIn'}) }}
                 {{ include('partials/card.html.twig', {href: 'https://github.com/GErpeldinger', icon: 'github', label: 'GitHub'}) }}

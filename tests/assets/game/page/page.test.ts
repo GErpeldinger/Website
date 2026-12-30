@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
     clearPlacement,
     hasMoved,
+    holdOn,
     measureBounds,
     measureViewport,
     measurePieces,
@@ -15,6 +16,7 @@ import {
     writePlacements,
 } from '../../../../assets/game/page/page';
 import * as inks from '../../../../assets/game/page/ink';
+import type { Point } from '../../../../assets/game/events/game_events';
 import { byId, rect, select } from '../dom';
 
 afterEach(() => {
@@ -248,6 +250,48 @@ describe('pieceAt', () => {
         expect(pieceAt(found, byId('text'))).toBe(0);
         expect(pieceAt(found, byId('plain'))).toBeUndefined();
         expect(pieceAt(found, null)).toBeUndefined();
+    });
+});
+
+describe('holdOn', () => {
+    // A card 40 px wide in the game, from 100, whose face goes from 20 to 140 on the screen.
+    const open = (state = 'pinned'): ReturnType<typeof measurePieces> => {
+        measured(
+            `<a data-physics="link"><i></i></a><b data-physics="letter">a</b>`,
+            { a: rect(100, 50, 40, 40), i: rect(20, 50, 120, 40) },
+        );
+        const pieces = measurePieces(document.body, { x: 7, y: 0 });
+        select('a').dataset.state = state;
+        return pieces;
+    };
+    const held = (x: number, pieces = open(), id = 0): Point =>
+        holdOn(pieces, id, { x, y: 60 }, { x: 7, y: 0 });
+
+    it('takes an open card by the nearest point of its place', () => {
+        expect(held(27)).toEqual({ x: 107, y: 60 });
+        expect(held(100)).toEqual({ x: 107, y: 60 });
+        expect(held(120)).toEqual({ x: 120, y: 60 });
+        expect(held(147, open())).toEqual({ x: 147, y: 60 });
+    });
+
+    it('takes it by its other side too', () => {
+        const pieces = open();
+        vi.spyOn(select('i'), 'getBoundingClientRect').mockReturnValue(
+            rect(100, 50, 120, 40),
+        );
+
+        expect(held(227, pieces)).toEqual({ x: 147, y: 60 });
+    });
+
+    it('leaves alone a press that is not on the face', () => {
+        expect(held(26)).toEqual({ x: 26, y: 60 });
+        expect(held(148)).toEqual({ x: 148, y: 60 });
+    });
+
+    it('leaves alone a loose card, a piece without a face and one that is gone', () => {
+        expect(held(50, open('loose'))).toEqual({ x: 50, y: 60 });
+        expect(held(50, open(), 1)).toEqual({ x: 50, y: 60 });
+        expect(held(50, open(), 9)).toEqual({ x: 50, y: 60 });
     });
 });
 

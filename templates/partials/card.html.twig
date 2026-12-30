@@ -1,4 +1,7 @@
-<li><a class="card" href="{{ href }}" data-physics="link">
-    {{ include('partials/icons/' ~ icon ~ '.html.twig') }}
-    <span class="u-visually-hidden">{{ label }}</span>
+{# The link keeps its size, which the game measures; its face opens over what is beside it (assets/cards/). #}
+<li><a class="card" href="{{ href }}" data-physics="link" data-cards-target="card">
+    <span class="card-face">
+        <span class="card-icon">{{ include('partials/icons/' ~ icon ~ '.html.twig') }}</span>
+        <span class="card-name">{{ label }}</span>
+    </span>
 </a></li>

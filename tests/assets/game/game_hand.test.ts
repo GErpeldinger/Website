@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { byId, click, lift, move, press, take } from './dom';
+import { byId, click, lift, move, press, rect, take } from './dom';
 import { dropBlock, moved, play } from './game_fixture';
 
 describe('grabbing and throwing', () => {
@@ -32,6 +32,22 @@ describe('grabbing and throwing', () => {
         expect(browser.pending).toBe(false);
         // It came to rest on the floor, the bottom of the page: below where it started.
         expect(moved(block).y).toBeGreaterThan(300);
+    });
+
+    it('takes a card by its open end, past what the game knows of it', () => {
+        const { heard, run } = play({
+            more: '<a id="card" data-physics="link"><i id="face"></i></a>',
+        });
+        // Measured at the start of the game as an empty box: a card of nothing, at the corner of the page.
+        byId('face').getBoundingClientRect = (): DOMRect => rect(0, 0, 150, 40);
+
+        press(byId('face'), { x: 140, y: 0, time: 0 });
+        move({ x: 160, y: 0, time: 8 });
+        expect(heard('item.grabbed')).toHaveLength(1);
+
+        run(60);
+        // Its place is in the hand, not where the end was.
+        expect(moved(byId('card')).x).toBeGreaterThan(130);
     });
 
     it('puts a piece down when it is let go gently', () => {

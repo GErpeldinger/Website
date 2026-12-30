@@ -1,8 +1,12 @@
-/* The links: three cards held as one holds a hand, each a little under the next. */
+/* The links: three cards held as one holds a hand, each a little under the next. Pointed at or focused, one opens
+   and shows its name (assets/cards/, which draws the row on the custom properties of each card). */
 .cards {
     position: absolute;
     top: var(--cards-y);
     left: var(--cards-x);
+
+    /* An open card stops there: accordion.ts reads it. */
+    scroll-margin-right: var(--cards-beside);
     translate: -50%;
 }
 
@@ -17,50 +21,146 @@
     margin-inline-start: var(--card-under);
 }
 
+/* A closed card, whatever its face does: its body in the game. Only the face takes a press. */
 .card {
-    display: grid;
-    place-items: center;
+    --face: var(--card-blue);
+    --tilt: var(--card-tilt-left);
+    --slide: 0;
+
+    position: relative;
+    display: block;
     width: var(--card-width);
     height: var(--touch-size);
     color: var(--card-ink);
-    background: var(--card-blue);
+    text-decoration: none;
+    pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.card:focus-visible {
+    outline: none;
+}
+
+.cards li:nth-child(2) > .card {
+    --face: var(--card-pale);
+    --tilt: var(--card-tilt-middle);
+}
+
+.cards li:nth-child(3) > .card {
+    --face: var(--card-gold);
+    --tilt: var(--card-tilt-right);
+}
+
+/* An open card is upright. */
+.card-face {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    width: var(--wide, var(--card-width));
+    height: var(--touch-size);
+    overflow: hidden;
+    background: var(--face);
     border-radius: var(--radius-s);
     box-shadow: -2px 2px 0 var(--card-edge);
+    translate: var(--shift, 0);
+    rotate: calc(var(--tilt) * var(--askew, 1));
+    pointer-events: auto;
+}
+
+.card-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--icon, var(--card-width));
+    margin-inline-start: var(--slide);
+}
+
+.card-name {
+    flex: none;
+    margin-inline-start: var(--card-near);
+    padding-block-start: var(--space-3xs);
+    font-size: var(--step-0);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    white-space: nowrap;
+    opacity: var(--seen, 0);
+}
+
+/* Out of its place, the game knows no turn but its own. */
+.card:is([data-state='held'], [data-state='loose']) > .card-face {
+    rotate: none;
 }
 
 /* Inside: the next card would hide a part of it. */
-.card:focus-visible {
+.card:focus-visible > .card-face {
     outline: 3px solid var(--card-ink);
     outline-offset: -4px;
 }
 
-/* In its place only: the game moves a piece along the axes of the page, which a turn would turn too. */
-.card:not([data-state='held'], [data-state='loose']) {
-    rotate: -3deg;
+/* Until its script runs, or if it never does: the card itself opens, over the next one. */
+.cards:not([data-ready]) .card:is(:hover, :focus-visible) {
+    z-index: 1;
 }
 
-.cards li:nth-child(2) > .card {
-    background: var(--card-pale);
+.cards:not([data-ready]) .card:is(:hover, :focus-visible) > .card-face {
+    width: auto;
+    padding-inline-end: var(--space-m);
 }
 
-.cards li:nth-child(3) > .card {
-    background: var(--card-gold);
+.cards:not([data-ready])
+    .card:is(:hover, :focus-visible)
+    > .card-face
+    > .card-name {
+    opacity: 1;
 }
 
-.cards li:nth-child(2) > .card:not([data-state='held'], [data-state='loose']) {
-    rotate: 2deg;
+/* Without scripts nothing will open under a finger: the names show. */
+@media (scripting: none) {
+    .card {
+        width: auto;
+    }
+
+    .card-face {
+        position: static;
+        width: auto;
+        padding-inline-end: var(--space-m);
+    }
+
+    .card-name {
+        opacity: 1;
+    }
 }
 
-.cards li:nth-child(3) > .card:not([data-state='held'], [data-state='loose']) {
-    rotate: -2deg;
+/* On a phone they only fit in a line without their icons. */
+@media (scripting: none) and (width < 480px) {
+    .card-face {
+        padding-inline-start: var(--space-s);
+    }
+
+    .card-icon {
+        display: none;
+    }
+
+    .card-name {
+        margin: 0;
+    }
+}
+
+/* Beside the role, they start where the first one would open to. */
+@media (scripting: none) and (width > 860px) {
+    .cards {
+        translate: max(-50%, calc(-1 * var(--cards-clear)));
+    }
 }
 
 @media (forced-colors: active) {
-    .card {
+    .card-face {
         border: 1px solid LinkText;
     }
 
-    .card:focus-visible {
+    .card:focus-visible > .card-face {
         outline-color: Highlight;
     }
 }

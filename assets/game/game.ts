@@ -5,6 +5,7 @@ import { EventBus } from './events/event_bus';
 import type { GameEvents, Point, RebuildWish } from './events/game_events';
 import { Frame, type FrameEnvironment } from './frame/frame';
 import { aimAt, type View } from './input/aim';
+import { handOf } from './input/hand';
 import { Input } from './input/input';
 import { Quiet } from './input/quiet';
 import type { LineBook } from './lines/speaker';
@@ -17,8 +18,6 @@ import {
     measurePieces,
     measureSky,
     measureViewport,
-    isControl,
-    pieceAt,
     prefersReducedMotion,
     resetPiece,
     scrollOffset,
@@ -38,7 +37,7 @@ import { Shake } from './page/shake';
 import { splitWords } from './page/split';
 import { Tornado } from './page/tornado';
 import type { MonkeyBody } from './physics/monkey_body';
-import { CIGARETTE, PhysicsWorld } from './physics/world';
+import { PhysicsWorld } from './physics/world';
 import type { Backdrop, CigaretteView, Perch } from './physics/world';
 import { catches } from './ports/catches';
 import { chance } from './ports/chance';
@@ -286,36 +285,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const input = new Input({
         root: stage,
         signal: abort.signal,
-        hooks: {
-            pick: (target, at, pointerType): number | undefined => {
-                const id = pieceAt(scene.measured, target);
-                if (id === undefined && isControl(target)) {
-                    return undefined;
-                }
-                // The dropped cigarette comes first: it is small, and lies over the page.
-                if (at && scene.world.cigaretteNear(at)) {
-                    return CIGARETTE;
-                }
-                // A piece in front of him in the background comes before him.
-                if (id !== undefined) {
-                    return scene.measured.specs[id]?.traits.grabbable
-                        ? id
-                        : undefined;
-                }
-                return monkey.pick(target, at, pointerType);
-            },
-            grab: (id, at): boolean => scene.world.grab(id, at),
-            drag: (to): void => {
-                scene.world.drag(to);
-            },
-            release: (velocity): void => {
-                scene.world.release(velocity);
-            },
-            aim: (x): void => {
-                scene.world.aim(x);
-            },
-            wake,
-        },
+        hooks: handOf({ scene: () => scene, monkey, wake }),
     });
 
     // The world let go of what the visitor held (the cigarette snatched or given up on, a piece

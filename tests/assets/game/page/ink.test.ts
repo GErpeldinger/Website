@@ -72,6 +72,10 @@ describe('where a text is drawn', () => {
         expect(
             inkOf(text('A', 'background-color: rgb(0, 0, 1)')),
         ).toBeUndefined();
+        // The background may be its face's.
+        expect(
+            inkOf(text('A<i style="background-color: rgb(0, 0, 1)">b</i>')),
+        ).toBeUndefined();
         expect(inkOf(text('  '))).toBeUndefined();
         expect(inkOf(text('A', undefined, []))).toBeUndefined();
     });

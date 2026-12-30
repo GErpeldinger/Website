@@ -257,9 +257,11 @@ Quiet until touched.
 
 ### The cards
 
-The links: LinkedIn, GitHub and the page to write to the owner. Three cards held as one holds a hand, closed: an icon each, and a name that is only read out.
+The links: LinkedIn, GitHub and the page to write to the owner. Three cards held as one holds a hand: an icon each, and the name on the one that is open.
 
 - **Card:** 51 by 44 px, 10px corners, turned by 2 or 3 degrees, 7 px under the next one, on a hard edge of 2 px. Out of its place it isn't turned: the game turns it.
+- **Open:** pointed at, focused or touched, a card is upright and as wide as its icon and its name, in Baloo 2 at 700. The left one opens to the left, the right one to the right and the middle one both ways, on springs that go 1 % past their end; at once under reduced motion.
+- **Without scripts:** the three names show. On a phone their icons go, so that they fit in a line.
 - **Focus:** a 3 px ring inside the card, in its ink, as the next card would hide one around it.
 
 ### The legal notice

@@ -104,6 +104,32 @@ export const pieceAt = (
     return element ? measured.ids.get(element) : undefined;
 };
 
+// Where a press at `at` takes a piece by. An open card is drawn past its body: from there, it is taken by the
+// nearest point of its place.
+export const holdOn = (
+    { specs, elements }: Measured,
+    id: number,
+    at: Point,
+    scroll: Point,
+): Point => {
+    const element = elements.get(id);
+    const spec = specs[id];
+    const face = element?.firstElementChild?.getBoundingClientRect();
+    const isOn =
+        element?.dataset.state === 'pinned' &&
+        face !== undefined &&
+        Math.abs(at.x - scroll.x - face.left - face.width / 2) <=
+            face.width / 2;
+    if (!spec || !isOn) {
+        return at;
+    }
+    const side = spec.width / 2;
+    return {
+        x: Math.max(spec.x - side, Math.min(spec.x + side, at.x)),
+        y: at.y,
+    };
+};
+
 // A link, a button or the dock: a press on it is its own, whatever the game shows under it.
 export const isControl = (target: Element | null): boolean =>
     target?.closest('a, button, [data-out-of-play]') != null;

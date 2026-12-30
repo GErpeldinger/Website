@@ -186,6 +186,12 @@
     --dot-grip: calc((var(--dot) - max(var(--dot), 28px)) / 2);
     --card-width: 51px;
     --card-under: -7px;
+    --card-tilt-left: -3deg;
+    --card-tilt-middle: 2deg;
+    --card-tilt-right: -2deg;
+    --card-near: -7.5px;
+    --cards-clear: 140px;
+    --cards-beside: 0;
     --legal-width: 60px;
     --legal-height: 66px;
     --legal-lid: 6px;
@@ -353,6 +359,7 @@
             100vw - var(--dock-side) - 128px
         );
         --cards-y: 74px;
+        --cards-beside: calc(var(--dock-side) + var(--tool-size) - 4px);
         --page-low: 290px;
         --legal-width: 57px;
         --legal-height: 58px;

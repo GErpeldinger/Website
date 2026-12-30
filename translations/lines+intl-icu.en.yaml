@@ -10,7 +10,10 @@ grab:
     - 'That was pixel-perfect.'
     - 'Do you know how long that took me?'
     - 'OK. I’m taking notes.'
-name: 'That’s a person’s name, you know!'
+    - 'It worked fine before you.'
+name:
+    - 'That’s a person’s name, you know!'
+    - 'Twenty letters. And I’m the one who tidies them.'
 played:
     - 'I only know the one tune.'
     - 'Three keys. You make do.'
@@ -24,11 +27,13 @@ drop:
     - 'Hey, careful!'
     - 'Are you paying for that?'
     - 'Well done.'
+    - 'They call that user testing.'
 me:
     - 'Let go of me!'
     - 'I’m filing a complaint!'
     - 'Put me down. Right now.'
     - 'I’m scared of heights.'
+    - 'Easy, I’m fragile!'
 gripped:
     - 'I’m not letting go!'
     - 'It’s my site. I’m staying.'
@@ -47,13 +52,13 @@ slipped:
 hurt:
     - 'Ouch!'
     - 'Watch the shades!'
-    - 'You almost put out my smoke.'
+    - 'Not the head. I need it.'
 burnt:
-    - '*cough* That was my last cigarette.'
-    - 'Nice. Now it looks like my lighter blew up in my face.'
+    - '*cough* That was my last one.'
+    - 'Great. I’d just done my hair.'
 backTop:
-    - 'I’ve seen the sun up close. It smokes less than I do.'
-    - 'Nice view up there. Not a single tobacco shop, though.'
+    - 'I’ve seen the sun up close. Overrated.'
+    - 'Nice view up there. The way down is a bit steep.'
 backSide:
     - 'No way out over there. I checked.'
     - 'I’m back. Not for you, for the page.'
@@ -113,6 +118,7 @@ done:
     - 'You know I start from scratch every time?'
     - 'Done. And the site never went down.'
     - 'Ready for your next bad idea.'
+    - 'It holds. Don’t touch anything.'
 doneFrame:
     - 'Hold it… There. Perfect.'
     - 'Cut! We’re keeping that one.'
@@ -156,6 +162,7 @@ rushing:
 oops:
     - 'Oops. Nobody saw that.'
     - 'It was like that already.'
+    - 'It’s not a bug, it’s me.'
 lazyBack:
     - 'Well… since nobody else is doing it.'
     - 'Sigh. I guess it’s on me again.'
@@ -163,10 +170,11 @@ lazyBack:
 lazy:
     - 'Sigh…'
     - 'My back…'
-    - 'Quick smoke break.'
+    - 'Union break.'
     - 'Who threw this so far?'
     - 'I don’t get paid enough for this.'
     - 'That one can wait.'
+    - 'A banana, then back to work.'
 lazyStop:
     - 'See? That’s why I don’t rush.'
     - 'Great. I’ll just leave it like that, then.'
@@ -175,13 +183,15 @@ hurry:
     - 'Yes, yes, speeding up.'
 lazyDone:
     - 'There. Nobody helped me, by the way.'
+    - 'All tidy. Don’t thank me.'
 sitDown:
     - 'Done. I’m going to sit down.'
+    - 'Right. Five minutes, no more.'
 lostCig:
     - 'My smoke!'
-    - 'Hey! My cigarette!'
-    - 'No, not my smoke…'
-sneeze: 'Achoo! … My smoke!'
+    - 'Hey! Come back here!'
+    - 'No, no, no…'
+sneeze: 'Achoo! … Oh no.'
 search:
     - 'Where did it go?'
     - 'Has anyone seen my smoke?'
@@ -197,8 +207,8 @@ found:
     - 'Ah, there it is.'
     - 'Found it.'
 lit:
-    - 'Nothing like it.'
-    - 'Ah… that’s better.'
+    - 'I really should quit one day.'
+    - 'There. We can carry on.'
     - 'Right. Where were we?'
 jump:
     - 'Hup!'
@@ -208,25 +218,25 @@ upThere:
     - 'Who put it up there?'
     - 'Very funny.'
     - 'Too high…'
-giveUp: 'Forget it, it’s gone out. I’ve got more.'
+giveUp: 'Forget it. I’ll quit tomorrow.'
 stolen:
     - 'Hey! Give that back!'
-    - 'That’s MY smoke!'
-    - 'Since when do you smoke?'
+    - 'Hands off!'
+    - 'Don’t start. Bad idea.'
 robbed:
-    - 'I was smoking that!'
+    - 'I was busy with that!'
     - 'Go on, help yourself.'
     - 'Whatever happened to manners?'
 super:
     - 'You asked for it.'
     - 'Right. Playtime’s over.'
-    - 'Nobody touches my smokes. Nobody.'
+    - 'Nobody touches my stuff. Nobody.'
 snatched:
     - 'Ha! Got it back.'
     - 'Too slow.'
 fedUp:
-    - 'That’s it, I’m smoking somewhere else.'
-    - 'Can’t a monkey smoke in peace?'
+    - 'That’s it, I’m moving.'
+    - 'Can’t a monkey get some peace?'
     - 'I’m going up. Don’t follow me.'
 jet:
     - 'My ears!'

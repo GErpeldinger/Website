@@ -10,7 +10,10 @@ grab:
     - 'C’était aligné au pixel près.'
     - 'Tu sais combien de temps ça m’a pris ?'
     - 'OK. Je note.'
-name: 'C’est son nom, quand même !'
+    - 'Ça marchait très bien, avant toi.'
+name:
+    - 'C’est son nom, quand même !'
+    - 'Vingt lettres. Et c’est moi qui les range.'
 played:
     - 'Je ne connais que ce morceau.'
     - 'Trois touches. On fait avec.'
@@ -24,11 +27,13 @@ drop:
     - 'Hé, doucement !'
     - 'Tu paies la casse ?'
     - 'Bravo.'
+    - 'On appelle ça un test utilisateur.'
 me:
     - 'Lâche-moi !'
     - 'Je vais me plaindre !'
     - 'Pose-moi. Tout de suite.'
     - 'J’ai le vertige.'
+    - 'Doucement, je suis fragile !'
 gripped:
     - 'Je lâche pas !'
     - 'C’est mon site, je m’accroche !'
@@ -47,13 +52,13 @@ slipped:
 hurt:
     - 'Aïe !'
     - 'Attention aux lunettes !'
-    - 'Tu as failli éteindre ma clope.'
+    - 'Pas la tête, j’en ai besoin.'
 burnt:
-    - '*tousse* C’était ma dernière clope.'
-    - 'Super. On dirait que mon briquet m’a explosé à la figure.'
+    - '*tousse* C’était ma dernière.'
+    - 'Super. Je venais de me coiffer.'
 backTop:
-    - 'J’ai vu le soleil de près. Il fume moins que moi.'
-    - 'Joli panorama. Aucun bureau de tabac, par contre.'
+    - 'J’ai vu le soleil de près. Surfait.'
+    - 'Joli panorama. La descente est un peu raide.'
 backSide:
     - 'Pas de sortie par là. J’ai vérifié.'
     - 'Je suis revenu. Pas pour toi, pour la page.'
@@ -113,6 +118,7 @@ done:
     - 'Tu sais que je repars de zéro à chaque fois ?'
     - 'Terminé. Et le site n’est jamais tombé.'
     - 'Prêt pour la prochaine bêtise.'
+    - 'Ça tient. Touche à rien.'
 doneFrame:
     - 'Ne bouge plus… Voilà. Parfait.'
     - 'Coupez ! On la garde, celle-là.'
@@ -156,6 +162,7 @@ rushing:
 oops:
     - 'Oups. Personne n’a vu.'
     - 'C’était déjà comme ça.'
+    - 'C’est pas un bug, c’est moi.'
 lazyBack:
     - 'Bon… Puisque personne ne le fait.'
     - 'Pfff. Je suppose que c’est encore pour moi.'
@@ -163,10 +170,11 @@ lazyBack:
 lazy:
     - 'Pfff…'
     - 'Mon dos…'
-    - 'Une petite pause clope.'
+    - 'Pause syndicale.'
     - 'Qui a lancé ça si loin ?'
     - 'Je ne suis pas payé assez pour ça.'
     - 'Celle-là, elle peut attendre.'
+    - 'Une banane, et je m’y remets.'
 lazyStop:
     - 'Tu vois ? C’est pour ça que je ne me presse pas.'
     - 'Super. Je laisse comme ça, alors.'
@@ -175,13 +183,15 @@ hurry:
     - 'Oui oui, j’accélère.'
 lazyDone:
     - 'Voilà. Personne ne m’a aidé, hein.'
+    - 'Rangé. Ne me remercie pas.'
 sitDown:
     - 'Fini. Je vais m’asseoir.'
+    - 'Bon. Cinq minutes, pas plus.'
 lostCig:
     - 'Ma clope !'
-    - 'Hé ! Ma cigarette !'
-    - 'Non, pas ma clope…'
-sneeze: 'Atchoum ! … Ma clope !'
+    - 'Hé ! Reviens là !'
+    - 'Non, non, non…'
+sneeze: 'Atchoum ! … Oh non.'
 search:
     - 'Où elle est passée ?'
     - 'Quelqu’un a vu ma clope ?'
@@ -197,8 +207,8 @@ found:
     - 'Ah, la voilà.'
     - 'Trouvée.'
 lit:
-    - 'Rien de tel.'
-    - 'Ah… ça va mieux.'
+    - 'Il faudra que j’arrête, un jour.'
+    - 'Voilà. On peut reprendre.'
     - 'Bon. Où on en était ?'
 jump:
     - 'Hop !'
@@ -208,24 +218,24 @@ upThere:
     - 'Qui l’a mise là-haut ?'
     - 'Très drôle.'
     - 'Trop haut…'
-giveUp: 'Laisse tomber, elle est éteinte. J’en ai d’autres.'
+giveUp: 'Laisse tomber. J’arrêterai demain.'
 stolen:
     - 'Hé ! Rends-moi ça !'
-    - 'C’est MA clope !'
-    - 'Tu fumes, toi ?'
+    - 'Pas touche !'
+    - 'Commence pas. Mauvaise idée.'
 robbed:
-    - 'Je la fumais, là !'
+    - 'J’étais occupé, là !'
     - 'Surtout, te gêne pas.'
     - 'Et la politesse, alors ?'
 super:
     - 'Tu l’auras voulu.'
     - 'Bon. Fini de rire.'
-    - 'On touche pas à mes clopes. Personne.'
+    - 'On touche pas à mes affaires. Personne.'
 snatched:
     - 'Ha ! Récupérée.'
     - 'Trop lent.'
 fedUp:
-    - 'C’est bon, je vais fumer ailleurs.'
+    - 'C’est bon, je change de coin.'
     - 'On peut pas être tranquille, ici.'
     - 'Je monte. Me suis pas.'
 jet:

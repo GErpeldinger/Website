@@ -13,6 +13,13 @@ What is left around it. Everything below this section is new.
 - The picture of a shared link in an app that crops it to a square: Teams keeps its middle and cuts the name on the left (seen on 2026-12-28; the title and the text are right). **S**
 - Another layout of the live board on a short phone, before a counter reaches 100,000: its one row holds five digits at 320 px (`blocks/board.css`). **S**
 
+## His size follows the scene
+
+He is 72 px high on every page, while the house grows with it: 1.2 m on a phone, 0.4 m at 1920 by 1080. Right after the new home page.
+
+- 0.67 m at the scene's scale where he walks (the `focal` of the view over the depth of the road), and never under 72 px: 88 px at 1280 by 800, 119 at 1920 by 1080, 72 at 887 by 941 and on a phone. Worked out again on a resize, and the same without the hologram. His body, reach, jumps, seats and bubble follow, and the climbs are measured again. **M**
+- No tail: he is a chimpanzee. **S**
+
 ## He hangs and climbs
 
 He goes anywhere he has a way to, on the page and on the house ([architecture.md](architecture.md), Decisions, "A way is found among edges"). What is left:

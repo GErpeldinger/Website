@@ -51,7 +51,7 @@ jobs:
   mutation:
     name: Mutation testing (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     # One run per shard at a time: a push waits for the previous one's saved results instead of
     # redoing every mutant. Only the newest waiting run is kept: a superseded one shows as cancelled.
     # Full runs have their own group, so that a later push can't replace one.

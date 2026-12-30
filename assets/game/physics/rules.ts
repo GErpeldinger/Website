@@ -67,8 +67,8 @@ export const isGrounded = (
     supported: boolean,
 ): boolean => Math.abs(velocityY) < 0.8 && (soles >= floor - 6 || supported);
 
-// On his legs he goes no faster than `top`, along or down, and leaves the ground at `hop`: past them, a hand or a
-// fall moves him.
+// On his legs he goes no faster than `top`, along or down, and leaves the ground at `hop`: past them, a fall or
+// what knocks him moves him.
 export const isStride = ({ x, y }: Point, top: number, hop: number): boolean =>
     Math.abs(x) <= top && y <= top && y >= hop;
 

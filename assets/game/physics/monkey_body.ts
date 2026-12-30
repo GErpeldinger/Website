@@ -142,13 +142,15 @@ export class MonkeyBody {
     }
 
     // No faster than he takes himself there: he swims, or he is on his legs, a hop or a step off the ground
-    // included. Just let go by the hand or an edge, he has not been in the air for long either.
+    // included. Just let go by an edge, or knocked off by a piece, he has not been in the air for long either.
     get #goes(): boolean {
         const { velocity } = this.body;
         const top = this.#goal?.speed ?? -1;
         return this.#weightless
             ? Math.hypot(velocity.x, velocity.y) <= top
-            : !this.#air.isLong && isStride(velocity, top, HOP * this.spring);
+            : !this.#air.isThrown &&
+                  !this.#air.isLong &&
+                  isStride(velocity, top, HOP * this.spring);
     }
 
     // Not on his own legs: thrown, on his way down from the page, or faster than he goes.

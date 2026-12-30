@@ -1,6 +1,9 @@
 import { Body, Composite, Engine, Events } from 'matter-js';
 import { describe, expect, it } from 'vitest';
-import type { GameEvents } from '../../../../assets/game/events/game_events';
+import type {
+    GameEvents,
+    Point,
+} from '../../../../assets/game/events/game_events';
 import { Contacts } from '../../../../assets/game/physics/contacts';
 import { traitsOf } from '../../../../assets/game/physics/kinds';
 import { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
@@ -614,7 +617,11 @@ describe('the moves of one twice as big', () => {
     });
 
     // The hand takes him on his way, and throws him from so near that he has just left it.
-    const thrown = (vy: number, specs: PieceSpec[] = []): MonkeyHarness => {
+    const thrown = (
+        velocity: Point,
+        specs: PieceSpec[] = [],
+        { pace = 5, height = 60 } = {},
+    ): MonkeyHarness => {
         const harness = withMonkey({
             specs,
             bounds: { width: 1650, floor: 1155, scale: 1.65 },
@@ -622,25 +629,34 @@ describe('the moves of one twice as big', () => {
         });
         const { world, monkey, advance } = harness;
         advance(5);
-        monkey.goTo(1600, 5);
+        monkey.goTo(1600, pace);
         const { x, y } = monkey.position;
         world.grab(MONKEY, { x, y });
-        world.drag({ x, y: y - 60 });
+        world.drag({ x, y: y - height });
         advance(20);
-        world.release({ x: 0, y: vy });
+        world.release(velocity);
         advance(10);
         return harness;
     };
 
     it('do not soften a throw at the floor when he was going somewhere', () => {
-        const [hit] = thrown(18).events('monkey.hit');
+        const [hit] = thrown({ x: 0, y: 18 }).events('monkey.hit');
         expect(hit?.against).toBe('floor');
         expect(hit?.speed).toBeGreaterThan(17);
     });
 
+    it('do not soften one no faster than he runs either', () => {
+        const [hit] = thrown({ x: 10, y: 10 }, [], {
+            pace: 6.5,
+            height: 40,
+        }).events('monkey.hit');
+        expect(hit?.against).toBe('floor');
+        expect(hit?.speed).toBeGreaterThan(14);
+    });
+
     it('do not soften a throw at a piece over him either', () => {
         const over = spec(1, 800, 930, { width: 300 });
-        expect(thrown(-20, [over]).world.allHome()).toBe(false);
+        expect(thrown({ x: 0, y: -20 }, [over]).world.allHome()).toBe(false);
     });
 
     it('do not soften it on a loose piece either, which hurts from 7', () => {

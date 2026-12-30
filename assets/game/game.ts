@@ -47,6 +47,7 @@ import { aim } from './ports/aim';
 import { mischief } from './ports/mischief';
 import { monkeyActivity } from './ports/monkey_activity';
 import { sneezes, thefts } from './ports/monkey_cigarette';
+import type { Accordion } from './ports/accordion';
 import type { Scenery } from './ports/scenery';
 import { monkeyWreck } from './ports/monkey_wreck';
 import { variety } from './ports/variety';
@@ -88,6 +89,8 @@ export interface Game {
     readonly perches: readonly Perch[];
     // The background is there, with the places the monkey can go to, or gone: he falls from it.
     showScenery(shown: Scenery | undefined): void;
+    // The page's row of cards, for the monkey to play.
+    lend(accordion: Accordion): void;
     stop(): void;
 }
 
@@ -174,6 +177,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
                 scene: () => scene,
                 motor: () => monkey.motor,
                 scenery: () => scenery,
+                accordion: () => accordion,
             }),
             ...listening.map(({ source }) => source),
             chance(random),
@@ -197,6 +201,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
     const blasts = new Blasts({ parent: stage, clock, random, calm });
     let resizing = false;
     let scenery: Scenery | undefined;
+    let accordion: Accordion | undefined;
     // Measured when it is asked for, once the page or the picture has changed.
     let backdrop: Backdrop | undefined;
     let cancelResize: (() => void) | undefined;
@@ -252,6 +257,7 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         mostFlying: MOST_FLYING[tier],
         viewport: measureViewport,
         scenery: (): Scenery | undefined => scenery,
+        accordion: (): Accordion | undefined => accordion,
         wake,
     });
     engine.attach('monkey', monkey.motor, { speaks: true });
@@ -449,6 +455,9 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         showScenery: live((shown) => {
             scenery = shown;
             backdrop = undefined;
+        }),
+        lend: live((lent) => {
+            accordion = lent;
         }),
         // Safe to call twice: each step is.
         stop: (): void => {

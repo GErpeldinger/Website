@@ -170,6 +170,7 @@ export const playOn = (
                 } => scene,
                 motor: (): MonkeyMotor => motor,
                 scenery,
+                accordion: () => undefined,
             }),
             ...listening.map(({ source }) => source),
             chance(random),

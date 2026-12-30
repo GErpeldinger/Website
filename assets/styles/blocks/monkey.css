@@ -125,6 +125,7 @@
     .monkey .arms-up,
     .monkey .reach,
     .monkey .limbs,
+    .monkey .play,
     .monkey .eyes-red,
     .monkey .cig-hand,
     .monkey .exhale,
@@ -419,16 +420,20 @@
 
     /* Seated, seen from the front: his knees come at us over the edge of the seat, his feet hang from
        them, and his head is low between his shoulders. An arm lies on the armrest. */
-    .monkey:is([data-pose='sit'], [data-pose='perch']) .leg-a,
-    .monkey:is([data-pose='sit'], [data-pose='perch']) .leg-b {
+    .monkey:is([data-pose='sit'], [data-pose='perch'], [data-pose='play'])
+        .leg-a,
+    .monkey:is([data-pose='sit'], [data-pose='perch'], [data-pose='play'])
+        .leg-b {
         display: none;
     }
 
-    .monkey:is([data-pose='sit'], [data-pose='perch']) .lap {
+    .monkey:is([data-pose='sit'], [data-pose='perch'], [data-pose='play'])
+        .lap {
         display: block;
     }
 
-    .monkey:is([data-pose='sit'], [data-pose='perch']) .head {
+    .monkey:is([data-pose='sit'], [data-pose='perch'], [data-pose='play'])
+        .head {
         translate: 0 5px;
         scale: 0.9;
     }
@@ -444,6 +449,32 @@
     /* On the edge of a piece, what his shins cover takes the click. */
     .monkey[data-pose='perch'] :is(.shin-a, .shin-b) {
         pointer-events: none;
+    }
+
+    /* Behind the row of cards, seated on its top edge: they hide his legs. He turns round his seat, `--turn`, his
+       head a little more, and his arms, in front, reach both ends of the row. */
+    .monkey[data-pose='play'] .play {
+        display: block;
+        translate: 0 var(--drop, 0);
+        pointer-events: none;
+    }
+
+    .monkey[data-pose='play'] .arm {
+        display: none;
+    }
+
+    .monkey[data-pose='play'] .behind {
+        clip-path: url('#monkey-seat');
+    }
+
+    .monkey[data-pose='play'] .pose {
+        transform-origin: 28px 60px;
+        translate: var(--seat, 0) 0;
+        rotate: var(--turn, 0deg);
+    }
+
+    .monkey[data-pose='play'] .head {
+        rotate: calc(var(--turn, 0deg) / 2);
     }
 
     /* A letter is not where it should be: teeth clenched, whatever the mood. */
@@ -690,6 +721,24 @@
 
         .monkey .exhale circle:nth-child(4) {
             animation-delay: 0.9s;
+        }
+
+        /* His hands are busy: he smokes without them, the cigarette in his mouth. */
+        .monkey[data-pose='play'] .exhale {
+            display: block;
+            animation: monkey-smoke-exhale 6s linear infinite;
+        }
+
+        .monkey[data-pose='play'] .cig .ember {
+            animation: monkey-smoke-drag 6s ease-in-out infinite;
+        }
+
+        .monkey[data-pose='play'] .pose {
+            animation: none;
+        }
+
+        .monkey .play {
+            transition: translate 0.18s ease-out;
         }
 
         /* Talking. */

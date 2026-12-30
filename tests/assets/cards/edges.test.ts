@@ -9,6 +9,7 @@ import {
 const row: Row = {
     names: [70, 60, 100],
     room: { left: 300, right: 300 },
+    held: false,
 };
 
 describe('the edges of the three cards', () => {
@@ -42,23 +43,45 @@ describe('an open card', () => {
     });
 });
 
+describe('the cards in his hands', () => {
+    const held = { ...row, held: true };
+
+    it('are closer to each other, and open less wide', () => {
+        expect(edgesOf(undefined, held)).toEqual([-48, -16, 16, 48]);
+        expect(openWidth(0, held)).toBe(112);
+        expect(edgesOf(1, held)).toEqual([-83, -51, 51, 83]);
+    });
+
+    it('lean half as far to a side, for his arm to reach', () => {
+        expect(edgesOf(0, held)).toEqual([-112, 0, 32, 64]);
+        expect(edgesOf(2, held)).toEqual([-64, -32, 0, 142]);
+    });
+
+    it('stop at the side of the page too', () => {
+        const near = { ...held, room: { left: 90, right: 100 } };
+        expect([0, 1, 2].map((card) => openWidth(card, near))).toEqual([
+            74, 102, 84,
+        ]);
+    });
+});
+
 describe('the cards the open one pushes', () => {
     it('keep a part of their width', () => {
         const least = [-60.8, -30, 0.8, 31.6];
 
-        expect(spaced([-10, -30, -20, 5], 1)).toEqual(
+        expect(spaced([-10, -30, -20, 5], 1, 44)).toEqual(
             least.map((edge) => expect.closeTo(edge) as number),
         );
     });
 
     it('are pushed from the open one, on both sides', () => {
-        expect(spaced([0, 0, 0, 0], 0)).toEqual([
+        expect(spaced([0, 0, 0, 0], 0, 44)).toEqual([
             0,
             expect.closeTo(30.8),
             expect.closeTo(61.6),
             expect.closeTo(92.4),
         ]);
-        expect(spaced([0, 0, 0, 0], 2)).toEqual([
+        expect(spaced([0, 0, 0, 0], 2, 44)).toEqual([
             expect.closeTo(-61.6),
             expect.closeTo(-30.8),
             0,
@@ -66,7 +89,11 @@ describe('the cards the open one pushes', () => {
         ]);
     });
 
+    it('keep less of it in his hands, where they are narrower', () => {
+        expect(spaced([0, 0, 0, 0], 0, 32)[1]).toBeCloseTo(22.4);
+    });
+
     it('stay where they are when they have the room', () => {
-        expect(spaced([-66, -22, 22, 66], 1)).toEqual([-66, -22, 22, 66]);
+        expect(spaced([-66, -22, 22, 66], 1, 44)).toEqual([-66, -22, 22, 66]);
     });
 });

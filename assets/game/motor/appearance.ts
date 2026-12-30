@@ -19,7 +19,7 @@ const CIGARETTE_LOOKS: Record<CigaretteState, CigaretteLook> = {
 };
 // Poses a line's gesture does not cover: his hands are busy, the gesture would undress him, or the
 // pose is over before the line.
-const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
+const OVER_LINES: ReadonlySet<Pose> = new Set([
     'light',
     'transform',
     'flick',
@@ -31,6 +31,7 @@ const OVER_LINES: ReadonlySet<ChosenPose> = new Set([
     'swat',
     'whistle',
     'gaze',
+    'play',
 ]);
 
 // Poses that he can duck or look elsewhere in.
@@ -45,7 +46,9 @@ const AT_EASE: ReadonlySet<Pose> = new Set([
 // How he holds himself, kept until a request changes it. The pace is that of the walk he drives,
 // which says how his legs step while he moves.
 export interface Stance {
-    pose: ChosenPose;
+    pose: ChosenPose | 'play';
+    // The ends of the row of cards he plays, from his middle.
+    row?: Appearance['row'];
     mood: Mood;
     facing: Facing;
     pace: Pace;
@@ -182,6 +185,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
         watch: atEase ? overlay.watch : undefined,
         sink: sinkIn(situation),
         limbs: limbsOf(situation),
+        row: stance.row,
         ducking: atEase && overlay.duck === true,
     };
 };

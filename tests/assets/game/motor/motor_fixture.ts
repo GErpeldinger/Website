@@ -18,6 +18,7 @@ import {
     type PieceSpec,
 } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
+import type { Accordion } from '../../../../assets/game/ports/accordion';
 import type { Scenery } from '../../../../assets/game/ports/scenery';
 import type {
     Layer,
@@ -60,6 +61,8 @@ interface Options {
     // What the background shows at each look.
     scenery?: () => Scenery | undefined;
     backdrop?: () => Backdrop;
+    // The row of cards he is lent.
+    accordion?: () => Accordion | undefined;
 }
 
 interface Scene {
@@ -116,6 +119,7 @@ export const setup = ({
     mostFlying,
     scenery,
     backdrop,
+    accordion,
 }: Options = {}): Harness => {
     const page = openPage();
     const { clock } = page;
@@ -141,6 +145,7 @@ export const setup = ({
         wake,
         mostFlying,
         scenery: scenery ?? ((): Scenery | undefined => climbed(backdrop)),
+        accordion,
     });
     const frame = (count = 1, elapsed = STEP): void => {
         for (let i = 0; i < count; i++) {

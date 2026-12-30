@@ -5,6 +5,7 @@ import type { MonkeyMotor } from '../../../../assets/game/motor/monkey_motor';
 import type { MonkeyBody } from '../../../../assets/game/physics/monkey_body';
 import type { PhysicsWorld } from '../../../../assets/game/physics/world';
 import type { MonkeyWorld } from '../../../../assets/game/ports/monkey_world';
+import type { Accordion } from '../../../../assets/game/ports/accordion';
 import type { Scenery } from '../../../../assets/game/ports/scenery';
 
 const world = {
@@ -41,7 +42,10 @@ const motor = {
 const told = (
     over: object = {},
     names?: string[],
-    { onRoof = false } = {},
+    {
+        onRoof = false,
+        accordion,
+    }: { onRoof?: boolean; accordion?: object } = {},
 ): object =>
     Object.assign(
         {},
@@ -52,6 +56,7 @@ const told = (
                 bounds: { width: 1000 },
             }),
             motor: () => ({ ...motor, onRoof }) as unknown as MonkeyMotor,
+            accordion: () => accordion as Accordion | undefined,
             scenery: () => names && ({ names } as unknown as Scenery),
         }).map((source) => source()),
     ) as object;
@@ -68,6 +73,7 @@ describe('what the monkey knows of the world', () => {
             hanging: false,
             nearHold: expect.any(Function) as unknown,
             upOnPage: expect.any(Function) as unknown,
+            playsAt: expect.any(Function) as unknown,
             free: true,
             facing: 'left',
             zeroGravity: false,
@@ -131,5 +137,40 @@ describe('what the monkey knows of the world', () => {
 
     it('is a seat that is no piece, on a roof', () => {
         expect(told({}, [], { onRoof: true })).toMatchObject({ seats: [-1] });
+    });
+
+    describe('the row of cards he can play', () => {
+        const seat = { x: 500, y: 200 };
+        const ways = vi.fn((): object | undefined => ({ steps: [] }));
+        const playsAt = (
+            accordion?: object,
+            allHome = true,
+        ): Point | undefined => {
+            const { playsAt: asked } = told(
+                {
+                    climb: { perches: [], isUp: true, way: ways },
+                    allHome: () => allHome,
+                },
+                undefined,
+                { accordion },
+            ) as MonkeyWorld;
+            return asked();
+        };
+
+        it('is where he is told, when there is a way there', () => {
+            expect(playsAt({ seat })).toBe(seat);
+            expect(ways).toHaveBeenLastCalledWith({ stand: seat });
+
+            ways.mockReturnValueOnce(undefined);
+            expect(playsAt({ seat })).toBeUndefined();
+        });
+
+        it('is nowhere without a row, with a visitor at it, or on a broken page', () => {
+            ways.mockClear();
+            expect(playsAt()).toBeUndefined();
+            expect(playsAt({ seat: undefined })).toBeUndefined();
+            expect(playsAt({ seat }, false)).toBeUndefined();
+            expect(ways).not.toHaveBeenCalled();
+        });
     });
 });

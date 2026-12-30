@@ -1,5 +1,6 @@
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { PhysicsWorld } from '../physics/world';
+import type { Accordion } from '../ports/accordion';
 import type { Outcome } from '../ports/motor';
 import type { Stance } from './appearance';
 import type { Hands } from './hands';
@@ -15,6 +16,8 @@ export interface MoveContext {
     readonly hands: Hands;
     readonly stance: Stance;
     readonly outing: Outing;
+    // The row of cards he is lent.
+    readonly accordion: () => Accordion | undefined;
     // How many pieces may be on their way home at once.
     readonly mostFlying: number;
 }

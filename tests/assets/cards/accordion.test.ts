@@ -452,6 +452,193 @@ describe('the row that shows itself', () => {
     });
 });
 
+describe('the row he plays', () => {
+    // As many frames as it takes, 16 ms each.
+    const play = (ms: number): ReturnType<Accordion['play']> => {
+        let reach = row.play(0);
+        for (let left = ms; left > 0; left -= 16) {
+            reach = row.play(Math.min(16, left));
+        }
+        return reach;
+    };
+
+    it('has a seat in the middle of its top edge, on the page', () => {
+        vi.spyOn(window, 'scrollX', 'get').mockReturnValue(5);
+        vi.spyOn(window, 'scrollY', 'get').mockReturnValue(30);
+
+        expect(row.seat).toEqual({ x: 405, y: 230 });
+    });
+
+    it('has none while the visitor is at a card, nor while one is out of its place', () => {
+        still = true;
+        row.look(1);
+        expect(row.seat).toBeUndefined();
+        row.leave('keyboard', 100);
+        expect(row.seat).toBeUndefined();
+        vi.advanceTimersByTime(200);
+        expect(row.seat).toBeDefined();
+
+        turn(2, 'loose');
+        expect(row.seat).toBeUndefined();
+        expect(row.play(16)).toBeUndefined();
+    });
+
+    it('comes together in his hands, then opens to the left on the second beat', () => {
+        play(600);
+        expect(wide(0)).toBeCloseTo(39, 0);
+        expect(row.play(0)).toEqual({
+            from: expect.closeTo(400 - 48, 0) as number,
+            to: expect.closeTo(400 + 48, 0) as number,
+            watched: false,
+        });
+
+        play(630);
+        expect(shown()).toEqual([0]);
+        expect(row.play(0)).toEqual({
+            from: expect.closeTo(400 - 112, 0) as number,
+            to: expect.closeTo(400 + 64, 0) as number,
+            watched: false,
+        });
+        // It moves by his frames only.
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('says where its ends are on the page, whatever is scrolled', () => {
+        vi.spyOn(window, 'scrollX', 'get').mockReturnValue(5);
+
+        expect(row.play(0)).toEqual({ from: 339, to: 471, watched: false });
+    });
+
+    it('goes slower than under a pointer', () => {
+        play(620 + 80);
+        const played = wide(0);
+        row.rest();
+        vi.advanceTimersByTime(3000);
+        row.look(0);
+        vi.advanceTimersByTime(80);
+
+        expect(played).toBeLessThan(wide(0) - 10);
+    });
+
+    it('leans more as he pushes', () => {
+        const askew = (): number =>
+            Number(cards[2]?.style.getPropertyValue('--askew'));
+        play(400);
+        expect(askew()).toBeGreaterThan(1.9);
+        play(700);
+        expect(askew()).toBeLessThan(1.2);
+        play(600);
+        row.rest();
+        expect(askew()).toBeGreaterThan(1.9);
+        vi.advanceTimersByTime(3000);
+        expect(askew()).toBe(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('stops at the card the visitor looks at, and keeps it open', () => {
+        play(640);
+        row.look(2);
+        play(1500);
+        expect(row.play(16)?.watched).toBe(true);
+        expect(shown()).toEqual([2]);
+
+        row.rest();
+        vi.advanceTimersByTime(3000);
+        expect(shown()).toEqual([2]);
+        row.leave('keyboard', 100);
+        vi.advanceTimersByTime(3000);
+        expect(shown()).toEqual([]);
+    });
+
+    it('is no more the visitor’s once he left, and goes on where the tune was', () => {
+        play(640);
+        row.look(2);
+        play(300);
+        row.leave('keyboard', 100);
+        vi.advanceTimersByTime(150);
+
+        expect(row.play(16)?.watched).toBe(false);
+        play(500);
+        expect(shown()).toEqual([0]);
+    });
+
+    it('is not held by a mouse that crossed it and was leaving as he took it', () => {
+        row.look(1, 400);
+        row.leave('pointer', 160);
+        expect(row.play(0)?.watched).toBe(true);
+        vi.advanceTimersByTime(170);
+
+        expect(row.play(16)?.watched).toBe(false);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('is flat at once for who asks for less motion as he pushes', () => {
+        play(400);
+        still = true;
+        row.play(16);
+        expect(cards[2]?.style.getPropertyValue('--askew')).toBe('1.000');
+        row.rest();
+        vi.advanceTimersByTime(100);
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('closes when he lets go of it, and only then', () => {
+        play(1200);
+        expect(shown()).toEqual([0]);
+        row.rest();
+        vi.advanceTimersByTime(3000);
+        expect([0, 1, 2].map(wide)).toEqual([51, 51, 51]);
+
+        // Not his: nothing to let go of.
+        row.look(1);
+        vi.advanceTimersByTime(3000);
+        row.rest();
+        vi.advanceTimersByTime(3000);
+        expect(shown()).toEqual([1]);
+    });
+
+    it('starts its tune anew each time', () => {
+        play(700);
+        row.rest();
+        play(500);
+
+        expect(shown()).toEqual([]);
+    });
+
+    it('is taken from its own names, which then show no more', () => {
+        row.introduce();
+        play(100);
+        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(3000);
+
+        expect(shown()).toEqual([]);
+    });
+
+    it('is taken while a name is opening, whose loop then stops', () => {
+        row.introduce();
+        vi.advanceTimersByTime(1550);
+        expect(vi.getTimerCount()).toBe(1);
+        row.play(16);
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('closes at once when a card is taken from it', () => {
+        play(1200);
+        turn(1, 'held');
+        row.check();
+        expect([0, 1, 2].map(wide)).toEqual([51, 51, 51]);
+        row.rest();
+        expect(vi.getTimerCount()).toBe(0);
+
+        turn(1, 'pinned');
+        expect(row.seat).toBeDefined();
+        play(500);
+        expect(wide(0)).toBeLessThan(45);
+    });
+});
+
 it('does nothing more once stopped', () => {
     row.look(0);
     vi.advanceTimersByTime(32);

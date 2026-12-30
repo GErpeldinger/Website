@@ -43,12 +43,13 @@ export interface Perch extends Point {
 }
 
 // The nearest place where he can stay, the one at a point, by a way onto a roof if it is said, a point within
-// his arm's reach whatever he holds or stands on, or the road.
+// his arm's reach whatever he holds or stands on, a point under his soles whatever he covers there, or the road.
 export type Goal =
     | 'rest'
     | 'down'
     | { rest: Point; by?: string | undefined }
-    | { reach: Point };
+    | { reach: Point }
+    | { stand: Point };
 
 export interface Way {
     readonly steps: readonly Step[];
@@ -119,6 +120,19 @@ const reaching =
                 isAtArm(point, { x: each, y: headAt(spot, each) }),
         );
         return at === undefined ? undefined : { x: at, off: 0 };
+    };
+
+const standing =
+    (at: Point): Aim =>
+    ({ edge: { feet, roof }, by }) => {
+        if (!feet || roof || by !== 'feet') {
+            return undefined;
+        }
+        const x = clamp(at.x, feet.from, feet.to);
+        return Math.abs(x - at.x) <= THERE &&
+            Math.abs(feet.at(x) - at.y) <= THERE
+            ? { x, off: 0 }
+            : undefined;
     };
 
 const resting =
@@ -348,6 +362,9 @@ export class Ways {
         }
         if (goal !== 'rest' && 'reach' in goal) {
             return reaching(goal.reach);
+        }
+        if (goal !== 'rest' && 'stand' in goal) {
+            return standing(goal.stand);
         }
         return goal === 'rest'
             ? resting(lowest)

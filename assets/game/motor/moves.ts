@@ -14,6 +14,7 @@ import { journey } from './journey';
 import { kick } from './kick';
 import { misplace } from './misplace';
 import type { Ending, Move, MoveContext, SteppedMove } from './move';
+import { play } from './playing';
 import { scoop } from './scoop';
 import { send } from './send';
 import { topple } from './topple';
@@ -50,6 +51,9 @@ const goalOf = (
             const { lies } = world().quarry;
             return lies && { reach: { x: lies.x, y: lies.y } };
         };
+    }
+    if ('stand' in to) {
+        return () => to;
     }
     const { rest, by } = to;
     return () => (rest === 'near' ? 'rest' : { rest, by });
@@ -137,6 +141,8 @@ const moveOf = (request: MonkeyRequest, context: MoveContext): Move => {
             return keep(request.ms, () => {
                 stance.pose = 'stand';
             });
+        case 'play':
+            return play(context, request.ms);
         case 'mood':
             stance.mood = request.mood;
             return keep(request.ms, () => {

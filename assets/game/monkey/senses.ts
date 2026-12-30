@@ -1,7 +1,9 @@
 import type { ContextSource } from '../brain/behaviour';
+import type { Point } from '../events/game_events';
 import type { MonkeyMotor } from '../motor/monkey_motor';
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { Bounds, PhysicsWorld } from '../physics/world';
+import type { Accordion } from '../ports/accordion';
 import type { MonkeyCigarette } from '../ports/monkey_cigarette';
 import type { MonkeyPieces } from '../ports/monkey_pieces';
 import type { MonkeyWorld } from '../ports/monkey_world';
@@ -16,6 +18,7 @@ export interface SensesOptions {
     };
     motor: () => MonkeyMotor;
     scenery: () => Scenery | undefined;
+    accordion: () => Accordion | undefined;
 }
 
 // What he sits on up there is no piece.
@@ -26,6 +29,7 @@ export const senses = ({
     scene,
     motor,
     scenery,
+    accordion,
 }: SensesOptions): ContextSource[] => [
     (): MonkeyWorld => {
         const { world, monkey, bounds } = scene();
@@ -40,6 +44,10 @@ export const senses = ({
             hanging: monkey.hanging,
             nearHold: () => world.climb.isNearHold,
             upOnPage: () => world.climb.isUp,
+            playsAt: (): Point | undefined => {
+                const seat = world.allHome() ? accordion()?.seat : undefined;
+                return seat && world.climb.way({ stand: seat }) && seat;
+            },
             free: world.monkeyFree,
             facing,
             zeroGravity: world.zeroGravity,

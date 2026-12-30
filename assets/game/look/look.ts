@@ -3,6 +3,7 @@ import '../../styles/blocks/monkey_sky.css';
 import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
+import { playerOf, type Row } from './player';
 
 export interface Limbs {
     hands: readonly [Point, Point];
@@ -29,6 +30,8 @@ export interface Appearance {
     sink?: number | undefined;
     // His hands and his feet as he climbs, the left ones first, from his middle and turned as he is.
     limbs?: Limbs | undefined;
+    // The ends of the row of cards he plays, from his middle.
+    row?: Row | undefined;
     // His hands on his ears, his head in his shoulders.
     ducking?: boolean;
 }
@@ -36,8 +39,9 @@ export interface Appearance {
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, so a position in the
 // frame is a position on the page.
 const FRAME = { width: 56, height: 72 };
-// Seated on an edge, he comes down by this much for his thighs to be where his soles were.
-const THIGHS = 11;
+// Seated on an edge, he comes down by this much for his thighs to be where his soles were, and behind the cards
+// he plays, for his hips to be.
+const SEATED: Partial<Record<Pose, number>> = { perch: 11, play: 14 };
 // Where his arms and his legs start from, in the art. One bends by so much at most, and is straight this long.
 const SHOULDERS = [
     { x: 13, y: 43 },
@@ -136,10 +140,11 @@ export class Look {
         watch,
         sink,
         limbs,
+        row,
         ducking = false,
     }: Appearance): void {
         const { dataset, style } = this.element;
-        this.#drop = (sink ?? 0) + (pose === 'perch' ? THIGHS : 0);
+        this.#drop = (sink ?? 0) + (SEATED[pose] ?? 0);
         style.setProperty('--drop', `${this.#drop.toFixed(1)}px`);
         dataset.pose = pose;
         dataset.mood = mood;
@@ -162,6 +167,9 @@ export class Look {
         }
         if (limbs) {
             this.#climb(limbs);
+        }
+        if (row) {
+            this.#play(row);
         }
         this.#watch(watch);
         this.element.toggleAttribute('data-ducking', ducking);
@@ -246,6 +254,26 @@ export class Look {
                     LEG,
                 ),
             );
+        });
+    }
+
+    // His arms go to both ends of the row, and he leans to its middle.
+    #play(row: Row): void {
+        const { element } = this;
+        const { seat, turn, arms } = playerOf(row);
+        element.style.setProperty('--seat', `${seat.toFixed(2)}px`);
+        element.style.setProperty('--turn', `${turn.toFixed(2)}deg`);
+        ['.play-l', '.play-r'].forEach((name, side) => {
+            const arm = element.querySelector(name);
+            const line = arms[side as 0 | 1];
+            arm?.querySelector('.sleeve')?.setAttribute(
+                'd',
+                `M${line.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`,
+            );
+            const [, , hand] = line;
+            const palm = arm?.querySelector('circle');
+            palm?.setAttribute('cx', hand.x.toFixed(1));
+            palm?.setAttribute('cy', hand.y.toFixed(1));
         });
     }
 

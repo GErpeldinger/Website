@@ -3,6 +3,7 @@ import type { Appearance } from '../look/look';
 import type { MonkeyBody } from '../physics/monkey_body';
 import type { PhysicsWorld } from '../physics/world';
 import type { Facing, MonkeyRequest } from '../ports/monkey';
+import type { Accordion } from '../ports/accordion';
 import type { Scenery } from '../ports/scenery';
 import type { Layer, Motor, MotorTask, Outcome } from '../ports/motor';
 import { appearanceIn } from './appearance';
@@ -25,6 +26,8 @@ export interface MonkeyMotorOptions {
     wake: () => void;
     // What the background shows, while there is one.
     scenery?: () => Scenery | undefined;
+    // The page's row of cards, once he is lent it.
+    accordion?: () => Accordion | undefined;
     // How many pieces a weak device can have in the air at once. No limit when not said.
     mostFlying?: number;
 }
@@ -56,6 +59,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             body,
             clock,
             scenery = (): undefined => undefined,
+            accordion = (): undefined => undefined,
             mostFlying = Infinity,
         } = options;
         this.#options = options;
@@ -66,6 +70,7 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
             hands: new Hands(world, body),
             mostFlying,
             outing: new Outing({ body, scenery }),
+            accordion,
             stance: {
                 pose: 'stand',
                 mood: 'calm',

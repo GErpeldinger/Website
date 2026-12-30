@@ -167,6 +167,46 @@ test.describe('without scripts', () => {
     }
 });
 
+test('the monkey plays the cards, and stops for whoever points at one', async ({
+    page,
+}) => {
+    // He climbs there first, at the few frames a second of a browser without a graphics card.
+    test.slow();
+    await page.addInitScript(() => {
+        window.addEventListener('game:started', (event) => {
+            const { game } = (event as CustomEvent<{ game: object }>).detail;
+            Reflect.set(window, 'game', game);
+        });
+    });
+    await onStrongDevice(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, '/en/');
+    // Not while he is at something more important, as when he sees the visitor come.
+    const starts = (): Promise<boolean> =>
+        page.evaluate(() => {
+            const { engine } = Reflect.get(window, 'game') as {
+                engine: {
+                    brain: (name: string) => { start: (id: string) => boolean };
+                };
+            };
+            return engine.brain('monkey').start('monkey/play');
+        });
+    await expect.poll(starts).toBe(true);
+    const monkey = page.locator('svg.monkey');
+    await expect(monkey).toHaveAttribute('data-pose', 'play', {
+        timeout: 40_000,
+    });
+    await expect(monkey.locator('.cig')).toBeVisible();
+    await expect(monkey.locator('.play-l')).toBeVisible();
+
+    const { x, y } = await centre(page.locator('.card').last());
+    await page.mouse.move(x, y);
+    await isReadable(page, 2);
+    await page.waitForTimeout(2000);
+    expect(await faults(page, 2)).toEqual([]);
+    await expect(monkey).toHaveAttribute('data-pose', 'play');
+});
+
 test.describe('under a finger', () => {
     test.use({
         hasTouch: true,

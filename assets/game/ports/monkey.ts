@@ -23,6 +23,8 @@ export type Pose =
     | 'slip'
     // Seated on the edge of what he stands on.
     | 'perch'
+    // Seated behind the row of cards, his hands on both ends of it.
+    | 'play'
     | 'carry'
     | 'tumble'
     | 'fly'
@@ -35,7 +37,15 @@ export type Pose =
     | RestPose;
 export type ChosenPose = Exclude<
     Pose,
-    'carry' | 'tumble' | 'fly' | 'hang' | 'climb' | 'pullup' | 'shin' | RestPose
+    | 'play'
+    | 'carry'
+    | 'tumble'
+    | 'fly'
+    | 'hang'
+    | 'climb'
+    | 'pullup'
+    | 'shin'
+    | RestPose
 >;
 export type Mood = 'calm' | 'scared' | 'cross' | 'proud' | 'burnt';
 // Which overlay mood shows when several are up: the highest rank, and the last pushed among
@@ -66,11 +76,14 @@ export type DeliveryPath = 'arc' | 'disc' | 'straight' | 'roll' | 'hop';
 // How he puts pieces in the wrong place: each in the other's, or in its own but tilted.
 export type Misplaced = 'swapped' | 'crooked';
 
-// Where he can be sent: a point of the road, on his feet up on the page where he covers nothing (at a point, or
-// at the nearest such place; `by` is the way onto a roof he has to take), or where he takes the cigarette he
-// dropped, by his hands or on his feet.
+// Where he can be sent: a point of the road, a point up on the page (`stand`), a place up there where he covers
+// nothing (at a point or the nearest; `by` is the way onto a roof he has to take), or where he takes the
+// cigarette he dropped, by his hands or on his feet.
 export type Destination =
-    { x: number } | { rest: Point | 'near'; by?: string } | 'cigarette';
+    | { x: number }
+    | { stand: Point }
+    | { rest: Point | 'near'; by?: string }
+    | 'cigarette';
 
 // What the monkey's body can be asked to do (docs/architecture.md, The monkey). A request with
 // `ms` lasts that long and then gives the pose or mood back. On the overlay layer, `pose` and
@@ -104,6 +117,9 @@ export type MonkeyRequest =
     // Stops where he is, at once.
     | { type: 'stop' }
     | { type: 'pose'; pose: ChosenPose; ms?: number }
+    // Plays the row of cards from its top edge, for `ms`, and for as long as the visitor is at a card. `failed`
+    // once he is off it, or something disturbs him.
+    | { type: 'play'; ms: number }
     | { type: 'mood'; mood: Mood; ms?: number }
     // His head turns up to a point of the page, or comes back without one, over what he does with the
     // rest of him. An overlay only, and it shows while he stands or sits.

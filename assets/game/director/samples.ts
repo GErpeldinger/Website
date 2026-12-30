@@ -86,6 +86,7 @@ const monkeySamples: {
     stand: { type: 'stand' },
     stop: { type: 'stop' },
     pose: { type: 'pose', pose: 'smoke', ms: 4000 },
+    play: { type: 'play', ms: 8060 },
     mood: { type: 'mood', mood: 'scared', ms: 1500 },
     watch: { type: 'watch', at: { x: 600, y: 40 }, ms: 1500 },
     duck: { type: 'duck', ms: 1500 },

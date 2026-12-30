@@ -6,6 +6,7 @@ import { blockHisWay } from './in_his_way';
 import { keepLast } from './last_piece';
 import { after, centre, moveBy } from './hand';
 import { holdCigarette } from './hold_up';
+import { makeHim, pastimes } from './pastimes';
 import { planes, sendJetOnceCrooked } from './planes';
 import { EDGE } from './poses';
 import { putBesideHim, putOnName } from './put_down';
@@ -75,13 +76,6 @@ const HOLD_ABOVE = 120;
 // ... or from the top of the screen, where no jump of his goes.
 const HOLD_TOP = 40;
 const HEAD = 30;
-
-// Starts one of his behaviours by the usual rules of priority, as the Behaviours tab does, and
-// says why when it does not start.
-const makeHim =
-    (id: string, refusal: string) =>
-    (game: ScenarioGame): string | undefined =>
-        game.engine.brain('monkey')?.start(id) === true ? undefined : refusal;
 
 const startKnock = makeHim(
     'monkey/lose_cig',
@@ -394,11 +388,7 @@ export const scenarios: readonly Scenario[] = [
             events.emit('visitor.idle', undefined, 'director');
         },
     },
-    {
-        label: 'He goes and sits down',
-        note: 'What he does half of the time once he has tidied up by himself: he walks to the armchair of the hologram and smokes there for 90 s, or until something calls him. With no hologram, he only says so.',
-        run: makeHim('monkey/sit', 'He is at something more important.'),
-    },
+    ...pastimes,
     {
         label: 'Knock his cigarette off',
         note: 'Starts the reflex that makes it fall, ignoring the dice and the conditions.',

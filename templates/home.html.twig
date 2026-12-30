@@ -17,7 +17,7 @@
             aria-label="{{ 'home.links'|trans }}"
             data-clear="100"
             data-controller="cards"
-            data-action="pointerover->cards#point pointermove->cards#point pointerdown->cards#point pointerleave->cards#leave focusin->cards#focus focusout->cards#blur resize@window->cards#measure pageshow@window->cards#back"
+            data-action="pointerover->cards#point pointermove->cards#point pointerdown->cards#point pointerleave->cards#leave focusin->cards#focus focusout->cards#blur resize@window->cards#measure pageshow@window->cards#back game:started@window->cards#lend"
         >
             <ul>
                 {{ include('partials/card.html.twig', {href: 'https://www.linkedin.com/in/guillaumeerpeldinger/', icon: 'linkedin', label: 'LinkedIn'}) }}

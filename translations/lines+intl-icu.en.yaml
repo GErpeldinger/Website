@@ -11,6 +11,9 @@ grab:
     - 'Do you know how long that took me?'
     - 'OK. I’m taking notes.'
 name: 'That’s a person’s name, you know!'
+played:
+    - 'I only know the one tune.'
+    - 'Three keys. You make do.'
 letter:
     - 'There’s a letter missing now.'
     - 'Give that letter back.'

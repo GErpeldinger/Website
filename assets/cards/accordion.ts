@@ -1,10 +1,13 @@
+import type { Point } from '../game/events/game_events';
+import type { Accordion as Played, Reach } from '../game/ports/accordion';
 import { draw } from './drawing';
-import { edgesOf, spaced, type Edges, type Row } from './edges';
+import { closedWidth, edgesOf, spaced, type Edges, type Row } from './edges';
 import { Springs } from './springs';
+import { pressed, Tune } from './tune';
 
-// How fast the edges of the open card go, and those they push.
-const LEADS = 21;
-const FOLLOWS = 15;
+// How fast the edges of the open card go, and those they push, by themselves and as he plays.
+const PACES = { leads: 21, follows: 15 };
+const PLAYED = { leads: 11, follows: 9.5 };
 // An open card stays this far from the sides of the page.
 const MARGIN = 8;
 // Under a finger that has no pointer to rest, the names show once, one after the other.
@@ -17,8 +20,8 @@ type Visitor = 'pointer' | 'keyboard';
 const isHome = ({ dataset, style }: HTMLElement): boolean =>
     (dataset.state ?? 'pinned') === 'pinned' && style.transform === '';
 
-// The row of three cards. The one looked at opens and shows its name.
-export class Accordion {
+// The row of three cards. The one looked at opens and shows its name; the monkey plays it when he is lent it.
+export class Accordion implements Played {
     readonly #element: HTMLElement;
     readonly #cards: readonly HTMLElement[];
     readonly #isStill: () => boolean;
@@ -34,6 +37,9 @@ export class Accordion {
     #latest: Visitor = 'pointer';
     // Where the pointer is on the open card, from the middle of the row.
     #pointer: number | undefined;
+    #watched = false;
+    #tune: Tune | undefined;
+    #pressed = 0;
     #opened: (() => void) | undefined;
     #waiting: number | undefined;
     #frame: number | undefined;
@@ -103,7 +109,9 @@ export class Accordion {
         }
         this.stop();
         this.#looks.delete('pointer');
-        this.#open = this.#pointer = undefined;
+        this.#open = this.#pointer = this.#tune = undefined;
+        this.#watched = false;
+        this.#pressed = 0;
         this.#row = this.#measured;
         this.#springs.jump(this.#aim);
         this.#draw();
@@ -111,9 +119,46 @@ export class Accordion {
 
     stop(): void {
         this.#forget();
-        if (this.#frame !== undefined) {
-            cancelAnimationFrame(this.#frame);
-            this.#frame = undefined;
+        this.#halt();
+    }
+
+    get seat(): Point | undefined {
+        const { x, y } = this.#middle;
+        return this.#isWhole && !this.#watched
+            ? { x: x + window.scrollX, y: y + window.scrollY }
+            : undefined;
+    }
+
+    play(ms: number): Reach | undefined {
+        if (!this.#isWhole) {
+            return undefined;
+        }
+        if (!this.#tune) {
+            this.#halt();
+            // Its names show no more, but a visitor who is leaving still has to be gone.
+            if (!this.#watched) {
+                this.#forget();
+            }
+            this.#tune = new Tune();
+            this.#row = this.#measured;
+        }
+        if (!this.#watched) {
+            this.#tune.advance(ms);
+            this.#open = this.#tune.card;
+        }
+        const [from, , , to] = this.#advance(ms);
+        const middle = this.#middle.x + window.scrollX;
+        return {
+            from: middle + from,
+            to: middle + to,
+            watched: this.#watched,
+        };
+    }
+
+    rest(): void {
+        if (this.#tune) {
+            this.#tune = undefined;
+            this.#show(this.#watched ? this.#open : undefined);
         }
     }
 
@@ -121,13 +166,14 @@ export class Accordion {
         return this.#cards.every(isHome);
     }
 
-    get #middle(): number {
-        const { left, width } = this.#element.getBoundingClientRect();
-        return left + width / 2;
+    // Of its top edge, on the screen.
+    get #middle(): Point {
+        const { left, top, width } = this.#element.getBoundingClientRect();
+        return { x: left + width / 2, y: top };
     }
 
     get #measured(): Row {
-        const x = this.#middle;
+        const { x } = this.#middle;
         // What the page keeps for its tools, beside the row.
         const kept =
             parseFloat(getComputedStyle(this.#element).scrollMarginRight) || 0;
@@ -141,6 +187,7 @@ export class Accordion {
                 left: x - MARGIN,
                 right: document.documentElement.clientWidth - x - MARGIN - kept,
             },
+            held: this.#tune !== undefined,
         };
     }
 
@@ -152,7 +199,8 @@ export class Accordion {
         const look =
             this.#looks.get(this.#latest) ?? [...this.#looks.values()][0];
         this.#pointer =
-            look?.x === undefined ? undefined : look.x - this.#middle;
+            look?.x === undefined ? undefined : look.x - this.#middle.x;
+        this.#watched = look !== undefined;
         this.#show(look?.card);
     }
 
@@ -180,10 +228,18 @@ export class Accordion {
         this.#opened = undefined;
     }
 
+    #halt(): void {
+        if (this.#frame !== undefined) {
+            cancelAnimationFrame(this.#frame);
+            this.#frame = undefined;
+        }
+    }
+
     #show(card: number | undefined): void {
         this.#open = card;
         this.#row = this.#measured;
-        if (this.#frame === undefined) {
+        // In his hands, it moves with him.
+        if (!this.#tune && this.#frame === undefined) {
             this.#last = performance.now();
             this.#request();
         }
@@ -194,7 +250,9 @@ export class Accordion {
             this.#frame = undefined;
             this.#advance(Math.max(0, now - this.#last));
             this.#last = now;
-            if (this.#springs.isAt(this.#aim)) {
+            // As it is drawn.
+            const isFlat = this.#pressed.toFixed(3) === '0.000';
+            if (this.#springs.isAt(this.#aim) && isFlat) {
                 this.#springs.jump(this.#aim);
                 this.#draw();
                 this.#opened?.();
@@ -204,27 +262,39 @@ export class Accordion {
         });
     }
 
-    #advance(ms: number): void {
+    #advance(ms: number): Edges {
         const open = this.#open;
+        const { leads, follows } = this.#tune ? PLAYED : PACES;
         const aim = this.#aim;
         if (this.#isStill()) {
             this.#springs.jump(aim);
+            this.#pressed = 0;
         } else {
             const paces = aim.map((_, edge) =>
                 open === undefined || edge === open || edge === open + 1
-                    ? LEADS
-                    : FOLLOWS,
+                    ? leads
+                    : follows,
             ) as [number, number, number, number];
             this.#springs.move(aim, paces, ms);
+            this.#pressed = pressed(
+                this.#pressed,
+                this.#tune && open === undefined,
+                ms,
+            );
         }
         if (open !== undefined && this.#pointer !== undefined) {
             this.#springs.keep(open, this.#pointer, aim);
         }
-        this.#draw();
+        return this.#draw();
     }
 
-    #draw(): void {
-        const edges = spaced(this.#springs.at, this.#open ?? 1);
-        draw(this.#cards, edges, this.#row);
+    #draw(): Edges {
+        const edges = spaced(
+            this.#springs.at,
+            this.#open ?? 1,
+            closedWidth(this.#row),
+        );
+        draw(this.#cards, edges, this.#row, this.#pressed);
+        return edges;
     }
 }

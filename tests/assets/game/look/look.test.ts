@@ -22,6 +22,52 @@ const pupils = (look: Look): SVGElement[] => [
     ...look.element.querySelectorAll<SVGElement>('.pupil'),
 ];
 
+describe('his hands on the row of cards', () => {
+    const played = (row: Appearance['row'], sink = 2): Look => {
+        const { look } = mount();
+        look.show({ ...calm, pose: 'play', sink, row });
+        return look;
+    };
+    const arm = (look: Look, side: 'l' | 'r'): Element | null =>
+        look.element.querySelector(`.play-${side}`);
+
+    it('are at its ends, and he leans to its middle', () => {
+        const look = played({ from: -112, to: 64 });
+        const { style } = look.element;
+
+        expect(style.getPropertyValue('--seat')).toBe('-13.20px');
+        expect(style.getPropertyValue('--turn')).toBe('-10.08deg');
+        expect(
+            arm(look, 'l')?.querySelector('.sleeve')?.getAttribute('d'),
+        ).toMatch(/^M-1.0 45.5L-?[\d.]+ [\d.]+L-87.0 67.0$/);
+        expect(
+            arm(look, 'r')?.querySelector('.sleeve')?.getAttribute('d'),
+        ).toMatch(/L95.0 67.0$/);
+        const palm = arm(look, 'r')?.querySelector('circle');
+        expect(palm?.getAttribute('cx')).toBe('95.0');
+        expect(palm?.getAttribute('cy')).toBe('67.0');
+    });
+
+    it('has him sit lower than on an edge: the cards are in front of his lap', () => {
+        expect(played({ from: -48, to: 48 }).drop).toBe(16);
+    });
+
+    it('stay as they were without a row', () => {
+        const look = played(undefined);
+        const before = arm(look, 'l')?.innerHTML;
+        look.show(calm);
+
+        expect(arm(look, 'l')?.innerHTML).toBe(before);
+        expect(look.element.style.getPropertyValue('--seat')).toBe('');
+    });
+
+    it('come after everything of him, on top', () => {
+        expect(mount().look.element.lastElementChild?.classList).toContain(
+            'play',
+        );
+    });
+});
+
 describe('the art', () => {
     it('goes into the host, hidden from assistive technology: it is no content', () => {
         const { look, host } = mount();
@@ -37,7 +83,7 @@ describe('the art', () => {
     it('is made of the parts the stylesheet moves', () => {
         const { look } = mount();
         const parts = [
-            '.flip .pose .breath .tail',
+            '.behind > .flip .pose .breath .tail',
             '.leg-a',
             '.leg-b',
             '.lap .shin-b',
@@ -49,7 +95,7 @@ describe('the art', () => {
             '.shades .pupil',
             '.flip > .speed path',
             '.cig .ember',
-            '.cig-smoke .puff',
+            '.head > .cig-smoke .puff',
             '.exhale circle',
             '.arm-l .upper .fore',
             '.arm-r .upper .fore .cig-hand',

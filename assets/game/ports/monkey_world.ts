@@ -21,6 +21,8 @@ export interface MonkeyWorld {
     // On his feet on a piece that hangs, from where he has ways: not on the road nor on a loose piece. Asked for
     // only when it matters, for the same reason.
     readonly upOnPage: () => boolean;
+    // Where he can play the row of cards from, if he has a way there now. Asked for only when it matters too.
+    readonly playsAt: () => Point | undefined;
     // In the page and not in the visitor's hand.
     readonly free: boolean;
     readonly facing: Facing;

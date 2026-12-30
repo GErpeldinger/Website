@@ -123,3 +123,5 @@ exports[`the way to where he can stay > is to the nearest of the places of an ed
   "too far over it": undefined,
 }
 `;
+
+exports[`the way to where he is told to stand > ends on his feet at that very point, whatever he covers there 1`] = `"leap 370,500 > rise 370,500 > walk 344 > 2.900 s"`;

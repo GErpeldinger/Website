@@ -35,6 +35,7 @@ describe('the monkey requests', () => {
             | 'gaze'
             | 'slip'
             | 'perch'
+            | 'play'
             | 'carry'
             | 'tumble'
             | 'fly'
@@ -72,7 +73,7 @@ describe('the monkey requests', () => {
         >();
     });
 
-    it('are the twenty-eight the Motor understands', () => {
+    it('are the twenty-nine the Motor understands', () => {
         expectTypeOf<MonkeyRequestType>().toEqualTypeOf<
             | 'go'
             | 'hang'
@@ -81,6 +82,7 @@ describe('the monkey requests', () => {
             | 'stand'
             | 'stop'
             | 'pose'
+            | 'play'
             | 'mood'
             | 'watch'
             | 'duck'

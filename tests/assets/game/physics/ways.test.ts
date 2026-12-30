@@ -497,6 +497,40 @@ describe('the way to where he can stay', () => {
     });
 });
 
+describe('the way to where he is told to stand', () => {
+    const cards = [ledge(1, [300, 500, 44]), ledge(2, [344, 500, 44])];
+    const from = (x: number, y: number, on = 420): string | undefined =>
+        told(over(cards).find(floorAt(on), { stand: { x, y } }));
+
+    it('ends on his feet at that very point, whatever he covers there', () => {
+        const way = over([...cards, ledge(3, [250, 440, 300, 40])]).find(
+            floorAt(420),
+            { stand: { x: 344, y: 500 } },
+        );
+        expect(way).toBeDefined();
+        expect(from(344, 500)).toMatchSnapshot();
+    });
+
+    it('is within 10 px of it, across and up', () => {
+        expect(from(344, 510)).toBeDefined();
+        expect(from(344, 490)).toBeDefined();
+        expect(from(344, 511)).toBeUndefined();
+        expect(from(344, 489)).toBeUndefined();
+        // He stands no further than 375 there.
+        expect(from(385, 500)).toBeDefined();
+        expect(from(386, 500)).toBeUndefined();
+    });
+
+    it('takes no roof of the picture for it, nor the road', () => {
+        const roofs = new Ways([], [], PAGE, { roofs: ROOFS });
+        for (const { x, y } of roofs.perches) {
+            expect(
+                roofs.find(floorAt(300), { stand: { x, y } }),
+            ).toBeUndefined();
+        }
+    });
+});
+
 describe('where he can stay', () => {
     it('is each place he can get to, the nearest to the middle of the road first', () => {
         const places = over([

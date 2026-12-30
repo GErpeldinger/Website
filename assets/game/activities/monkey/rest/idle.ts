@@ -19,6 +19,28 @@ const PERCHED_RESTS: readonly string[] = [
 // On a roof he is both.
 const SEATED_RESTS: readonly string[] = [...PERCHED_RESTS, 'monkey/sit'];
 
+// He has nothing to do, and the visitor has left everything alone for `quiet` ms: he may climb somewhere.
+export const mayClimb = (
+    {
+        onFloor,
+        free,
+        hasCigarette,
+        inBackground,
+        quietFor = 0,
+        reducedMotion,
+        seats = [],
+        zeroGravity,
+    }: Context,
+    quiet: number,
+): boolean =>
+    quietFor >= quiet &&
+    (onFloor === true || seats.length > 0) &&
+    free === true &&
+    hasCigarette === true &&
+    inBackground === false &&
+    reducedMotion === false &&
+    zeroGravity === false;
+
 // He is at rest, on his feet or seated, wherever he is, but not hanging from a piece: what passes
 // by may have all his attention.
 export const isIdle = ({

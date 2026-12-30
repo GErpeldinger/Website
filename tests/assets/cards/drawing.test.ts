@@ -3,17 +3,25 @@ import { draw } from '../../../assets/cards/drawing';
 import { edgesOf, type Edges, type Row } from '../../../assets/cards/edges';
 import { selectAll } from '../game/dom';
 
-const row: Row = { names: [70, 60, 100], room: { left: 300, right: 300 } };
+const row: Row = {
+    names: [70, 60, 100],
+    room: { left: 300, right: 300 },
+    held: false,
+};
 
 afterEach(() => {
     document.body.innerHTML = '';
 });
 
 // What each card of the row is drawn with.
-const drawn = (edges: Edges): Record<string, string>[] => {
+const drawn = (
+    edges: Edges,
+    pressed = 0,
+    held = false,
+): Record<string, string>[] => {
     document.body.innerHTML = '<a></a><a></a><a></a>';
     const cards = selectAll('a');
-    draw(cards, edges, row);
+    draw(cards, edges, { ...row, held }, pressed);
     return cards.map(({ style }) =>
         Object.fromEntries(
             ['shift', 'wide', 'icon', 'slide', 'seen', 'askew'].map((name) => [
@@ -82,6 +90,33 @@ describe('the cards as they are drawn', () => {
 
         // Half open, 89 px wide: what is left on each side of a name of 70 is less than nothing.
         expect(card).toMatchObject({ wide: '89.00px', slide: '-9.50px' });
+    });
+
+    it('are more askew as they are pressed together, but for the open one', () => {
+        const askew = (edges: Edges): (string | undefined)[] =>
+            drawn(edges, 1.2).map((look) => look.askew);
+
+        expect(askew(edgesOf(undefined, row))).toEqual([
+            '2.200',
+            '2.200',
+            '2.200',
+        ]);
+        expect(askew(edgesOf(1, row))).toEqual(['2.200', '0.000', '2.200']);
+    });
+
+    it('are narrower in his hands, over the same places', () => {
+        const held = { ...row, held: true };
+        const [left, middle, right] = drawn(edgesOf(undefined, held), 0, true);
+
+        expect(left).toEqual({
+            ...closed,
+            shift: '18.00px',
+            wide: '39.00px',
+            icon: '39.00px',
+        });
+        expect(middle?.shift).toBe('6.00px');
+        expect(right?.shift).toBe('-6.00px');
+        expect(drawn(edgesOf(0, held), 0, true)[0]?.seen).toBe('1.000');
     });
 
     it('squeeze the icon of a card that is pushed', () => {

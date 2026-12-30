@@ -1,5 +1,6 @@
 import { defineBehaviour, type Context } from '../../brain/behaviour';
 import type { MonkeyRequest } from '../../ports/monkey';
+import { mayClimb } from './rest/idle';
 import { sitAWhile } from './rest/seat';
 
 // Asked about every 11 s while he has nothing to do: a visitor who only looks sees it within a minute, then
@@ -19,26 +20,6 @@ const pick = (perches: Perches, roll: number): Perches[number] | undefined => {
     return among[Math.floor(part * among.length)];
 };
 
-const canClimb = ({
-    onFloor,
-    free,
-    hasCigarette,
-    inBackground,
-    perches = [],
-    quietFor = 0,
-    reducedMotion,
-    seats = [],
-    zeroGravity,
-}: Context): boolean =>
-    perches.length > 0 &&
-    quietFor >= QUIET_MS &&
-    (onFloor === true || seats.length > 0) &&
-    free === true &&
-    hasCigarette === true &&
-    inBackground === false &&
-    reducedMotion === false &&
-    zeroGravity === false;
-
 // Now and then he climbs somewhere for the view, from the floor or from another place, and sits there
 // for a while. It fills idle time, before a smoke on his feet (0).
 export default defineBehaviour<MonkeyRequest>({
@@ -47,7 +28,8 @@ export default defineBehaviour<MonkeyRequest>({
     priority: 1,
     triggers: [],
     cooldown: COOLDOWN_MS,
-    canStart: canClimb,
+    canStart: (context) =>
+        (context.perches ?? []).length > 0 && mayClimb(context, QUIET_MS),
     *run(_context, act) {
         const { perches = [], roll = 0 } = act.context();
         const to = pick(perches, roll);

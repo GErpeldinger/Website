@@ -11,6 +11,9 @@ grab:
     - 'Tu sais combien de temps ça m’a pris ?'
     - 'OK. Je note.'
 name: 'C’est son nom, quand même !'
+played:
+    - 'Je ne connais que ce morceau.'
+    - 'Trois touches. On fait avec.'
 letter:
     - 'Il manque une lettre, là.'
     - 'Rends cette lettre.'

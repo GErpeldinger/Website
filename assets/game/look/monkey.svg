@@ -2,8 +2,9 @@
 <radialGradient id="monkey-ember"><stop offset="0" stop-color="#ff8a3a" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
 <radialGradient id="monkey-smoke"><stop offset="0" stop-color="#dfe5e9" stop-opacity=".8"/><stop offset="1" stop-color="#dfe5e9" stop-opacity="0"/></radialGradient>
 <radialGradient id="monkey-flame-glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-<linearGradient id="monkey-flame-body" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc24a"/><stop offset="1" stop-color="#fff3c4"/></linearGradient></defs>
-<g class="flip"><g class="speed" stroke="#c8d2d8" stroke-width="1.4" stroke-linecap="round" opacity=".7"><path d="M-14 30h9M-18 40h12M-13 50h8"/></g><g class="pose"><g class="breath">
+<linearGradient id="monkey-flame-body" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc24a"/><stop offset="1" stop-color="#fff3c4"/></linearGradient>
+<clipPath id="monkey-seat"><path d="M-60-80H116V72H-60z"/></clipPath></defs>
+<g class="behind"><g class="flip"><g class="speed" stroke="#c8d2d8" stroke-width="1.4" stroke-linecap="round" opacity=".7"><path d="M-14 30h9M-18 40h12M-13 50h8"/></g><g class="pose"><g class="breath">
 <path class="cape" d="M16 40Q28 43 40 40L47 70Q28 74 9 70z" fill="#b8323c"/>
 <path class="tail" d="M39 55q12 1 11-9t-6-9" fill="none" stroke="#3b3834" stroke-width="3.2" stroke-linecap="round"/>
 <rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="#6a645d"/>
@@ -65,9 +66,9 @@
     <rect class="cig-grip" x="33" y="31" width="15" height="8.6" transform="rotate(-12 32 35)" fill="none"/>
   </g>
   <g class="exhale"><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/></g>
+  <g class="cig-smoke"><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/></g>
   <g class="smoulder"><circle class="puff" cx="18" cy="0" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="29" cy="-3" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="39" cy="1" r="3" fill="url(#monkey-smoke)"/></g>
 </g>
-<g class="cig-smoke"><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/></g>
 <g class="arm arm-l"><g class="upper">
   <rect x="8" y="40" width="8" height="12" rx="4" fill="#2a2e35"/>
   <g class="fore">
@@ -100,4 +101,5 @@
 <g class="dust"><circle class="puff" cx="21" cy="48" r="4" fill="url(#monkey-smoke)"/><circle class="puff" cx="35" cy="48" r="4" fill="url(#monkey-smoke)"/></g>
 <g class="tune" transform="translate(5)" fill="none" stroke="#48bdf5" stroke-width="2" stroke-linecap="round"><path d="M37 33q2.5 3 0 6"/><path d="M42 30.5q4.5 5.5 0 11"/><path d="M47 28q6.5 8 0 16"/></g>
 <path class="ring" d="M28 30m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0" fill="none" stroke="#f4b547" stroke-width="1.6"/>
-</g></g></g></svg>
+</g></g></g></g>
+<g class="play" stroke-linecap="round" stroke-linejoin="round"><g class="play-l"><path class="sleeve" d="M15 43L-14 47L-23 67" fill="none" stroke="#2a2e35" stroke-width="8"/><circle cx="-23" cy="67" r="5" fill="#ddd2c3"/></g><g class="play-r"><path class="sleeve" d="M41 43L70 47L79 67" fill="none" stroke="#2a2e35" stroke-width="8"/><circle cx="79" cy="67" r="5" fill="#ddd2c3"/></g></g></svg>

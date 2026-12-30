@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { Accordion } from '../cards/accordion';
+import type { Game } from '../game/game';
 import { prefersReducedMotion } from '../game/page/page';
 
 // How long a card stays open once a mouse, a finger or the keyboard has left the row.
@@ -85,6 +86,13 @@ export default class extends Controller<HTMLElement> {
         if (persisted) {
             this.#left = this.#lies;
             this.#accordion?.leave('pointer', 0);
+        }
+    }
+
+    // The monkey can play it.
+    lend({ detail: { game } }: CustomEvent<{ game: Game }>): void {
+        if (this.#accordion) {
+            game.lend(this.#accordion);
         }
     }
 

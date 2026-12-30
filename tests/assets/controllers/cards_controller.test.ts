@@ -1,6 +1,7 @@
 import { Application } from '@hotwired/stimulus';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CardsController from '../../../assets/controllers/cards_controller';
+import type { Game } from '../../../assets/game/game';
 import { layRow, shown, wide } from '../cards/row';
 import { pointer, select } from '../game/dom';
 
@@ -14,7 +15,7 @@ const start = async (...asked: string[]): Promise<void> => {
         (media) => ({ matches: asked.includes(media) }) as MediaQueryList,
     );
     cards = layRow(
-        'data-controller="cards" data-action="pointerover->cards#point pointermove->cards#point pointerdown->cards#point pointerleave->cards#leave focusin->cards#focus focusout->cards#blur resize@window->cards#measure pageshow@window->cards#back"',
+        'data-controller="cards" data-action="pointerover->cards#point pointermove->cards#point pointerdown->cards#point pointerleave->cards#leave focusin->cards#focus focusout->cards#blur resize@window->cards#measure pageshow@window->cards#back game:started@window->cards#lend"',
     );
     application = Application.start();
     application.register('cards', CardsController);
@@ -216,6 +217,17 @@ describe('the row of links', () => {
         await run(1600);
 
         expect(shown()).toEqual([]);
+    });
+});
+
+describe('a game that starts', () => {
+    it('is lent the row, for the monkey to play', () => {
+        const lend = vi.fn<Game['lend']>();
+        window.dispatchEvent(
+            new CustomEvent('game:started', { detail: { game: { lend } } }),
+        );
+
+        expect(lend.mock.calls[0]?.[0].seat).toEqual({ x: 400, y: 200 });
     });
 });
 

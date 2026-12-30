@@ -41,6 +41,7 @@ it('has a request for each of the monkey’s, that survives a trip through JSON'
         'pickup',
         'place',
         'plant',
+        'play',
         'pose',
         'relight',
         'scoop',

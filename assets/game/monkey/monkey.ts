@@ -12,6 +12,7 @@ import {
     type CigaretteView,
     type PhysicsWorld,
 } from '../physics/world';
+import type { Accordion } from '../ports/accordion';
 import type { Scenery } from '../ports/scenery';
 import { Voice } from '../voice/voice';
 
@@ -33,6 +34,8 @@ export interface MonkeyOptions {
     viewport: () => Box;
     // What the background shows, while there is one.
     scenery?: () => Scenery | undefined;
+    // The page's row of cards, once he is lent it.
+    accordion?: () => Accordion | undefined;
     // Something needs the loop: a request from outside the game's own events.
     wake: () => void;
     scroll?: () => Point;
@@ -67,6 +70,7 @@ export class Monkey {
             wake: options.wake,
             mostFlying: options.mostFlying,
             scenery: options.scenery,
+            accordion: options.accordion,
         });
         this.#voice = new Voice({
             host,

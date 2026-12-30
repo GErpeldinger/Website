@@ -1,5 +1,7 @@
-import { CLOSED, openWidth, type Edges, type Row } from './edges';
+import { closedWidth, openWidth, type Edges, type Row } from './edges';
 
+// From the place of a card to the next: its body in the game stays there.
+const PLACE = 44;
 // A card is drawn this much past its edges on each side, over or under its neighbours.
 const PAST = 3.5;
 // The widest its icon's end is, and what is beside the name once open: the icon and the gap after it.
@@ -17,7 +19,9 @@ export const draw = (
     cards: readonly HTMLElement[],
     edges: Edges,
     row: Row,
+    pressed: number,
 ): void => {
+    const closed = closedWidth(row);
     cards.forEach((card, k) => {
         const from = (edges[k] ?? 0) - PAST;
         const wide = (edges[k + 1] ?? 0) + PAST - from;
@@ -25,17 +29,17 @@ export const draw = (
             0,
             Math.min(
                 1,
-                (wide - 2 * PAST - CLOSED) / (openWidth(k, row) - CLOSED),
+                (wide - 2 * PAST - closed) / (openWidth(k, row) - closed),
             ),
         );
         const spare = (wide - (row.names[k] ?? 0) - BESIDE) / 2;
         const look = {
-            shift: px(from - (k - 1.5) * CLOSED + PAST),
+            shift: px(from - (k - 1.5) * PLACE + PAST),
             wide: px(wide),
             icon: px(Math.min(ICON_END, wide)),
             slide: px(open * (spare - ICON_ROOM)),
             seen: Math.max(0, (open - NAME_FROM) / (1 - NAME_FROM)).toFixed(3),
-            askew: (1 - open).toFixed(3),
+            askew: ((1 - open) * (1 + pressed)).toFixed(3),
         };
         for (const [name, value] of Object.entries(look)) {
             card.style.setProperty(`--${name}`, value);

@@ -131,18 +131,6 @@ const LASTS = data.jolt.lasts;
 export const passesAt = ({ long }: Course, from: Origin, far: number): number =>
     ((from === 'box' ? far : long - far) / long) * LASTS;
 
-// How much is done of the jump that a jolt gives a bird on that point, under 0 before it passes. Nothing
-// once the bird sits again.
-export const hopAt = (
-    course: Course,
-    from: Origin,
-    far: number,
-    time: number,
-): number | undefined => {
-    const part = (time - passesAt(course, from, far)) / data.bird.hops;
-    return part < 1 ? part : undefined;
-};
-
 // What of the course a jolt lights at that moment: from its tail to its head. Nothing once it is over.
 export const litAt = (
     { long, top }: Course,

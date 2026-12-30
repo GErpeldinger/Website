@@ -1,7 +1,10 @@
 import type { ClockView } from '../../clock/clock';
 import { lerp } from '../../projection/vector';
-import { wingsAt, type Swallow } from './birds';
+import { wingsAt } from './birds';
 import data from './line.json';
+import { PLAIN } from './looks';
+import { AT_EASE } from './pose';
+import type { Swallow } from './swallow';
 
 // Where a bird of the flock is in it: how late it follows, and how far aside.
 interface Place {
@@ -73,7 +76,9 @@ export class Flock {
                 y: own.y + y * spread,
                 metre: sky.metre * small,
                 facing: Math.sign(own.x - behind.x) as Swallow['facing'],
-                wings: wingsAt(now, i),
+                flies: true,
+                look: PLAIN,
+                pose: { ...AT_EASE, wings: wingsAt(now, i) },
             };
         });
     }

@@ -1,0 +1,172 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`bristle > moves as it was drawn 1`] = `
+[
+  "head 0.768, squash -0.463, fluff 0.600, roll -0.048",
+  "head 0.768, squash -0.463, fluff 0.600, roll -0.048",
+  "squash -0.500, fluff 1.200",
+  "squash -0.500, fluff 1.200",
+  "squash -0.493, fluff 1.200, roll 0.033",
+  "squash -0.493, fluff 1.200, roll 0.033",
+  "squash -0.401, fluff 1.200",
+  "squash -0.401, fluff 1.200",
+  "squash -0.282, fluff 1.026, roll 0.018",
+  "squash -0.282, fluff 1.026, roll 0.018",
+  "squash -0.099, fluff 0.422",
+  "squash -0.099, fluff 0.422",
+  "head 0.768, squash -0.007, fluff 0.034, roll 0.003",
+  "head 0.768, squash -0.007, fluff 0.034, roll 0.003",
+]
+`;
+
+exports[`flutter > moves as it was drawn 1`] = `
+[
+  "head 1.000, lean 0.039, lift 0.057, ahead 0.047, wings 0.939",
+  "head 1.000, lean 0.039, lift 0.057, ahead -0.047, wings 0.939",
+  "head 1.000, lean 0.147, lift 0.619, ahead 0.176, wings 0.987",
+  "head 1.000, lean 0.147, lift 0.619, ahead -0.176, wings 0.987",
+  "head 1.000, lean 0.223, lift 1.020, ahead 0.267, wings 0.780",
+  "head 1.000, lean 0.223, lift 1.020, ahead -0.267, wings 0.780",
+  "head 1.000, lean 0.250, lift 1.020, ahead 0.300, wings 0.372",
+  "head 1.000, lean 0.250, lift 1.020, ahead -0.300, wings 0.372",
+  "head 1.000, lean 0.232, lift 0.954, ahead 0.279, wings -0.960",
+  "head 1.000, lean 0.232, lift 0.954, ahead -0.279, wings -0.960",
+  "head 1.000, lean 0.147, lift 0.425, ahead 0.176, wings -0.603",
+  "head 1.000, lean 0.147, lift 0.425, ahead -0.176, wings -0.603",
+  "head 1.000, lean 0.039, lift 0.035, ahead 0.047, wings -0.917",
+  "head 1.000, lean 0.039, lift 0.035, ahead -0.047, wings -0.917",
+]
+`;
+
+exports[`hop > moves as it was drawn 1`] = `
+[
+  "head 1.000, squash -0.063, lift 0.068, wings 0.110",
+  "head 1.000, squash -0.063, lift 0.068, wings 0.110",
+  "head 1.000, squash -0.235, lift 0.230, wings 0.411",
+  "head 1.000, squash -0.235, lift 0.230, wings 0.411",
+  "head 1.000, squash -0.356, lift 0.328, wings 0.624",
+  "head 1.000, squash -0.356, lift 0.328, wings 0.624",
+  "head 1.000, squash -0.400, lift 0.360, wings 0.700",
+  "head 1.000, squash -0.400, lift 0.360, wings 0.700",
+  "head 1.000, squash -0.372, lift 0.339, wings 0.651",
+  "head 1.000, squash -0.372, lift 0.339, wings 0.651",
+  "head 1.000, squash -0.235, lift 0.230, wings 0.411",
+  "head 1.000, squash -0.235, lift 0.230, wings 0.411",
+  "head 1.000, squash -0.063, lift 0.068, wings 0.110",
+  "head 1.000, squash -0.063, lift 0.068, wings 0.110",
+]
+`;
+
+exports[`look > moves as it was drawn 1`] = `
+[
+  "head 0.911, lean 0.006",
+  "head 0.625, lean 0.006",
+  "head 1.000, lean 0.024",
+  "head -1.000, lean 0.024",
+  "head 1.000, lean 0.036",
+  "head -1.000, lean 0.036",
+  "lean 0.040",
+  "lean 0.040",
+  "head -1.000, lean 0.037",
+  "head 1.000, lean 0.037",
+  "head -1.000, lean 0.024",
+  "head 1.000, lean 0.024",
+  "head 0.625, lean 0.006",
+  "head 0.911, lean 0.006",
+]
+`;
+
+exports[`preen > moves as it was drawn 1`] = `
+[
+  "head 0.536, nod 0.232, droop 0.081, fluff 0.023",
+  "head 0.536, nod 0.232, droop 0.081, fluff 0.023",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.088",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.088",
+  "head -1.000, nod 0.500, droop 0.350, fluff 0.134",
+  "head -1.000, nod 0.500, droop 0.350, fluff 0.134",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.150",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.150",
+  "head -1.000, nod 0.897, droop 0.350, fluff 0.139",
+  "head -1.000, nod 0.897, droop 0.350, fluff 0.139",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.088",
+  "head -1.000, nod 0.750, droop 0.350, fluff 0.088",
+  "head 0.536, nod 0.116, droop 0.081, fluff 0.023",
+  "head 0.536, nod 0.116, droop 0.081, fluff 0.023",
+]
+`;
+
+exports[`shake > moves as it was drawn 1`] = `
+[
+  "head 1.000, fluff 0.110, roll 0.108",
+  "head 1.000, fluff 0.110, roll 0.108",
+  "head 1.000, fluff 0.411, roll 0.091",
+  "head 1.000, fluff 0.411, roll 0.091",
+  "head 1.000, fluff 0.624, roll 0.046",
+  "head 1.000, fluff 0.624, roll 0.046",
+  "head 1.000, fluff 0.700",
+  "head 1.000, fluff 0.700",
+  "head 1.000, fluff 0.651, roll -0.045",
+  "head 1.000, fluff 0.651, roll -0.045",
+  "head 1.000, fluff 0.411, roll -0.023",
+  "head 1.000, fluff 0.411, roll -0.023",
+  "head 1.000, fluff 0.110, roll -0.006",
+  "head 1.000, fluff 0.110, roll -0.006",
+]
+`;
+
+exports[`shrug > moves as it was drawn 1`] = `
+[
+  "head 0.768, nod 0.018, squash 0.110",
+  "head 0.768, nod 0.018, squash 0.110",
+  "nod 0.294, squash 0.411",
+  "nod 0.294, squash 0.411",
+  "nod 0.446, squash 0.624",
+  "nod 0.446, squash 0.624",
+  "nod 0.500, squash 0.700",
+  "nod 0.500, squash 0.700",
+  "nod 0.465, squash 0.651",
+  "nod 0.465, squash 0.651",
+  "nod 0.294, squash 0.411",
+  "nod 0.294, squash 0.411",
+  "head 0.768, nod 0.018, squash 0.110",
+  "head 0.768, nod 0.018, squash 0.110",
+]
+`;
+
+exports[`step > moves as it was drawn 1`] = `
+[
+  "head 1.000, lean -0.013, lift 0.032, ahead -0.218",
+  "head 1.000, lean 0.013, lift 0.032, ahead 0.218",
+  "head 1.000, lean -0.047, lift 0.067, ahead -0.197",
+  "head 1.000, lean 0.047, lift 0.067, ahead 0.197",
+  "head 1.000, lean -0.071, lift 0.011, ahead -0.158",
+  "head 1.000, lean 0.071, lift 0.011, ahead 0.158",
+  "head 1.000, lean -0.080, lift 0.070, ahead -0.110",
+  "head 1.000, lean 0.080, lift 0.070, ahead 0.110",
+  "head 1.000, lean -0.074, lift 0.030, ahead -0.071",
+  "head 1.000, lean 0.074, lift 0.030, ahead 0.071",
+  "head 1.000, lean -0.047, lift 0.067, ahead -0.023",
+  "head 1.000, lean 0.047, lift 0.067, ahead 0.023",
+  "head 1.000, lean -0.013, lift 0.032, ahead -0.002",
+  "head 1.000, lean 0.013, lift 0.032, ahead 0.002",
+]
+`;
+
+exports[`swing > moves as it was drawn 1`] = `
+[
+  "head 1.000, fluff 0.055, roll 0.352, wings 0.939",
+  "head 1.000, fluff 0.055, roll -0.352, wings 0.939",
+  "head 1.000, fluff 0.206, roll 2.909, wings 0.987",
+  "head 1.000, fluff 0.206, roll -2.909, wings 0.987",
+  "head 1.000, fluff 0.312, roll 3.848",
+  "head 1.000, fluff 0.312, roll -3.848",
+  "head 1.000, fluff 0.350, roll 2.697",
+  "head 1.000, fluff 0.350, roll -2.697",
+  "head 1.000, fluff 0.325, roll 3.012",
+  "head 1.000, fluff 0.325, roll -3.012",
+  "head 1.000, fluff 0.206, roll 4.382, wings -0.603",
+  "head 1.000, fluff 0.206, roll -4.382, wings -0.603",
+  "head 1.000, fluff 0.055, roll 6.096, wings -0.917",
+  "head 1.000, fluff 0.055, roll -6.096, wings -0.917",
+]
+`;

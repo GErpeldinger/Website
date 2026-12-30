@@ -20,16 +20,39 @@
     "bird": {
         "high": 0.45,
         "long": 0.42,
-        "hop": 0.12,
-        "hops": 320,
         "grace": 5000
+    },
+    "pastimes": { "least": 8000, "most": 20000 },
+    "lasts": {
+        "look": { "least": 1500, "most": 2500 },
+        "preen": { "least": 1500, "most": 2300 },
+        "step": { "least": 650, "most": 850 },
+        "shake": { "least": 600, "most": 800 },
+        "hop": { "least": 300, "most": 420 },
+        "flutter": { "least": 850, "most": 1300 },
+        "bristle": { "least": 800, "most": 1200 },
+        "swing": { "least": 1700, "most": 2300 },
+        "shrug": { "least": 420, "most": 600 }
+    },
+    "jolted": {
+        "odds": {
+            "hop": 30,
+            "flutter": 24,
+            "bristle": 22,
+            "swing": 10,
+            "shrug": 14
+        },
+        "favourite": 2.5,
+        "late": 160,
+        "much": { "least": 0.7, "most": 1.3 }
     },
     "flight": {
         "lasts": 1900,
         "apart": 260,
         "out": 40,
         "high": { "least": 60, "most": 150 },
-        "bounce": 14
+        "bounce": 14,
+        "ground": 0.125
     },
     "flock": {
         "steps": [

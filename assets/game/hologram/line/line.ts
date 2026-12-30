@@ -4,11 +4,10 @@ import type { Line, Scene } from '../../projection/scene';
 import { steps } from '../../projection/vector';
 import type { View } from '../../projection/view';
 import { quietAt } from '../page_text';
-import { Birds, type Seat, type Swallow } from './birds';
+import { Birds, type Seat } from './birds';
 import {
     courseOf,
     farAt,
-    hopAt,
     litAt,
     passesAt,
     placeOn,
@@ -27,7 +26,7 @@ import {
 } from './places';
 import { widened, type Box, type Taken } from './room';
 import { drawSpark, type Inks, type Lit } from './spark';
-import { drawSwallow, type Plumage } from './swallow';
+import { drawSwallow, type Plumage, type Swallow } from './swallow';
 
 export interface LineOptions {
     scene: Scene;
@@ -103,7 +102,7 @@ export class PowerLine {
             back: inkOf(line.birds.back),
             throat: inkOf(line.birds.throat),
         };
-        this.#birds = new Birds(line.seats.length, random);
+        this.#birds = new Birds(line.seats, this.#clock, random);
         this.#flock = new Flock(this.#clock, random);
         this.#frame = new Frame({
             clock: this.#clock,
@@ -114,7 +113,7 @@ export class PowerLine {
             idle: (): boolean =>
                 this.#jolts.length === 0 &&
                 !this.#flock.isMoving &&
-                !this.#birds.isMoving(this.#clock.now()),
+                !this.#birds.isMoving,
         });
         this.#course = this.#place();
     }
@@ -205,6 +204,9 @@ export class PowerLine {
             return now - last.since;
         }
         this.#jolts.push({ from, since: now });
+        this.#birds.jolt((seat) =>
+            passesAt(this.#course, from, this.#perches[seat]?.far ?? 0),
+        );
         return 0;
     }
 
@@ -236,7 +238,7 @@ export class PowerLine {
             return;
         }
         const { reducedMotion } = this.#options;
-        this.#birds.gather(this.#online, this.#clock.now(), reducedMotion);
+        this.#birds.gather(this.#online, reducedMotion);
         if (!reducedMotion) {
             this.#flock.gather(this.#online);
         }
@@ -326,19 +328,10 @@ export class PowerLine {
         const lit = this.#jolts.map(({ from, since }) =>
             litAt(this.#course, from, now - since),
         );
-        // Until its light is out and the last bird it moved sits again.
-        const jolts = this.#jolts.filter(
-            (jolt, i) =>
-                lit[i] ??
-                this.#perches.some(
-                    ({ far }) => this.#hopOf(jolt, far) !== undefined,
-                ),
-        );
+        const jolts = this.#jolts.filter((_, i) => lit[i]);
         const swallows = [
             ...this.#flock.at(now, this.#sky),
-            ...this.#birds
-                .at(now, this.#perches, this.#sky.width)
-                .map((bird) => this.#hopping(bird)),
+            ...this.#birds.at(this.#perches, this.#sky.width),
         ];
         this.#jolts = jolts;
         if (jolts.length + swallows.length === 0) {
@@ -354,28 +347,6 @@ export class PowerLine {
                 this.#swallow(pen, swallow);
             }
         }
-    }
-
-    #hopOf({ from, since }: Jolt, far: number): number | undefined {
-        return hopAt(this.#course, from, far, this.#clock.now() - since);
-    }
-
-    // One that sits jumps as a jolt passes under it.
-    #hopping(bird: Swallow): Swallow {
-        const { hop } = data.bird;
-        const far = this.#perches.find(({ x }) => x === bird.x)?.far;
-        if (far === undefined) {
-            return bird;
-        }
-        const up = this.#jolts.map((jolt) => {
-            const part = this.#hopOf(jolt, far) ?? 0;
-            // Up and down again in that time, and under the wire out of it.
-            return 4 * part * (1 - part);
-        });
-        const high = Math.max(0, ...up);
-        return high > 0
-            ? { ...bird, y: bird.y - high * hop * bird.metre, wings: high }
-            : bird;
     }
 
     #swallow(pen: CanvasRenderingContext2D, bird: Swallow): void {

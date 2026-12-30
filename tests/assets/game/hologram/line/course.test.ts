@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
     courseOf,
     farAt,
-    hopAt,
     litAt,
     passesAt,
     placeOn,
@@ -156,14 +155,6 @@ describe('the time of a jolt', () => {
         expect(passesAt(course, 'box', long / 4)).toBeCloseTo(250);
         expect(passesAt(course, 'edge', long / 4)).toBeCloseTo(750);
         expect(passesAt(course, 'edge', long)).toBe(0);
-    });
-
-    it('gives a bird a jump of a third of a second as it passes', () => {
-        const short = { points: [], top: 0, long: 100 };
-        expect(hopAt(short, 'box', 50, 340)).toBe(-0.5);
-        expect(hopAt(short, 'edge', 50, 660)).toBe(0.5);
-        expect(hopAt(short, 'edge', 50, 819)).toBeCloseTo(1);
-        expect(hopAt(short, 'edge', 50, 820)).toBeUndefined();
     });
 
     it('lights the way behind it, from the box to the edge of the page', () => {

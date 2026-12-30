@@ -1,20 +1,17 @@
+import type { ClockView } from '../../clock/clock';
+import { chance, within } from '../../projection/dice';
 import { clamp, lerp } from '../../projection/vector';
 import data from './line.json';
-
-// A swallow as it is drawn: where it is on the page, how long a metre is there, which way it looks, and
-// how high its wings are when it flies, from -1 to 1.
-export interface Swallow {
-    x: number;
-    y: number;
-    metre: number;
-    facing: 1 | -1;
-    wings?: number;
-}
+import { lookAmong } from './looks';
+import { AT_EASE } from './pose';
+import type { Swallow } from './swallow';
+import { Temper } from './temper';
 
 export type Seat = Readonly<{ x: number; y: number; metre: number }>;
 
 interface Bird {
     seat: number;
+    temper: Temper;
     // The side of the page it comes from and leaves by, and how far over its seat.
     fromLeft: boolean;
     high: number;
@@ -22,7 +19,7 @@ interface Bird {
     leaving: boolean;
 }
 
-const { lasts, apart, out, high, bounce } = data.flight;
+const { lasts, apart, out, high, bounce, ground } = data.flight;
 
 // Its wings at that moment: quick beats, and a glide now and then.
 export const wingsAt = (time: number, seat: number): number =>
@@ -36,22 +33,32 @@ const wayOf = ({ since, leaving }: Bird, now: number): number => {
 };
 
 // The birds of the wire, one for each visitor online as long as there are seats. Each comes flying from a
-// side of the page and sits; the last that came is the first to leave.
+// side of the page and sits; the last that came is the first to leave. Now and then, one of them moves a
+// little; as a jolt passes, each has its own way to feel it.
 export class Birds {
-    readonly #seats: number;
+    // Where each seat is from left to right, whatever the unit.
+    readonly #seats: readonly number[];
+    readonly #clock: ClockView;
     readonly #random: () => number;
     // In the order they came.
     #birds: Bird[] = [];
+    #endWait: (() => void) | undefined;
 
-    constructor(seats: number, random: () => number) {
+    constructor(
+        seats: readonly number[],
+        clock: ClockView,
+        random: () => number,
+    ) {
         this.#seats = seats;
+        this.#clock = clock;
         this.#random = random;
     }
 
-    // As many as that from now on. Under reduced motion they are there, or gone, at once.
-    gather(count: number, now: number, reducedMotion: boolean): void {
-        const here = this.here;
-        const wanted = Math.min(count, this.#seats);
+    // As many as that from now on. Under reduced motion they are there, or gone, at once, and hold still.
+    gather(count: number, reducedMotion: boolean): void {
+        const now = this.#clock.now();
+        const { here } = this;
+        const wanted = Math.min(count, this.#seats.length);
         const start = (i: number): number =>
             reducedMotion ? now - lasts : now + i * apart;
         for (const [i, bird] of here.slice(wanted).toReversed().entries()) {
@@ -62,17 +69,16 @@ export class Birds {
         }
         // The seats go in order, so those who stay have the first ones.
         for (let seat = here.length; seat < wanted; seat += 1) {
-            this.#birds.push({
-                seat,
-                fromLeft: this.#random() < 0.5,
-                high: lerp(high.least, high.most, this.#random()),
-                since: start(seat - here.length),
-                leaving: false,
-            });
+            this.#birds.push(this.#hatch(seat, start(seat - here.length)));
+        }
+        if (wanted > 0 && !reducedMotion && !this.#endWait) {
+            this.#wait();
         }
     }
 
     clear(): void {
+        this.#endWait?.();
+        this.#endWait = undefined;
         this.#birds = [];
     }
 
@@ -81,38 +87,112 @@ export class Birds {
         return this.#birds.filter(({ leaving }) => !leaving);
     }
 
-    isMoving(now: number): boolean {
-        return this.#birds.some(({ since }) => now - since < lasts);
+    get isMoving(): boolean {
+        const now = this.#clock.now();
+        return this.#birds.some(
+            ({ since, temper }) => now - since < lasts || temper.isBusy(now),
+        );
+    }
+
+    // A jolt runs along the wire, and passes under each seat in that many ms.
+    jolt(passesIn: (seat: number) => number): void {
+        const now = this.#clock.now();
+        const row = this.here.toSorted(
+            (a, b) => this.#seatAt(a.seat) - this.#seatAt(b.seat),
+        );
+        for (const [i, bird] of row.entries()) {
+            const at = now + passesIn(bird.seat);
+            if (this.#sits(bird, at)) {
+                bird.temper.feel(at, [row[i - 1]?.temper, row[i + 1]?.temper]);
+            }
+        }
     }
 
     // Where they are, on a page that wide. One that has not left its side yet is out of
     // it, and one that has reached it is forgotten.
-    at(now: number, seats: readonly Seat[], width: number): Swallow[] {
+    at(seats: readonly Seat[], width: number): Swallow[] {
+        const now = this.#clock.now();
         this.#birds = this.#birds.filter(
             ({ leaving, since }) => !leaving || now - since < lasts,
         );
         return this.#birds.flatMap((bird) => {
             const seat = seats[bird.seat];
-            const way = wayOf(bird, now);
-            if (!seat) {
-                return [];
-            }
-            if (way === 1) {
-                return [{ ...seat, facing: bird.seat % 3 === 0 ? -1 : 1 }];
-            }
-            // It slows as it comes near, and bounds as swallows do.
-            const far = (1 - way) ** 2;
-            const side = bird.fromLeft ? -out : width + out;
-            const bound = Math.sin(way * Math.PI * 3) * bounce * far;
-            return [
-                {
-                    x: lerp(seat.x, side, far),
-                    y: seat.y - bird.high * far - bound,
-                    metre: seat.metre,
-                    facing: bird.leaving === bird.fromLeft ? -1 : 1,
-                    wings: wingsAt(now, bird.seat),
-                },
-            ];
+            return seat ? [this.#place(bird, seat, width)] : [];
         });
+    }
+
+    #place(bird: Bird, seat: Seat, width: number): Swallow {
+        const now = this.#clock.now();
+        const { temper, fromLeft, leaving } = bird;
+        const way = wayOf(bird, now);
+        if (way === 1) {
+            return {
+                ...seat,
+                facing: temper.look.facing,
+                flies: false,
+                look: temper.look,
+                pose: temper.pose(now),
+            };
+        }
+        // It slows as it comes near, and bounds as swallows do.
+        const far = (1 - way) ** 2;
+        const side = fromLeft ? -out : width + out;
+        const bound = Math.sin(way * Math.PI * 3) * bounce * far;
+        return {
+            x: lerp(seat.x, side, far),
+            y: seat.y - bird.high * far - bound,
+            metre: seat.metre,
+            facing: leaving === fromLeft ? -1 : 1,
+            // Upright as it takes off and as it lands.
+            flies: 1 - way > ground,
+            look: temper.look,
+            pose: { ...AT_EASE, wings: wingsAt(now, bird.seat) },
+        };
+    }
+
+    #seatAt(seat: number): number {
+        return this.#seats[seat] ?? 0;
+    }
+
+    #sits({ since, leaving }: Bird, at: number): boolean {
+        return !leaving && at - since >= lasts;
+    }
+
+    #hatch(seat: number, since: number): Bird {
+        const random = this.#random;
+        return {
+            seat,
+            temper: new Temper(
+                lookAmong(
+                    this.here.map(({ temper }) => temper.look),
+                    random,
+                ),
+                random,
+            ),
+            fromLeft: chance(random, 0.5),
+            high: within(high, random),
+            since,
+            leaving: false,
+        };
+    }
+
+    // One of those who sit still moves a little, then another, later.
+    #wait(): void {
+        this.#endWait = this.#clock.after(
+            within(data.pastimes, this.#random),
+            () => {
+                this.#endWait = undefined;
+                const now = this.#clock.now();
+                const still = this.here.filter(
+                    (bird) => this.#sits(bird, now) && !bird.temper.isBusy(now),
+                );
+                still[Math.floor(this.#random() * still.length)]?.temper.pass(
+                    now,
+                );
+                if (this.#birds.length > 0) {
+                    this.#wait();
+                }
+            },
+        );
     }
 }

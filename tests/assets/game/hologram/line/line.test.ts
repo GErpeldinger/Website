@@ -399,10 +399,26 @@ describe('the birds of the line', () => {
         words.style.width,
         words.style.height,
     ];
+    // Each has one throat: these dice give the same one to those who sit, the flock has the ordinary one.
+    const THROATS = [0.35, 0.55].map((heat) => tint('#cc3311', heat));
     const birdsDrawn = (): number =>
-        drawn().filter(({ does, ink }) => does === 'fill' && ink === PALE)
-            .length;
-    const PALE = tint('#ffffff', 0.9);
+        drawn().filter(
+            ({ does, ink = '' }) => does === 'fill' && THROATS.includes(ink),
+        ).length;
+    const fills = (): number =>
+        drawn().filter(({ does }) => does === 'fill').length;
+
+    // The middle of the throat of the first of them.
+    const middleOf = (): [number, number] => {
+        const { path = [] } =
+            drawn().find(({ ink = '' }) => THROATS.includes(ink)) ?? {};
+        const [xs, ys] = [-2, -1].map((i) =>
+            path.map((call) => Number(call.at(i))),
+        ) as [number[], number[]];
+        const middle = (all: number[]): number =>
+            (Math.min(...all) + Math.max(...all)) / 2;
+        return [middle(xs), middle(ys)];
+    };
 
     it('come once the picture is whole, however soon they are known', () => {
         const hung = hang();
@@ -419,10 +435,11 @@ describe('the birds of the line', () => {
         expect(sheet()).not.toBeNull();
         expect(browser.pending).toBe(false);
         expect(birdsDrawn()).toBe(1);
-        const [start] = drawn()[0]?.path ?? [];
-        // Its feet on the wire, at 800, 230 px down the canvas. It looks to the left.
-        expect(start?.[1]).toBeCloseTo(800 + 0.16 * 42);
-        expect(start?.[2]).toBeCloseTo(230 + 0.05 * 42);
+        // Its feet on the wire, at 800, 230 px down the canvas.
+        const [x, y] = middleOf();
+        expect(Math.abs(x - 800)).toBeLessThan(12);
+        expect(y).toBeLessThan(230);
+        expect(y).toBeGreaterThan(230 - 40);
     });
 
     it('have what says how many they are over them', () => {
@@ -597,58 +614,63 @@ describe('the birds of the line', () => {
         expect(birdsDrawn()).toBe(2 + 5);
     });
 
-    it('jump as a jolt passes under them, and sit again', () => {
+    it('feel a jolt as it passes under them, and sit again', () => {
         const hung = settled();
         hung.gather(2);
         pass(3000);
-        // Sitting, a bird is a body, a back and a throat; in the air it has two wings.
-        const fills = (): number =>
-            drawn().filter(({ does }) => does === 'fill').length;
-        expect(fills()).toBe(6);
+        expect(browser.pending).toBe(false);
+        const before = fills();
         hung.jolt('box');
         // The first is 400 px along the way of 1240, the second 500.
         pass(300);
-        expect(fills()).toBe(6);
+        expect(fills()).toBe(before);
         pass(60);
-        expect(fills()).toBe(7);
-        pass(100);
-        expect(fills()).toBe(8);
-        const [first] = drawn().filter(
-            ({ does, ink }) => does === 'fill' && ink === PALE,
-        );
-        // Its chest goes up by 12 px at most.
-        const y = Number(first?.path?.[0]?.at(-1));
-        expect(y).toBeLessThan(230 - 9);
-        expect(y).toBeGreaterThan(230 - 14);
-        pass(200);
-        expect(fills()).toBe(7);
-        pass(100);
-        expect(fills()).toBe(6);
+        // It opens its two wings.
+        expect(fills()).toBe(before + 2);
+        pass(3000);
+        expect(fills()).toBe(before);
+        expect(browser.pending).toBe(false);
     });
 
-    it('sit again after a jolt from the edge, which is out before their jump ends', () => {
-        const wide = { width: 2400, center: 1900 };
-        const hung = settled({ view: () => lineView(wide) });
-        hung.gather(2);
+    it('feel one jolt for what happens at once at the same place', () => {
+        const hung = settled();
+        hung.gather(1);
         pass(3000);
-        const fills = (): number =>
-            drawn().filter(({ does }) => does === 'fill').length;
-        hung.jolt('edge', []);
-        pass(900);
-        expect(fills()).toBe(8);
-        pass(2000);
+        const before = fills();
+        hung.jolt('edge');
+        pass(200);
+        hung.jolt('edge');
+        // The first jolt passed at 677 ms, and what it did is over.
+        pass(790);
+        expect(fills()).toBe(before);
+    });
+
+    it('move a little by themselves, now and then', () => {
+        const hung = settled();
+        hung.gather(1);
+        pass(7990);
         expect(browser.pending).toBe(false);
-        expect(fills()).toBe(6);
+        pass(20);
+        expect(browser.pending).toBe(true);
+        pass(3000);
+        expect(browser.pending).toBe(false);
     });
 
     it('are drawn as sharp as the screen, and dim behind the text', () => {
+        const middle = (options?: Partial<LineOptions>): [number, number] => {
+            const hung = settled(options);
+            hung.gather(1);
+            pass(3000);
+            const at = middleOf();
+            hung.stop();
+            return at;
+        };
+        const [x, y] = middle();
         vi.stubGlobal('devicePixelRatio', 2);
-        const hung = settled({ quiet: () => [700, 0, 300, 800] });
-        hung.gather(1);
-        pass(3000);
-        const [body] = drawn();
-        expect(body?.strong).toBeCloseTo(0.2);
-        expect(body?.path?.[0]?.[1]).toBeCloseTo(1600 + 0.16 * 84);
+        const sharp = middle({ quiet: () => [700, 0, 300, 800] });
+        expect(drawn()[0]?.strong).toBeCloseTo(0.2);
+        expect(sharp[0]).toBeCloseTo(2 * x);
+        expect(sharp[1]).toBeCloseTo(2 * y);
     });
 
     it('go with the picture, and come again with it', () => {

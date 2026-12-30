@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Clock } from '../../../../../assets/game/clock/clock';
 import { Flock } from '../../../../../assets/game/hologram/line/flock';
-import type { Swallow } from '../../../../../assets/game/hologram/line/birds';
+import type { Swallow } from '../../../../../assets/game/hologram/line/swallow';
 
 const sky = { width: 1000, y: 200, metre: 100 };
 let clock: Clock;
@@ -48,7 +48,12 @@ describe('the flock', () => {
         const xs = seen.map(({ x }) => x);
         expect(xs[0]).toBe(-68);
         expect(xs.at(-1)).toBeCloseTo(1068);
-        expect(seen[0]).toMatchObject({ y: 166, metre: 70, facing: 1 });
+        expect(seen[0]).toMatchObject({
+            y: 166,
+            metre: 70,
+            facing: 1,
+            flies: true,
+        });
         // A quarter of the way it is on its way back; half way, forward again and in the middle of the sky.
         expect(seen[27]).toMatchObject({ facing: -1 });
         expect(xs[55]).toBeCloseTo(500);
@@ -88,9 +93,9 @@ describe('the flock', () => {
         clock.tick(740);
         expect(now()[0]?.facing).toBe(1);
         expect(now()[1]?.facing).toBe(-1);
-        expect(new Set(now().map(({ wings }) => wings)).size).toBeGreaterThan(
-            1,
-        );
+        expect(
+            new Set(now().map(({ pose }) => pose.wings)).size,
+        ).toBeGreaterThan(1);
     });
 
     it('comes back now and then, and there is nothing between', () => {

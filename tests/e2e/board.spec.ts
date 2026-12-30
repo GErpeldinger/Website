@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { onStrongDevice, open } from './pages.ts';
+import { onStrongDevice, open, withoutPictures } from './pages.ts';
 
 const total = (page: Page, action: string): Promise<number> =>
     page
@@ -43,9 +43,12 @@ test('visitors see how many they are, when some come and when they leave', async
     page,
     browser,
 }) => {
+    // Drawn without a graphics card, the hologram can hold a page for seconds, and its number with it.
+    await withoutPictures(page);
     await open(page, '/fr/');
     await expect.poll(() => online(page)).toBeGreaterThanOrEqual(1);
     const other = await browser.newPage();
+    await withoutPictures(other);
     await open(other, '/en/');
     await expect.poll(() => online(page)).toBeGreaterThanOrEqual(2);
     await expect.poll(() => online(other)).toBeGreaterThanOrEqual(2);

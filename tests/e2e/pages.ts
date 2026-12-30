@@ -22,6 +22,14 @@ export async function onStrongDevice(page: Page): Promise<void> {
     });
 }
 
+// A browser that draws no hologram, on any device: without a graphics card, it can hold a busy machine's page
+// for seconds, and a bomb with it.
+export async function withoutPictures(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = (): null => null;
+    });
+}
+
 // The dock is hidden until the game has started (fonts, first paint, the script): a test run
 // before that would skip it, axe included. A page without a game has none.
 export async function open(page: Page, path: string): Promise<void> {

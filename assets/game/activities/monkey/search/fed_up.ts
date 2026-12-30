@@ -62,9 +62,10 @@ export class Ascent {
             if ((yield { type: 'go', to: { rest: { x, y } } }) === 'done') {
                 return;
             }
-            while (act.context().free === false) {
+            // Thrown, he still lies on his side: from there he has no way anywhere, and would try it all at once.
+            do {
                 yield wait(WAIT);
-            }
+            } while (act.context().free === false);
         }
     }
 }

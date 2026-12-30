@@ -76,8 +76,8 @@ describe('robbed twice within a minute', () => {
     });
 
     // He set off so long ago.
-    const onHisWay = (size: string, seconds: number): Played => {
-        const game = robbedTwice(size);
+    const onHisWay = (size: string, seconds: number, seed = 5): Played => {
+        const game = robbedTwice(size, seed);
         game.tick(seconds * 60);
         expect(isLit(game)).toBe(false);
         return game;
@@ -96,29 +96,37 @@ describe('robbed twice within a minute', () => {
         },
     );
 
+    // He lands on his side, where there is no way up, before he is on his feet again.
+    it.each([
+        [62, 1],
+        [4, 0.8],
+    ])(
+        'he starts again after a bomb that throws him (seed %i, %d s on his way)',
+        (seed, seconds) => {
+            const game = onHisWay('1280x800', seconds, seed);
+            const { world, monkey, until, names, errors } = game;
+            world.placeBomb({ x: monkey.position.x + 60, y: 690 });
+            expect(until(() => isLit(game), 45)).toBe(true);
+            expect(names('monkey.blasted')).toHaveLength(1);
+            expect(isUp(game)).toBe(true);
+            expect(errors).toEqual([]);
+        },
+    );
+
     it.each([1, 3, 6])(
-        'he starts again after a bomb, or a hand that takes him, %i s on his way',
+        'he starts again after a hand that takes him, %i s on his way',
         (seconds) => {
-            for (const what of ['bomb', 'hand'] as const) {
-                const game = onHisWay('1280x800', seconds);
-                const { world, monkey, until, drag, errors, page } = game;
-                if (what === 'hand') {
-                    drag(
-                        MONKEY,
-                        monkey.position,
-                        { x: 640, y: page.bounds.floor - 45 },
-                        40,
-                    );
-                } else {
-                    world.placeBomb({ x: monkey.position.x + 60, y: 690 });
-                }
-                expect(
-                    until(() => isLit(game), 45),
-                    what,
-                ).toBe(true);
-                expect(isUp(game), what).toBe(true);
-                expect(errors).toEqual([]);
-            }
+            const game = onHisWay('1280x800', seconds);
+            const { monkey, until, drag, errors, page } = game;
+            drag(
+                MONKEY,
+                monkey.position,
+                { x: 640, y: page.bounds.floor - 45 },
+                40,
+            );
+            expect(until(() => isLit(game), 45)).toBe(true);
+            expect(isUp(game)).toBe(true);
+            expect(errors).toEqual([]);
         },
     );
 

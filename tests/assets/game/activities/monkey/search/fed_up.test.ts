@@ -49,6 +49,7 @@ describe('going up to smoke in peace', () => {
         type: 'go',
         to: { rest: { x, y } },
     });
+    const pause = { type: 'wait', ms: 100 };
     const roofs = [
         { x: 0, y: 10 },
         { x: 1, y: 500, far: true },
@@ -82,21 +83,25 @@ describe('going up to smoke in peace', () => {
     it('starts again when something stops him, three times in all', () => {
         const { next } = climbing({ perches: roofs });
         expect(next()).toEqual(to(1, 500));
-        expect(next({}, 'failed')).toEqual(to(1, 500));
+        // A blast lays him on his side: there is no way from there until he is up.
+        expect(next({}, 'failed')).toEqual(pause);
+        expect(next()).toEqual(to(1, 500));
         // The page has other places by now.
         const perches = [{ x: 7, y: 80 }];
-        expect(next({ perches }, 'failed')).toEqual(to(7, 80));
-        expect(next({}, 'failed')).toBe('end');
+        expect(next({ perches }, 'failed')).toEqual(pause);
+        expect(next()).toEqual(to(7, 80));
+        expect(next({}, 'failed')).toEqual(pause);
+        expect(next()).toBe('end');
     });
 
     it('has nothing to go for once it is taken from him', () => {
         const { next } = climbing({ perches: roofs });
         next();
-        expect(next({ cigarette: { x: 5, y: 5 } }, 'failed')).toBe('end');
+        expect(next({ cigarette: { x: 5, y: 5 } }, 'failed')).toEqual(pause);
+        expect(next()).toBe('end');
     });
 
     it('waits for the visitor to put him down', () => {
-        const pause = { type: 'wait', ms: 100 };
         const { next } = climbing({ perches: roofs });
         next();
         expect(next({ free: false }, 'failed')).toEqual(pause);
@@ -107,7 +112,8 @@ describe('going up to smoke in peace', () => {
     it('stays where he is when there is nowhere to go any more', () => {
         const { next } = climbing({ perches: roofs });
         next();
-        expect(next({ perches: [] }, 'failed')).toBe('end');
+        expect(next({ perches: [] }, 'failed')).toEqual(pause);
+        expect(next()).toBe('end');
         expect(climbing({}).next()).toBe('end');
     });
 

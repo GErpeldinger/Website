@@ -411,10 +411,11 @@ describe('having had enough of being robbed', () => {
 
     it('lights it where he is left when he never gets there', () => {
         const s = taking('found');
-        s.next();
-        s.next({}, 'failed');
-        s.next({}, 'failed');
-        expect(s.next({}, 'failed')).toEqual(light);
+        for (let turn = 1; turn <= 3; turn++) {
+            expect(s.next()).toEqual(GO);
+            expect(s.next({}, 'failed')).toEqual({ type: 'wait', ms: 100 });
+        }
+        expect(s.next()).toEqual(light);
         s.next();
         expect(s.next()).toBe('end');
     });

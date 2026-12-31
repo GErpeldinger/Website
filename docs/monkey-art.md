@@ -21,7 +21,7 @@ The monkey is a small vector character: an SVG drawn in a 56 × 72 frame and sho
 - **The hour** lights him: the rim of his sleeves and the light strands of his hair are tokens (`--monkey-light`, `--monkey-fur-light`), blue at night and warmer by day.
 - **The error pages** ([deploy.md](deploy.md)) show the same file, large. Their scenes draw his arms, which hold what no pose of the game does, and give him a hard hat in the deckchair (`templates/errors/art/`, `assets/styles/blocks/error.css`).
 - **The tab's icon** is his head alone, redrawn for 16 px in `public/favicon.svg`: sunglasses, mop and cigarette, on the site's gold. `favicon.ico` (16 and 32 px, for what doesn't read an SVG) and `apple-touch-icon.png` (180 px, square, as iOS rounds it) are drawn from it by `make pictures`, to run again when it changes.
-- **The workbench**, [design/monkey/index.html](../design/monkey/index.html), shows every state grouped by the moment that triggers it, plus a walk at real size in the hologram. Changes start there; the site's module is built from it.
+- **The workbench**, [design/monkey/index.html](../design/monkey/index.html), shows every state grouped by the moment that triggers it, at any of his sizes and hours, plus a walk at real size. It draws the site's own files through the Look, so a change there shows here at once: with the dev stack up, it is at https://localhost/build/design/monkey/index.html.
 
 ## Animation palette
 

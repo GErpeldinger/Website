@@ -33,7 +33,8 @@ export default defineConfig({
         allowedHosts: ['vite'],
         // The root is the whole repository, and the proxy is reachable from the network: serve
         // the sources and the packages only, never composer.json, vendor/, .claude/ or secrets.
-        fs: { allow: ['assets', 'node_modules'] },
+        // And the monkey's workbench, on /build/design/monkey/index.html.
+        fs: { allow: ['assets', 'design', 'node_modules'] },
         watch: {
             ignored: [
                 '**/.cache/**',

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { roofsIn, type Jumper } from '../../../../assets/game/projection/roofs';
+import { atOnce } from '../../../../assets/game/projection/at_once';
+import {
+    roofsIn as findRoofs,
+    type Jumper,
+    type Roof,
+} from '../../../../assets/game/projection/roofs';
 import type {
     SceneObject,
     Shape,
@@ -13,7 +18,9 @@ const HIM: Jumper = {
     hop: 140,
     leap: { up: 140, across: 140, reach: 79 },
 };
-const roofs = (...objects: SceneObject[]): ReturnType<typeof roofsIn> =>
+const roofsIn = (...of: Parameters<typeof findRoofs>): Roof[] =>
+    atOnce(findRoofs(...of));
+const roofs = (...objects: SceneObject[]): Roof[] =>
     roofsIn(sceneWith(...objects), VIEW, HIM);
 const onlyRoof = (...objects: SceneObject[]): ReturnType<typeof roofs>[0] => {
     const [roof, ...others] = roofs(...objects);

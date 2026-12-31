@@ -1,8 +1,11 @@
 import { Controller } from '@hotwired/stimulus';
 import type { Point } from '../game/events/game_events';
 import type { Game } from '../game/game';
+import type { SiteOptions } from '../game/hologram/site';
 import type { Hologram } from '../game/hologram/hologram';
+import type { Still } from '../game/hologram/still/still';
 import { prefersReducedMotion } from '../game/page/page';
+import type { Scenery } from '../game/ports/scenery';
 import traffic from '../game/sky/air_traffic.json';
 import type { TimeOfDay } from '../sky/schedule';
 import type { Audience, Moved } from './board_controller';
@@ -15,11 +18,21 @@ type Playing = Pick<
 // What takes the monkey into the background.
 const VISIT = 'monkey/sit';
 
+// A chunk that is gone (a deploy) or a driver that refuses the shaders: the console says so, and the page goes on.
+const tried = async (work: () => Promise<void>): Promise<void> => {
+    try {
+        await work();
+    } catch (error) {
+        console.warn(error);
+    }
+};
+
 // The hologram behind the page. It comes last: once the content shows and the game runs, on a
-// device that has power to spare. Without it, the page is complete.
+// device that has power to spare. A still picture of it takes its place anywhere else.
 export default class extends Controller<HTMLElement> {
     #left = new AbortController();
     #hologram: Hologram | undefined;
+    #still: Still | undefined;
     // Told before the hologram is there, too.
     #online: number | null = null;
 
@@ -28,33 +41,36 @@ export default class extends Controller<HTMLElement> {
     }
 
     start({ detail: { game } }: CustomEvent<{ game: Playing }>): void {
-        if (game.tier === 'full') {
-            this.#left = new AbortController();
-            const { signal } = this.#left;
-            void this.#start(game, signal);
-        }
+        this.#left = new AbortController();
+        void this.#start(game, this.#left.signal);
     }
 
     stop(): void {
         this.#left.abort();
-        this.#hologram?.stop();
+        this.#picture?.stop();
         this.#hologram = undefined;
+        this.#still = undefined;
     }
 
     // The sky changed.
     turn(): void {
-        this.#hologram?.turn(this.#time);
+        this.#picture?.turn(this.#time);
     }
 
     // Some counts moved: his own from the box by the road, another visitor's from the far end of the line.
     jolt({ detail: { actions, own } }: CustomEvent<Moved>): void {
-        this.#hologram?.jolt(own ? 'box' : 'edge', actions);
+        this.#picture?.jolt(own ? 'box' : 'edge', actions);
     }
 
     // How many visitors are online now, or null while nobody knows.
     gather({ detail: { online } }: CustomEvent<Audience>): void {
         this.#online = online;
-        this.#hologram?.gather(online);
+        this.#picture?.gather(online);
+    }
+
+    // The one that is there.
+    get #picture(): Hologram | Still | undefined {
+        return this.#hologram ?? this.#still;
     }
 
     get #time(): TimeOfDay {
@@ -76,7 +92,7 @@ export default class extends Controller<HTMLElement> {
                 this.#hologram?.disturb(at, 1);
             }),
             events.on('page.measured', () => {
-                this.#hologram?.place();
+                this.#picture?.place();
             }),
             events.on('jet.passing', ({ at }) => {
                 this.#hologram?.disturb(at, traffic.jet.rumble.knock);
@@ -88,10 +104,10 @@ export default class extends Controller<HTMLElement> {
             }),
             events.on('line.wished', ({ jolt, online }) => {
                 if (jolt) {
-                    this.#hologram?.jolt(jolt);
+                    this.#picture?.jolt(jolt);
                 }
                 if (online !== undefined) {
-                    this.#hologram?.gather(online ?? this.#online);
+                    this.#picture?.gather(online ?? this.#online);
                 }
             }),
         ]) {
@@ -100,53 +116,67 @@ export default class extends Controller<HTMLElement> {
     }
 
     async #start(game: Playing, left: AbortSignal): Promise<void> {
-        // A chunk that is gone (a deploy) or a driver that refuses the shaders: no hologram.
-        try {
-            const { startHologram } = await import('../game/hologram/hologram');
-            const ground = document.querySelector<HTMLElement>('[data-ground]');
-            if (left.aborted || !ground) {
-                return;
-            }
-            const board =
-                document.querySelector<HTMLElement>('[data-projectable]') ??
-                undefined;
-            this.#hologram = startHologram({
-                backdrop: this.element,
-                ground,
-                texts: [
-                    ...document.querySelectorAll<HTMLElement>('[data-quiet]'),
-                ],
-                clear: [
-                    ...document.querySelectorAll<HTMLElement>('[data-clear]'),
-                ],
-                meters: [
-                    ...document.querySelectorAll<HTMLElement>('[data-meter]'),
-                ],
-                board,
-                time: this.#time,
-                reducedMotion: prefersReducedMotion(),
-                onShown: (scenery): void => {
-                    this.element.toggleAttribute(
-                        'data-lit',
-                        scenery !== undefined,
-                    );
-                    game.showScenery(scenery);
-                    // What the page has in the picture shows with it, and goes with it.
-                    board?.toggleAttribute(
-                        'data-projected',
-                        scenery !== undefined,
-                    );
-                },
-                occupied: (): boolean => game.inBackground,
-                visitor: (): Point | undefined => game.monkeyInPicture,
-                onSquirrel: (at): void => {
-                    game.events.emit('squirrel.passing', { at });
-                },
-            });
-            this.#hologram?.gather(this.#online);
+        const ground = document.querySelector<HTMLElement>('[data-ground]');
+        if (!ground) {
+            return;
+        }
+        const board =
+            document.querySelector<HTMLElement>('[data-projectable]') ??
+            undefined;
+        const site = {
+            backdrop: this.element,
+            ground,
+            texts: [...document.querySelectorAll<HTMLElement>('[data-quiet]')],
+            clear: [...document.querySelectorAll<HTMLElement>('[data-clear]')],
+            meters: [...document.querySelectorAll<HTMLElement>('[data-meter]')],
+            board,
+            onShown: (scenery: Scenery | undefined): void => {
+                this.element.toggleAttribute('data-lit', scenery !== undefined);
+                game.showScenery(scenery);
+                // What the page has in the picture shows with it, and goes with it.
+                board?.toggleAttribute('data-projected', scenery !== undefined);
+            },
+            visitor: (): Point | undefined => game.monkeyInPicture,
+        };
+        if (game.tier === 'full') {
+            await tried(() => this.#light(site, game, left));
+        }
+        if (!this.#hologram) {
+            await tried(() => this.#draw(site, left));
+        }
+        if (!left.aborted) {
+            this.#picture?.gather(this.#online);
             this.#tell(game.events, left);
-        } catch (error) {
-            console.warn(error);
+        }
+    }
+
+    // The hologram itself, where the browser can draw it.
+    async #light(
+        site: SiteOptions,
+        game: Playing,
+        left: AbortSignal,
+    ): Promise<void> {
+        const { startHologram } = await import('../game/hologram/hologram');
+        if (left.aborted) {
+            return;
+        }
+        const started = startHologram({
+            ...site,
+            time: this.#time,
+            reducedMotion: prefersReducedMotion(),
+            occupied: (): boolean => game.inBackground,
+            onSquirrel: (at): void => {
+                game.events.emit('squirrel.passing', { at });
+            },
+        });
+        this.#hologram = typeof started === 'string' ? undefined : started;
+    }
+
+    // Its still picture.
+    async #draw(site: SiteOptions, left: AbortSignal): Promise<void> {
+        const { startStill } = await import('../game/hologram/still/still');
+        if (!left.aborted) {
+            this.#still = startStill({ ...site, time: this.#time });
         }
     }
 }

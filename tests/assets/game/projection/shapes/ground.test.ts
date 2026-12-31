@@ -3,9 +3,10 @@ import type { Pen } from '../../../../../assets/game/projection/pen';
 import { drawGround } from '../../../../../assets/game/projection/shapes/ground';
 import { dotsOf, linesOf, penOf, printOf } from '../picture';
 
+let pauses = 0;
 const drawn = (density = 1): ReturnType<Pen['picture']> => {
     const pen = penOf(density);
-    drawGround(pen, {
+    const work = drawGround(pen, {
         sides: [
             [
                 [0, 4],
@@ -23,6 +24,7 @@ const drawn = (density = 1): ReturnType<Pen['picture']> => {
         camera: { eye: [2, 1, -10], yaw: 0, focus: 1 },
         road: 5,
     });
+    pauses = [...work].length;
     return pen.picture();
 };
 
@@ -72,6 +74,11 @@ describe('drawGround', () => {
             expect(to[1] - from[1]).toBeGreaterThan(0.049);
             expect(to[1] - from[1]).toBeLessThan(0.151);
         }
+    });
+
+    it('pauses each thousand dots', () => {
+        drawn(0.5);
+        expect(pauses).toBe(12);
     });
 
     it('keeps the picture settled', () => {

@@ -18,7 +18,7 @@ He goes anywhere he has a way to, on the page and on the house ([architecture.md
 
 - A grappling hook he takes out now and then: he throws it over a piece and goes up the rope. One more kind of link. A gag, not his usual way. **M**
 - More steps up in the garden: the bins, and the electricity cabinet by the glass door. Each has to become an object of its own in the scene, with its `holds`. The cabinet is a hop of 0.9 m, and the bins 1.07 m, over his metre. **S**
-- 12 of the 127 sizes of window measured have no way up to the text at all, all of them much taller than wide (375 by 1080, 960 by 1366). Super-monkey gets the cigarette there. Without the hologram, a page wider than 860 px has none either: the pieces are too high in the sky for him to climb from the road. Super-monkey gets it after 8 s, or the monkey gives up after 5 s on the lite tier or under reduced motion. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
+- 12 of the 127 sizes of window measured have no way up to the text at all, all of them much taller than wide (375 by 1080, 960 by 1366). Super-monkey gets the cigarette there. Without any picture (no canvas), a page wider than 860 px has none either: the pieces are too high in the sky for him to climb from the road. Super-monkey gets it after 8 s, or the monkey gives up after 5 s on the lite tier or under reduced motion. Nor is there one at 375 by 812 under reduced motion, where he gives up after 4.5 s. **S**, once the page's composition is settled.
 
 ## The drone can be caught and broken
 
@@ -76,6 +76,7 @@ Each touches few files the sections above need.
 
 - The Director's scenarios, tidied: about 50 buttons in one list today, and each feature adds some. A search field that filters as one types, folded groups by subject (the visitor's tools, the rebuild, his cigarette, climbing, the sky and the animals), and the last ones played at the top, with a key to play the last again. Each scenario must name its group, so that a new one can't land in a heap. After the climb, which changes the same files. **S**
 - Device tiers: the downgrade during play when the frame rate collapses (the monkey says so), the only way to see a slow processor ([architecture.md](architecture.md#device-tiers)), then words instead of letters on the lite tier. First if real devices struggle. **M**
+- The still picture stays blank when the browser discards its canvas (the graphics process restarts, a phone leaves the page in the background), until the page changes size or its sky changes: it needs to paint again on `contextrestored`. **S**
 - Measure the page again when a layout shift moves the pieces without changing the width (a late font, a loaded image): today only a new width does. **S**
 - A performance budget in CI: a first-load JavaScript size cap and a load-time target, with the numbers of version 1. **S**
 

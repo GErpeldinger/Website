@@ -1,0 +1,40 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`paints beam as its shaders do 1`] = `
+[
+  "7fca925",
+]
+`;
+
+exports[`paints grains as its shaders do 1`] = `
+[
+  "46ae0797",
+  "d81b16bf",
+]
+`;
+
+exports[`paints ink as its shaders do 1`] = `
+[
+  "40acd957",
+]
+`;
+
+exports[`paints lens as its shaders do 1`] = `
+[
+  "4a1a5551",
+  "e525a1a4",
+]
+`;
+
+exports[`paints strokes as its shaders do 1`] = `
+[
+  "d2d37f54",
+  "9a633d08",
+]
+`;
+
+exports[`paints surfaces as its shaders do 1`] = `
+[
+  "35533632",
+]
+`;

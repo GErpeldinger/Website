@@ -3,11 +3,14 @@ export const giveBack = (gl: WebGL2RenderingContext): void => {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
 };
 
+// What the browser lacks for the hologram.
+export type Lack = 'webgl' | 'card';
+
 // None when the processor would draw in place of a graphics card: a torn picture then holds the page for
-// 0.7 s. The page is complete without the hologram, and the console says why there is none.
+// 0.7 s. It says what is missing, and the console too.
 export const openContext = (
     canvas: HTMLCanvasElement,
-): WebGL2RenderingContext | undefined => {
+): WebGL2RenderingContext | Lack => {
     const gl = canvas.getContext('webgl2', {
         antialias: false,
         powerPreference: 'low-power',
@@ -25,5 +28,5 @@ export const openContext = (
             ? 'No hologram: this browser draws without a graphics card.'
             : 'No hologram: WebGL2 is not available.',
     );
-    return undefined;
+    return slow ? 'card' : 'webgl';
 };

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { homes, onStrongDevice, open } from './pages.ts';
+import { homes, onStrongDevice, open, withoutWebGL } from './pages.ts';
 
 // Axe can't judge text over a picture: this reads the pixels behind the text that sits right on
 // the sky, at each time of day, with whatever is drawn there. The figures of the power line and what its
@@ -130,6 +130,45 @@ const contrasts = async (
     return results;
 };
 
+// The text on the sky, then what the page has in the picture, against whatever is drawn there.
+const expectReadable = async (page: Page): Promise<void> => {
+    await expect(page.locator('.bolt')).toBeVisible();
+    // The colours cross-fade, and the hologram arrives. Its figures are kept from going.
+    await page.waitForTimeout(2500);
+    const found = await contrasts(page, 'h1 > span, .role, .legal > a');
+    expect(found).toHaveLength(2 + 1 + 1);
+    // The figures pass behind the page: against the scene alone, without what crosses it for a moment
+    // on the line (a bird that lands, a jolt).
+    await page.locator('main').evaluate((main) => {
+        main.style.visibility = 'hidden';
+        document.styleSheets[0]?.insertRule(
+            '.power-line { visibility: hidden; }',
+        );
+    });
+    const reveal = (selector: string): Promise<void> =>
+        page.locator(selector).evaluateAll((all) => {
+            for (const { style } of all as HTMLElement[]) {
+                style.removeProperty('color');
+                style.visibility = 'visible';
+                style.opacity = '1';
+            }
+        });
+    await reveal('.figure');
+    const figures = await contrasts(page, '.figure > span');
+    expect(figures).toHaveLength(4);
+    // What the birds of the wire say, once they are there.
+    await expect(page.locator('.birds')).toBeVisible({
+        timeout: 20_000,
+    });
+    await reveal('.birds > .words');
+    const words = await contrasts(page, '.birds > .words');
+    expect(words).toHaveLength(1);
+    found.push(...figures, ...words);
+    for (const { text, contrast, needed } of found) {
+        expect(contrast, text).toBeGreaterThanOrEqual(needed);
+    }
+};
+
 for (const time of ['night', 'dusk', 'day']) {
     for (const size of sizes) {
         test(`the text on the sky is readable by ${time}, ${String(size.width)} by ${String(size.height)}`, async ({
@@ -138,51 +177,35 @@ for (const time of ['night', 'dusk', 'day']) {
             await page.setViewportSize(size);
             await onStrongDevice(page);
             await openAt(page, homes[0], time);
-            await expect(page.locator('.bolt')).toBeVisible();
-            // The colours cross-fade, and the hologram arrives. Its figures are kept from going.
-            await page.waitForTimeout(2500);
-            const found = await contrasts(page, 'h1 > span, .role, .legal > a');
-            expect(found).toHaveLength(2 + 1 + 1);
-            // The figures pass behind the page: against the scene alone, without what crosses it for a moment
-            // on the line (a bird that lands, a jolt).
-            await page.locator('main').evaluate((main) => {
-                main.style.visibility = 'hidden';
-                document.styleSheets[0]?.insertRule(
-                    '.power-line { visibility: hidden; }',
-                );
-            });
-            const reveal = (selector: string): Promise<void> =>
-                page.locator(selector).evaluateAll((all) => {
-                    for (const { style } of all as HTMLElement[]) {
-                        style.removeProperty('color');
-                        style.visibility = 'visible';
-                        style.opacity = '1';
-                    }
-                });
-            await reveal('.figure');
-            const figures = await contrasts(page, '.figure > span');
-            expect(figures).toHaveLength(4);
-            // What the birds of the wire say, once they are there.
-            await expect(page.locator('.birds')).toBeVisible({
-                timeout: 20_000,
-            });
-            await reveal('.birds > .words');
-            const words = await contrasts(page, '.birds > .words');
-            expect(words).toHaveLength(1);
-            found.push(...figures, ...words);
-            for (const { text, contrast, needed } of found) {
-                expect(contrast, text).toBeGreaterThanOrEqual(needed);
-            }
+            await expectReadable(page);
+        });
+    }
+    // The same colours by another way: a wide page and a phone tell.
+    for (const size of [sizes[0], sizes[2]] as {
+        width: number;
+        height: number;
+    }[]) {
+        test(`the text on the sky is readable on the still picture by ${time}, ${String(size.width)} by ${String(size.height)}`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await onStrongDevice(page);
+            await withoutWebGL(page);
+            await openAt(page, homes[0], time);
+            await expect(page.locator('canvas.still')).toBeVisible();
+            await expectReadable(page);
         });
     }
 }
 
 for (const time of ['night', 'dusk', 'day']) {
-    test(`the legal notice is readable by ${time} without the hologram`, async ({
+    test(`the legal notice is readable by ${time} without a picture`, async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1024, height: 700 });
-        await page.route('**/hologram-*.js', (route) => route.abort());
+        await page.route(/\/(hologram|still)-[^/]*\.js$/, (route) =>
+            route.abort(),
+        );
         await openAt(page, homes[0], time);
         await expect(page.locator('.bolt')).toBeHidden();
         await page.waitForTimeout(1000);

@@ -20,8 +20,17 @@ const mocks = vi.hoisted(() => {
         jolt: vi.fn(),
         gather: vi.fn(),
     };
+    const still = {
+        stop: vi.fn(),
+        turn: vi.fn(),
+        place: vi.fn(),
+        jolt: vi.fn(),
+        gather: vi.fn(),
+    };
     return {
         hologram,
+        still,
+        startStill: vi.fn<(options: object) => typeof still | undefined>(),
         startHologram:
             vi.fn<
                 (options: {
@@ -29,12 +38,16 @@ const mocks = vi.hoisted(() => {
                     onSquirrel: (at: Point) => void;
                     occupied: () => boolean;
                     visitor: () => Point | undefined;
-                }) => typeof hologram | undefined
+                }) => typeof hologram | 'webgl' | 'card'
             >(),
     };
 });
 vi.mock('../../../assets/game/hologram/hologram', () => ({
     startHologram: mocks.startHologram,
+}));
+
+vi.mock('../../../assets/game/hologram/still/still', () => ({
+    startStill: mocks.startStill,
 }));
 
 let application: Application | undefined;
@@ -75,6 +88,7 @@ beforeEach(async () => {
     vi.clearAllMocks();
     events = new EventBus();
     mocks.startHologram.mockReturnValue(mocks.hologram);
+    mocks.startStill.mockReturnValue(mocks.still);
     html.dataset.timeOfDay = 'dusk';
     document.body.innerHTML = `
         <div class="backdrop" data-controller="hologram"
@@ -114,6 +128,7 @@ describe('the hologram controller', () => {
             occupied: expect.any(Function) as unknown,
             visitor: expect.any(Function) as unknown,
         });
+        expect(mocks.startStill).not.toHaveBeenCalled();
     });
 
     it('says when the visitor asks for less motion', async () => {
@@ -127,10 +142,72 @@ describe('the hologram controller', () => {
         );
     });
 
-    it('leaves a slow device without it', async () => {
+    it('gives a slow device a still picture of it, and never loads it', async () => {
         play('lite');
         await settle();
         expect(mocks.startHologram).not.toHaveBeenCalled();
+        expect(mocks.startStill).toHaveBeenCalledExactlyOnceWith({
+            backdrop: select('.backdrop'),
+            ground: select('[data-ground]'),
+            texts: [...document.querySelectorAll('[data-quiet]')],
+            clear: [select('[data-clear]')],
+            meters: [select('i'), select('footer')],
+            board: select('section'),
+            time: 'dusk',
+            onShown: expect.any(Function) as unknown,
+            visitor: expect.any(Function) as unknown,
+        });
+    });
+
+    it.each(['webgl', 'card'] as const)(
+        'draws the still picture where the hologram lacks %s',
+        async (lack) => {
+            mocks.startHologram.mockReturnValue(lack);
+            play();
+            await settle();
+            expect(mocks.startStill).toHaveBeenCalledTimes(1);
+            expect(explode).not.toThrow();
+        },
+    );
+
+    it('keeps the still picture with the page, the sky and the board', async () => {
+        say('board:online', { online: 2 });
+        play('lite');
+        await settle();
+        const { still } = mocks;
+        html.dataset.timeOfDay = 'night';
+        say('sky:changed');
+        expect(still.turn).toHaveBeenCalledExactlyOnceWith('night');
+        events.emit('page.measured', undefined);
+        expect(still.place).toHaveBeenCalledTimes(1);
+        say('board:moved', { actions: ['bombs'], own: true });
+        events.emit('line.wished', { jolt: 'edge', online: 7 });
+        expect(still.jolt.mock.calls).toEqual([['box', ['bombs']], ['edge']]);
+        expect(still.gather.mock.calls).toEqual([[2], [7]]);
+        explode();
+        events.emit('squirrel.wished', { run: 'bins' });
+        say('game:stopped');
+        say('game:stopped');
+        expect(still.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws nothing when the game stopped before the still picture came', async () => {
+        play('lite');
+        say('game:stopped');
+        await settle();
+        expect(mocks.startStill).not.toHaveBeenCalled();
+    });
+
+    it('leaves the page as it is when the still picture fails', async () => {
+        const warn = vi.spyOn(console, 'warn').mockReturnValue();
+        const error = new Error('Gone');
+        mocks.startStill.mockImplementation(() => {
+            throw error;
+        });
+        play('lite');
+        await settle();
+        expect(warn).toHaveBeenCalledExactlyOnceWith(error);
+        say('sky:changed');
     });
 
     it('turns with the sky', async () => {
@@ -255,13 +332,6 @@ describe('the hologram controller', () => {
         expect(passing.mock.calls[0]?.[0]).toEqual({ at: { x: 1, y: 2 } });
     });
 
-    it('goes without the bombs where there is no hologram', async () => {
-        mocks.startHologram.mockReturnValue(undefined);
-        play();
-        await settle();
-        expect(explode).not.toThrow();
-    });
-
     it('stops with the game, once, and starts again with it', async () => {
         play();
         await settle();
@@ -367,6 +437,11 @@ describe('the hologram controller', () => {
         say('game:stopped');
         await settle();
         expect(mocks.startHologram).not.toHaveBeenCalled();
+        // Nor does that start hear anything once another one is there.
+        play();
+        await settle();
+        explode();
+        expect(mocks.hologram.disturb).toHaveBeenCalledTimes(1);
     });
 
     it('needs the ground', async () => {
@@ -376,7 +451,7 @@ describe('the hologram controller', () => {
         expect(mocks.startHologram).not.toHaveBeenCalled();
     });
 
-    it('leaves the page as it is when the hologram fails', async () => {
+    it('draws the still picture when the hologram fails', async () => {
         const warn = vi.spyOn(console, 'warn').mockReturnValue();
         const error = new Error('Shader: no');
         mocks.startHologram.mockImplementation(() => {
@@ -385,7 +460,7 @@ describe('the hologram controller', () => {
         play();
         await settle();
         expect(warn).toHaveBeenCalledExactlyOnceWith(error);
-        say('sky:changed');
+        expect(mocks.startStill).toHaveBeenCalledTimes(1);
         say('game:stopped');
         expect(mocks.hologram.stop).not.toHaveBeenCalled();
     });

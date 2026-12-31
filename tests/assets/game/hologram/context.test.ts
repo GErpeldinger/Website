@@ -55,7 +55,7 @@ it('has none without a graphics card, says so, and keeps no context', () => {
     answers = [null, gl];
     const canvas = document.createElement('canvas');
 
-    expect(openContext(canvas)).toBeUndefined();
+    expect(openContext(canvas)).toBe('card');
     expect(asked).toHaveLength(2);
     expect(asked[1]?.[0]).not.toBe(canvas);
     expect(asked[1]?.slice(1)).toEqual(['webgl2']);
@@ -66,7 +66,7 @@ it('has none without a graphics card, says so, and keeps no context', () => {
 });
 
 it('has none without WebGL2, and says so', () => {
-    expect(openContext(document.createElement('canvas'))).toBeUndefined();
+    expect(openContext(document.createElement('canvas'))).toBe('webgl');
     expect(info).toHaveBeenCalledExactlyOnceWith(
         'No hologram: WebGL2 is not available.',
     );

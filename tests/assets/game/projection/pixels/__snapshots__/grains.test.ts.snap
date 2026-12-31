@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the dots > keep their picture settled 1`] = `
+[
+  "484e8f06",
+  "aab4c26c",
+  "8bc73770",
+  "d03542cd",
+  "a19e4aee",
+  "3ba352f2",
+  "b0b361ad",
+  "1fca3cff",
+  "6d71c4d4",
+  "80b3af56",
+  "19bb87a9",
+  "fa7f751d",
+]
+`;

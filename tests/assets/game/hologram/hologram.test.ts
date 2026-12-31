@@ -18,7 +18,6 @@ import type { SquirrelOptions } from '../../../../assets/game/hologram/squirrel/
 import type { Shot } from '../../../../assets/game/hologram/projector';
 import { project } from '../../../../assets/game/projection/project';
 import { blend, looks } from '../../../../assets/game/projection/looks';
-import { LOW_PAGE } from '../../../../assets/game/projection/view';
 import type { Picture } from '../../../../assets/game/projection/pen';
 import type {
     Habitat,
@@ -26,6 +25,7 @@ import type {
     SceneObject,
 } from '../../../../assets/game/projection/scene';
 import { FakeBrowser } from '../frame/fake_environment';
+import { layout, screens, sizes, stubScreens, stubSizes } from './stage';
 
 // The projector has its own test: this one keeps what it is asked for.
 const mocks = vi.hoisted(() => ({
@@ -125,24 +125,7 @@ const scene: Scene = {
     ],
 };
 
-const sizes = {
-    watched: [] as Element[],
-    change: (): void => undefined,
-    disconnect: vi.fn(),
-};
 const loseContext = vi.fn();
-// The screen the window is on.
-const screen = {
-    asked: [] as string[],
-    queries: [] as EventTarget[],
-    low: false,
-    move: (ratio: number): void => {
-        vi.stubGlobal('devicePixelRatio', ratio);
-        for (const query of [...screen.queries]) {
-            query.dispatchEvent(new Event('change'));
-        }
-    },
-};
 const onShown = vi.fn<HologramOptions['onShown']>();
 // Whether the picture was there, each time it said so.
 const told = (): boolean[] =>
@@ -154,15 +137,6 @@ let backdrop: HTMLElement;
 let ground: HTMLElement;
 let text: HTMLElement;
 
-const layout = (
-    element: HTMLElement,
-    values: Record<string, () => unknown>,
-): void => {
-    for (const [name, get] of Object.entries(values)) {
-        Object.defineProperty(element, name, { get, configurable: true });
-    }
-};
-
 beforeEach(() => {
     mocks.contexts.length = 0;
     mocks.loads.length = 0;
@@ -170,37 +144,9 @@ beforeEach(() => {
     mocks.squirrels.length = 0;
     mocks.lines.length = 0;
     mocks.refused = undefined;
-    screen.asked = [];
-    screen.queries = [];
-    screen.low = false;
-    vi.stubGlobal('matchMedia', (query: string) => {
-        if (query === LOW_PAGE) {
-            return {
-                get matches(): boolean {
-                    return screen.low;
-                },
-            };
-        }
-        const target = new EventTarget();
-        screen.asked.push(query);
-        screen.queries.push(target);
-        return target;
-    });
-    sizes.watched = [];
+    stubScreens();
     vi.clearAllMocks();
-    vi.stubGlobal(
-        'ResizeObserver',
-        class {
-            constructor(change: () => void) {
-                sizes.change = change;
-            }
-            observe(element: Element): void {
-                sizes.watched.push(element);
-            }
-            disconnect = sizes.disconnect;
-        },
-    );
-    vi.stubGlobal('devicePixelRatio', 1);
+    stubSizes();
     gl = {
         getExtension: (name): unknown =>
             name === 'WEBGL_lose_context' ? { loseContext } : null,
@@ -247,7 +193,7 @@ const start = (options: Partial<HologramOptions> = {}): Hologram => {
         environment: browser,
         ...options,
     });
-    if (!hologram) {
+    if (typeof hologram === 'string') {
         throw new Error('No hologram.');
     }
     onTestFinished(() => {
@@ -292,7 +238,7 @@ describe('the hologram', () => {
                 reducedMotion: false,
                 onShown,
             }),
-        ).toBeUndefined();
+        ).toBe('webgl');
         expect(backdrop.children).toHaveLength(0);
         expect(told()).toEqual([]);
     });
@@ -507,20 +453,20 @@ describe('the hologram', () => {
         const hologram = start();
         rest();
         const drawn = mocks.shots.length;
-        screen.move(2);
+        screens.move(2);
         expect(canvas()?.width).toBe(2880);
-        screen.move(1.5);
+        screens.move(1.5);
         expect(canvas()?.width).toBe(2160);
         expect(mocks.shots).toHaveLength(drawn + 2);
         expect(browser.pending).toBe(false);
-        expect(screen.asked).toEqual([
+        expect(screens.asked).toEqual([
             '(resolution: 1dppx)',
             '(resolution: 2dppx)',
             '(resolution: 1.5dppx)',
         ]);
 
         hologram.stop();
-        screen.move(1);
+        screens.move(1);
         expect(mocks.shots).toHaveLength(drawn + 2);
     });
 
@@ -535,7 +481,7 @@ describe('the hologram', () => {
         sizes.change();
         expect(last().view.drone.x).toBe(844 - 69);
 
-        screen.low = true;
+        screens.low = true;
         sizes.change();
         expect(last().view.drone.x).toBeCloseTo(47 + 270.08);
     });
@@ -547,7 +493,7 @@ describe('the hologram', () => {
             root.removeAttribute('style');
         });
         page = { width: 844, height: 390 };
-        screen.low = true;
+        screens.low = true;
         const hologram = start();
         sizes.change();
         const { x } = last().view.drone;
@@ -810,38 +756,6 @@ describe('what the page has in the picture', () => {
         expect(options.visitor()).toBeUndefined();
         const role = { left: 10, top: 20, right: 40, bottom: 60, opens: 0 };
         expect(options.page()).toEqual([role]);
-    });
-
-    it('tells the line where someone is in the scene', () => {
-        const visitor = (): { x: number; y: number } => ({ x: 3, y: 4 });
-        const [, { options }] = hang({ visitor });
-        expect(options.visitor()).toEqual({ x: 3, y: 4 });
-    });
-
-    it('tells the line where the cards are, and how much wider they open', () => {
-        const cards = document.createElement('nav');
-        cards.dataset.clear = '7';
-        layout(cards, { offsetParent: () => null });
-        vi.spyOn(cards, 'getBoundingClientRect').mockReturnValue(
-            new DOMRect(100, 200, 30, 40),
-        );
-        const [, { options }] = hang({ texts: [], clear: [cards] });
-        expect(options.page()).toEqual([
-            { left: 100, top: 200, right: 130, bottom: 240, opens: 7 },
-        ]);
-    });
-
-    it('has a line without the page’s board, with dice of its own', () => {
-        const [, { options }] = hang({
-            board: undefined,
-            meters: [],
-            reducedMotion: true,
-        });
-        expect(options.figures).toEqual([]);
-        expect(options.words).toBeUndefined();
-        expect(options.meters()).toEqual([]);
-        expect(options.random).toBe(Math.random);
-        expect(options.reducedMotion).toBe(true);
     });
 
     it('is nothing in a scene without a line', () => {

@@ -113,7 +113,7 @@ A dark bench after hours. The light comes from a screen (the cyan of the name) a
 
 The content is a calm frame for a loud toy. The name, the role, and three cards: a single rounded typeface and few colours, which stay readable whatever is thrown at them. All the noise belongs to the game layer: the monkey's poses and lines, the sparks, blasts, scorch marks and the tornado. Density is low, a few words in the sky over a house and a road, and nothing on the page asks for attention except the name.
 
-Behind the content, a drone projects a hologram: a house and its garden, drawn in lines and dots of blue light, with a part of their own colors ([docs/hologram.md](docs/hologram.md)). It dims behind the text and stops at the road. It is decoration: without it the page is complete.
+Behind the content, a drone projects a hologram: a house and its garden, drawn in lines and dots of blue light, with a part of their own colors ([docs/hologram.md](docs/hologram.md)). It dims behind the text and stops at the road. It is decoration: without it the page is complete, and a device that can't show it has the same picture, still.
 
 **Key Characteristics:**
 
@@ -268,8 +268,8 @@ The links: LinkedIn, GitHub and the page to write to the owner. Three cards held
 
 Two words on two lines, at the far side of the road, on the right: scenery, as if written on a meter box. It is no piece of the game: nothing moves it, it opens whatever tool is in hand (`data-out-of-play`), and what falls there lies in front of it and takes the press.
 
-- **With the hologram:** almost white, on a dark front that keeps it readable over the picture.
-- **Without:** in the ink of the hour, with the thin outline of a box and its lid.
+- **With the hologram or its still picture:** almost white, on a dark front that keeps it readable over the picture.
+- **Without either:** in the ink of the hour, with the thin outline of a box and its lid.
 
 ### Document
 
@@ -286,10 +286,10 @@ On a Document. One field under the other, each with its label above in bold.
 
 ### The live board
 
-What visitors have done to the site, counted live, in the hologram and with it only: no panel. Each count is read in hidden text all the time.
+What visitors have done to the site, counted live, in the hologram or its still picture and with them only: no panel. Each count is read in hidden text all the time.
 
 - **Figure:** the tool's own icon and its total on the power line, 21 px bold (17 px on a phone), in the light of the moment: pale cyan at night, cream by day and at dusk (`figure`), with a dark halo. Side by side from the left edge, clear of the right of the wire; over what is there where the page is too narrow. It lights as a jolt passes, stays 3 s and fades in half a second.
-- **Jolt:** a white core in two yellow glows that zigzags along the wire for a second. None under reduced motion: the figures only show.
+- **Jolt:** a white core in two yellow glows that zigzags along the wire for a second. None under reduced motion or on the still picture: the figures only show.
 - **Electricity box:** drawn by the hologram, low, with a round yellow bolt button on it that shows the four totals. The button is a key: a 3 px edge under it, that a press flattens. The whole box takes the press.
 - **Swallow:** one for each visitor online, up to ten, on the wire: a pale body, a slate back and a russet throat, drawn flat, about 42 cm in the scene. Each has its own size, roundness, fork, tints and posture; one in a while is scruffy or plump. How many they are shows over them in the figures' ink and halo, 18 px bold, when they are pointed at or focused.
 - **Water box:** a little taller, at its right: drawn around the legal notice, whose dark front is its door.

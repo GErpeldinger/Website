@@ -4,10 +4,11 @@ import {
     homes,
     onStrongDevice,
     open,
-    withoutPictures,
+    withoutGraphicsCard,
+    withoutWebGL,
 } from './pages.ts';
 
-// The hologram is extra: these check that it comes, rests, and leaves a complete page without it.
+// The hologram is extra: these check that it comes, rests, and leaves a still picture where it can't be.
 
 const hologram = (page: Page): ReturnType<Page['locator']> =>
     page.locator('canvas.hologram');
@@ -97,49 +98,38 @@ test('the hologram leaves with its graphics context, and comes back with it', as
     expect(heard).toEqual([]);
 });
 
-test('a browser without WebGL2 has the page without the hologram', async ({
+// Who can't have the hologram has its still picture, with what the page has in it.
+const expectStill = async (page: Page): Promise<void> => {
+    await expect(page.locator('canvas.still')).toBeVisible();
+    await expect(page.locator('.drone')).toBeVisible();
+    await expect(hologram(page)).toHaveCount(0);
+    await expect(boxes(page).first()).toBeVisible();
+};
+
+test('a browser without WebGL2 has a still picture of the hologram', async ({
     page,
 }) => {
     const heard = messages(page);
     await onStrongDevice(page);
-    await withoutPictures(page);
-    const loaded = page.waitForResponse(/hologram-.*\.js/);
+    await withoutWebGL(page);
     await open(page, '/en/');
-    await loaded;
+    await expectStill(page);
     await page.getByRole('button', { name: 'Bomb' }).click();
-    await expect(boxes(page).first()).toBeHidden();
-    await expect(page.locator('.hologram, .drone')).toHaveCount(0);
     expect(heard).toEqual(['No hologram: WebGL2 is not available.']);
 });
 
-test('a browser without a graphics card has the page without the hologram', async ({
+test('a browser without a graphics card has a still picture of the hologram', async ({
     page,
 }) => {
     const heard = messages(page);
     await onStrongDevice(page);
-    // The tests' browser is told to draw without one, so it doesn't count that as a caveat: this one does.
-    await page.addInitScript(() => {
-        const { prototype } = HTMLCanvasElement;
-        const get: (kind: string, options?: object) => unknown = Reflect.get(
-            prototype,
-            'getContext',
-        );
-        prototype.getContext = function (
-            this: HTMLCanvasElement,
-            kind: string,
-            options: WebGLContextAttributes = {},
-        ) {
-            return options.failIfMajorPerformanceCaveat
-                ? null
-                : get.call(this, kind, options);
-        } as typeof prototype.getContext;
-    });
+    await withoutGraphicsCard(page);
     await open(page, '/en/');
-    await expect
-        .poll(() => heard)
-        .toEqual(['No hologram: this browser draws without a graphics card.']);
-    await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    await expectStill(page);
     await expect(page.getByRole('button', { name: 'Tornado' })).toBeVisible();
+    expect(heard).toEqual([
+        'No hologram: this browser draws without a graphics card.',
+    ]);
 });
 
 test('a device that struggles has the page on the lite tier, and the console says why', async ({
@@ -149,12 +139,39 @@ test('a device that struggles has the page on the lite tier, and the console say
     await framesEvery(page, 60);
     await open(page, '/en/');
     await expect(page.getByRole('button', { name: 'Tornado' })).toBeHidden();
-    await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    await expectStill(page);
     expect(heard).toEqual([
         expect.stringMatching(
             /^Lite tier, without the hologram and the tornado: \d+ frames a second, \d+ % of them regular\.$/,
         ),
     ]);
+});
+
+test('the still picture is painted once, and again for another size', async ({
+    page,
+}) => {
+    await framesEvery(page, 60);
+    await page.addInitScript(() => {
+        window.draws = 0;
+        const { prototype } = CanvasRenderingContext2D;
+        const put = Reflect.get(prototype, 'putImageData') as (
+            ...values: unknown[]
+        ) => void;
+        prototype.putImageData = function (
+            this: CanvasRenderingContext2D,
+            ...values: unknown[]
+        ): void {
+            window.draws += 1;
+            put.apply(this, values);
+        };
+    });
+    await open(page, '/en/');
+    await expectStill(page);
+    const draws = (): Promise<number> => page.evaluate(() => window.draws);
+    expect(await draws()).toBe(1);
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 700, height: size?.height ?? 800 });
+    await expect.poll(draws).toBe(2);
 });
 
 test('frames capped at a regular 30 a second have everything', async ({

@@ -27,7 +27,45 @@ export async function onStrongDevice(page: Page): Promise<void> {
     await framesEvery(page, 16);
 }
 
-// A browser that draws no hologram, on any device: without a graphics card, it can hold a busy machine's page
+// The tests' browser is told to draw without a graphics card, so it doesn't count that as a caveat: one that does.
+export async function withoutGraphicsCard(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const { prototype } = HTMLCanvasElement;
+        const get: (kind: string, options?: object) => unknown = Reflect.get(
+            prototype,
+            'getContext',
+        );
+        prototype.getContext = function (
+            this: HTMLCanvasElement,
+            kind: string,
+            options: WebGLContextAttributes = {},
+        ) {
+            return options.failIfMajorPerformanceCaveat
+                ? null
+                : get.call(this, kind, options);
+        } as typeof prototype.getContext;
+    });
+}
+
+// A browser that has no WebGL2.
+export async function withoutWebGL(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const { prototype } = HTMLCanvasElement;
+        const get: (kind: string, options?: object) => unknown = Reflect.get(
+            prototype,
+            'getContext',
+        );
+        prototype.getContext = function (
+            this: HTMLCanvasElement,
+            kind: string,
+            options?: object,
+        ) {
+            return kind === 'webgl2' ? null : get.call(this, kind, options);
+        } as typeof prototype.getContext;
+    });
+}
+
+// A browser that draws no picture at all, moving or still, on any device: without a graphics card, it can hold a busy machine's page
 // for seconds, and a bomb with it.
 export async function withoutPictures(page: Page): Promise<void> {
     await page.addInitScript(() => {

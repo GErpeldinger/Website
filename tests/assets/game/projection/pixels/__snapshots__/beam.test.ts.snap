@@ -1,0 +1,19 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the beam > keeps its picture settled 1`] = `
+[
+  "ee1c1292",
+  "12ef0f23",
+  "d7a4c0b6",
+  "c3241355",
+  "47dfa3bf",
+  "f5561e0f",
+]
+`;
+
+exports[`the beam > keeps its picture settled 2`] = `
+[
+  "c37c231a",
+  "d385916c",
+]
+`;

@@ -1,3 +1,4 @@
+import { atOnce } from './at_once';
 import { Pen, type Picture } from './pen';
 import type { Scene, SceneObject, Shape } from './scene';
 import { drawFace } from './shapes/face';
@@ -22,13 +23,14 @@ import { drawPole, drawWire } from './shapes/wire';
 import { add, type Point, type Polygon } from './vector';
 
 type Kind = Shape['kind'];
+// A long one pauses now and then.
 type Drawing<K extends Kind> = (
     pen: Pen,
     shape: Extract<Shape, { kind: K }> & { color: string },
     // The object's own place, and the scene around it.
     at: Point,
     scene: Scene,
-) => void;
+) => void | Generator<void>;
 
 const mirrored = ([x, y, z]: Point): Point => [-x, y, z];
 
@@ -67,19 +69,22 @@ const drawings: { [K in Kind]: Drawing<K> } = {
     sign: (pen, { text, box, z }, at) => {
         drawSign(pen, { text, box, at: add(at, [0, 0, z]) });
     },
-    pine: (pen, { places, light }) => {
+    *pine(pen, { places, light }) {
         for (const place of places) {
             drawPine(pen, place, light);
+            yield;
         }
     },
-    poplar: (pen, { places, light }) => {
+    *poplar(pen, { places, light }) {
         for (const place of places) {
             drawPoplar(pen, place, light);
+            yield;
         }
     },
-    bare: (pen, { places, light }) => {
+    *bare(pen, { places, light }) {
         for (const place of places) {
             drawBare(pen, place, light);
+            yield;
         }
     },
     ivy: (pen, { places, ...look }) => {
@@ -88,34 +93,37 @@ const drawings: { [K in Kind]: Drawing<K> } = {
         }
     },
     hedge: drawHedge,
-    ground: (pen, { sides, drive, color }, _at, { camera, road }) => {
-        drawGround(pen, { sides, drive, color, camera, road });
-    },
+    ground: (pen, { sides, drive, color }, _at, { camera, road }) =>
+        drawGround(pen, { sides, drive, color, camera, road }),
 };
 
-const drawObject = (
+function* drawObject(
     pen: Pen,
     { name, color, at = [0, 0, 0], narrow = 0, shapes }: SceneObject,
     scene: Scene,
     isNarrow: boolean,
-): void => {
+): Generator<void> {
     pen.start(name, isNarrow ? narrow : 0);
     for (const shape of shapes) {
         const own = shape.color ?? color;
         pen.dip(own);
         const draw = drawings[shape.kind] as Drawing<Kind>;
-        draw(pen, { ...shape, color: own }, at, scene);
+        yield* draw(pen, { ...shape, color: own }, at, scene) ?? [];
     }
-};
+}
 
-// Turns a scene into what the projector draws. `density` thins the dots on a small screen.
-export const project = (
+// Turns a scene into what the projector draws, with pauses. `density` thins the dots on a small screen.
+export function* projecting(
     scene: Scene,
     { density, narrow }: { density: number; narrow: boolean },
-): Picture => {
+): Generator<void, Picture> {
     const pen = new Pen(scene.camera.eye, scene.floor, density, scene.colors);
     for (const object of scene.objects) {
-        drawObject(pen, object, scene, narrow);
+        yield* drawObject(pen, object, scene, narrow);
     }
     return pen.picture();
-};
+}
+
+// The same without a pause.
+export const project = (...of: Parameters<typeof projecting>): Picture =>
+    atOnce(projecting(...of));

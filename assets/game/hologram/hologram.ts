@@ -2,54 +2,28 @@ import '../../styles/blocks/hologram.css';
 import type { TimeOfDay } from '../../sky/schedule';
 import { Clock } from '../clock/clock';
 import type { Point } from '../events/game_events';
-import { Frame, type FrameEnvironment } from '../frame/frame';
-import { pageSize } from '../page/page_size';
-import { HOUSE } from '../projection/house';
+import { Frame } from '../frame/frame';
 import { blend, looks, type Look } from '../projection/looks';
-import { metersIn, type PageBox } from '../projection/meters';
+import { metersIn } from '../projection/meters';
 import { joined, type Picture } from '../projection/pen';
 import { project } from '../projection/project';
-import type { Scenery } from '../ports/scenery';
-import type { Scene } from '../projection/scene';
-import { LOW_PAGE, viewOf, type Page, type View } from '../projection/view';
-import { giveBack, openContext } from './context';
+import type { View } from '../projection/view';
+import { giveBack, openContext, type Lack } from './context';
 import { Disturbance, knockOf } from './disturbance';
-import art from './drone.svg?raw';
-import { Garden } from './garden';
+import { drawDrone, placeDrone } from './drone';
 import type { Origin } from './line/course';
-import { PowerLine } from './line/line';
-import type { Box, Taken } from './line/room';
-import { boxOf, quietOf, sidesOf, takenBy } from './page_text';
+import type { PowerLine } from './line/line';
 import { Projector } from './projector';
+import { Site, type SiteOptions } from './site';
 import { Squirrel } from './squirrel/squirrel';
 
-export interface HologramOptions {
-    // The slot behind the content, and the strip that the picture stops at.
-    backdrop: HTMLElement;
-    ground: HTMLElement;
-    // The text that the picture dims behind.
-    texts: readonly HTMLElement[];
-    // What else nothing of the power line may be behind. Its `data-clear` is how much wider it may get on each
-    // side, in px.
-    clear?: readonly HTMLElement[];
-    // The places of the boxes by the road, that the picture draws around.
-    meters: readonly HTMLElement[];
-    // What the page has in the picture: the figures that show on the power line (`data-figure`).
-    board?: HTMLElement | undefined;
+export interface HologramOptions extends SiteOptions {
     time: TimeOfDay;
     reducedMotion: boolean;
-    // Told each time the picture comes, with the places it shows, or goes, with nothing: for what the
-    // page shows in its light, and for who walks in it.
-    onShown: (scenery: Scenery | undefined) => void;
     // The squirrel of the scene stops in sight, there on the page.
     onSquirrel?: (at: Point) => void;
     // Someone is in the scene, coming or going too: it stays away.
     occupied?: () => boolean;
-    // Where he is there, on the page.
-    visitor?: () => Point | undefined;
-    random?: () => number;
-    scene?: Scene;
-    environment?: FrameEnvironment;
 }
 
 // How long the picture takes to arrive and the light to turn, in ms.
@@ -60,9 +34,6 @@ const TURN = 700;
 // How much of what the page shows in the picture goes where the picture is wholly torn.
 const FADE = 0.6;
 
-// How far the drone leans as it sways, in degrees for each pixel.
-const LEAN = 0.4;
-
 // Twice as sharp as the page at most, and no more pixels than a 4K screen has.
 const SHARPEST = 2;
 const MOST_PIXELS = 3840 * 2160;
@@ -71,19 +42,16 @@ const MOST_PIXELS = 3840 * 2160;
 // light turns, after a blast and when the page changes size, and nothing in between.
 export class Hologram {
     readonly #options: HologramOptions;
-    readonly #scene: Scene;
+    readonly #site: Site;
     readonly #gl: WebGL2RenderingContext;
     readonly #canvas: HTMLCanvasElement;
     readonly #drone: SVGSVGElement;
     readonly #clock = new Clock();
     readonly #frame: Frame;
-    readonly #sizes: ResizeObserver;
+    readonly #unwatch: () => void;
     readonly #abort = new AbortController();
-    // It follows the page by itself.
-    readonly #lowPage = matchMedia(LOW_PAGE);
     readonly #squirrel: Squirrel | undefined;
     readonly #line: PowerLine | undefined;
-    readonly #garden: Garden;
     // None while the graphics context is lost.
     #projector: Projector | undefined;
     // The scene, as this kind of page shows it, and what the projector is loaded with: the scene and the
@@ -103,21 +71,14 @@ export class Hologram {
         canvas: HTMLCanvasElement,
         gl: WebGL2RenderingContext,
     ) {
-        const template = document.createElement('template');
-        template.innerHTML = art;
         this.#options = options;
-        this.#scene = options.scene ?? HOUSE;
+        this.#site = new Site(options);
         this.#gl = gl;
         this.#canvas = canvas;
-        this.#drone = template.content.firstElementChild as SVGSVGElement;
+        this.#drone = drawDrone();
         this.#from = looks[options.time];
         this.#to = this.#from;
         this.#projector = new Projector(gl);
-        this.#garden = new Garden({
-            scene: this.#scene,
-            page: (): Page => this.#page,
-            boxes: (): PageBox[] => this.#boxes,
-        });
         this.#frame = new Frame({
             clock: this.#clock,
             environment: options.environment,
@@ -129,23 +90,23 @@ export class Hologram {
         canvas.className = 'hologram';
         options.backdrop.append(canvas, this.#drone);
         this.#squirrel = this.#bringLife();
-        this.#line = this.#hangLine();
+        this.#line = this.#site.hangLine(canvas, options.reducedMotion);
         this.#watchContext();
-        this.#watchDensity();
         // Its first call comes before the next paint: it draws the first frame.
-        this.#sizes = new ResizeObserver(() => {
-            this.place();
+        this.#unwatch = this.#site.watch({
+            onSize: () => {
+                this.place();
+            },
+            onDensity: () => {
+                this.#draw();
+            },
         });
-        this.#sizes.observe(options.backdrop);
-        for (const element of [...options.texts, ...options.meters]) {
-            this.#sizes.observe(element);
-        }
         this.#arrive();
     }
 
     // Where the page has it now, which may have moved its content without changing size.
     place(): void {
-        this.#garden.moved();
+        this.#site.garden.moved();
         this.#squirrel?.vanish();
         this.#draw();
         this.#line?.place();
@@ -193,7 +154,7 @@ export class Hologram {
             this.#line?.scare();
             this.#disturbance.hit(
                 this.#clock.now(),
-                knockOf(this.#view, at, force),
+                knockOf(this.#site.view, at, force),
             );
             this.#frame.wake();
         }
@@ -203,7 +164,7 @@ export class Hologram {
         this.#frame.stop();
         this.#squirrel?.stop();
         this.#line?.stop();
-        this.#sizes.disconnect();
+        this.#unwatch();
         this.#abort.abort();
         if (this.#projector) {
             this.#remove();
@@ -218,7 +179,7 @@ export class Hologram {
             this.#line?.arrive();
         });
         this.#frame.wake();
-        this.#options.onShown(this.#garden.scenery);
+        this.#options.onShown(this.#site.garden.scenery);
     }
 
     get #arrival(): number {
@@ -228,18 +189,6 @@ export class Hologram {
     get #reveal(): number {
         const since = this.#clock.now() - this.#appeared;
         return Math.min(1, since / this.#arrival);
-    }
-
-    get #boxes(): PageBox[] {
-        const { backdrop, meters } = this.#options;
-        const { offsetParent } = backdrop;
-        return meters.map((meter) => {
-            const [x = 0, y = 0, width = 0, height = 0] = boxOf(
-                meter,
-                offsetParent,
-            );
-            return { x, y, width, height };
-        });
     }
 
     // From 0 to 1, how far the light has turned. At once under reduced motion.
@@ -252,15 +201,6 @@ export class Hologram {
         return blend(this.#from, this.#to, this.#turning);
     }
 
-    get #page(): Page {
-        const { backdrop, ground } = this.#options;
-        return pageSize(backdrop, ground, this.#lowPage.matches);
-    }
-
-    get #view(): View {
-        return viewOf(this.#page, this.#scene);
-    }
-
     get #settled(): boolean {
         return (
             !this.#projector ||
@@ -271,18 +211,18 @@ export class Hologram {
 
     // What lives in the scene. It moves, so there is none under reduced motion.
     #bringLife(): Squirrel | undefined {
-        const { backdrop, texts, time, reducedMotion, ...options } =
-            this.#options;
-        const habitat = this.#scene.life?.squirrel;
+        const { time, reducedMotion, ...options } = this.#options;
+        const { scene } = this.#site;
+        const habitat = scene.life?.squirrel;
         if (!habitat || reducedMotion) {
             return undefined;
         }
         const squirrel = new Squirrel({
-            scene: this.#scene,
+            scene,
             habitat,
             canvas: this.#canvas,
-            view: (): View => this.#view,
-            quiet: (): number[] => quietOf(texts, backdrop.offsetParent),
+            view: (): View => this.#site.view,
+            quiet: (): number[] => this.#site.quiet,
             tear: (): number => this.#disturbance.tear(this.#clock.now())[0],
             occupied: options.occupied ?? ((): boolean => false),
             random: options.random ?? Math.random,
@@ -293,46 +233,6 @@ export class Hologram {
         });
         squirrel.asleep = time === 'night';
         return squirrel;
-    }
-
-    #hangLine(): PowerLine | undefined {
-        const {
-            board,
-            texts,
-            backdrop,
-            reducedMotion,
-            environment,
-            clear = [],
-            visitor = (): undefined => undefined,
-        } = this.#options;
-        const { line } = this.#scene;
-        return (
-            line &&
-            new PowerLine({
-                scene: this.#scene,
-                line,
-                canvas: this.#canvas,
-                figures: [
-                    ...(board?.querySelectorAll<HTMLElement>('[data-figure]') ??
-                        []),
-                ],
-                words:
-                    board?.querySelector<HTMLElement>('[data-birds]') ??
-                    undefined,
-                view: (): View => this.#view,
-                quiet: (): number[] => quietOf(texts, backdrop.offsetParent),
-                meters: (): Box[] =>
-                    this.#options.meters.map((meter) =>
-                        sidesOf(boxOf(meter, backdrop.offsetParent)),
-                    ),
-                page: (): Taken[] =>
-                    takenBy(texts, clear, backdrop.offsetParent),
-                visitor,
-                reducedMotion,
-                random: this.#options.random ?? Math.random,
-                environment,
-            })
-        );
     }
 
     #remove(): void {
@@ -377,27 +277,12 @@ export class Hologram {
         );
     }
 
-    // The page keeps its size when its window moves to a sharper screen.
-    #watchDensity(): void {
-        const { signal } = this.#abort;
-        matchMedia(
-            `(resolution: ${String(devicePixelRatio)}dppx)`,
-        ).addEventListener(
-            'change',
-            () => {
-                this.#draw();
-                this.#watchDensity();
-            },
-            { once: true, signal },
-        );
-    }
-
     #draw(): void {
         if (!this.#projector) {
             return;
         }
-        const { backdrop, board, texts, reducedMotion } = this.#options;
-        const view = this.#view;
+        const { backdrop, board, reducedMotion } = this.#options;
+        const { view, scene, quiet } = this.#site;
         const now = this.#clock.now();
         const sway = this.#disturbance.sway(now);
         const tear = this.#disturbance.tear(now);
@@ -415,9 +300,9 @@ export class Hologram {
         this.#projector.draw({
             // The light comes from the drone, wherever it is.
             view: { ...view, lens: [x + sway.x, y + sway.y] },
-            camera: this.#scene.camera,
+            camera: scene.camera,
             look: this.#look,
-            quiet: quietOf(texts, backdrop.offsetParent),
+            quiet,
             reveal: this.#reveal,
             calm: reducedMotion,
             pixels,
@@ -428,29 +313,27 @@ export class Hologram {
     // The scene only changes with the kind of page. The boxes are placed in its pixels, so with its size too.
     #load(projector: Projector, view: View): void {
         const { density, narrow } = view;
+        const { scene, boxes } = this.#site;
         const kind = `${String(density)} ${String(narrow)}`;
-        const objects = metersIn(this.#scene, view, this.#boxes);
+        const objects = metersIn(scene, view, boxes);
         const key = JSON.stringify([kind, objects]);
         if (key === this.#loaded) {
             return;
         }
         this.#loaded = key;
         if (this.#drawn?.kind !== kind) {
-            const picture = project(this.#scene, { density, narrow });
+            const picture = project(scene, { density, narrow });
             this.#drawn = { kind, picture };
         }
-        const meters = { ...this.#scene, objects };
+        const meters = { ...scene, objects };
         projector.load(
             joined(this.#drawn.picture, project(meters, { density, narrow })),
         );
     }
 
     // Setting the size of a canvas clears it, even to the same.
-    #fit(
-        { width, height, drone }: View,
-        pixels: number,
-        sway: { x: number; y: number },
-    ): void {
+    #fit(view: View, pixels: number, sway: { x: number; y: number }): void {
+        const { width, height } = view;
         const canvas = this.#canvas;
         const wide = Math.round(width * pixels);
         const high = Math.round(height * pixels);
@@ -458,24 +341,17 @@ export class Hologram {
             canvas.width = wide;
             canvas.height = high;
         }
-        const { style } = this.#drone;
-        style.width = `${String(drone.size)}px`;
-        const left = drone.x - drone.size / 2 + sway.x;
-        const top = drone.y - drone.size * 0.3 + sway.y;
-        // It leans the way it goes.
-        style.transform = `translate(${String(left)}px, ${String(top)}px) rotate(${String(sway.x * LEAN)}deg)`;
+        placeDrone(this.#drone, view, sway);
     }
 }
 
-// Nothing without WebGL2 and a graphics card (context.ts). Throws if the driver refuses the
+// What is missing without WebGL2 or a graphics card (context.ts). Throws if the driver refuses the
 // shaders.
-export const startHologram = (
-    options: HologramOptions,
-): Hologram | undefined => {
+export const startHologram = (options: HologramOptions): Hologram | Lack => {
     const canvas = document.createElement('canvas');
     const gl = openContext(canvas);
-    if (!gl) {
-        return undefined;
+    if (typeof gl === 'string') {
+        return gl;
     }
     try {
         return new Hologram(options, canvas, gl);

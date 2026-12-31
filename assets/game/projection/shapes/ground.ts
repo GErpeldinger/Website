@@ -22,9 +22,12 @@ const across = (side: Side, z: number): number =>
 // The drive stops at the wall at the back.
 const DRIVE_ENDS = 3.7;
 
+// Laid without a pause.
+const AT_ONCE = 1000;
+
 // Grass and gravel. The dots are spread evenly on the screen, then laid on the floor: spread on
 // the floor, they would crowd the horizon and leave the foreground empty.
-export const drawGround = (
+export function* drawGround(
     pen: Pen,
     {
         sides,
@@ -39,7 +42,7 @@ export const drawGround = (
         camera: Camera;
         road: number;
     },
-): void => {
+): Generator<void> {
     const { roll, floor } = pen;
     const height = eye[1] - floor;
     // `u` and `v` are the slopes from the eye: sideways, and down from the horizon.
@@ -61,6 +64,9 @@ export const drawGround = (
         );
     const count = Math.round(24_000 * pen.density);
     for (let i = 0; i < count; i += 1) {
+        if (i % AT_ONCE === 0) {
+            yield;
+        }
         // Past the frame on both sides, for the widest pages.
         const v = lerp(0.027, height / road, roll() ** 1.25);
         const at = lay(lerp(-1.05, 0.9, roll()), v);
@@ -107,4 +113,4 @@ export const drawGround = (
             }
         }
     }
-};
+}

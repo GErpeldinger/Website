@@ -17,7 +17,7 @@ import { add, type Point } from './vector';
 import type { View } from './view';
 
 // A roof he gets onto, and one way to do it.
-interface Roof {
+export interface Roof {
     // Its edge, from left to right.
     line: Deep[];
     // What it is, and what the way goes by: always the same names for the same ones, at every size.
@@ -118,13 +118,13 @@ const holdsOf = (
 };
 
 // Where someone of this size can go up onto the roofs of a scene, as it lands on the page: by the pipes, and by
-// what he can hop on, where nothing in front hides him but the boxes by the road, for a moment.
-export const roofsIn = (
+// what he can hop on, where nothing in front hides him but the boxes by the road, for a moment. With pauses.
+export function* roofsIn(
     scene: Scene,
     view: View,
     climber: Jumper,
     boxes: readonly Thing[] = [],
-): Roof[] => {
+): Generator<void, Roof[]> {
     const deep = (object: SceneObject, points: readonly Point[]): Deep[] =>
         placed(object, points, view).map((point) => deepOf(point, scene, view));
     const all = scene.objects.map((object) => ({
@@ -145,6 +145,7 @@ export const roofsIn = (
             view,
             climber,
         );
+    yield;
     const holds = scene.objects.map((object) => holdsOf(object, scene, deep));
     const edges = holds
         .flatMap((each) => each.edges)
@@ -168,20 +169,19 @@ export const roofsIn = (
                 ),
         },
     );
-    const roofs = chains.flatMap(
-        ({ line, onto, by, links, foot, seen, long }) => {
-            const but = seen[0]?.object ?? [];
-            const things = front(foot.z, but);
-            const route = routeTo(foot, { things, boxes }, view, climber);
-            if (!route || !seen.every(isShown)) {
-                return [];
-            }
+    const roofs: { roof: Roof; long: number }[] = [];
+    for (const { line, onto, by, links, foot, seen, long } of chains) {
+        yield;
+        const but = seen[0]?.object ?? [];
+        const things = front(foot.z, but);
+        const route = routeTo(foot, { things, boxes }, view, climber);
+        if (route && seen.every(isShown)) {
             const { from, path } = route;
             const turns = path.slice(0, -1);
             const roof = { line, onto, by, from, turns, foot, links };
-            return [{ roof, long }];
-        },
-    );
+            roofs.push({ roof, long });
+        }
+    }
     return roofs
         .filter(({ roof, long }) =>
             roofs.every(
@@ -192,4 +192,4 @@ export const roofsIn = (
             ),
         )
         .map(({ roof }) => roof);
-};
+}

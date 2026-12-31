@@ -2,8 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { Garden } from '../../../../assets/game/hologram/garden';
 import { HOUSE } from '../../../../assets/game/projection/house';
 import type { PageBox } from '../../../../assets/game/projection/meters';
+import { placeIn } from '../../../../assets/game/projection/places';
+import { roofsIn } from '../../../../assets/game/projection/roofs';
 import { scaleOn } from '../../../../assets/game/projection/stature';
 import { viewOf, type Page } from '../../../../assets/game/projection/view';
+
+// The real ones: this counts their calls.
+vi.mock('../../../../assets/game/projection/places', { spy: true });
+vi.mock('../../../../assets/game/projection/roofs', { spy: true });
 
 const DESKTOP = {
     page: { width: 1280, height: 800, ground: 696 },
@@ -96,6 +102,24 @@ describe('the picture for who walks in it', () => {
 });
 
 describe('what it reads of the page', () => {
+    it('is worked out ahead, with pauses, and once', () => {
+        const { garden } = gardenOn();
+        const roofs = vi.mocked(roofsIn);
+        roofs.mockClear();
+        expect([...garden.prepare()].length).toBeGreaterThan(5);
+        expect(roofs).toHaveBeenCalledTimes(1);
+        const { scenery } = garden;
+        const ways = scenery.roofs?.all;
+        expect(ways?.length).toBeGreaterThan(1);
+        const places = vi.mocked(placeIn);
+        places.mockClear();
+        expect(scenery.names).toEqual(['armchair']);
+        expect([...garden.prepare()]).toHaveLength(1);
+        expect(scenery.roofs?.all).toBe(ways);
+        expect(places).not.toHaveBeenCalled();
+        expect(roofs).toHaveBeenCalledTimes(1);
+    });
+
     it('is nothing before it is asked, and the boxes once for a size', () => {
         const { at, garden, page, boxes } = gardenOn();
         const { scenery } = garden;

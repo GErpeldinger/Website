@@ -1,3 +1,4 @@
+import { atOnce } from '../projection/at_once';
 import type { Scenery } from '../ports/scenery';
 import { metersIn, type PageBox } from '../projection/meters';
 import type { Seen } from '../projection/outline';
@@ -37,7 +38,7 @@ interface Sight {
     things: Thing[];
     // By name, then by how high who goes there is.
     places: Map<string, ReturnType<Scenery['place']>>;
-    names?: string[];
+    names?: readonly string[];
     roofs?: Scenery['roofs'];
 }
 
@@ -54,6 +55,14 @@ export class Garden {
     // The page may have moved its boxes.
     moved(): void {
         this.#sight = undefined;
+    }
+
+    // Works out what the game asks for at once when it gets the scenery, with pauses.
+    *prepare(): Generator<void> {
+        const sight = this.#look();
+        sight.names = this.#names;
+        yield;
+        sight.roofs ??= yield* this.#findRoofs(sight);
     }
 
     get scenery(): Scenery {
@@ -123,12 +132,16 @@ export class Garden {
 
     get #roofs(): Scenery['roofs'] {
         const sight = this.#look();
-        const { view, things } = sight;
-        const { center, horizon, focal } = view;
-        sight.roofs ??= {
-            eye: { center, horizon, focal },
-            all: roofsIn(this.#options.scene, view, CLIMBER, things),
-        };
+        sight.roofs ??= atOnce(this.#findRoofs(sight));
         return sight.roofs;
+    }
+
+    *#findRoofs({ view, things }: Sight): Generator<void, Scenery['roofs']> {
+        const { center, horizon, focal } = view;
+        const { scene } = this.#options;
+        return {
+            eye: { center, horizon, focal },
+            all: yield* roofsIn(scene, view, CLIMBER, things),
+        };
     }
 }

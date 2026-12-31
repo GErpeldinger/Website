@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the lines > keep their picture settled 1`] = `
+[
+  "49176444",
+  "a80219cc",
+  "12b3626f",
+  "d671cd66",
+  "651943a2",
+  "508cc3ae",
+  "5eb3311e",
+  "db2b0e91",
+  "f52d9e7e",
+]
+`;
+
+exports[`the lines > keep their picture settled 2`] = `
+[
+  "5a1756a6",
+  "e880dc2a",
+]
+`;

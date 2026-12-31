@@ -23,16 +23,22 @@ const kebab = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
 const block = new RegExp(`^(?!(?:l|u|is|has)-)${kebab}$`);
 
 // A length is spelled once, in a token. Zero, `auto` and `var(--token)` are left; a calc, min,
-// max or clamp is left when it holds no other length: any non-zero number followed by a unit
-// (or %) fails. A digit inside a name (`--space-2xl`) is not a number: it follows a letter or a
-// hyphen that follows a letter.
+// max, clamp, or an angle worked out, is left when it holds no other length: any non-zero number followed
+// by a unit (or %) fails. A digit inside a name (`--space-2xl`) is not a number: it follows a letter
+// or a hyphen that follows a letter.
 const noLength =
     '(?!.*(?<![\\w.]|[a-z]-)(?:\\d*\\.\\d*[1-9]\\d*|[1-9]\\d*(?:\\.\\d+)?)(?:[a-z]+|%))';
 const token = `var\\(--[a-z0-9-]+\\)`;
-const operand = `(?:0|auto|${token}|(?:calc|min|max|clamp)\\(.+\\)|env\\(.+\\))`;
+const operand = `(?:0|auto|${token}|(?:calc|min|max|clamp|acos|atan2)\\(.+\\)|env\\(.+\\))`;
 // Prettier may wrap a long value over several lines, hence the `s` flag and the \s.
 const tokensOnly = new RegExp(
     `^${noLength}${operand}(?:\\s+${operand})*$`,
+    'si',
+);
+// A custom property may also be a plain number, an angle or the name of keyframes (words and hyphens), which are
+// no lengths: figures of the drawing, and what moves a part that only inherits.
+const tokensOrNumber = new RegExp(
+    `${tokensOnly.source}|^-?(?:\\d+|\\d*\\.\\d+)(?:deg)?$|^[a-z]+(?:-[a-z]+)+$`,
     'si',
 );
 const tokenOrKeyword = new RegExp(`^(?:${token}|inherit|0)$`);
@@ -80,7 +86,7 @@ const config: Config = {
         'declaration-property-value-allowed-list': {
             '/^(?:margin|padding|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-|$)/':
                 [tokensOnly],
-            '/^--/': [tokensOnly],
+            '/^--/': [tokensOrNumber],
             '/^(?:border(?:-.+)?-radius|font|font-size|font-weight|font-family)$/':
                 [tokenOrKeyword],
         },

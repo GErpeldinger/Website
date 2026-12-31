@@ -155,6 +155,19 @@ const cases: Case[] = [
     at('blocks/card.css', block('font-weight: 700;'), [values]),
     at('blocks/card.css', block('font-family: Arial, sans-serif;'), [values]),
     at('blocks/card.css', block('--inset: 13px;'), [values]),
+    at('blocks/card.css', block('--inset: 13.5;')),
+    at('blocks/card.css', block('--inset: -.5;')),
+    at('blocks/card.css', block('--turn: -13.5deg;')),
+    at('blocks/card.css', block('--turn: acos(var(--part));')),
+    at('blocks/card.css', block('--moves: card-turn;')),
+    at('blocks/card.css', block('--moves: card-turn 6s;'), [values]),
+    at('blocks/card.css', block('--ink: red;'), ['color-named', values]),
+    at('blocks/card.css', block('--inset: 13.5rem;'), [values]),
+    at('blocks/card.css', block('--inset: 13 5px;'), [values]),
+    at('blocks/card.css', block('gap: 13;'), [
+        values,
+        'declaration-property-value-no-unknown',
+    ]),
     at('composition.css', '.l-stack {\n  gap: 10px;\n}', [values]),
     at('utilities.css', '.u-pad {\n  padding: 4px;\n}', [values]),
     at('blocks/card.css', block('padding: var(--space-s) var(--space-m);')),
@@ -248,6 +261,24 @@ for (const name of repeatedKeyframes(
     failures.push(`@keyframes ${name} is defined twice in assets/styles/`);
 }
 
+// A registered property has its type on the whole page, and what another block or a script gives the same
+// name is then read as that, or dropped: its name starts with what it belongs to (`--limb-out`).
+const loosePropertiesOf = (css: string): string[] =>
+    [...css.matchAll(/^\s*@property\s+(--[\w-]+)/gm)]
+        .map(([, name = '']) => name)
+        .filter((name) => !/^--[a-z]+-/.test(name));
+assert.deepEqual(
+    loosePropertiesOf(
+        '@property --limb-out {\n}\n@property --slide {\n}\n.a {\n    --y: 1;\n}\n',
+    ),
+    ['--slide'],
+);
+for (const path of globSync('assets/styles/**/*.css')) {
+    for (const name of loosePropertiesOf(readFileSync(path, 'utf8'))) {
+        failures.push(`@property ${name} of ${path} has a name anyone may use`);
+    }
+}
+
 // The browserslist is the build target Vite resolves from 'baseline-widely-available'.
 const queryName: Record<string, string> = { ios: 'ios_saf' };
 const { target } = (
@@ -279,6 +310,6 @@ if (failures.length > 0) {
     process.exitCode = 1;
 } else {
     console.log(
-        `${String(cases.length)} Stylelint rule cases, the keyframes and the browserslist pass.`,
+        `${String(cases.length)} Stylelint rule cases, the keyframes, the registered properties and the browserslist pass.`,
     );
 }

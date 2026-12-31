@@ -215,13 +215,18 @@
     --safe-right: env(safe-area-inset-right, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
 
-    /* The monkey burnt by a bomb: the greys his fur, face and legs turn to. */
-    --monkey-burnt-fur: #2e2a26;
-    --monkey-burnt-ear: #3a3530;
-    --monkey-burnt-face: #7d7166;
-    --monkey-burnt-beard: #4a443e;
-    --monkey-burnt-leg-a: #4a4540;
-    --monkey-burnt-leg-b: #3d3934;
+    /* The light of the hour on the monkey: down his sleeves, whose shade is always the same, and on his fur. */
+    --monkey-light: #86b4d6;
+    --monkey-shade: #232934;
+    --monkey-fur-light: #c9b39c;
+
+    /* Burnt by a bomb, he is toasted: his fur, face, muzzle, the hollow of his ears, beard and legs. */
+    --monkey-burnt-fur: #3b2a20;
+    --monkey-burnt-face: #b08a67;
+    --monkey-burnt-light: #cfad87;
+    --monkey-burnt-shade: #7d5a45;
+    --monkey-burnt-beard: #6d523b;
+    --monkey-burnt-leg: #4d3527;
     --monkey-super-print: #1b1d22;
 }
 
@@ -238,6 +243,8 @@
     --airliner-wing: #d3a3a0;
     --airliner-shade: #6d5a80;
     --contrail: #ffb995;
+    --monkey-light: #7f8da6;
+    --monkey-fur-light: #c79a72;
     --figure: #fff6cf;
 }
 
@@ -251,6 +258,8 @@
     --notice-front: rgb(12 54 104 / 84%);
     --card-pale: #fff;
     --figure: #fff6cf;
+    --monkey-light: #97a6c0;
+    --monkey-fur-light: #c79a72;
 }
 
 /* "Web developer" is shorter. */

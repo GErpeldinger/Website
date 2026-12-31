@@ -41,15 +41,15 @@ describe('the cigarette in his mouth', () => {
 });
 
 describe('losing it', () => {
-    it('drops a body at his mouth, 17 px in front of him and 2 above his centre', () => {
+    it('drops a body at his mouth, 14 px in front of him and 2 under his centre', () => {
         const right = new Cigarette(1);
         const left = new Cigarette(1);
 
         const a = right.lose(monkey(), 1, sequence());
         const b = left.lose(monkey(), -1, sequence());
 
-        expect(a?.position).toEqual({ x: 317, y: 663 });
-        expect(b?.position).toEqual({ x: 283, y: 663 });
+        expect(a?.position).toEqual({ x: 314, y: 667 });
+        expect(b?.position).toEqual({ x: 286, y: 667 });
         expect(right.state).toBe('lying');
         expect(right.body).toBe(a);
     });
@@ -174,7 +174,7 @@ describe('of one twice as big', () => {
     it('falls from his mouth, twice as far from his middle, and is as big for him', () => {
         const body = new Cigarette(2).lose(monkey(), 1, sequence());
 
-        expect(body?.position).toEqual({ x: 334, y: 661 });
+        expect(body?.position).toEqual({ x: 328, y: 669 });
         const { min, max } = body?.bounds ?? Bodies.circle(0, 0, 0).bounds;
         expect(max.x - min.x).toBeCloseTo(24);
     });

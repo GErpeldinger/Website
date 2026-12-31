@@ -1,12 +1,11 @@
 import '../../styles/blocks/monkey.css';
-import '../../styles/blocks/monkey_sky.css';
 import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
 import { playerOf, type Row } from './player';
 import { scaling } from './scaling';
 
-export interface Limbs {
+interface Limbs {
     hands: readonly [Point, Point];
     feet: readonly [Point, Point];
 }
@@ -43,38 +42,35 @@ const FRAME = { width: 56, height: 72 };
 // Seated on an edge, he comes down by this much for his thighs to be where his soles were, and behind the cards
 // he plays, for his hips to be.
 const SEATED: Partial<Record<Pose, number>> = { perch: 11, play: 14 };
-// Where his arms and his legs start from, in the art. One bends by so much at most, and is straight this long.
-const SHOULDERS = [
-    { x: 13, y: 43 },
-    { x: 43, y: 43 },
+// His limbs in the art, whose left is the visitor's: the stylesheet bends an arm from its shoulder, and turns a
+// leg from its hip.
+const SIDES = [
+    { arms: '.arm-l', leg: '.leg-a', hip: 22, way: -1 },
+    { arms: '.arm-r', leg: '.leg-b', hip: 34, way: 1 },
 ] as const;
-const HIPS = [
-    { x: 22, y: 58 },
-    { x: 34, y: 58 },
-] as const;
-const ARM = { bend: 9, long: 50 };
-const LEG = { bend: 6, long: 16 };
+// A leg goes from here to the ankle, which is this far under where a foot is held.
+const HIP = 57;
+const ANKLE = 1;
 // How far the glow of his eyes moves towards the pointer, in the art's units.
 const GLANCE = 3;
 // How far his head leans for each degree what he looks at is off his vertical, and at most, in degrees.
 const LEAN = 0.7;
 const MOST_LEAN = 30;
 
-// A limb from its joint to its end, bent outwards the more as it is short of its length.
-const bent = (
-    from: Point,
-    to: Point,
-    side: -1 | 1,
-    { bend, long }: typeof ARM,
-): string => {
-    const [dx, dy] = [to.x - from.x, to.y - from.y];
-    const length = Math.hypot(dx, dy) || 1;
-    const out = bend * Math.sin(Math.PI * Math.min(1, length / long));
-    // Across the limb, on the outside.
-    const way = ((dy > 0 ? -side : side) * out) / length;
-    const x = (from.x + to.x) / 2 - way * dy;
-    const y = (from.y + to.y) / 2 + way * dx;
-    return `M${from.x.toFixed(1)} ${from.y.toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}L${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+// Where his palms, or his soles, go in the art, the left one first: undefined leaves it to the pose.
+type Pair = readonly [Point | undefined, Point | undefined];
+const FREE: Pair = [undefined, undefined];
+
+const write = (
+    style: CSSStyleDeclaration | undefined,
+    name: string,
+    value: number | undefined,
+): void => {
+    if (value === undefined) {
+        style?.removeProperty(name);
+    } else {
+        style?.setProperty(name, value.toFixed(1));
+    }
 };
 
 const middle = (element: Element): Point => {
@@ -91,6 +87,8 @@ const isShown = (element: Element): boolean =>
 export class Look {
     readonly element: SVGSVGElement;
     readonly #pupils: SVGElement[];
+    // Each is drawn twice, behind his head and in front of it: the stylesheet shows one.
+    readonly #limbs: { arms: SVGElement[]; leg: SVGElement | null }[];
     // The two he can have, in his mouth and in his hand: the stylesheet shows one.
     readonly #cigarettes: SVGElement[];
     #at: Point | undefined;
@@ -109,6 +107,10 @@ export class Look {
         }
         this.element = element;
         this.#pupils = [...element.querySelectorAll<SVGElement>('.pupil')];
+        this.#limbs = SIDES.map(({ arms, leg }) => ({
+            arms: [...element.querySelectorAll<SVGElement>(arms)],
+            leg: element.querySelector<SVGElement>(leg),
+        }));
         this.#cigarettes = [
             ...element.querySelectorAll<SVGElement>('.cig, .cig-hand'),
         ];
@@ -163,15 +165,11 @@ export class Look {
             delete dataset.walking;
         }
         this.#facing = facing;
-        if (reach) {
-            this.#stretch(reach);
-        }
-        if (limbs) {
-            this.#climb(limbs);
-        }
-        if (row) {
-            this.#play(row);
-        }
+        this.#step(limbs ? this.#sorted(limbs.feet) : FREE);
+        const reached = this.#reach(reach);
+        this.#hold(
+            limbs ? this.#sorted(limbs.hands) : row ? this.#play(row) : reached,
+        );
         this.#watch(watch);
         this.element.toggleAttribute('data-ducking', ducking);
         this.#glance();
@@ -230,65 +228,55 @@ export class Look {
         };
     }
 
-    // Each hand and foot is where he puts it, and his elbows and knees go outwards.
-    #climb({ hands, feet }: Limbs): void {
-        const flips = this.#facing === 'left';
-        const [left, right] = flips ? [1, 0] : [0, 1];
-        [left, right].forEach((from, side) => {
-            const hand = this.#inArt(hands[from as 0 | 1]);
-            const limb = this.element.querySelector(
-                side === 0 ? '.climb-l' : '.climb-r',
-            );
-            limb?.querySelector('.sleeve')?.setAttribute(
-                'd',
-                bent(SHOULDERS[side as 0 | 1], hand, side === 0 ? -1 : 1, ARM),
-            );
-            const palm = limb?.querySelector('circle');
-            palm?.setAttribute('cx', hand.x.toFixed(1));
-            palm?.setAttribute('cy', hand.y.toFixed(1));
-            limb?.querySelector('.leg')?.setAttribute(
-                'd',
-                bent(
-                    HIPS[side as 0 | 1],
-                    this.#inArt(feet[from as 0 | 1]),
-                    side === 0 ? -1 : 1,
-                    LEG,
-                ),
-            );
+    // His own left and right, as the art has them.
+    #sorted([left, right]: readonly [Point, Point]): [Point, Point] {
+        const [at, other] = [this.#inArt(left), this.#inArt(right)];
+        return this.#facing === 'left' ? [other, at] : [at, other];
+    }
+
+    // Where his palms go, the left one first. One that holds nothing on the page is where the pose has it.
+    #hold(palms: Pair): void {
+        SIDES.forEach(({ way }, side) => {
+            const at = palms[side];
+            for (const { style } of this.#limbs[side]?.arms ?? []) {
+                write(
+                    style,
+                    '--limb-out',
+                    at && way * (at.x - FRAME.width / 2),
+                );
+                write(style, '--limb-y', at?.y);
+            }
         });
     }
 
-    // His arms go to both ends of the row, and he leans to its middle.
-    #play(row: Row): void {
-        const { element } = this;
-        const { seat, turn, arms } = playerOf(row);
-        element.style.setProperty('--seat', `${seat.toFixed(2)}px`);
-        element.style.setProperty('--turn', `${turn.toFixed(2)}deg`);
-        ['.play-l', '.play-r'].forEach((name, side) => {
-            const arm = element.querySelector(name);
-            const line = arms[side as 0 | 1];
-            arm?.querySelector('.sleeve')?.setAttribute(
-                'd',
-                `M${line.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`,
-            );
-            const [, , hand] = line;
-            const palm = arm?.querySelector('circle');
-            palm?.setAttribute('cx', hand.x.toFixed(1));
-            palm?.setAttribute('cy', hand.y.toFixed(1));
+    #step(feet: Pair): void {
+        SIDES.forEach(({ hip }, side) => {
+            const at = feet[side];
+            const style = this.#limbs[side]?.leg?.style;
+            write(style, '--right', at && at.x - hip);
+            write(style, '--down', at && at.y + ANKLE - HIP);
         });
     }
 
-    // His arm goes as far as its hand holds on.
-    #stretch(to: Point): void {
-        const point = this.#inArt(to);
-        const at = { x: point.x.toFixed(1), y: point.y.toFixed(1) };
-        const { element } = this;
-        const sleeve = element.querySelector('.reach line');
-        sleeve?.setAttribute('x2', at.x);
-        sleeve?.setAttribute('y2', at.y);
-        const hand = element.querySelector('.reach circle');
-        hand?.setAttribute('cx', at.x);
-        hand?.setAttribute('cy', at.y);
+    // His hands go to both ends of the row, and he leans to its middle.
+    #play(row: Row): Pair {
+        const { style } = this.element;
+        const { seat, turn, hands } = playerOf(row);
+        style.setProperty('--seat', `${seat.toFixed(2)}px`);
+        style.setProperty('--turn', `${turn.toFixed(2)}deg`);
+        return hands;
+    }
+
+    // The arm on the side of what he holds goes there, and the other one is free.
+    #reach(to: Point | undefined): Pair {
+        const at = to && this.#inArt(to);
+        const isLeft = at !== undefined && at.x < FRAME.width / 2;
+        if (at) {
+            this.element.dataset.reach = isLeft ? 'left' : 'right';
+        } else {
+            delete this.element.dataset.reach;
+        }
+        return isLeft ? [at, undefined] : [undefined, at];
     }
 
     // His head follows what crosses the sky. The art is flipped when he faces left.

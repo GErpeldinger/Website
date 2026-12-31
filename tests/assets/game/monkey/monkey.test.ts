@@ -406,7 +406,7 @@ describe('his cigarette', () => {
         const { monkey } = setup({ scroll: () => ({ x: 7, y: 1000 }) });
         expect(monkey.cigarette).toBeUndefined();
 
-        for (const part of ['.cig > .paper', '.cig > .filter']) {
+        for (const part of ['.cig .paper', '.cig .filter']) {
             select(part, monkey.look.element).getBoundingClientRect =
                 (): DOMRect => rect(94, 48, 12, 4);
         }

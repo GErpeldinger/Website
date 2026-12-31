@@ -15,7 +15,7 @@ const pull = async (
     const monkey = page.locator('svg.monkey');
     let [x, y] = [0, 0];
     await expect(async () => {
-        const box = await monkey.locator('.cig > .paper').boundingBox();
+        const box = await monkey.locator('.cig .paper').boundingBox();
         if (!box) {
             throw new Error('He has no cigarette in his mouth.');
         }

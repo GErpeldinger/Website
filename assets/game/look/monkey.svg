@@ -1,104 +1,109 @@
-<svg class="monkey" viewBox="0 0 56 72" aria-hidden="true" focusable="false"><defs>
+<svg class="monkey" viewBox="0 0 56 72" aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round"><defs>
 <radialGradient id="monkey-ember"><stop offset="0" stop-color="#ff8a3a" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
 <radialGradient id="monkey-smoke"><stop offset="0" stop-color="#dfe5e9" stop-opacity=".8"/><stop offset="1" stop-color="#dfe5e9" stop-opacity="0"/></radialGradient>
 <radialGradient id="monkey-flame-glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
 <linearGradient id="monkey-flame-body" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc24a"/><stop offset="1" stop-color="#fff3c4"/></linearGradient>
-<clipPath id="monkey-seat"><path d="M-60-80H116V72H-60z"/></clipPath></defs>
-<g class="behind"><g class="flip"><g class="speed" stroke="#c8d2d8" stroke-width="1.4" stroke-linecap="round" opacity=".7"><path d="M-14 30h9M-18 40h12M-13 50h8"/></g><g class="pose"><g class="breath">
-<path class="cape" d="M16 40Q28 43 40 40L47 70Q28 74 9 70z" fill="#b8323c"/>
-<rect class="leg-a" x="18" y="56" width="8" height="15" rx="3" fill="#6a645d"/>
-<rect class="leg-b" x="30" y="56" width="8" height="15" rx="3" fill="#57524c"/>
-<g class="arms-up">
-  <g class="up-l"><rect x="6" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="10" cy="3" r="3.4" fill="#ddd2c3"/></g>
-  <g class="up-r"><rect x="42" y="3" width="8" height="23" rx="4" fill="#2a2e35"/><circle cx="46" cy="3" r="3.4" fill="#ddd2c3"/></g>
-  <path class="spread" d="M6 1L3 -2M10 -.5V-5M14 1L17 -2M42 1L39 -2M46 -.5V-5M50 1L53 -2" stroke="#ddd2c3" stroke-width="2.2" stroke-linecap="round"/>
-</g>
-<g class="limbs" stroke-linecap="round" stroke-linejoin="round" fill="none">
-  <g class="climb-l"><path class="leg" d="M22 58V67" stroke="#6a645d" stroke-width="7.6"/><path class="sleeve" d="M13 43L10 -8" stroke="#2a2e35" stroke-width="8"/><circle cx="10" cy="-8" r="3.6" fill="#ddd2c3"/></g>
-  <g class="climb-r"><path class="leg" d="M34 58V67" stroke="#57524c" stroke-width="7.6"/><path class="sleeve" d="M43 43L46 -8" stroke="#2a2e35" stroke-width="8"/><circle cx="46" cy="-8" r="3.6" fill="#ddd2c3"/></g>
-</g>
-<g class="reach"><line x1="38" y1="42" x2="38" y2="-8" stroke="#2a2e35" stroke-width="8" stroke-linecap="round"/><circle cx="38" cy="-8" r="3.8" fill="#ddd2c3"/></g>
-<ellipse class="chest" cx="28" cy="39.5" rx="11.5" ry="4.5" fill="#1d2025"/>
-<rect x="14" y="38" width="28" height="22" rx="8" fill="#2a2e35" stroke="#474c56" stroke-width="1.2"/>
-<path class="chest" d="M20.5 51.5h15l-1.4 5.5h-12.2z" fill="#1d2025"/>
-<path class="chest" d="M25.5 40v5M30.5 40v5" stroke="#e9e1d2" stroke-width=".9" stroke-linecap="round"/><circle class="chest" cx="25.5" cy="45.6" r=".9" fill="#e9e1d2"/><circle class="chest" cx="30.5" cy="45.6" r=".9" fill="#e9e1d2"/>
-<g class="smudge" fill="#0d0c0b" opacity=".45"><ellipse cx="33" cy="50" rx="4" ry="2.4"/><ellipse cx="21" cy="56" rx="3" ry="1.8"/></g>
-<circle class="badge" cx="19.6" cy="46.6" r="4.6" fill="#f4b547" stroke="#fff3c4" stroke-width=".8"/>
-<text class="print" x="16.2" y="48.6" font-family="JetBrains Mono, ui-monospace, monospace" font-weight="700" font-size="6" fill="#e9e1d2">&gt;_</text>
+<linearGradient id="monkey-lens" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stop-color="#11142a"/><stop offset="1" stop-color="#3a4c93"/></linearGradient>
+<clipPath id="monkey-seat"><path class="edge" d="M-60-80H116V72H-60z"/></clipPath>
+<g id="monkey-low" class="bend"><path class="mid" d="M-4 0H4L3.9 1H-3.9z"/><g class="fore"><circle class="wrist" r="3.9"/><path class="cuff" d="M-3.9 0H3.9L3.4 3.8H-3.4z"/></g></g>
+<g id="monkey-arm" class="upper"><path class="sleeve" d="M-4.8 0H4.8L4 6.4H-4z"/><circle class="joint" r="4"/><use href="#monkey-low"/></g>
+<path id="monkey-band" d="M-3.4-1.2Q0-.6 3.4-1.2 3.9-1.2 3.8-.6L3.6 1.2Q0 2-3.6 1.2L-3.8-.6Q-3.9-1.2-3.4-1.2z" fill="#232934"/>
+<path id="monkey-folds" d="M-3.6-1Q-2.2-1.2-1-2.1M-3.6.6Q-1.8.5-.3-.3" fill="none" stroke="#232934" stroke-width=".7"/>
+<g id="monkey-rest"><path d="M-2.7-3.6H2.7C3.7-1.8 4.1.8 3.8 3 3.6 5.2 2.9 6.8 1.7 7.2.4 7.6-1.4 7.4-2 6.2-2.7 4.8-3.2 2.4-3.2.6z"/><path d="M-2.4-2.2C-4-1.4-5.1.6-5 2.6-4.9 4-3.6 4.1-3.2 2.8L-2 .8z"/><path d="M-3.2 2.8L-2.4 1.2M-.4 3.6Q-.5 5.4-.3 6.8M1.7 3.4Q1.8 5.2 1.5 6.6" fill="none" stroke="#b07c58" stroke-width=".7"/></g>
+<g id="monkey-hold"><path d="M1.1 1L1.9 5.4" fill="none" stroke="#dcb993" stroke-width="2.5"/><path d="M-2.7-3.6H2.7C3.8-2.2 4.4-.4 4.2 1.2 4 2.8 2.8 3.2 1.8 2.6L.8 3.4-2.2 3C-3.6 1.4-3.3-1.4-2.7-3.6z"/><path d="M1.8 2.6Q2.4 1.4 1.8.4" fill="none" stroke="#b07c58" stroke-width=".6"/></g>
+<g id="monkey-finger"><path d="M-2.4.6C-2.5 2.8-2 5-1.6 6.2-1.2 7.4.6 7.2.7 5.9L.7 1z"/><path d="M.8 5.6L.8 1.6M-1.5 3.6Q-.8 3.9-.2 3.6" fill="none" stroke="#b07c58" stroke-width=".6"/></g>
+<g id="monkey-grip"><path d="M-3.6-3H3.6L4.3 1.4C4.4 4.4 4 5.4 2.6 5.1 1.8 6 .6 6 0 5.2-.6 6-1.8 6-2.6 5.1-4 5.4-4.4 4.4-4.3 1.4z"/><path d="M-2.1 1.4V4.8M0 1.2V5M2.1 1.4V4.8" fill="none" stroke="#b07c58" stroke-width=".7"/></g>
+<g id="monkey-open"><path d="M-3-3H3L3.4 1.6Q0 3.6-3.4 1.6z"/><path d="M-2.6 0L-6 1.4M-2.2 1.4L-3.4 6M0 1.8V7M2.2 1.4L3.6 6" fill="none" stroke="#eed6b8" stroke-width="2.4"/></g>
+<g id="monkey-corner"><path d="M-2.2 3V14M-1 .4H-13M-3.2-2.6H3.2L3.4 4.2-2 5z" stroke="#7d543a" stroke-width="5.4"/><path d="M-2.2 3V14M-1 .4H-13M-3.2-2.6H3.2L3.4 4.2-2 5z" stroke="#eed6b8" stroke-width="3.6"/><path d="M-.2 5.6V2.8M2.2 5.2V2.8" stroke="#b07c58" stroke-width=".7"/></g>
+<g id="monkey-foot"><path d="M3-5Q4-.6 2.6 0H-7.4Q-8.2.2-8.9-.5-10.4-.8-9.8-2-9.7-3.4-8.2-3.3-5.6-4.2-3-5.6z" fill="#bf9871"/><path d="M-9.4-2.6Q-6-4-3-5.4L3-5Q3.6-3.2 3.3-1.8L-1-2Q-3.6-1.5-9.4-2.6z" fill="#dcb993"/><path d="M-1-3Q-3.8-1.6-3.6 0H-1L1.8-1.6z" fill="#eed6b8"/><path d="M-6.6-1.6V-.2M-8.4-1.7L-8.5-.6M-1.2-2.8Q-3.6-1.6-3.6-.2" fill="none" stroke="#a06f4e" stroke-width=".6"/></g>
+</defs>
+<g class="flip"><g class="speed" stroke="#c8d2d8" stroke-width="1.4" opacity=".7"><path d="M-14 30h9M-18 40h12M-13 50h8"/></g><g class="pose"><g class="breath"><g class="behind">
+<path class="cape" d="M14 40Q28 43 42 40L49 69Q28 74 7 69z" fill="#b8323c"/>
+<g class="leg-a"><path class="shank" d="M17 53H26.4Q26.6 62 25 69.4H19Q16.8 62 17 53z" fill="#5f3f2d"/><g class="sole"><use href="#monkey-foot" transform="translate(22 72)"/></g></g>
+<g class="leg-b"><path class="shank" d="M29.6 53H39Q39.2 62 37 69.4H31Q29.4 62 29.6 53z" fill="#7a543c"/><g class="sole"><use href="#monkey-foot" transform="matrix(-1 0 0 1 34 72)"/></g></g>
+<path class="hood" d="M13 43C10.6 36.4 16 31 28 31S45.4 36.4 43 43z" fill="#232934"/>
+<path class="hoodie" d="M19 36.6C16.6 37.4 14.6 38.2 13 39.2 11 40.8 10.8 43 11.2 45L12.8 51V56.4Q13 59.2 16 59.2H40Q43 59.2 43.2 56.4V51L44.8 45C45.2 43 45 40.8 43 39.2 41.4 38.2 39.4 37.4 37 36.6z" fill="#3b4556"/>
+<path class="hem" d="M13.1 56Q28 58.4 42.9 56V56.6Q42.8 59.6 40 59.6H16Q13.2 59.6 13.1 56.6z" fill="#232934"/>
+<path class="chest" d="M19 38.4Q20 45.4 28 46.8 36 45.4 37 38.4z" fill="#232934"/>
+<path d="M18.8 39.6Q19.8 46 28 47.4 36.2 46 37.2 39.6" fill="none" stroke="#505b70" stroke-width="1.7" class="chest folds"/>
+<path class="chest pocket" d="M20.8 50.2H35.2L38.8 56.2Q28 57.8 17.2 56.2z" fill="#2b3340"/>
+<path d="M20.8 50.2L17.4 55.8M35.2 50.2L38.6 55.8" fill="none" stroke="#6f7c94" stroke-width=".9" class="chest folds"/>
+<path d="M23.2 47.4L22.9 51.6" fill="none" stroke="#d8ccb4" stroke-width="1" class="chest folds"/>
+<g class="smudge" fill="#0d0c0b" opacity=".45"><ellipse cx="33" cy="54" rx="4" ry="2.4"/><ellipse cx="21" cy="57" rx="3" ry="1.8"/></g>
+<circle class="badge" cx="38" cy="49.4" r="4.6" fill="#f4b547" stroke="#fff3c4" stroke-width=".8"/>
+<path class="print" d="M33.2 47.2l2.8 2-2.8 2M36.8 51.3h3" fill="none" stroke="#fbeed3" stroke-width="1.3"/>
 <g class="lap">
-  <g class="shin-a"><rect x="10.5" y="54" width="8" height="15" rx="3.6" fill="#7d756b"/><ellipse cx="13.4" cy="69.5" rx="5.6" ry="3.8" fill="#ddd2c3"/></g>
-  <g class="shin-b"><rect x="37.5" y="54" width="8" height="15" rx="3.6" fill="#7d756b"/><ellipse cx="42.6" cy="69.5" rx="5.6" ry="3.8" fill="#ddd2c3"/></g>
-  <path d="M25 53L15.5 56M31 53L40.5 56" stroke="#5b5650" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="14.6" cy="56" r="5.2" fill="#968e84"/><circle cx="41.4" cy="56" r="5.2" fill="#968e84"/>
+<path d="M25 55L15.8 57M31 55L40.2 57" fill="none" stroke="#5f3f2d" stroke-width="9.4"/>
+<g class="shin-a"><path class="shank" d="M10.6 57Q10.4 63 11.8 68.4H17.2Q19 62 18.8 57z" fill="#7a543c"/><g class="sole"><path d="M8.6 69.6Q8.8 66.2 13.8 66.2 19 66.2 19.1 69.4 19.1 71.2 17.8 71.4 17.6 73.6 16 73.4 14.8 74.6 13.5 73.8 12 74.4 11.1 73.2 8.8 73.2 8.6 69.6z" fill="#dcb993"/><path d="M11.2 73.1L11.6 71M13.5 73.6V71.2M15.9 73.2L15.6 71" fill="none" stroke="#a06f4e" stroke-width=".6"/></g></g>
+<g class="shin-b"><path class="shank" d="M45.4 57Q45.6 63 44.2 68.4H38.8Q37 62 37.2 57z" fill="#7a543c"/><g class="sole"><path d="M47.4 69.6Q47.2 66.2 42.2 66.2 37 66.2 36.9 69.4 36.9 71.2 38.2 71.4 38.4 73.6 40 73.4 41.2 74.6 42.5 73.8 44 74.4 44.9 73.2 47.2 73.2 47.4 69.6z" fill="#dcb993"/><path d="M44.8 73.1L44.4 71M42.5 73.6V71.2M40.1 73.2L40.4 71" fill="none" stroke="#a06f4e" stroke-width=".6"/></g></g>
+<ellipse class="knee" cx="14.8" cy="57" rx="5.4" ry="5.1" fill="#8f6549"/><ellipse class="knee" cx="41.2" cy="57" rx="5.4" ry="5.1" fill="#8f6549"/>
+<path d="M11 55.2Q12.4 52.9 15.4 52.8M45 55.2Q43.6 52.9 40.6 52.8" fill="none" stroke="#c4966f" stroke-width=".9"/>
 </g>
+<g class="arm arm-l" transform="translate(15.2 43.4) scale(-1 1)"><use class="shade" href="#monkey-arm"/><g class="light"><g class="upper"><circle class="shoulder" r="4.8"/></g><use href="#monkey-arm"/></g><g class="upper" fill="#3b4556"><circle class="shoulder" r="4.8"/><path class="sleeve" d="M-4.8 0H4.8L4 6.4H-4z"/><circle class="joint" r="4"/><g class="bend"><path class="mid" d="M-4 0H4L3.9 1H-3.9z"/><g class="fore"><circle class="wrist" r="3.9"/><path class="cuff" d="M-3.9 0H3.9L3.4 3.8H-3.4z"/><g class="hand" fill="#eed6b8"><use class="rest" href="#monkey-rest"/><use class="grip" href="#monkey-grip"/><use class="open" href="#monkey-open"/></g><use class="band" href="#monkey-band"/></g><use class="crook" href="#monkey-folds"/></g></g></g>
+<g class="arm arm-r" transform="translate(40.8 43.4)"><use class="shade" href="#monkey-arm"/><g class="light"><g class="upper"><circle class="shoulder" r="4.8"/></g><use href="#monkey-arm"/></g><g class="upper" fill="#3b4556"><circle class="shoulder" r="4.8"/><path class="sleeve" d="M-4.8 0H4.8L4 6.4H-4z"/><circle class="joint" r="4"/><g class="bend"><path class="mid" d="M-4 0H4L3.9 1H-3.9z"/><g class="fore"><circle class="wrist" r="3.9"/><path class="cuff" d="M-3.9 0H3.9L3.4 3.8H-3.4z"/><g class="hand" fill="#eed6b8"><use class="rest" href="#monkey-rest"/><use class="grip" href="#monkey-grip"/><use class="open" href="#monkey-open"/></g><use class="band" href="#monkey-band"/></g><use class="crook" href="#monkey-folds"/></g></g></g>
 <g class="head">
-  <circle class="ear" cx="9" cy="23" r="6.5" fill="#968e84"/><circle class="ear" cx="47" cy="23" r="6.5" fill="#968e84"/>
-  <circle cx="9" cy="23" r="3.4" fill="#ddd2c3"/><circle cx="47" cy="23" r="3.4" fill="#ddd2c3"/>
-  <ellipse class="fur" cx="28" cy="22" rx="18" ry="20" fill="#5b5650"/>
-  <path class="hair" d="M11 16C10 9 13.5 4.6 17.5 4.2Q17.4 1 19.5-.4Q19.9 1.6 21.5 2.2Q23-.8 25.5-2.2Q25.8 .4 28 .8Q29.6-.6 32-1.4Q32.4 1.2 34.2 2.2Q36.2 1.2 38.5 1.4Q38.6 4 40 5.4Q42.6 6.2 44 9Q45.4 12 45 16Q41 11.5 36 12.6Q33 10 30 12.4Q26.5 9.8 23 12.4Q19.5 10.6 16 13Q13 13.6 11 16z" fill="#3b3834"/>
-  <path class="hair-frizz" d="M8.5 19a4.6 4.6 0 0 1-.5-7a4.8 4.8 0 0 1 3.6-6.4a5 5 0 0 1 6.4-4.4a5 5 0 0 1 7.4-2.2a5 5 0 0 1 7.6.6a5 5 0 0 1 6.8 3.8a4.8 4.8 0 0 1 4 6.2a4.6 4.6 0 0 1 .2 6.9Q28 10.5 8.5 19z" fill="#1b1916" stroke="#6a625a" stroke-width=".9" stroke-linejoin="round"/>
-  <ellipse class="face" cx="28" cy="31" rx="12" ry="10.5" fill="#ddd2c3"/><path d="M25 26q3 2.5 6 0l-1.2 2.4q-1.8 1-3.6 0z" fill="#3d3833"/>
-  <path class="beard" d="M21 38.4Q28 42.2 35 38.4L33.6 43.4 31.2 41.9 28 48.2 24.8 41.9 22.4 43.4z" fill="#a39b90"/>
-  <g class="eyes-white"><circle cx="19" cy="20" r="3.4" fill="#fff"/><circle cx="37" cy="20" r="3.4" fill="#fff"/><circle cx="19" cy="20" r="1.6" fill="#15171b"/><circle cx="37" cy="20" r="1.6" fill="#15171b"/></g>
-  <g class="eyes-red"><g class="iris"><circle cx="19" cy="20" r="3.6" fill="#1a0b0b"/><circle cx="37" cy="20" r="3.6" fill="#1a0b0b"/>
-    <circle cx="19" cy="20" r="2" fill="#e8261c"/><circle cx="37" cy="20" r="2" fill="#e8261c"/><circle cx="18.3" cy="19.2" r=".6" fill="#fff"/><circle cx="36.3" cy="19.2" r=".6" fill="#fff"/></g>
-    <path class="brows" d="M14.5 13.2q4.5-3 9 0M32.5 13.2q4.5-3 9 0" fill="none" stroke="#3b3834" stroke-width="1.8" stroke-linecap="round"/></g>
-  <path class="brows-super" d="M13 11.6l9.5 3M43 11.6l-9.5 3" stroke="#3b3834" stroke-width="2.2" stroke-linecap="round"/>
-  <g class="shades">
-    <path d="M11 15h15v5.5a5.5 5.5 0 0 1-5.5 5.5h-4a5.5 5.5 0 0 1-5.5-5.5zM30 15h15v5.5a5.5 5.5 0 0 1-5.5 5.5h-4a5.5 5.5 0 0 1-5.5-5.5z" fill="#0b0c10" stroke="#d6d9df" stroke-width="1.3"/>
-    <path d="M26 17h4" stroke="#d6d9df" stroke-width="1.3"/>
-    <path d="M14.5 24l4-8M33.5 24l4-8" stroke="#3fe0ff" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round"/>
-    <path class="crack" d="M39 15.6l-1.6 2.6 2 1.2-1.4 2.8 1.6 1.6" fill="none" stroke="#e8edf2" stroke-width=".7" stroke-linejoin="round"/>
-    <circle class="pupil" cx="16" cy="19" r="1.7" fill="#fff"/><circle class="pupil" cx="35" cy="19" r="1.7" fill="#fff"/>
-  </g>
-  <path class="mouth mouth-calm" d="M22 35h11" stroke="#3b3834" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <ellipse class="mouth mouth-scared" cx="26" cy="36" rx="3.5" ry="4" fill="#3b3834"/>
-  <path class="mouth mouth-cross" d="M21 37q6-4.5 12 0" stroke="#3b3834" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <path class="mouth mouth-proud" d="M20 33q7 6 14 0" stroke="#3b3834" stroke-width="2" stroke-linecap="round" fill="none"/>
-  <ellipse class="mouth mouth-talk" cx="27" cy="36" rx="3" ry="2.8" fill="#3b3834"/>
-  <g class="stub"><rect x="32" y="34" width="4.4" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#d39a5c"/><rect x="35.6" y="33.3" width="1.6" height="2.6" rx=".6" transform="rotate(-12 32 35)" fill="#4a4540"/></g>
-  <g class="cig">
-    <rect class="paper" x="32" y="34" width="12" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#f2ece2"/>
-    <rect class="filter" x="32" y="34" width="3.6" height="2.6" rx="1" transform="rotate(-12 32 35)" fill="#d39a5c"/>
-    <circle class="ember" cx="44.2" cy="32.6" r="5" fill="url(#monkey-ember)"/>
-    <rect x="42" y="31.4" width="3" height="2.6" rx="1" transform="rotate(-12 43 33)" fill="#ff7a2a"/>
-    <rect class="cig-grip" x="33" y="31" width="15" height="8.6" transform="rotate(-12 32 35)" fill="none"/>
-  </g>
-  <g class="exhale"><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/><circle cx="31" cy="36" r="2.8" fill="url(#monkey-smoke)"/></g>
-  <g class="cig-smoke"><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/><circle class="puff" cx="44.5" cy="30.5" r="2.6" fill="url(#monkey-smoke)"/></g>
-  <g class="smoulder"><circle class="puff" cx="18" cy="0" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="29" cy="-3" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="39" cy="1" r="3" fill="url(#monkey-smoke)"/></g>
+<g class="ear"><path d="M14.6 18.4C11 15.4 4.6 15.8 2.2 20.6-.4 26 2.4 32.8 7.4 33.6 10.8 34 13.4 32.6 15 30zM41.4 18.4C45 15.4 51.4 15.8 53.8 20.6 56.4 26 53.6 32.8 48.6 33.6 45.2 34 42.6 32.6 41 30z" fill="#dcb993"/><path class="hollow" d="M13.4 21C10.4 18.4 6.4 18.8 5.2 22.4 4.2 26 5.8 30 9.2 30.4 11 30.4 12.4 29.8 13.4 28.6zM42.6 21C45.6 18.4 49.6 18.8 50.8 22.4 51.8 26 50.2 30 46.8 30.4 45 30.4 43.6 29.8 42.6 28.6z" fill="#bd8769"/></g>
+<path class="fur" d="M28 3C17.6 3 11.4 9.4 11.4 19 11.4 23.6 11 27.4 8.8 31.2Q11 31.6 12.6 30.6 12 34 9.8 36.8 12.8 37.2 15 35.8 15 38.4 13.6 41 17.6 40.6 20 38.6L36 38.6Q38.4 40.6 42.4 41 41 38.4 41 35.8 43.2 37.2 46.2 36.8 44 34 43.4 30.6 45 31.6 47.2 31.2 45 27.4 44.6 23.6 44.6 19 44.6 9.4 38.4 3 28 3z" fill="#6a4d3a"/>
+<path class="nape" d="M28 6C16 6 11 12 11.2 21 11.4 26 10.8 31 9.4 35.4L13 33.8 13.4 38.4 17 35.4 18.8 40.6 22 37 24.6 42 28 38 31.4 42 34 37 37.2 40.6 39 35.4 42.6 38.4 43 33.8 46.6 35.4C45.2 31 44.6 26 44.8 21 45 12 40 6 28 6z" fill="#463127"/><path class="nape" d="M17 20Q15.6 27 16.6 32M22.4 22Q21.4 30 23 36M28 21V34M33.6 22Q34.6 30 33 36M39 20Q40.4 27 39.4 32" fill="none" stroke="#6a4d3a" stroke-width="1.2"/>
+<path class="hair" d="M11.8 19.4C10.4 16.6 10.2 13.6 11 11Q9 11 7.4 9.4 10.6 9 12.2 6.8 12.2 4.4 10.6 2.2 14.2 2.6 16.4 4 16.8 1.2 15.4-1.8 19.2-.8 21.2 1.6 22.4-2 26.6-4.6 25.8-1.6 27 .4 29.8-2.4 34.2-2.6 32.2-.8 32.4 1.2 35.8-.6 40-.2 37.6 1.6 37.4 3.4 41 3.2 43.4 5.6 41.6 5.6 41 6.4 44.4 8 46 11.4 45.2 11.4 44.6 11.8 45.6 15 44.2 19.4 43.6 15.6 41.4 13z" fill="#463127"/>
+<path class="hair-frizz" d="M8.5 20a4.6 4.6 0 0 1-.5-7a4.8 4.8 0 0 1 3.6-6.4a5 5 0 0 1 6.4-4.4a5 5 0 0 1 7.4-2.2a5 5 0 0 1 7.6.6a5 5 0 0 1 6.8 3.8a4.8 4.8 0 0 1 4 6.2a4.6 4.6 0 0 1 .2 6.9Q28 10.5 8.5 20z" fill="#32241c" stroke="#7d6350" stroke-width=".9"/>
+<path class="strands" d="M15.4 9.6Q17 6 21 4.2 17.8 7 16.4 10zM22.6 8Q23.4 3.4 26.4.6 24.6 4.4 23.8 8zM29.6 7.8Q30.6 3.6 34 1.4 31.8 4.6 30.8 8.2zM36 8.6Q38.2 6 41 6.2 38.6 7.4 37 9.4zM12.6 25Q12.6 29 11 32 13.2 29.4 13.4 25.4zM15.6 31.6Q15.8 35.4 15.2 38.6 17 35.4 16.6 32zM43.4 25Q43.4 29 45 32 42.8 29.4 42.6 25.4zM40.4 31.6Q40.2 35.4 40.8 38.6 39 35.4 39.4 32z" fill="#8f6b50"/>
+<path d="M12.4 8.4Q13.6 6 12.6 3.4M17.6 3.6Q18.2 1.4 17.4-.6M22 1.6Q23-1.2 25.4-3M27.8 1Q29.6-1.4 32.4-1.8M33 1.8Q35.4.4 38.2.4M38.4 4.2Q40.8 4.2 42.4 5.6" fill="none" stroke="currentColor" stroke-width=".9" class="rim"/>
+<g class="features">
+<g class="mask">
+<path class="face" d="M28 14.6C25 11.4 17.4 11.2 14 15 12 18 12.6 23.4 16.2 26.6 15.4 29 14.8 31.4 14.8 34 14.8 39.4 20.6 42.4 28 42.4S41.2 39.4 41.2 34C41.2 31.4 40.6 29 39.8 26.6 43.4 23.4 44 18 42 15 38.6 11.2 31 11.4 28 14.6z" fill="#d0ae8a"/>
+<path class="face muzzle" d="M25.4 15H30.6C30.8 20 32.6 22.4 35.4 24.4 38.8 27 40 30.4 40 34 40 39.2 35 41.6 28 41.6S16 39.2 16 34C16 30.4 17.2 27 20.6 24.4 23.4 22.4 25.2 20 25.4 15z" fill="#eed6b8"/>
+<path d="M27.3 27C25.6 24.8 22 25.5 22.1 28.2 22.3 30.6 25.2 30.7 26.5 29.7Q27.7 28.8 27.3 27zM28.7 27C30.4 24.8 34 25.5 33.9 28.2 33.7 30.6 30.8 30.7 29.5 29.7Q28.3 28.8 28.7 27z" fill="#432b21"/>
+<path d="M28 31V34.4" fill="none" stroke="#c79770" stroke-width=".7"/>
 </g>
-<g class="arm arm-l"><g class="upper">
-  <rect x="8" y="40" width="8" height="12" rx="4" fill="#2a2e35"/>
-  <g class="fore">
-    <rect x="8.5" y="48" width="7" height="10" rx="3.5" fill="#2a2e35"/>
-    <circle cx="12" cy="57.5" r="3.4" fill="#ddd2c3"/>
-  </g></g></g>
-<g class="arm arm-r"><g class="upper">
-  <rect x="40" y="40" width="8" height="12" rx="4" fill="#2a2e35"/>
-  <g class="fore">
-    <rect x="40.5" y="48" width="7" height="10" rx="3.5" fill="#2a2e35"/>
-    <g class="cig-hand">
-      <rect class="paper" x="44" y="57.2" width="10" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#f2ece2"/>
-      <rect class="filter" x="44" y="57.2" width="3" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#d39a5c"/>
-      <rect x="51.4" y="57.2" width="2.6" height="2.6" rx="1" transform="rotate(141 44 58.5)" fill="#ff7a2a"/>
-      <circle cx="36.3" cy="64.7" r="4.5" fill="url(#monkey-ember)"/>
-      <rect class="cig-grip" x="43" y="54.2" width="15" height="8.6" transform="rotate(141 44 58.5)" fill="none"/>
-    </g>
-    <g class="lighter">
-      <circle class="flame" cx="44" cy="31" r="12" fill="url(#monkey-flame-glow)"/>
-      <rect x="47.6" y="30" width="4.6" height="6.4" rx="1" fill="#ecc45e" stroke="#8a6a1c" stroke-width=".7" transform="rotate(14 47.6 36.4)"/>
-      <rect x="41.4" y="34.4" width="5.2" height="2.4" rx=".4" fill="#c9ccd2" stroke="#7d828b" stroke-width=".5"/>
-      <rect x="40.5" y="36.6" width="7" height="9.6" rx="1.4" fill="#e0a83c" stroke="#8a6a1c" stroke-width=".8"/>
-      <rect x="45.2" y="37.2" width="1.4" height="8.4" rx=".5" fill="#b98420"/>
-      <path class="flame" d="M44 27.2q2.8 3.6 0 7.2q-2.8-3.6 0-7.2z" fill="url(#monkey-flame-body)"/>
-      <circle cx="44.8" cy="44.6" r="3.8" fill="#ddd2c3"/><circle cx="41.4" cy="41.6" r="1.7" fill="#ddd2c3"/>
-    </g>
-    <circle cx="44" cy="57.5" r="3.4" fill="#ddd2c3"/>
-  </g></g></g>
-<g class="fingers" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V30H24M48 29V11H32" stroke="#3b3834" stroke-width="5"/><path d="M8 12V30H24M48 29V11H32" stroke="#ddd2c3" stroke-width="3.4"/></g>
-<g class="dust"><circle class="puff" cx="21" cy="48" r="4" fill="url(#monkey-smoke)"/><circle class="puff" cx="35" cy="48" r="4" fill="url(#monkey-smoke)"/></g>
-<g class="tune" transform="translate(5)" fill="none" stroke="#48bdf5" stroke-width="2" stroke-linecap="round"><path d="M37 33q2.5 3 0 6"/><path d="M42 30.5q4.5 5.5 0 11"/><path d="M47 28q6.5 8 0 16"/></g>
+<g class="beard" fill="#d3b388" transform="translate(0 .6)"><path d="M21 39.2Q28 41 35 39.2 35.4 41.4 34 43L34.4 45.6Q32.6 45 31.6 44 31 46.6 30.4 48.6 31.8 51.4 30.6 53.4 29.4 55 27.8 54.4 29.8 53.6 29.3 51.4 27.2 48.6 26 44.6 24.8 45.8 22.6 46.4 23 44.6 22.2 43 20.6 41.4 21 39.2z"/><path d="M28.2 54.6Q26 54.8 26 53.2 26.2 51.9 27.4 52.3" fill="none" stroke="#d3b388" stroke-width=".9"/><path d="M23.6 41.4Q23.6 42.8 24.6 44.2M26.8 41.6Q26.6 44 28.4 47.4M32.4 41.4Q32.6 42.4 31.4 43.8" fill="none" stroke="#98734d" stroke-width=".7"/><path d="M29.4 41.6Q29 45 29.8 48.6" fill="none" stroke="#efdcb8" stroke-width=".8"/></g>
+<g class="eyes-red"><circle cx="20" cy="20" r="5.8" fill="#fffaf0"/><circle cx="36" cy="20" r="5.8" fill="#fffaf0"/><g class="iris"><circle cx="20.6" cy="20.6" r="1.6" fill="#d8402c"/><circle cx="35.4" cy="20.6" r="1.6" fill="#d8402c"/><circle cx="20.6" cy="20.6" r=".8" fill="#2a1210"/><circle cx="35.4" cy="20.6" r=".8" fill="#2a1210"/></g></g>
+<g class="shades">
+<path d="M25.9 17.6C25.2 16 23.5 15.4 21 15.3 17 15.1 13.2 15 11.6 15.9 10.4 16.7 10.5 19 11 21.4 12 25.6 14.6 27.6 18 27.4 22.4 27.1 26.4 22.6 25.9 17.6zM30.1 17.6C30.8 16 32.5 15.4 35 15.3 39 15.1 42.8 15 44.4 15.9 45.6 16.7 45.5 19 45 21.4 44 25.6 41.4 27.6 38 27.4 33.6 27.1 29.6 22.6 30.1 17.6z" fill="url(#monkey-lens)" stroke="#f6e8c8" stroke-width="1"/>
+<path d="M25.8 19.4Q28 17.6 30.2 19.4M24.8 16Q28 15 31.2 16M11.2 17.4L8.4 18.8M44.8 17.4L47.6 18.8" fill="none" stroke="#f6e8c8" stroke-width=".9"/>
+<path d="M13.6 23.4Q15.4 25.9 18.4 25.6M33 23.6Q35.4 26 38.4 25.6" fill="none" stroke="#7fdcf2" stroke-width=".8" opacity=".75"/>
+<path d="M13 19.6h0M22.8 23.2h0M32.4 21.4h0M42.8 19.4h0" fill="none" stroke="#dfe6ff" stroke-width=".7"/>
+<path class="crack" d="M39 15.6l-1.6 2.6 2 1.2-1.4 2.8 1.6 1.6" fill="none" stroke="#e8edf2" stroke-width=".7"/>
+<path class="pupil" d="M16.25 19.7A2.25 2.25 0 1 0 20.55 19.7z" fill="#fff"/><path class="pupil" d="M35.05 19.7A2.25 2.25 0 1 0 39.35 19.7z" fill="#fff"/>
+</g>
+<g class="brow"><g class="brow-l"><path d="M28.6 12C25 10.6 21 10 17.4 10.5 13 11.2 10.4 13.4 9.8 17.2 12 15.4 14.6 14.9 18 14.8 22 14.7 25.5 15.2 28.6 16.8z" fill="#bf9871"/><path d="M28.6 12C25 10.6 21 10 17.4 10.5 13 11.2 10.4 13.4 9.8 17.2 12 14.6 14.6 13.4 18 13.3 22 13.2 25.5 13.8 28.6 15.4z" fill="#eed6b8"/></g><g class="brow-r"><path d="M27.4 12C31 10.6 35 10 38.6 10.5 43 11.2 45.6 13.4 46.2 17.2 44 15.4 41.4 14.9 38 14.8 34 14.7 30.5 15.2 27.4 16.8z" fill="#bf9871"/><path d="M27.4 12C31 10.6 35 10 38.6 10.5 43 11.2 45.6 13.4 46.2 17.2 44 14.6 41.4 13.4 38 13.3 34 13.2 30.5 13.8 27.4 15.4z" fill="#eed6b8"/></g></g>
+<g fill="none" stroke="#432b21" stroke-width="1.4">
+<path class="mouth mouth-calm" d="M16.9 33.4Q18.2 37 22.4 37.3 29 37.6 36.6 36.4"/>
+<path class="mouth mouth-scared" d="M17.8 36.6Q19.8 33.4 21.8 36.2T25.8 36.4 29.8 36.2 33.6 36.6 37.4 35.2" stroke-width="1.5"/>
+<path class="mouth mouth-cross" d="M19 38Q21.6 35.6 27 35.8L36.8 36.8"/>
+<g class="mouth mouth-proud"><path d="M17 33.2Q26 36.6 36.6 35.4 34.6 39.4 27.4 39.4 19.8 39.2 17 33.2z" fill="#fffaf0"/><path d="M15.8 34Q16.4 32.6 18.2 32.4"/></g></g>
+<ellipse class="mouth mouth-talk" cx="27" cy="36.4" rx="4.8" ry="2.6" fill="#5a2418"/>
+<g class="stub"><path d="M35.4 36.8l4 1" fill="none" stroke="#d39a5c" stroke-width="2.4"/><path d="M39.4 37.8l1.4.35" fill="none" stroke="#4a4540" stroke-width="2.4"/></g>
+<g class="cig"><g transform="translate(35.4 36.8) rotate(8)">
+<rect class="paper" y="-1.2" width="12.4" height="2.4" rx=".8" fill="#fffaf0"/><rect class="filter" y="-1.2" width="3.8" height="2.4" rx=".8" fill="#d9954c"/>
+<circle class="ember" cx="12.4" r="5" fill="url(#monkey-ember)"/><rect class="tip" x="10.8" y="-1.2" width="2.4" height="2.4" rx=".9" fill="#ff7a2a"/>
+<rect class="cig-grip" x="1" y="-4.3" width="15" height="8.6" fill="none"/>
+</g></g>
+<g class="exhale"><circle cx="43" cy="37" r="2.8" fill="url(#monkey-smoke)"/><circle cx="43" cy="37" r="2.8" fill="url(#monkey-smoke)"/><circle cx="43" cy="37" r="2.8" fill="url(#monkey-smoke)"/><circle cx="43" cy="37" r="2.8" fill="url(#monkey-smoke)"/></g>
+<g class="cig-smoke" fill="none" stroke="#eef2f4"><path class="thread" d="M47.7 37.7V11" stroke-width=".85" stroke-opacity=".75"/><path class="curl" d="M47.7 11c0-3.4-3.6-3.4-3.4-6.6S50.1 1 49.3-3 44.5-6 45.7-9.4" stroke-width="1.2"/><path class="curl" d="M47.7 11c0-3.4 3.2-3.4 3-6.6S45.1 1 45.7-3 50.3-6 49.1-9.4" stroke-width="1.2"/></g>
+</g>
+<g class="smoulder"><circle class="puff" cx="18" cy="0" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="29" cy="-3" r="3" fill="url(#monkey-smoke)"/><circle class="puff" cx="39" cy="1" r="3" fill="url(#monkey-smoke)"/></g>
+</g>
+<path class="hood-back" d="M12.6 40.6Q20 36 28 36T43.4 40.6C44 45.6 38.4 48.4 33.6 51.6Q30 54.4 28 57.4 26 54.4 22.4 51.6C17.6 48.4 12 45.6 12.6 40.6z" fill="#3f495b" stroke="#232934" stroke-width=".9"/><path class="hood-back" d="M14.4 40.8Q16 45.4 28 45.6 40 45.4 41.6 40.8M28 46V55" fill="none" stroke="#6f7c94" stroke-width=".9"/>
+</g>
+<g class="front">
+<g class="arm arm-l" transform="translate(15.2 43.4) scale(-1 1)"><g class="shade"><g class="upper"><use href="#monkey-low"/></g></g><g class="light"><g class="upper"><use href="#monkey-low"/></g></g><g class="upper" fill="#3b4556"><path class="sleeve" d="M-4.4 3.2H4.4L4 6.4H-4z"/><circle class="joint" r="4"/><g class="bend"><path class="mid" d="M-4 0H4L3.9 1H-3.9z"/><g class="fore"><circle class="wrist" r="3.9"/><path class="cuff" d="M-3.9 0H3.9L3.4 3.8H-3.4z"/><g class="hand" fill="#eed6b8"><use class="rest" href="#monkey-rest"/><use class="grip" href="#monkey-grip"/><use class="open" href="#monkey-open"/></g><use class="band" href="#monkey-band"/><g class="hand" fill="#eed6b8"><use class="corner" href="#monkey-corner"/></g></g><use class="crook" href="#monkey-folds"/></g></g></g>
+<g class="arm arm-r" transform="translate(40.8 43.4)"><g class="shade"><g class="upper"><use href="#monkey-low"/></g></g><g class="light"><g class="upper"><use href="#monkey-low"/></g></g><g class="upper" fill="#3b4556"><path class="sleeve" d="M-4.4 3.2H4.4L4 6.4H-4z"/><circle class="joint" r="4"/><g class="bend"><path class="mid" d="M-4 0H4L3.9 1H-3.9z"/><g class="fore"><circle class="wrist" r="3.9"/><path class="cuff" d="M-3.9 0H3.9L3.4 3.8H-3.4z"/><g class="hand" fill="#eed6b8"><use class="hold" href="#monkey-hold"/>
+<g class="cig-hand">
+<rect class="paper" x="-2" y="-1.2" width="11" height="2.4" rx=".8" fill="#fffaf0"/><rect class="filter" x="-2" y="-1.2" width="3.4" height="2.4" rx=".8" fill="#d9954c"/><rect class="tip" x="7.4" y="-1.2" width="2.4" height="2.4" rx=".9" fill="#ff7a2a"/><circle class="ember" cx="9" r="4.5" fill="url(#monkey-ember)"/><rect class="cig-grip" x="-2" y="-4.3" width="15" height="8.6" fill="none"/>
+</g>
+<use class="hold" href="#monkey-finger"/><use class="rest" href="#monkey-rest"/><use class="grip" href="#monkey-grip"/><use class="open" href="#monkey-open"/></g><use class="band" href="#monkey-band"/><g class="hand" fill="#eed6b8"><use class="corner" href="#monkey-corner"/>
+<g class="lighter">
+<path d="M-3.8-4.4C-5.6-3-6 2-4.6 5.4H2L4.4 1.4V-2z"/>
+<circle class="flame" cy="-12" r="12" fill="url(#monkey-flame-glow)"/>
+<rect x="3.6" y="-13" width="4.6" height="6.4" rx="1" fill="#ecc45e" stroke="#8a6a1c" stroke-width=".7" transform="rotate(14 3.6 -6.6)"/>
+<rect x="-2.6" y="-8.6" width="5.2" height="2.4" rx=".4" fill="#c9ccd2" stroke="#7d828b" stroke-width=".5"/>
+<rect x="-3.5" y="-6.4" width="7" height="9.6" rx="1.4" fill="#e0a83c" stroke="#8a6a1c" stroke-width=".8"/>
+<path class="flame" d="M0-15.8q2.8 3.6 0 7.2q-2.8-3.6 0-7.2z" fill="url(#monkey-flame-body)"/>
+<path d="M-3.4.2H3M-3.4 2.4H3.2M-3.2 4.5H2.4" stroke="#eed6b8" stroke-width="2.5"/><path d="M-3 1.3H3.8M-3 3.5H3.6" stroke="#b07c58" stroke-width=".6"/>
+</g>
+</g></g><use class="crook" href="#monkey-folds"/></g></g></g>
+<g class="dust"><circle class="puff" cx="21" cy="50" r="4" fill="url(#monkey-smoke)"/><circle class="puff" cx="35" cy="50" r="4" fill="url(#monkey-smoke)"/></g>
+<g class="tune" transform="translate(5)" fill="none" stroke="#48bdf5" stroke-width="2"><path d="M37 33q2.5 3 0 6"/><path d="M42 30.5q4.5 5.5 0 11"/><path d="M47 28q6.5 8 0 16"/></g>
 <path class="ring" d="M28 30m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0" fill="none" stroke="#f4b547" stroke-width="1.6"/>
-</g></g></g></g>
-<g class="play" stroke-linecap="round" stroke-linejoin="round"><g class="play-l"><path class="sleeve" d="M15 43L-14 47L-23 67" fill="none" stroke="#2a2e35" stroke-width="8"/><circle cx="-23" cy="67" r="5" fill="#ddd2c3"/></g><g class="play-r"><path class="sleeve" d="M41 43L70 47L79 67" fill="none" stroke="#2a2e35" stroke-width="8"/><circle cx="79" cy="67" r="5" fill="#ddd2c3"/></g></g></svg>
+</g></g></g></g></svg>

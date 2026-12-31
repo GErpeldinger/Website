@@ -12,16 +12,6 @@
     cursor: auto;
 }
 
-/* The arm that threw it is still up. */
-.flight .arms-up {
-    display: block;
-}
-
-.flight .up-l,
-.flight .arm-r {
-    display: none;
-}
-
 .flight-plane {
     width: 100%;
     max-width: var(--flight-width);

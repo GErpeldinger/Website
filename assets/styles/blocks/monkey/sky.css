@@ -1,0 +1,72 @@
+/* The monkey and what crosses the sky, over the pose he is in: the last of his files. `--lean` is how far his
+   head leans towards what he watches. */
+@layer blocks {
+    .monkey[data-watching] .head {
+        transform: rotate(var(--lean));
+        transition: transform 500ms linear;
+        animation: none;
+    }
+
+    /* Back to where the pose has it. */
+    .monkey[data-watching='back'] .head {
+        transform: none;
+    }
+
+    /* Chin up: his face rises on his head. */
+    .monkey[data-watching='sky'] .features {
+        translate: 0 -3px;
+    }
+
+    /* Ducking under a jet, over any pose at ease: his head in his shoulders, a hand on each ear. What he smokes
+       stays in his mouth. */
+    .monkey[data-ducking] {
+        .head {
+            transform: translateY(5px) rotate(-5deg);
+            transition: transform 90ms ease-out;
+            animation: none;
+        }
+
+        .arm {
+            transition-duration: 90ms;
+            animation: none;
+        }
+
+        :is(.cig, .cig-smoke) {
+            animation: none;
+        }
+
+        :is(.cig-hand, .exhale) {
+            display: none;
+        }
+
+        .breath {
+            animation: monkey-duck-tremble 90ms linear infinite alternate;
+        }
+
+        /* On his feet, he bends his knees: the soles stay where they were. */
+        :is(.leg-a, .leg-b) {
+            transform: translateY(-7px);
+        }
+
+        :is(.leg-a, .leg-b) .shank {
+            transform-origin: 0 71px;
+            transform: scaleY(0.5);
+        }
+    }
+
+    .monkey[data-ducking]:not([data-pose='sit'], [data-pose='perch']) .pose {
+        transform: translateY(7px);
+        transition: transform 90ms ease-out;
+        animation: none;
+    }
+
+    @keyframes monkey-duck-tremble {
+        from {
+            transform: translateX(-0.5px);
+        }
+
+        to {
+            transform: translateX(0.5px);
+        }
+    }
+}

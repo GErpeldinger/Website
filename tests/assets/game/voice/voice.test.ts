@@ -180,7 +180,7 @@ describe('placing it', () => {
     );
 
     it.each([
-        { y: 76, top: '8.0' },
+        { y: 79, top: '8.0' },
         { y: 96, top: '8.0' },
         { y: 97, top: '9.0' },
         { y: 849, top: '761.0' },
@@ -250,12 +250,12 @@ describe('placing it', () => {
         };
         seat.size = 1.5;
         say('Salut');
-        // 23 px over his hair, which is 52.5 px over his middle.
+        // 23 px over his head, whose brow is 52.5 px over his middle.
         expect(at(500, 665)).toBe('translate(450.0px, 559.5px)');
-        // From 57 px, his hair is under it: 12 px from his side.
-        expect(at(500, 95)).toBe('translate(450.0px, 8.0px)');
-        expect(at(500, 94)).toBe('translate(545.0px, 79.0px)');
-        expect(at(900, 94)).toBe('translate(755.0px, 79.0px)');
+        // From 61.5 px, his hair is under it: 12 px from his side.
+        expect(at(500, 100)).toBe('translate(450.0px, 8.0px)');
+        expect(at(500, 99)).toBe('translate(545.0px, 84.0px)');
+        expect(at(900, 99)).toBe('translate(755.0px, 84.0px)');
         // 20 px under his feet.
         viewport.width = 220;
         expect(at(110, 60)).toBe('translate(60.0px, 134.0px)');

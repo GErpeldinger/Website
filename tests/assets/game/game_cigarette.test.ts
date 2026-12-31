@@ -409,10 +409,10 @@ describe('taking the cigarette from him', () => {
     const draw = (paper: DOMRect, filter = paper): void => {
         const parts = Object.entries({ '.paper': paper, '.filter': filter });
         for (const [part, box] of parts) {
-            select(`.cig > ${part}`).getBoundingClientRect = (): DOMRect => box;
+            select(`.cig ${part}`).getBoundingClientRect = (): DOMRect => box;
         }
     };
-    const grip = (): HTMLElement => select('.cig > .cig-grip');
+    const grip = (): HTMLElement => select('.cig .cig-grip');
 
     it('waits for the mouse to move, then has it in hand where it was, gone from him in the same frame', () => {
         const playing = smoking();

@@ -1,0 +1,230 @@
+/* His face: a mouth, a brow and glasses for each mood, what he smokes, and what a bomb leaves of him. Some
+   poses have a face of their own, whatever the mood. */
+@layer blocks {
+    .monkey :is(.brow-l, .brow-r) {
+        transform-origin: 28px 14.5px;
+    }
+
+    .monkey .brow-r {
+        transform: rotate(-4deg);
+    }
+
+    .monkey .cig {
+        transform-origin: 35.4px 36.8px;
+    }
+
+    .monkey
+        :is(.mouth, .eyes-red, .hair-frizz, .crack, .smoulder, .smudge, .stub) {
+        display: none;
+    }
+
+    .monkey[data-mood='calm'] .mouth-calm,
+    .monkey[data-mood='scared'] .mouth-scared,
+    .monkey[data-mood='burnt'] .mouth-scared,
+    .monkey[data-mood='cross'] .mouth-cross,
+    .monkey[data-mood='proud'] .mouth-proud {
+        display: block;
+    }
+
+    /* Scared: his hair stands on end, his glasses jump into it with his brow, and his real eyes show. The two
+       white dots on the lenses are the glow of those eyes: they go with the glasses. */
+    .monkey[data-mood='scared'] {
+        .brow-l {
+            transform: translateY(-10.6px) rotate(-8deg) scaleY(0.62);
+        }
+
+        .brow-r {
+            transform: translateY(-10.6px) rotate(8deg) scaleY(0.62);
+        }
+
+        .shades {
+            transform: translateY(-9.6px) rotate(-5deg);
+        }
+
+        :is(.hair, .strands, .rim) {
+            transform: scaleY(1.42);
+        }
+
+        .pupil {
+            display: none;
+        }
+
+        .eyes-red {
+            display: block;
+        }
+    }
+
+    /* Teeth clenched. */
+    .monkey[data-mood='cross'],
+    .monkey:is(
+        [data-pose='fly'],
+        [data-pose='gaze'],
+        [data-pose='impatient'],
+        [data-pose='swat'],
+        [data-pose='transform']
+    ) {
+        .brow-l {
+            transform: translateY(1.8px) rotate(-6deg);
+        }
+
+        .brow-r {
+            transform: translateY(1.8px) rotate(6deg);
+        }
+    }
+
+    .monkey:is(
+        [data-pose='fly'],
+        [data-pose='gaze'],
+        [data-pose='impatient'],
+        [data-pose='swat'],
+        [data-pose='transform']
+    ) {
+        .mouth {
+            display: none;
+        }
+
+        .mouth-cross {
+            display: block;
+        }
+    }
+
+    /* Proud: his chin and his cigarette up. So is he at the end of a rebuild. */
+    .monkey[data-mood='proud'],
+    .monkey:is(
+        [data-pose='bow'],
+        [data-pose='dust'],
+        [data-pose='flick'],
+        [data-pose='frame']
+    ) {
+        .brow-l {
+            transform: translateY(-1px) rotate(3deg);
+        }
+
+        .brow-r {
+            transform: translateY(-1px) rotate(-10deg);
+        }
+
+        .head {
+            rotate: -4deg;
+        }
+
+        .cig {
+            transform: rotate(-22deg);
+        }
+
+        .cig-smoke {
+            translate: -0.3px -4.6px;
+        }
+    }
+
+    .monkey:is(
+        [data-pose='bow'],
+        [data-pose='dust'],
+        [data-pose='flick'],
+        [data-pose='frame']
+    ) {
+        .mouth {
+            display: none;
+        }
+
+        .mouth-proud {
+            display: block;
+        }
+    }
+
+    /* The cigarette is in his mouth, and in his hand while he talks, tumbles or whistles. */
+    .monkey:is(
+        [data-pose='talk'],
+        [data-pose='tumble'],
+        [data-pose='whistle']
+    ) {
+        :is(.cig, .cig-smoke) {
+            display: none;
+        }
+
+        .cig-hand {
+            display: block;
+        }
+    }
+
+    .monkey:is([data-pose='talk'], [data-pose='whistle']) {
+        .mouth {
+            display: none;
+        }
+
+        .mouth-talk {
+            display: block;
+        }
+    }
+
+    .monkey[data-pose='whistle'] .tune {
+        display: block;
+    }
+
+    .monkey .lighter .flame {
+        transform-origin: 0 -8.6px;
+    }
+
+    .monkey[data-pose='light'] .lighter {
+        display: block;
+    }
+
+    /* It went out while he worked. */
+    .monkey[data-pose='dust'] :is(.ember, .tip, .cig-smoke) {
+        display: none;
+    }
+
+    /* The cigarette is on the floor: none in his mouth, his hand or his breath. */
+    .monkey[data-cigarette='lost'] :is(.cig, .cig-hand, .cig-smoke, .exhale) {
+        display: none;
+    }
+
+    /* Picked up and not lit yet: the ember and the smoke wait for the lighter, whose pose flares
+       the ember itself. */
+    .monkey[data-cigarette='unlit']:not([data-pose='light']) :is(.ember, .tip),
+    .monkey[data-cigarette='unlit'] .cig-smoke {
+        display: none;
+    }
+
+    /* Burnt by a bomb, whatever he is doing: toasted, his hair frizzed, a lens cracked, a stub in place of the
+       cigarette, and a mouth that says all is well. */
+    .monkey[data-mood='burnt'] {
+        :is(.hair, .strands, .rim, .cig, .cig-hand, .cig-smoke) {
+            display: none;
+        }
+
+        :is(.hair-frizz, .crack, .smoulder, .smudge, .stub, .exhale) {
+            display: block;
+        }
+
+        :is(.fur, .nape) {
+            fill: var(--monkey-burnt-fur);
+        }
+
+        :is(.face, .ear path) {
+            fill: var(--monkey-burnt-face);
+        }
+
+        :is(.muzzle, .brow path + path) {
+            fill: var(--monkey-burnt-light);
+        }
+
+        .ear .hollow {
+            fill: var(--monkey-burnt-shade);
+        }
+
+        .beard {
+            fill: var(--monkey-burnt-beard);
+            stroke: var(--monkey-burnt-beard);
+        }
+
+        :is(.shank, .knee) {
+            fill: var(--monkey-burnt-leg);
+        }
+
+        /* The cough's puff of soot: only the animation makes it visible. */
+        .exhale {
+            opacity: 0;
+        }
+    }
+}

@@ -155,7 +155,7 @@ A cool, near-black stage lit by one cyan and one gold, with a hot effects palett
 
 ### By time of day
 
-The sky behind the page is France's of the moment, and what sits right on it follows. Panels, the dock and the monkey never change.
+The sky behind the page is France's of the moment, and what sits right on it follows. Panels and the dock never change, and the monkey only takes the light of the hour on his hair and his sleeves.
 
 - **Night:** near-black with a few stars. The name and the role in Screen-Light Cyan, the road in Floor Black.
 - **Dusk:** indigo to orange, a glow low on the right. The name and the role turn to a paler cyan (`#8fd9ff`), the road to a violet black.
@@ -312,7 +312,7 @@ The monkey's voice. A Chalk bubble with Workshop Night text, 15 px bold, 12px co
 
 ### The monkey
 
-The one warm, drawn thing on the page: a 56 × 72 vector character shown 0.67 m tall at the scale of the scene and never under 72 px (88 at 1280 by 800, 119 at 1920 by 1080), warm grey fur, a dark `>_` hoodie, sunglasses with two white dots, an orange ember and a gold lighter. States are data attributes (`data-pose`, `data-mood`, `data-facing`, `data-walking`, `data-cigarette`), every animation is a CSS transform, and none runs under reduced motion. His design and rules are in [docs/monkey-art.md](docs/monkey-art.md).
+The one warm, drawn thing on the page: a 56 × 72 vector character shown 0.67 m tall at the scale of the scene and never under 72 px (88 at 1280 by 800, 119 at 1920 by 1080), brown fur, a dark `>_` hoodie, sunglasses with two white half-moons, an orange ember and a gold lighter. States are data attributes (`data-pose`, `data-mood`, `data-facing`, `data-walking`, `data-cigarette`), every animation that lasts is a CSS transform or an opacity, and none runs under reduced motion. His design and rules are in [docs/monkey-art.md](docs/monkey-art.md).
 
 ### Focus
 

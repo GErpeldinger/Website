@@ -14,9 +14,9 @@
         <h1>{{ 'contact.sent.title'|trans }}</h1>
         <p>{{ 'contact.sent.text'|trans }}</p>
 
-        {# The monkey has just thrown it, folded into a plane. #}
+        {# The monkey has just thrown it, folded into a plane: his arm is still up. #}
         <div class="flight">
-            {{ source('@look/monkey.svg')|replace({'<svg class="monkey"': '<svg class="monkey" data-mood="proud"'})|raw }}
+            {{ source('@look/monkey.svg')|replace({'<svg class="monkey"': '<svg class="monkey" data-pose="flick" data-mood="proud"'})|raw }}
             <svg class="flight-plane" viewBox="0 0 220 96" aria-hidden="true" focusable="false">
                 <path class="flight-trail" d="M4 74C34 78 62 74 78 58S92 22 74 24 62 58 92 62 136 54 158 42"/>
                 <path class="flight-wing" d="M164 40 216 12 190 58 182 46z"/>

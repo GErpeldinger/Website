@@ -22,49 +22,50 @@ const pupils = (look: Look): SVGElement[] => [
     ...look.element.querySelectorAll<SVGElement>('.pupil'),
 ];
 
+// Where each arm sends its palm, out from his middle and down in the art: both drawings of it agree.
+const palms = ({ element }: Look): (string | undefined)[] =>
+    ['.arm-l', '.arm-r'].map((side) => {
+        const said = [...element.querySelectorAll<SVGElement>(side)].map(
+            ({ style }) =>
+                `${style.getPropertyValue('--limb-out')} ${style.getPropertyValue('--limb-y')}`,
+        );
+        expect(said).toHaveLength(2);
+        expect(said[0]).toBe(said[1]);
+        return said[0];
+    });
+// Nothing said: where the pose has them.
+const free = ' ';
+
 describe('his hands on the row of cards', () => {
     const played = (row: Appearance['row'], sink = 2): Look => {
         const { look } = mount();
         look.show({ ...calm, pose: 'play', sink, row });
         return look;
     };
-    const arm = (look: Look, side: 'l' | 'r'): Element | null =>
-        look.element.querySelector(`.play-${side}`);
 
     it('are at its ends, and he leans to its middle', () => {
         const look = played({ from: -112, to: 64 });
         const { style } = look.element;
 
-        expect(style.getPropertyValue('--seat')).toBe('-13.20px');
+        expect(style.getPropertyValue('--seat')).toBe('-19.20px');
         expect(style.getPropertyValue('--turn')).toBe('-10.08deg');
-        expect(
-            arm(look, 'l')?.querySelector('.sleeve')?.getAttribute('d'),
-        ).toMatch(/^M-1.0 45.5L-?[\d.]+ [\d.]+L-87.0 67.0$/);
-        expect(
-            arm(look, 'r')?.querySelector('.sleeve')?.getAttribute('d'),
-        ).toMatch(/L95.0 67.0$/);
-        const palm = arm(look, 'r')?.querySelector('circle');
-        expect(palm?.getAttribute('cx')).toBe('95.0');
-        expect(palm?.getAttribute('cy')).toBe('67.0');
+        expect(palms(look)).toEqual(['95.4 49.1', '83.8 81.0']);
     });
 
     it('has him sit lower than on an edge: the cards are in front of his lap', () => {
         expect(played({ from: -48, to: 48 }).drop).toBe(16);
     });
 
-    it('stay as they were without a row', () => {
-        const look = played(undefined);
-        const before = arm(look, 'l')?.innerHTML;
-        look.show(calm);
-
-        expect(arm(look, 'l')?.innerHTML).toBe(before);
-        expect(look.element.style.getPropertyValue('--seat')).toBe('');
-    });
-
-    it('come after everything of him, on top', () => {
-        expect(mount().look.element.lastElementChild?.classList).toContain(
-            'play',
+    it('are free without a row, and once he has played', () => {
+        expect(palms(played(undefined))).toEqual([free, free]);
+        expect(played(undefined).element.style.getPropertyValue('--seat')).toBe(
+            '',
         );
+
+        const look = played({ from: -48, to: 48 });
+        expect(palms(look)).toEqual(['51.0 66.0', '51.0 66.0']);
+        look.show(calm);
+        expect(palms(look)).toEqual([free, free]);
     });
 });
 
@@ -87,57 +88,61 @@ describe('the art', () => {
     it('is made of the parts the stylesheet moves', () => {
         const { look } = mount();
         const parts = [
-            '.behind > .flip .pose .breath .cape',
-            '.leg-a',
-            '.leg-b',
+            '.flip > .pose > .breath > .behind > .cape',
+            '.breath > .front',
+            '.leg-a .shank',
+            '.leg-b .sole',
             '.lap .shin-b',
-            '.arms-up',
             '.head',
-            '.eyes-white',
             '.eyes-red .iris',
-            '.eyes-red .brows',
+            '.brow .brow-l',
+            '.brow .brow-r',
             '.shades .pupil',
             '.flip > .speed path',
             '.cig .ember',
-            '.head > .cig-smoke .puff',
+            '.head .cig-smoke .thread',
+            '.head .cig-smoke .curl',
             '.exhale circle',
-            '.arm-l .upper .fore',
-            '.arm-r .upper .fore .cig-hand',
-            '.cig > .cig-grip',
-            '.cig-hand > .cig-grip',
+            // Over his face and his chest, or behind his head.
+            '.front .arm-l .upper .fore .hand',
+            '.front .arm-r .upper .fore .cig-hand',
+            '.behind .arm-l .upper .fore .hand',
+            '.behind .arm-r .upper .fore .hand',
+            '.cig .cig-grip',
+            '.cig-hand .cig-grip',
             '.arm-r .upper .fore .lighter .flame',
+            // His back, up a pipe.
+            '.head > .nape',
+            '.behind > .hood-back',
         ];
         // What burns: the fur, ears, face, beard, hair, a lens, the hoodie and the cigarette.
         const burnable = [
-            '.head > .ear',
+            '.head > .ear .hollow',
             '.head > .fur',
             '.head > .hair',
             '.head > .hair-frizz',
-            '.head > .face',
-            '.head > .beard',
-            '.head .shades .crack',
-            '.head > .stub',
+            '.features .face.muzzle',
+            '.features > .beard',
+            '.features > .shades .crack',
+            '.features > .stub',
             '.head > .smoulder .puff',
-            '.breath > .smudge',
+            '.behind > .smudge',
         ];
         // What super-monkey shows.
         const heroic = [
-            '.breath > .cape',
-            '.breath > .badge',
-            '.breath > .print',
-            '.breath > .ring',
-            '.head > .brows-super',
+            '.behind > .badge',
+            '.behind > .print',
+            '.front > .ring',
         ];
         parts.push(...burnable, ...heroic);
 
         for (const part of parts) {
             expect(look.element.querySelector(part), part).not.toBeNull();
         }
-        expect(look.element.querySelectorAll('.cig-smoke .puff')).toHaveLength(
-            3,
+        expect(look.element.querySelectorAll('.cig-smoke .curl')).toHaveLength(
+            2,
         );
         expect(look.element.querySelectorAll('.exhale circle')).toHaveLength(4);
-        expect(look.element.querySelectorAll('.head > .ear')).toHaveLength(2);
         expect(look.element.querySelectorAll('.smoulder .puff')).toHaveLength(
             3,
         );
@@ -157,13 +162,13 @@ describe('the art', () => {
 
     it('has a mouth for each mood, and the one for talking', () => {
         const { look } = mount();
-        // The burnt monkey's mouth is the cross one.
+        // The burnt monkey's mouth is the scared one.
         const mouths = {
             calm: 'calm',
             scared: 'scared',
             cross: 'cross',
             proud: 'proud',
-            burnt: 'cross',
+            burnt: 'scared',
         } satisfies Record<Mood, string>;
 
         for (const [mood, mouth] of Object.entries(mouths)) {
@@ -223,25 +228,21 @@ describe('what it shows', () => {
 
     it('stretches his arm to where its hand holds the page, whichever way he faces', () => {
         const { look } = mount();
-        const arm = (): (string | null | undefined)[] => {
-            const sleeve = look.element.querySelector('.reach line');
-            const hand = look.element.querySelector('.reach circle');
-            return [
-                sleeve?.getAttribute('x2'),
-                sleeve?.getAttribute('y2'),
-                hand?.getAttribute('cx'),
-                hand?.getAttribute('cy'),
-            ];
-        };
-
         look.show({ ...calm, reach: { x: 10.04, y: -60 } });
-        expect(arm()).toEqual(['38.0', '-24.0', '38.0', '-24.0']);
+        expect(look.element.dataset.reach).toBe('right');
+        expect(palms(look)).toEqual([free, '10.0 -24.0']);
 
         look.show({ ...calm, facing: 'left', reach: { x: 10, y: -61 } });
-        expect(arm()).toEqual(['18.0', '-25.0', '18.0', '-25.0']);
+        expect(look.element.dataset.reach).toBe('left');
+        expect(palms(look)).toEqual(['10.0 -25.0', free]);
+
+        // Right over his head: the right arm, which holds his cigarette when he has one in hand.
+        look.show({ ...calm, reach: { x: 0, y: -60 } });
+        expect(look.element.dataset.reach).toBe('right');
 
         look.show(calm);
-        expect(arm()).toEqual(['18.0', '-25.0', '18.0', '-25.0']);
+        expect(look.element.hasAttribute('data-reach')).toBe(false);
+        expect(palms(look)).toEqual([free, free]);
     });
 
     it('says how his legs step, and when they stop', () => {
@@ -382,9 +383,9 @@ describe('his cigarette', () => {
         const on = (part: string): boolean =>
             look.offers(select(part, look.element));
 
-        expect(on('.cig > .cig-grip')).toBe(true);
-        expect(on('.cig-hand > .cig-grip')).toBe(true);
-        expect(on('.cig > .paper')).toBe(false);
+        expect(on('.cig .cig-grip')).toBe(true);
+        expect(on('.cig-hand .cig-grip')).toBe(true);
+        expect(on('.cig .paper')).toBe(false);
         expect(on('.face')).toBe(false);
         expect(look.offers(window)).toBe(false);
         expect(look.offers(null)).toBe(false);
@@ -400,15 +401,13 @@ describe('his cigarette', () => {
         const none = (): DOMRect => rect(0, 0, 0, 0);
         for (const part of ['.paper', '.filter']) {
             for (const group of ['.cig', '.cig-hand']) {
-                select(
-                    `${group} > ${part}`,
-                    look.element,
-                ).getBoundingClientRect = none;
+                select(`${group} ${part}`, look.element).getBoundingClientRect =
+                    none;
             }
         }
-        const paper = select(`${where} > .paper`, look.element);
+        const paper = select(`${where} .paper`, look.element);
         paper.getBoundingClientRect = (): DOMRect => rect(94, 48, 12, 4);
-        select(`${where} > .filter`, look.element).getBoundingClientRect =
+        select(`${where} .filter`, look.element).getBoundingClientRect =
             (): DOMRect => filter;
         return { look, paper };
     };
@@ -619,51 +618,37 @@ describe('removing him', () => {
 
 describe('his arms and legs as he climbs', () => {
     const at = (x: number, y: number): { x: number; y: number } => ({ x, y });
-    const drawn = (
-        hands: NonNullable<Appearance['limbs']>['hands'],
-        facing: Appearance['facing'] = 'right',
-    ): string[] => {
+    const limbs = {
+        hands: [at(-24, -20), at(17, -44)],
+        feet: [at(-8, 31), at(10, 26)],
+    } as const;
+    const climbing = (facing: Appearance['facing']): Look => {
         const { look } = mount();
-        look.show({
-            ...calm,
-            pose: 'climb',
-            facing,
-            limbs: { hands, feet: [at(-8, 31), at(10, 26)] },
-        });
-        return ['.climb-l', '.climb-r'].flatMap((limb) => [
-            ...['.sleeve', '.leg'].map(
-                (part) =>
-                    look.element
-                        .querySelector(`${limb} ${part}`)
-                        ?.getAttribute('d') ?? '',
-            ),
-            ...['cx', 'cy'].map(
-                (name) =>
-                    look.element
-                        .querySelector(`${limb} circle`)
-                        ?.getAttribute(name) ?? '',
-            ),
-        ]);
+        look.show({ ...calm, pose: 'climb', facing, limbs });
+        return look;
     };
+    // Where each leg sends its ankle, from its hip.
+    const steps = ({ element }: Look): string[] =>
+        ['.leg-a', '.leg-b'].map((leg) => {
+            const { style } = select(leg, element);
+            return `${style.getPropertyValue('--right')} ${style.getPropertyValue('--down')}`;
+        });
 
-    it('reach where he puts them, bent outwards as they are short, both ways he faces', () => {
-        expect({
-            apart: drawn([at(-24, -20), at(17, -44)]),
-            left: drawn([at(-24, -20), at(17, -44)], 'left'),
-            // As low as his shoulders, and lower.
-            level: drawn([at(-30, 7), at(30, 7)]),
-            low: drawn([at(-26, 24), at(22, 30)]),
-            // Further than his arms are long, and right at his shoulders.
-            far: drawn([at(-30, -60), at(20, -70)]),
-            none: drawn([at(-15, 7), at(15, 7)]),
-        }).toMatchSnapshot();
+    it('go where he puts them', () => {
+        expect(palms(climbing('right'))).toEqual(['24.0 16.0', '17.0 -8.0']);
+        expect(steps(climbing('right'))).toEqual(['-2.0 11.0', '4.0 6.0']);
     });
 
-    it('stay as they were without a word of them', () => {
-        const { look } = mount();
-        const sleeve = look.element.querySelector('.climb-l .sleeve');
-        const before = sleeve?.getAttribute('d');
-        look.show({ ...calm, pose: 'climb' });
-        expect(sleeve?.getAttribute('d')).toBe(before);
+    it('change sides as he faces left: the art is flipped', () => {
+        expect(palms(climbing('left'))).toEqual(['17.0 -8.0', '24.0 16.0']);
+        expect(steps(climbing('left'))).toEqual(['-4.0 6.0', '2.0 11.0']);
+    });
+
+    it('are free once he is up', () => {
+        const look = climbing('right');
+        look.show(calm);
+
+        expect(palms(look)).toEqual([free, free]);
+        expect(steps(look)).toEqual([free, free]);
     });
 });

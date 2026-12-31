@@ -1,0 +1,268 @@
+/* Where he is on the page, how the parts of his body turn, and what is hidden until a pose asks for it.
+   Every length in the art is a drawing coordinate in its 56 x 72 frame, not a layout length. */
+@layer blocks {
+    .monkey {
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 0;
+        width: var(--monkey-width);
+        height: var(--monkey-height);
+        overflow: visible;
+        cursor: grab;
+        user-select: none;
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+    }
+
+    /* As the pieces (exceptions.css): a finger takes him, unless a tool is in hand. */
+    [data-tool='grab'] .monkey {
+        touch-action: pinch-zoom;
+    }
+
+    .monkey[data-state='held'] {
+        z-index: 2;
+        cursor: grabbing;
+    }
+
+    /* In the hologram's garden: in front of the picture, behind the content. */
+    .monkey[data-plane='back'] {
+        z-index: -1;
+    }
+
+    /* `--drop`: seated on an edge, how far down the Look brings him, for his thighs to be on what is drawn
+       there and his shins to hang over its front. */
+    .monkey .flip {
+        translate: 0 var(--drop, 0);
+        transform-origin: 28px 36px;
+    }
+
+    .monkey[data-facing='left'] {
+        .flip {
+            transform: scaleX(-1);
+        }
+
+        /* What is written on him still reads. */
+        .print {
+            transform: scaleX(-1);
+        }
+    }
+
+    .monkey .pose {
+        transform-origin: 28px 72px;
+    }
+
+    .monkey .breath {
+        transform-origin: 28px 60px;
+    }
+
+    /* Its colour is the light of the hour on his hair. */
+    .monkey .head {
+        transform-origin: 28px 40px;
+        color: var(--monkey-fur-light);
+    }
+
+    .monkey .leg-a {
+        transform-origin: 22px 57px;
+
+        .sole {
+            transform-origin: 22px 69px;
+        }
+    }
+
+    .monkey .leg-b {
+        transform-origin: 34px 57px;
+
+        .sole {
+            transform-origin: 34px 69px;
+        }
+    }
+
+    .monkey .shin-b {
+        transform-origin: 40.6px 58px;
+    }
+
+    .monkey :is(.hair, .strands, .rim) {
+        transform-origin: 28px 19px;
+    }
+
+    .monkey .cape {
+        transform-origin: 28px 40px;
+    }
+
+    .monkey
+        :is(.ember, .puff, .exhale circle, .mouth-talk, .badge, .ring, .print) {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .monkey .puff {
+        opacity: 0;
+    }
+
+    .monkey
+        :is(
+            .lap,
+            .cig-hand,
+            .exhale,
+            .speed,
+            .lighter,
+            .dust,
+            .tune,
+            .cape,
+            .badge,
+            .ring,
+            .nape,
+            .hood-back
+        ) {
+        display: none;
+    }
+
+    /* Where a press takes the cigarette he has and not him: over it, and a little around. Only with a mouse, on
+       a page wide and high enough to carry it off; not in the background, where he is small. */
+    .monkey .cig-grip {
+        pointer-events: none;
+    }
+
+    @media (pointer: fine) and (width > 860px) and (height > 500px) {
+        .monkey:not([data-plane='back']) .cig-grip {
+            pointer-events: visible;
+        }
+
+        /* They pass in front of it. */
+        .monkey :is(.cig-smoke, .exhale, .lighter .flame) {
+            pointer-events: none;
+        }
+    }
+
+    /* Seated, seen from the front: his knees come at us over the edge of the seat, his feet hang from
+       them, and his head is low between his shoulders. */
+    .monkey:is([data-pose='sit'], [data-pose='perch'], [data-pose='play']) {
+        :is(.leg-a, .leg-b) {
+            display: none;
+        }
+
+        .lap {
+            display: block;
+        }
+
+        .head {
+            translate: 0 4px;
+            scale: 0.95;
+        }
+    }
+
+    /* On the edge of a piece, what his shins cover takes the click. */
+    .monkey[data-pose='perch'] :is(.shin-a, .shin-b) {
+        pointer-events: none;
+    }
+
+    /* Behind the row of cards, seated on its top edge: they hide his legs, and his arms are in front of them.
+       He turns round his seat, `--turn`, his head a little more. */
+    .monkey[data-pose='play'] {
+        .behind {
+            clip-path: url('#monkey-seat');
+        }
+
+        /* The edge stays level, and where it is, as he turns and comes down. */
+        .edge {
+            transform-origin: 28px 60px;
+            transform: rotate(calc(-1 * var(--turn, 0deg)))
+                translateY(calc(-1 * var(--drop, 0)));
+        }
+
+        .pose {
+            transform-origin: 28px 60px;
+            translate: var(--seat, 0) 0;
+            rotate: var(--turn, 0deg);
+        }
+
+        .head {
+            rotate: calc(var(--turn, 0deg) / 2);
+        }
+    }
+
+    /* Hanging, he is dead weight: his legs are loose, one lower than the other. */
+    .monkey[data-pose='hang'] {
+        .leg-a {
+            transform: translateY(5px) rotate(5deg);
+        }
+
+        .leg-b {
+            transform: translateY(2px) rotate(-9deg);
+        }
+    }
+
+    /* From hold to hold, and over an edge: the Look says where his soles are, from each hip. A leg drawn up
+       still shows its foot, under the hoodie. */
+    .monkey:is([data-pose='climb'], [data-pose='pullup'], [data-pose='shin'])
+        :is(.leg-a, .leg-b) {
+        --low: max(5, var(--down, 12));
+        --limb-way: atan2(calc(-1 * var(--right, 0)), var(--low));
+        --limb-far: calc(
+            var(--low) * cos(var(--limb-way)) - var(--right, 0) *
+                sin(var(--limb-way))
+        );
+
+        transform: rotate(var(--limb-way));
+
+        .shank {
+            transform-origin: 0 57px;
+            transform: scaleY(calc(var(--limb-far) / 12));
+        }
+
+        .sole {
+            translate: 0 calc(1px * var(--limb-far) - 12px);
+        }
+    }
+
+    /* Up a pipe he turns his back to us: the back of his head over his hood. */
+    .monkey[data-pose='shin'] {
+        :is(.features, .hollow, .strands, .chest, .badge, .print) {
+            display: none;
+        }
+
+        :is(.nape, .hood-back) {
+            display: block;
+        }
+    }
+
+    /* He bends at the hips, over legs that stay straight. */
+    .monkey[data-pose='bow'] {
+        .pose {
+            transform-origin: 28px 58px;
+            transform: rotate(38deg);
+        }
+
+        :is(.leg-a, .leg-b) {
+            transform-origin: 28px 58px;
+            transform: rotate(-38deg);
+        }
+
+        .head {
+            transform: rotate(12deg);
+        }
+    }
+
+    /* His head thrown back at what he can't reach. */
+    .monkey[data-pose='gaze'] .head {
+        transform: rotate(-24deg) translateY(1px);
+    }
+
+    /* Super-monkey: a cape, and a gold badge behind the print of his hoodie. */
+    .monkey:is([data-pose='transform'], [data-pose='fly']) {
+        :is(.cape, .badge) {
+            display: block;
+        }
+
+        .print {
+            stroke: var(--monkey-super-print);
+        }
+    }
+
+    /* Laid out along the way he faces. The body tilts him the rest of the way, towards where he goes. */
+    .monkey[data-pose='fly'] .pose {
+        transform-origin: 28px 40px;
+        transform: rotate(78deg);
+    }
+}

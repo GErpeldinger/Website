@@ -1,0 +1,1349 @@
+/* What moves on him: how he breathes, smokes, talks and goes. The poses of a rebuild's end and super-monkey
+   are in shows.css. Under reduced motion he only changes place and pose: nothing here runs. */
+@layer blocks {
+    .monkey .thread {
+        transform-origin: 47px 39px;
+    }
+
+    .monkey .curl {
+        transform-origin: 47px 11px;
+        opacity: 0.55;
+    }
+
+    .monkey .curl + .curl {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        /* From a pose to the next his arms, his brow and his glasses go there. */
+        .monkey .arm {
+            transition:
+                --limb-out 170ms cubic-bezier(0.2, 0.7, 0.2, 1),
+                --limb-y 170ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        .monkey :is(.brow > g, .shades) {
+            transition: transform 170ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        /* He sits down on an edge, and gets up. */
+        .monkey .flip {
+            transition: translate 0.18s ease-out;
+        }
+
+        /* Where the Look has them at each frame, they are at once. */
+        .monkey:is(
+                [data-pose='climb'],
+                [data-pose='play'],
+                [data-pose='pullup'],
+                [data-pose='shin'],
+                [data-reach]
+            )
+            .arm {
+            transition: none;
+        }
+
+        .monkey:is(
+                [data-pose='climb'],
+                [data-pose='pullup'],
+                [data-pose='shin']
+            )
+            .flip {
+            transition: none;
+        }
+
+        .monkey .breath {
+            animation: monkey-breath 2.6s ease-in-out infinite;
+        }
+
+        /* A slow weight shift, and blinks of the eye glow. */
+        .monkey .pose {
+            animation: monkey-shift 7s ease-in-out infinite;
+        }
+
+        .monkey .pupil {
+            animation: monkey-blink 5.2s step-end infinite;
+        }
+
+        .monkey .ember {
+            animation: monkey-ember 1.8s ease-in-out infinite;
+        }
+
+        /* The smoke climbs straight, then curls, and is lost. What a pose hides still runs, and costs: so not
+           while he has the cigarette in hand, or none. */
+        .monkey:not([data-pose='talk'], [data-mood='burnt'], [data-cigarette]) {
+            .thread {
+                animation: monkey-thread 3.4s ease-in-out infinite;
+            }
+
+            .curl {
+                animation: monkey-curl 3.4s linear infinite;
+            }
+
+            .curl + .curl {
+                animation-delay: -1.7s;
+            }
+        }
+
+        .monkey[data-mood='scared'] .iris {
+            animation: monkey-tremble 0.12s linear infinite;
+        }
+
+        /* Smoking: hand to mouth, a drag, the cigarette held up, an exhale, and back (6 s), while that hand is
+           free. Seated, he does the same. */
+        .monkey:is(
+                [data-pose='smoke'],
+                [data-pose='sit'],
+                [data-pose='perch']
+            ):where(
+                :not(
+                    [data-ducking],
+                    [data-cigarette='lost'],
+                    [data-mood='burnt']
+                )
+            ) {
+            :is(.cig-hand, .hold, .exhale) {
+                display: block;
+            }
+
+            .arm-r {
+                --shoulder-moves: monkey-smoke-shoulder;
+                --elbow-moves: monkey-smoke-elbow;
+                --fore-moves: monkey-smoke-fore;
+                --mid-moves: monkey-smoke-mid;
+                --folds-move: monkey-smoke-folds;
+            }
+
+            .head {
+                animation: monkey-smoke-head 6s ease-in-out infinite;
+            }
+
+            :is(.cig, .cig-smoke) {
+                animation: monkey-smoke-mouth 6s step-end infinite;
+            }
+
+            .cig-hand {
+                animation:
+                    monkey-smoke-hand 6s step-end infinite,
+                    monkey-smoke-tilt 6s ease-in-out infinite;
+            }
+
+            /* His fingers close on the filter as they come to it, and open once they have left it. */
+            .hold {
+                animation: monkey-smoke-pinch 6s step-end infinite;
+            }
+
+            .arm-r .rest {
+                animation: monkey-smoke-loose 6s step-end infinite;
+            }
+        }
+
+        /* Seated, he swings the foot that hangs. */
+        .monkey:is([data-pose='sit'], [data-pose='perch']) .shin-b {
+            animation: monkey-foot-swing 2.8s ease-in-out infinite;
+        }
+
+        .monkey:is(
+                [data-pose='smoke'],
+                [data-pose='sit'],
+                [data-pose='perch'],
+                [data-pose='play']
+            ):where(:not([data-cigarette='lost'])) {
+            .cig .ember {
+                animation: monkey-smoke-drag 6s ease-in-out infinite;
+            }
+
+            .exhale {
+                display: block;
+                animation: monkey-smoke-exhale 6s linear infinite;
+            }
+        }
+
+        .monkey:is(
+            [data-pose='smoke'],
+            [data-pose='sit'],
+            [data-pose='perch'],
+            [data-pose='play'],
+            [data-mood='burnt']
+        ) {
+            .exhale circle {
+                animation: monkey-cloud 1.3s ease-out infinite;
+            }
+
+            .exhale circle:nth-child(2) {
+                animation-delay: 0.3s;
+            }
+
+            .exhale circle:nth-child(3) {
+                animation-delay: 0.6s;
+            }
+
+            .exhale circle:nth-child(4) {
+                animation-delay: 0.9s;
+            }
+        }
+
+        /* The row of cards moves him. */
+        .monkey[data-pose='play'] .pose {
+            animation: none;
+        }
+
+        .monkey[data-pose='talk'] {
+            .mouth-talk {
+                animation: monkey-talk 0.9s steps(1) infinite;
+            }
+
+            .beard {
+                animation: monkey-chin 0.9s steps(1) infinite;
+            }
+
+            .brow-r {
+                animation: monkey-brow 2.4s ease-in-out infinite;
+            }
+
+            .head {
+                animation: monkey-nod 2.4s ease-in-out infinite;
+            }
+
+            .arm-r {
+                animation: monkey-gesture 2.4s ease-in-out infinite;
+            }
+        }
+
+        /* Lighting up takes 1.9 s: he leans in, the flame catches at 650 ms and flickers, the
+           ember flares, and he draws. */
+        .monkey[data-pose='light'] {
+            .head {
+                animation: monkey-light-head 1900ms ease-in-out;
+            }
+
+            .cig .ember {
+                animation: monkey-light-ember 1900ms ease-in-out;
+            }
+
+            .flame {
+                animation:
+                    monkey-ignite 650ms linear,
+                    monkey-flicker 120ms steps(2) infinite;
+            }
+        }
+
+        /* Carrying: his head sways under the load, which his hands keep still. */
+        .monkey[data-pose='carry'] {
+            :is(.pose, .breath) {
+                animation: none;
+            }
+
+            .head {
+                animation: monkey-carry-sway 2.4s ease-in-out infinite;
+            }
+        }
+
+        /* Hanging: the body swings by itself and his hands don't move, so only what dangles does. */
+        .monkey:is(
+                [data-pose='hang'],
+                [data-pose='climb'],
+                [data-pose='pullup'],
+                [data-pose='shin']
+            )
+            :is(.pose, .breath) {
+            animation: none;
+        }
+
+        .monkey[data-pose='hang'] {
+            .leg-a {
+                animation: monkey-dangle-a 1.4s ease-in-out infinite alternate;
+            }
+
+            .leg-b {
+                animation: monkey-dangle-b 1.4s ease-in-out infinite alternate;
+            }
+        }
+
+        /* The arm that holds nothing. */
+        .monkey[data-reach='left'] .arm-r,
+        .monkey[data-reach='right'] .arm-l {
+            --from: -38deg;
+            --to: 50deg;
+
+            animation: monkey-swing 0.8s ease-in-out infinite;
+        }
+
+        /* Tumbling: the body turns by itself, so only the limbs flail, at once: his hands may come from high,
+           on the other side of his face. */
+        .monkey[data-pose='tumble'] {
+            .pose {
+                animation: none;
+            }
+
+            .arm {
+                --from: -38deg;
+                --to: 50deg;
+
+                transition: none;
+                animation: monkey-swing 0.5s ease-in-out infinite;
+            }
+
+            .arm-l {
+                animation-delay: -0.25s;
+            }
+
+            .leg-a {
+                animation: monkey-kick 0.2s ease-in-out infinite alternate;
+            }
+
+            .leg-b {
+                animation: monkey-kick 0.2s ease-in-out infinite
+                    alternate-reverse;
+            }
+        }
+
+        /* The piece he sits on is knocked: once, as long as he is scared of it. */
+        .monkey[data-pose='perch']:where([data-mood='scared']) .pose {
+            transform-origin: 28px 60px;
+            animation: monkey-wobble 0.7s ease-in-out;
+        }
+
+        /* Walking, whatever the upper body does: both feet point where he goes, his hips come together so that
+           each stride opens, and the smoke trails behind. */
+        .monkey[data-walking] {
+            /* Nobody sees these then, and together they cost as much as his two arms. */
+            :is(.breath, .ember, .cig-smoke *) {
+                animation: none;
+            }
+
+            .arm .shade {
+                display: none;
+            }
+
+            .leg-a {
+                translate: 5px 0;
+                animation: monkey-pace 260ms linear infinite;
+
+                .sole {
+                    scale: -1 1;
+                }
+            }
+
+            .leg-b {
+                translate: -5px 0;
+                animation: monkey-pace 260ms linear -130ms infinite;
+            }
+
+            .leg-a .sole {
+                animation: monkey-tread 260ms linear infinite;
+            }
+
+            .leg-b .sole {
+                animation: monkey-tread 260ms linear -130ms infinite;
+            }
+
+            .cig-smoke {
+                transform-origin: 47px 39px;
+                transform: rotate(-7deg) scaleY(0.75);
+            }
+        }
+
+        /* Kicking a piece as he runs: he leans back and his front leg swings up. It lasts as long
+           as the Motor's kick (motor/kick.ts), and is never asked for under reduced motion. */
+        .monkey[data-pose='kick'] {
+            .pose {
+                transform-origin: 28px 70px;
+                animation: monkey-boot-lean 0.18s ease-out;
+            }
+
+            /* Over the running one. */
+            .pose .behind > .leg-b {
+                animation: monkey-boot 0.18s ease-out;
+            }
+        }
+
+        /* He rolls from foot to foot, his arms along. */
+        .monkey[data-walking][data-pose='stand'] {
+            .pose {
+                animation: monkey-roll 260ms ease-in-out infinite;
+            }
+
+            .arm {
+                --limb-shoulder: 0deg;
+
+                animation: monkey-swing 260ms ease-in-out infinite;
+            }
+
+            .arm-l {
+                --limb-elbow: 19deg;
+                --from: -17deg;
+                --to: -10deg;
+                --open: -11deg;
+                --shut: 11deg;
+            }
+
+            .arm-r {
+                --limb-elbow: -40deg;
+                --from: -14deg;
+                --to: -5deg;
+                --open: -20deg;
+                --shut: 20deg;
+            }
+        }
+
+        /* Running, away from a bomb or in a hurry: legs wide and fast, the body leaning into it,
+           the arms pumping, the smoke left behind and a few lines of wind. These rules beat the
+           tumble's by order: the Motor never sends a gait while he tumbles. */
+        .monkey[data-walking='run'] {
+            .speed {
+                display: block;
+                animation: monkey-whoosh 0.3s linear infinite;
+            }
+
+            :is(.leg-a, .leg-b, .leg-a .sole, .leg-b .sole) {
+                animation-duration: 0.32s;
+            }
+
+            :is(.leg-b, .leg-b .sole) {
+                animation-delay: -0.16s;
+            }
+
+            .cig-smoke {
+                transform: rotate(-30deg) scaleY(0.5);
+                opacity: 0.6;
+            }
+        }
+
+        .monkey[data-walking='run'][data-pose='stand'] {
+            .pose {
+                transform-origin: 28px 70px;
+                animation: monkey-run-pose 0.32s ease-in-out infinite;
+            }
+
+            .arm {
+                animation-duration: 0.32s;
+            }
+
+            .arm-l {
+                --limb-elbow: 56deg;
+                --from: -46deg;
+                --to: -18deg;
+                --open: -12deg;
+                --shut: 12deg;
+            }
+
+            .arm-r {
+                --limb-elbow: -72deg;
+                --from: -34deg;
+                --to: 8deg;
+                --open: -12deg;
+                --shut: 12deg;
+            }
+        }
+
+        /* Behind him, down to the elbow and no more: what is under it is the part that turns there. */
+        .monkey[data-walking][data-pose='stand'] .behind .arm {
+            --under: 0;
+            --open: 0deg;
+            --shut: 0deg;
+        }
+
+        .monkey[data-walking][data-pose='stand']
+            .front
+            .arm
+            > .upper
+            > .sleeve {
+            display: none;
+        }
+
+        /* A double cough now and then, with the puff and the smouldering hair. */
+        .monkey[data-mood='burnt'] {
+            .head {
+                animation: monkey-cough 3.2s ease-in-out infinite;
+            }
+
+            .breath {
+                animation: monkey-cough-body 3.2s ease-in-out infinite;
+            }
+
+            .exhale {
+                animation: monkey-cough-puff 3.2s linear infinite;
+            }
+
+            .smoulder .puff {
+                animation: monkey-puff 2.4s linear infinite;
+            }
+
+            .smoulder .puff:nth-child(2) {
+                animation-delay: 0.8s;
+            }
+
+            .smoulder .puff:nth-child(3) {
+                animation-delay: 1.6s;
+            }
+        }
+    }
+
+    @keyframes monkey-breath {
+        50% {
+            transform: scaleY(1.025);
+        }
+    }
+
+    @keyframes monkey-shift {
+        30% {
+            transform: rotate(-1deg) translateX(-0.3px);
+        }
+
+        70% {
+            transform: rotate(1deg) translateX(0.3px);
+        }
+    }
+
+    @keyframes monkey-blink {
+        0% {
+            opacity: 1;
+        }
+
+        44% {
+            opacity: 0;
+        }
+
+        46.5% {
+            opacity: 1;
+        }
+
+        86% {
+            opacity: 0;
+        }
+
+        88% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes monkey-ember {
+        50% {
+            opacity: 0.55;
+        }
+    }
+
+    @keyframes monkey-puff {
+        0% {
+            opacity: 0;
+            transform: translate(0, 0) scale(0.5);
+        }
+
+        15% {
+            opacity: 0.7;
+        }
+
+        100% {
+            opacity: 0;
+            transform: translate(2px, -14px) scale(2.2);
+        }
+    }
+
+    @keyframes monkey-tremble {
+        0%,
+        100% {
+            transform: translate(-0.35px, 0);
+        }
+
+        25% {
+            transform: translate(0.3px, -0.3px);
+        }
+
+        50% {
+            transform: translate(0.35px, 0.2px);
+        }
+
+        75% {
+            transform: translate(-0.2px, 0.3px);
+        }
+    }
+
+    @keyframes monkey-smoke-head {
+        0%,
+        12%,
+        26%,
+        64%,
+        100% {
+            transform: none;
+        }
+
+        18% {
+            transform: rotate(-2deg);
+        }
+
+        40% {
+            transform: rotate(-5deg) translateY(-0.5px);
+        }
+
+        56% {
+            transform: rotate(-4deg) translateY(-0.3px);
+        }
+    }
+
+    @keyframes monkey-smoke-mouth {
+        0% {
+            visibility: visible;
+        }
+
+        27% {
+            visibility: hidden;
+        }
+
+        70% {
+            visibility: visible;
+        }
+    }
+
+    @keyframes monkey-smoke-hand {
+        0% {
+            visibility: hidden;
+        }
+
+        27% {
+            visibility: visible;
+        }
+
+        70% {
+            visibility: hidden;
+        }
+    }
+
+    @keyframes monkey-smoke-pinch {
+        0%,
+        78% {
+            visibility: hidden;
+        }
+
+        7% {
+            visibility: visible;
+        }
+    }
+
+    @keyframes monkey-smoke-loose {
+        0%,
+        78% {
+            visibility: visible;
+        }
+
+        7% {
+            visibility: hidden;
+        }
+    }
+
+    /* As it was in his mouth, then its tip up. */
+    @keyframes monkey-smoke-tilt {
+        0%,
+        27%,
+        67%,
+        100% {
+            transform: translate(0.6px, 4.6px) rotate(186deg);
+        }
+
+        39%,
+        58% {
+            transform: translate(0.6px, 4.6px) rotate(160deg);
+        }
+    }
+
+    @keyframes monkey-smoke-drag {
+        0%,
+        12% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+
+        18%,
+        25% {
+            transform: scale(1.9);
+            opacity: 1;
+        }
+
+        30%,
+        100% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+    }
+
+    @keyframes monkey-smoke-exhale {
+        0%,
+        38% {
+            opacity: 0;
+        }
+
+        42%,
+        58% {
+            opacity: 1;
+        }
+
+        64%,
+        100% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes monkey-cloud {
+        0% {
+            opacity: 0;
+            transform: translate(0, 0) scale(0.4);
+        }
+
+        20% {
+            opacity: 0.9;
+        }
+
+        100% {
+            opacity: 0;
+            transform: translate(13px, -5px) scale(2.6);
+        }
+    }
+
+    @keyframes monkey-foot-swing {
+        0%,
+        100% {
+            transform: rotate(-14deg);
+        }
+
+        50% {
+            transform: rotate(6deg);
+        }
+    }
+
+    @keyframes monkey-talk {
+        0% {
+            transform: scaleY(0.3);
+        }
+
+        15% {
+            transform: scaleY(1);
+        }
+
+        30% {
+            transform: scaleY(0.5);
+        }
+
+        45% {
+            transform: scaleY(0.9);
+        }
+
+        60% {
+            transform: scaleY(0.25);
+        }
+
+        75% {
+            transform: scaleY(0.8);
+        }
+
+        90% {
+            transform: scaleY(0.4);
+        }
+    }
+
+    @keyframes monkey-nod {
+        14% {
+            transform: rotate(3deg);
+        }
+
+        30% {
+            transform: rotate(-1deg);
+        }
+
+        58% {
+            transform: rotate(3.5deg);
+        }
+
+        74% {
+            transform: rotate(-0.5deg);
+        }
+    }
+
+    @keyframes monkey-light-head {
+        0%,
+        10%,
+        86%,
+        100% {
+            transform: none;
+        }
+
+        24%,
+        58% {
+            transform: rotate(2.5deg) translateY(0.4px);
+        }
+
+        72% {
+            transform: rotate(-3deg) translateY(-0.3px);
+        }
+    }
+
+    @keyframes monkey-light-ember {
+        0%,
+        20%,
+        60%,
+        100% {
+            transform: scale(1);
+            opacity: 0.8;
+        }
+
+        30%,
+        40% {
+            transform: scale(1.9);
+            opacity: 1;
+        }
+
+        44% {
+            transform: scale(1.2);
+            opacity: 0.8;
+        }
+
+        50% {
+            transform: scale(1.8);
+            opacity: 1;
+        }
+    }
+
+    @keyframes monkey-ignite {
+        from,
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes monkey-flicker {
+        50% {
+            transform: scale(0.88, 1.08);
+        }
+    }
+
+    @keyframes monkey-carry-sway {
+        0%,
+        100% {
+            transform: rotate(-1.5deg);
+        }
+
+        50% {
+            transform: rotate(1.5deg);
+        }
+    }
+
+    @keyframes monkey-dangle-a {
+        from {
+            transform: translateY(5px) rotate(8deg);
+        }
+
+        to {
+            transform: translateY(5px) rotate(-4deg);
+        }
+    }
+
+    @keyframes monkey-dangle-b {
+        from {
+            transform: translateY(2px) rotate(2deg);
+        }
+
+        to {
+            transform: translateY(2px) rotate(-14deg);
+        }
+    }
+
+    @keyframes monkey-kick {
+        from {
+            transform: rotate(-25deg);
+        }
+
+        to {
+            transform: rotate(25deg);
+        }
+    }
+
+    @keyframes monkey-wobble {
+        20% {
+            transform: rotate(-9deg);
+        }
+
+        50% {
+            transform: rotate(7deg);
+        }
+
+        75% {
+            transform: rotate(-3deg);
+        }
+    }
+
+    @keyframes monkey-run-pose {
+        0%,
+        50%,
+        100% {
+            transform: rotate(9deg) translateY(0.6px);
+        }
+
+        25%,
+        75% {
+            transform: rotate(9deg) translateY(-2px);
+        }
+    }
+
+    @keyframes monkey-whoosh {
+        0% {
+            opacity: 0;
+            transform: translateX(4px);
+        }
+
+        20% {
+            opacity: 0.9;
+            transform: translateX(2.4px);
+        }
+
+        100% {
+            opacity: 0;
+            transform: translateX(-5px);
+        }
+    }
+
+    @keyframes monkey-boot-lean {
+        45% {
+            transform: rotate(-14deg);
+        }
+    }
+
+    /* His toes are on the piece as it leaves, which is when this starts. */
+    @keyframes monkey-boot {
+        0% {
+            transform: translateX(4px) rotate(-60deg) scaleY(1.15);
+        }
+
+        45% {
+            transform: translateX(9px) rotate(-84deg) scaleY(1.35);
+        }
+
+        100% {
+            transform: rotate(-20deg);
+        }
+    }
+
+    @keyframes monkey-cough {
+        0%,
+        60%,
+        86%,
+        100% {
+            transform: none;
+        }
+
+        63% {
+            transform: rotate(5deg) translateY(1.6px);
+        }
+
+        67% {
+            transform: rotate(-1deg) translateY(-0.4px);
+        }
+
+        71% {
+            transform: rotate(4deg) translateY(1.2px);
+        }
+
+        78% {
+            transform: rotate(-0.5deg) translateY(0);
+        }
+    }
+
+    @keyframes monkey-cough-body {
+        0%,
+        60%,
+        80%,
+        100% {
+            transform: none;
+        }
+
+        63% {
+            transform: scaleY(0.95);
+        }
+
+        67% {
+            transform: scaleY(1.01);
+        }
+
+        71% {
+            transform: scaleY(0.96);
+        }
+    }
+
+    @keyframes monkey-cough-puff {
+        0%,
+        61%,
+        90%,
+        100% {
+            opacity: 0;
+        }
+
+        64%,
+        80% {
+            opacity: 1;
+        }
+    }
+
+    @keyframes monkey-thread {
+        0%,
+        100% {
+            transform: skewX(-0.8deg);
+        }
+
+        50% {
+            transform: skewX(0.8deg);
+        }
+    }
+
+    @keyframes monkey-curl {
+        0% {
+            opacity: 0;
+            transform: translateY(5px) scale(0.5, 0.5);
+        }
+
+        25% {
+            opacity: 0.8;
+        }
+
+        100% {
+            opacity: 0;
+            transform: translateY(-7px) scale(1.5, 1.15);
+        }
+    }
+
+    /* His arm along his side, his fingers on the filter, and out beside him, his forearm clear of his face: his
+       palm at 22.5, 53, at 13.6, 41.8, at 21, 43, at 28.6, 45 and at 28.6, 43.6. The turns of his joints there
+       are those arms.css works out, which costs twice as much when it is at each frame. */
+    @keyframes monkey-smoke-shoulder {
+        0%,
+        4%,
+        86%,
+        100% {
+            transform: rotate(var(--limb-shoulder));
+        }
+
+        8%,
+        80% {
+            transform: rotate(5.1deg);
+        }
+
+        12%,
+        27%,
+        67%,
+        72% {
+            transform: rotate(-48.6deg);
+        }
+
+        31% {
+            transform: rotate(-22.4deg);
+        }
+
+        39%,
+        47%,
+        53%,
+        58% {
+            transform: rotate(-43.3deg);
+        }
+
+        50% {
+            transform: rotate(-47.9deg);
+        }
+    }
+
+    @keyframes monkey-smoke-elbow {
+        0%,
+        4%,
+        86%,
+        100% {
+            transform: translateY(6.4px) rotate(calc(var(--limb-elbow) / 2));
+        }
+
+        8%,
+        80% {
+            transform: translateY(6.4px) rotate(-48.5deg);
+        }
+
+        12%,
+        27%,
+        67%,
+        72% {
+            transform: translateY(6.4px) rotate(-85.3deg);
+        }
+
+        31% {
+            transform: translateY(6.4px) rotate(-66.6deg);
+        }
+
+        39%,
+        47%,
+        53%,
+        58% {
+            transform: translateY(6.4px) rotate(-39.6deg);
+        }
+
+        50% {
+            transform: translateY(6.4px) rotate(-39.9deg);
+        }
+    }
+
+    @keyframes monkey-smoke-fore {
+        0%,
+        4%,
+        86%,
+        100% {
+            transform: translateY(calc(7.2px * cos(var(--limb-elbow) / 2)))
+                rotate(calc(var(--limb-elbow) / 2));
+        }
+
+        8%,
+        80% {
+            transform: translateY(4.77px) rotate(-48.5deg);
+        }
+
+        12%,
+        27%,
+        67%,
+        72% {
+            transform: translateY(0.59px) rotate(-85.3deg);
+        }
+
+        31% {
+            transform: translateY(2.86px) rotate(-66.6deg);
+        }
+
+        39%,
+        47%,
+        53%,
+        58% {
+            transform: translateY(5.55px) rotate(-39.6deg);
+        }
+
+        50% {
+            transform: translateY(5.52px) rotate(-39.9deg);
+        }
+    }
+
+    @keyframes monkey-smoke-mid {
+        0%,
+        4%,
+        86%,
+        100% {
+            transform: scaleY(calc(7.2 * cos(var(--limb-elbow) / 2)));
+        }
+
+        8%,
+        80% {
+            transform: scaleY(4.77);
+        }
+
+        12%,
+        27%,
+        67%,
+        72% {
+            transform: scaleY(0.59);
+        }
+
+        31% {
+            transform: scaleY(2.86);
+        }
+
+        39%,
+        47%,
+        53%,
+        58% {
+            transform: scaleY(5.55);
+        }
+
+        50% {
+            transform: scaleY(5.52);
+        }
+    }
+
+    @keyframes monkey-smoke-folds {
+        0%,
+        4%,
+        86%,
+        100% {
+            opacity: 0;
+        }
+
+        8%,
+        80% {
+            transform: translateY(2.98px) scaleX(-1);
+            opacity: 1;
+        }
+
+        12%,
+        27%,
+        67%,
+        72% {
+            transform: translateY(0.89px) scaleX(-1);
+            opacity: 1;
+        }
+
+        31% {
+            transform: translateY(2.03px) scaleX(-1);
+            opacity: 1;
+        }
+
+        39%,
+        47%,
+        53%,
+        58% {
+            transform: translateY(3.37px) scaleX(-1);
+            opacity: 0.96;
+        }
+
+        50% {
+            transform: translateY(3.36px) scaleX(-1);
+            opacity: 0.97;
+        }
+    }
+
+    @keyframes monkey-chin {
+        0% {
+            transform: none;
+        }
+
+        15%,
+        45%,
+        75% {
+            transform: translateY(1.2px);
+        }
+
+        30%,
+        60%,
+        90% {
+            transform: translateY(0.3px);
+        }
+    }
+
+    @keyframes monkey-brow {
+        0%,
+        40%,
+        100% {
+            rotate: 0deg;
+        }
+
+        52%,
+        70% {
+            rotate: -5deg;
+        }
+    }
+
+    /* Out of his pose and back, as the swing below. */
+    @keyframes monkey-gesture {
+        0%,
+        100% {
+            transform: translate(40.8px, 43.4px) rotate(0deg);
+        }
+
+        14% {
+            transform: translate(40.8px, 43.4px) rotate(10deg);
+        }
+
+        24% {
+            transform: translate(40.8px, 43.4px) rotate(4deg);
+        }
+
+        46% {
+            transform: translate(40.8px, 43.4px) rotate(-5deg);
+        }
+
+        58% {
+            transform: translate(40.8px, 43.4px) rotate(14deg);
+        }
+
+        84% {
+            transform: translate(40.8px, 43.4px) rotate(1deg);
+        }
+    }
+
+    /* The whole arm turns at the shoulder, on top of its pose, and what is in front of him at the elbow too.
+       Turned from inside, all of its bones and edges would be worked out again at each frame. */
+    @keyframes monkey-swing {
+        0%,
+        100% {
+            transform: translate(calc(28px + 12.8px * var(--side)), 43.4px)
+                scaleX(var(--side)) rotate(var(--from)) translateY(6.4px)
+                rotate(var(--open, 0deg)) translateY(-6.4px);
+        }
+
+        50% {
+            transform: translate(calc(28px + 12.8px * var(--side)), 43.4px)
+                scaleX(var(--side)) rotate(var(--to)) translateY(6.4px)
+                rotate(var(--shut, 0deg)) translateY(-6.4px);
+        }
+    }
+
+    /* He covers 23 px of the drawing in a step of 130 ms: a foot on the ground goes back by as much, then comes
+       forward in the air. The leg is a little longer when it is far out, so that he doesn't bounce. */
+    @keyframes monkey-pace {
+        0%,
+        100% {
+            transform: rotate(-41deg) scaleY(1.15);
+        }
+
+        25% {
+            transform: rotate(0deg) scaleY(1);
+        }
+
+        50% {
+            transform: rotate(41deg) scaleY(1.15);
+        }
+
+        64% {
+            transform: translateY(-4.6px) rotate(24deg) scaleY(1);
+        }
+
+        82% {
+            transform: translateY(-4.6px) rotate(-26deg) scaleY(1);
+        }
+    }
+
+    /* The sole stays flat on the ground. */
+    @keyframes monkey-tread {
+        0%,
+        100% {
+            rotate: 24deg;
+        }
+
+        12.5% {
+            rotate: 20deg;
+        }
+
+        25% {
+            rotate: 0deg;
+        }
+
+        50% {
+            rotate: -36deg;
+        }
+
+        64% {
+            rotate: 6deg;
+        }
+
+        82% {
+            rotate: 12deg;
+        }
+    }
+
+    @keyframes monkey-roll {
+        0%,
+        100% {
+            transform: rotate(3deg) translateY(0.9px);
+        }
+
+        12.5%,
+        37.5% {
+            transform: rotate(2.4deg) translateY(-0.4px);
+        }
+
+        50% {
+            transform: rotate(1deg) translateY(0.9px);
+        }
+
+        62.5%,
+        87.5% {
+            transform: rotate(1.6deg) translateY(-0.4px);
+        }
+    }
+}

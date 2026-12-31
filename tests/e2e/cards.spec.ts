@@ -197,7 +197,7 @@ test('the monkey plays the cards, and stops for whoever points at one', async ({
         timeout: 40_000,
     });
     await expect(monkey.locator('.cig')).toBeVisible();
-    await expect(monkey.locator('.play-l')).toBeVisible();
+    await expect(monkey.locator('.front .arm-l .grip')).toBeVisible();
 
     const { x, y } = await centre(page.locator('.card').last());
     await page.mouse.move(x, y);

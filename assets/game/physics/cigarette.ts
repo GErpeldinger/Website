@@ -11,8 +11,8 @@ export interface CigaretteView {
     angle: number;
 }
 
-// From his mouth: how far in front of his centre, and how far above it, in his own px.
-const MOUTH = { ahead: 17, above: 2 };
+// From his mouth: how far in front of his centre, and how far under it, in his own px.
+const MOUTH = { ahead: 14, under: 2 };
 // How much of his speed it keeps, and the jitter it is thrown with.
 const KEEPS = 0.6;
 const JITTER = 6;
@@ -60,7 +60,7 @@ export class Cigarette {
         const scale = this.#scale;
         const mouth = {
             x: monkey.position.x + facing * MOUTH.ahead * scale,
-            y: monkey.position.y - MOUTH.above * scale,
+            y: monkey.position.y + MOUTH.under * scale,
         };
         const body = cigaretteBody(mouth, scale);
         Body.setVelocity(body, {

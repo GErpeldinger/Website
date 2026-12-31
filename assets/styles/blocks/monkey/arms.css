@@ -1,0 +1,574 @@
+/* His two arms, the same in every pose: a pose says where each palm goes, and the shoulder and the elbow
+   follow. The left arm is the right one mirrored, so what is said of an arm goes for either side:
+   `--limb-out` is how far the palm is from his middle line, towards that arm's side, and `--limb-y` how high it is in
+   the art. Too far for him, his shoulder comes along (`--limb-slide`) and the whole sleeve grows (`--limb-long`,
+   `--limb-slim`) rather than let go. `--bend` is 1 for an elbow that goes out from a hand held low, -1 from a
+   hand held high. The Look writes `--limb-out` and `--limb-y` itself when his hands are on something of the page. */
+
+/* Where a browser knows @property, each is worked out once an arm and not at each frame of what turns on it:
+   a third of the style's time as he walks. The others read them all the same. */
+@property --limb-out {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 20;
+}
+
+@property --limb-y {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 62;
+}
+
+@property --limb-high {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
+@property --limb-way {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@property --limb-far {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --limb-reach {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --limb-slide {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --limb-long {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
+@property --limb-slim {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+}
+
+@property --limb-flex {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@property --limb-elbow {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@property --limb-shoulder {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+@layer blocks {
+    .monkey .arm {
+        --limb-out: 19.6;
+        --limb-y: 62;
+        --limb-high: clamp(-1, calc((var(--limb-y) - 34.8) * 99), 1);
+        --bend: var(--limb-high);
+        --right: calc(var(--limb-out) - 12.8);
+        --down: calc(var(--limb-y) - 43.4 - var(--slump, 0));
+
+        /* The way to the palm, 0 straight down and positive towards his middle, and how far it is. */
+        --limb-way: atan2(calc(-1 * var(--right)), var(--down));
+        --limb-far: calc(
+            var(--down) * cos(var(--limb-way)) - var(--right) *
+                sin(var(--limb-way))
+        );
+
+        /* Far from him, his shoulder goes along, then the cloth gives. */
+        --limb-slide: clamp(0, calc((var(--limb-far) - 20) * 0.3), 6);
+        --limb-reach: calc(var(--limb-far) - var(--limb-slide));
+        --limb-long: max(1, var(--limb-reach) / 20.4);
+        --limb-slim: clamp(0.86, calc(1.2 - 0.2 * var(--limb-long)), 1);
+
+        /* The two bones, 10 and 10.6 long, and that way make a triangle. */
+        --limb-flex: acos(
+            clamp(
+                -1,
+                calc(
+                    (
+                            var(--limb-reach) * var(--limb-reach) /
+                                var(--limb-long) / var(--limb-long) - 212.36
+                        ) /
+                        212
+                ),
+                1
+            )
+        );
+        --limb-elbow: calc(var(--bend) * var(--limb-flex));
+        --limb-shoulder: calc(
+            var(--limb-way) - var(--bend) *
+                atan2(
+                    calc(10.6 * sin(var(--limb-flex))),
+                    calc(10 + 10.6 * cos(var(--limb-flex)))
+                )
+        );
+
+        color: var(--monkey-light);
+    }
+
+    .monkey .arm-l {
+        --side: -1;
+    }
+
+    .monkey .arm-r {
+        --side: 1;
+    }
+
+    :is(.upper, .bend, .fore, .hand, .sleeve, .mid, .cuff, .joint, .band) {
+        transform-origin: 0 0;
+    }
+
+    /* The sleeve has the light on its upper side and its shade under it, whatever way it goes. */
+    .monkey .light {
+        translate: 0.55px -0.4px;
+        fill: currentcolor;
+    }
+
+    .monkey .shade {
+        translate: -0.6px 0.45px;
+        fill: var(--monkey-shade);
+    }
+
+    /* The keyframes that move his joints come from the arm: his forearm’s outline is a copy that only inherits. All
+       of a move is in one transform: Chrome paints one that moves without the `translate` beside it. */
+    .upper {
+        animation: var(--shoulder-moves, none) 6s ease-in-out infinite;
+        transform: rotate(var(--limb-way))
+            translateY(calc(1px * var(--limb-slide)))
+            rotate(calc(var(--limb-shoulder) - var(--limb-way)));
+    }
+
+    /* The elbow is cut by a third piece, which has half of the turn at each end: a bend, not a corner. */
+    .bend {
+        animation: var(--elbow-moves, none) 6s ease-in-out infinite;
+        transform: translateY(calc(6.4px * var(--limb-long)))
+            rotate(calc(var(--limb-elbow) / 2)) scale(var(--under, 1));
+    }
+
+    .fore {
+        animation: var(--fore-moves, none) 6s ease-in-out infinite;
+        transform: translateY(
+                calc(7.2px * var(--limb-long) * cos(var(--limb-elbow) / 2))
+            )
+            rotate(calc(var(--limb-elbow) / 2));
+    }
+
+    .hand {
+        translate: 0 calc(7px * var(--limb-long));
+    }
+
+    /* Up to the shoulder, that stays where it is. */
+    .sleeve {
+        transform: translateY(calc(-1px * var(--limb-slide)))
+            scale(
+                var(--limb-slim),
+                calc(var(--limb-long) + var(--limb-slide) / 6.4)
+            );
+    }
+
+    .shoulder {
+        translate: 0 calc(-1px * var(--limb-slide));
+    }
+
+    .joint {
+        translate: 0 calc(6.4px * var(--limb-long));
+    }
+
+    :is(.joint, .wrist) {
+        transform: scale(var(--limb-slim));
+    }
+
+    .mid {
+        animation: var(--mid-moves, none) 6s ease-in-out infinite;
+        transform: scale(
+            var(--limb-slim),
+            calc(7.2 * var(--limb-long) * cos(var(--limb-elbow) / 2))
+        );
+    }
+
+    .cuff {
+        transform: scale(
+            var(--limb-slim),
+            calc((7 * var(--limb-long) - 3.2) / 3.8)
+        );
+    }
+
+    .band {
+        translate: 0 calc(7px * var(--limb-long) - 3.9px);
+    }
+
+    /* Two folds inside the elbow, that come as the arm bends. */
+    .crook {
+        animation: var(--folds-move, none) 6s ease-in-out infinite;
+        transform: translateY(
+                calc(
+                    3.6px * var(--limb-long) * cos(var(--limb-elbow) / 2) +
+                        0.6px
+                )
+            )
+            scaleX(var(--bend));
+        opacity: calc(2.6 * sin(var(--limb-flex) / 2) - 0.7);
+    }
+
+    /* The filter is between his fingers. */
+    .monkey .cig-hand {
+        transform: translate(0.6px, 4.6px) rotate(166deg);
+    }
+
+    .monkey .hand :is(.grip, .open, .corner, .hold) {
+        display: none;
+    }
+
+    /* A hand closed on something, wide open, or holding a corner of a picture. */
+    .monkey:not(
+            [data-pose='dust'],
+            [data-pose='impatient'],
+            [data-pose='kick'],
+            [data-pose='light'],
+            [data-pose='perch'],
+            [data-pose='sit'],
+            [data-pose='smoke'],
+            [data-pose='stand'],
+            [data-pose='talk'],
+            [data-pose='whistle']
+        )
+        .rest,
+    .monkey[data-ducking] .rest,
+    .monkey[data-pose='light'] .arm-r .rest {
+        display: none;
+    }
+
+    .monkey:is(
+            [data-pose='bow'],
+            [data-pose='carry'],
+            [data-pose='climb'],
+            [data-pose='flick'],
+            [data-pose='fly'],
+            [data-pose='gaze'],
+            [data-pose='hang'],
+            [data-pose='play'],
+            [data-pose='pullup'],
+            [data-pose='shin'],
+            [data-pose='transform']
+        ):where(:not([data-ducking]))
+        .grip,
+    .monkey:is(
+            [data-pose='slip'],
+            [data-pose='swat'],
+            [data-pose='tumble'],
+            [data-ducking]
+        )
+        .open,
+    .monkey[data-pose='frame'] .corner {
+        display: block;
+    }
+
+    /* At ease, a hand on his thigh. */
+    .monkey:is(
+            [data-pose='stand'],
+            [data-pose='smoke'],
+            [data-pose='talk'],
+            [data-pose='light']
+        ):where(:not([data-walking], [data-ducking]))
+        .arm-l {
+        --limb-out: 15;
+        --limb-y: 57.4;
+    }
+
+    /* Two fingers for the cigarette, but not once he has lost or burnt it. */
+    .monkey:is([data-pose='talk'], [data-pose='whistle']):where(
+            :not([data-ducking], [data-cigarette='lost'], [data-mood='burnt'])
+        ) {
+        .arm-r .rest {
+            display: none;
+        }
+
+        .hold {
+            display: block;
+        }
+    }
+
+    .monkey[data-pose='talk'] .arm-r {
+        --limb-out: 28.6;
+        --limb-y: 45;
+        --bend: -1;
+    }
+
+    /* Straight along him, his elbow to go down as his hand comes up. */
+    .monkey:is([data-pose='smoke'], [data-pose='sit'], [data-pose='perch'])
+        .arm-r {
+        --ease-out: 19.2;
+        --ease-y: 62.8;
+        --limb-out: var(--ease-out);
+        --limb-y: var(--ease-y);
+        --bend: -1;
+    }
+
+    .monkey[data-pose='sit'] .arm-r {
+        --ease-out: 18.4;
+        --ease-y: 60.6;
+    }
+
+    .monkey[data-pose='perch'] .arm-r {
+        --ease-out: 22.4;
+        --ease-y: 61.4;
+    }
+
+    /* The lighter stays upright, its flame at the tip of the cigarette. */
+    .monkey[data-pose='light'] .arm-r {
+        --limb-out: 19.4;
+        --limb-y: 52.4;
+        --bend: -1;
+
+        .crook {
+            display: none;
+        }
+    }
+
+    .monkey .lighter {
+        transform: rotate(
+            calc(-1 * (var(--limb-shoulder) + var(--limb-elbow)))
+        );
+        transform-origin: 0 0;
+    }
+
+    .monkey[data-pose='carry'] .arm {
+        --limb-out: 22;
+        --limb-y: 2;
+    }
+
+    /* 44 px over his middle, where the body holds the edge. */
+    .monkey:is([data-pose='hang'], [data-pose='slip']) .arm {
+        --limb-out: 21.6;
+        --limb-y: -6.5;
+    }
+
+    /* In the visitor's hand, one hand holds on and the other one flails. */
+    .monkey[data-pose='hang']:where([data-state='held']) .arm {
+        --limb-out: 34;
+        --limb-y: 46;
+
+        .grip {
+            display: none;
+        }
+
+        .open {
+            display: block;
+        }
+    }
+
+    .monkey[data-reach='left'] .arm-l .hand,
+    .monkey[data-reach='right'] .arm-r .hand {
+        .grip {
+            display: block;
+        }
+
+        .open {
+            display: none;
+        }
+    }
+
+    /* His shoulders come down and out to the ends of the row. */
+    .monkey[data-pose='play'] .arm {
+        --slump: 3;
+
+        translate: 0 3px;
+        pointer-events: none;
+    }
+
+    .monkey[data-pose='tumble'] .arm {
+        --limb-out: 33;
+        --limb-y: 40;
+    }
+
+    /* On his knee, or on the edge beside him. */
+    .monkey[data-pose='sit'] .arm-l {
+        --limb-out: 15.4;
+        --limb-y: 57.6;
+    }
+
+    .monkey[data-pose='perch'] .arm-l {
+        --limb-out: 22.4;
+        --limb-y: 61.4;
+    }
+
+    /* A fist on his hip. */
+    .monkey:is([data-pose='gaze'], [data-pose='transform']) .arm,
+    .monkey[data-pose='flick'] .arm-r {
+        --limb-out: 14.4;
+        --limb-y: 57;
+    }
+
+    .monkey[data-pose='flick'] .arm-l {
+        --limb-out: 31;
+        --limb-y: 22;
+    }
+
+    /* A corner of the picture in each hand, the other one's upside down, its arm behind his ear. */
+    .monkey[data-pose='frame'] {
+        .arm-l {
+            --limb-out: 23;
+            --limb-y: 33;
+        }
+
+        .arm-r {
+            --limb-out: 30;
+            --limb-y: 7;
+        }
+
+        .arm-r .hand {
+            transform: rotate(
+                calc(-1 * (var(--limb-shoulder) + var(--limb-elbow)))
+            );
+        }
+
+        .arm-l .hand {
+            transform: rotate(
+                    calc(180deg - var(--limb-shoulder) - var(--limb-elbow))
+                )
+                scaleX(-1);
+        }
+    }
+
+    /* One palm over the other. */
+    .monkey[data-pose='dust'] {
+        .arm-l {
+            --limb-out: 3;
+            --limb-y: 54.5;
+        }
+
+        .arm-r {
+            --limb-out: 1;
+            --limb-y: 49.6;
+        }
+    }
+
+    /* One thrown back, the other on his heart. */
+    .monkey[data-pose='bow'] {
+        .arm-l {
+            --limb-out: 41;
+            --limb-y: 37;
+            --bend: -1;
+        }
+
+        .arm-r {
+            --limb-out: 3;
+            --limb-y: 50;
+        }
+    }
+
+    .monkey[data-pose='impatient'] {
+        .arm-l {
+            --limb-out: -7;
+            --limb-y: 48;
+        }
+
+        .arm-r {
+            --limb-out: -5;
+            --limb-y: 51;
+        }
+    }
+
+    .monkey[data-pose='swat'] {
+        .arm-l {
+            --limb-out: 32;
+            --limb-y: 60;
+        }
+
+        .arm-r {
+            --limb-out: 31;
+            --limb-y: 7;
+        }
+    }
+
+    .monkey[data-pose='whistle'] .arm-l {
+        --limb-out: 4.5;
+        --limb-y: 39;
+        --bend: 1;
+    }
+
+    /* A fist ahead. */
+    .monkey[data-pose='fly'] {
+        .arm-l {
+            --limb-out: 19;
+            --limb-y: 70;
+        }
+
+        .arm-r {
+            --limb-out: 25;
+            --limb-y: 2;
+        }
+    }
+
+    /* A hand on each ear. */
+    .monkey[data-ducking] .arm {
+        --limb-out: 21.4;
+        --limb-y: 30;
+    }
+
+    .monkey[data-walking='run'][data-pose='stand'] .arm {
+        --limb-out: 22;
+        --limb-y: 55;
+    }
+
+    /* His upper arms are behind his head and his forearms in front of it. Held up, the whole of both is behind,
+       his face and his ears clear, but his hands, that are on what they hold. Up a pipe, they are too. */
+    .monkey .behind .arm > .upper > .bend {
+        display: none;
+    }
+
+    .monkey[data-pose='shin'] {
+        .front .arm {
+            display: none;
+        }
+
+        .behind .arm > .upper > .bend {
+            display: block;
+        }
+    }
+
+    .monkey:is(
+            [data-pose='carry'],
+            [data-pose='climb'],
+            [data-pose='flick'],
+            [data-pose='fly'],
+            [data-pose='hang'],
+            [data-pose='pullup'],
+            [data-pose='slip'],
+            [data-pose='swat']
+        )
+        .arm,
+    .monkey[data-pose='frame'] .arm-r {
+        .front
+            &
+            :is(.shade, .light, .joint, .sleeve, .mid, .wrist, .cuff, .crook),
+        .behind & .hand {
+            display: none;
+        }
+
+        .behind & > .upper > .bend {
+            display: block;
+        }
+    }
+}

@@ -30,7 +30,7 @@ export const lineTime = (text: string): number =>
 const MARGIN = 8;
 // How far his hair, his sides and his feet are from the speaker's centre, in his art, and how much farther the
 // bubble is. Near the top of what is seen, it comes down as far as his hair, then goes beside him or under him.
-const HAIR = 38;
+const HAIR = 41;
 const ABOVE = { him: 35, gap: 23 };
 const BESIDE = { him: 22, gap: 12 };
 const UNDER = { him: 36, gap: 20 };

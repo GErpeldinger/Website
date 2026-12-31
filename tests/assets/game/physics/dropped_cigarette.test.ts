@@ -39,8 +39,8 @@ describe('losing it', () => {
 
         const view = world.cigarette();
         expect(world.cigaretteState).toBe('lying');
-        expect(view?.x).toBeCloseTo(317, 0);
-        expect(view?.y).toBeCloseTo(663, 0);
+        expect(view?.x).toBeCloseTo(314, 0);
+        expect(view?.y).toBeCloseTo(667, 0);
         expect(events('cig.lost')).toEqual([
             { cause: 'sneeze', at: { x: view?.x, y: view?.y } },
         ]);
@@ -51,7 +51,7 @@ describe('losing it', () => {
 
         world.loseCigarette(-1, 'hit');
 
-        expect(world.cigarette()?.x).toBeCloseTo(283, 0);
+        expect(world.cigarette()?.x).toBeCloseTo(286, 0);
     });
 
     it('is lost once, and says so only once', () => {

@@ -1,0 +1,573 @@
+/* The poses that play a scene: the ends of a rebuild, his patience running out, a whistle, a slap, and
+   super-monkey. Each is still under reduced motion, as its pose has it. */
+@layer blocks {
+    @media (prefers-reduced-motion: no-preference) {
+        /* The flick is wound up in 200 ms, which is when the letter leaves. */
+        .monkey[data-pose='flick'] {
+            .arm-l {
+                animation: monkey-flick 600ms ease-out;
+            }
+
+            .arm-r {
+                animation: monkey-lower 200ms ease-out;
+            }
+
+            .head {
+                animation: monkey-flick-head 600ms ease-out;
+            }
+        }
+
+        /* The frame looks for its shot, his head behind it, then settles. */
+        .monkey[data-pose='frame'] {
+            .arm {
+                animation: monkey-pan 1800ms ease-in-out;
+            }
+
+            .head {
+                animation: monkey-pan 1800ms ease-in-out;
+            }
+        }
+
+        /* One palm brushes the other, twice each way, with a little dust. */
+        .monkey[data-pose='dust'] {
+            .dust {
+                display: block;
+            }
+
+            .dust .puff {
+                animation: monkey-puff 550ms linear infinite;
+            }
+
+            .dust .puff:nth-child(2) {
+                animation-delay: 140ms;
+            }
+
+            .arm {
+                --from: 9deg;
+                --to: -9deg;
+
+                animation: monkey-swing 275ms ease-in-out infinite;
+            }
+        }
+
+        /* A bow, once: down, held, and up again. */
+        .monkey[data-pose='bow'] {
+            .pose {
+                animation: monkey-bow 1600ms ease-in-out both;
+            }
+
+            :is(.leg-a, .leg-b) {
+                animation: monkey-bow-legs 1600ms ease-in-out both;
+            }
+
+            .head {
+                animation: monkey-bow-head 1600ms ease-in-out both;
+            }
+
+            .arm-l {
+                animation: monkey-bow-arm 1600ms ease-in-out both;
+            }
+        }
+
+        /* His foot taps, and his head turns to the visitor now and then. */
+        .monkey[data-pose='impatient'] {
+            .leg-b {
+                animation: monkey-tap 450ms infinite;
+            }
+
+            .head {
+                animation: monkey-impatient-head 2.7s ease-in-out infinite;
+            }
+        }
+
+        /* The whistle goes out in waves, his head thrown back. */
+        .monkey[data-pose='whistle'] {
+            .head {
+                animation: monkey-whistle-head 600ms ease-out;
+            }
+
+            .tune path {
+                animation: monkey-tune 300ms linear infinite;
+            }
+
+            .tune path:nth-child(2) {
+                animation-delay: 60ms;
+            }
+
+            .tune path:nth-child(3) {
+                animation-delay: 120ms;
+            }
+        }
+
+        /* A slap, once, as long as the behaviours hold it. */
+        .monkey[data-pose='swat'] .arm-r {
+            animation: monkey-swat 0.2s ease-out;
+        }
+
+        /* The transformation plays once, in 2 s (the pose is held for 1.6): a crouch, a spin as he
+           rises, then the landing that the ring, the cape and the badge punctuate. */
+        .monkey[data-pose='transform'] {
+            .pose {
+                animation: monkey-super-spin 2s ease-in-out;
+            }
+
+            .cape {
+                animation: monkey-cape-grow 2s ease-out;
+            }
+
+            .badge {
+                animation: monkey-badge 2s ease-out;
+            }
+
+            .ring {
+                display: block;
+                animation: monkey-ring 2s ease-out both;
+            }
+
+            .arm {
+                animation: monkey-akimbo 2s ease-in-out;
+            }
+        }
+
+        .monkey[data-pose='fly'] {
+            .speed {
+                display: block;
+                animation: monkey-whoosh 0.3s linear infinite;
+            }
+
+            .pose {
+                animation: monkey-fly 1.2s ease-in-out infinite;
+            }
+
+            .cape {
+                animation: monkey-cape-flap 0.36s ease-in-out infinite;
+            }
+
+            :is(.hair, .strands, .rim) {
+                animation: monkey-hair-stream 0.18s ease-in-out infinite
+                    alternate;
+            }
+
+            .leg-a {
+                animation: monkey-fly-la 0.36s ease-in-out infinite alternate;
+            }
+
+            .leg-b {
+                animation: monkey-fly-lb 0.36s ease-in-out infinite
+                    alternate-reverse;
+            }
+        }
+    }
+
+    /* From over his head to his side, round his face. */
+    @keyframes monkey-lower {
+        0% {
+            --limb-out: 20;
+            --limb-y: -4;
+        }
+
+        40% {
+            --limb-out: 36;
+            --limb-y: 34;
+        }
+    }
+
+    /* From over his head, where he had it, behind him, and to where the pose has it. */
+    @keyframes monkey-flick {
+        0% {
+            --limb-out: 20;
+            --limb-y: -4;
+        }
+
+        30% {
+            --limb-out: 38;
+            --limb-y: 30;
+        }
+
+        65% {
+            --limb-out: 29;
+            --limb-y: 18;
+        }
+    }
+
+    @keyframes monkey-pan {
+        0%,
+        70%,
+        100% {
+            translate: 0 0;
+        }
+
+        20% {
+            translate: -2.5px 0;
+        }
+
+        50% {
+            translate: 3px -1px;
+        }
+
+        80% {
+            translate: 0 1px;
+        }
+    }
+
+    /* From along his side to behind him, where the pose has it. */
+    @keyframes monkey-bow-arm {
+        0%,
+        10%,
+        100% {
+            --limb-out: 19.2;
+            --limb-y: 62.8;
+        }
+
+        32%,
+        72% {
+            --limb-out: 41;
+            --limb-y: 37;
+        }
+    }
+
+    /* From the side, never across his face. */
+    @keyframes monkey-swat {
+        0% {
+            transform: translate(40.8px, 43.4px) rotate(60deg);
+        }
+
+        40% {
+            transform: translate(40.8px, 43.4px) rotate(-12deg);
+        }
+    }
+
+    /* From along his sides to his hips, both arms alike. */
+    @keyframes monkey-akimbo {
+        0% {
+            --limb-out: 19.6;
+            --limb-y: 62;
+        }
+
+        10%,
+        38% {
+            --limb-out: 18;
+            --limb-y: 54;
+        }
+
+        44% {
+            --limb-out: 31;
+            --limb-y: 47;
+        }
+
+        52% {
+            --limb-out: 15.4;
+            --limb-y: 58;
+        }
+
+        58%,
+        100% {
+            --limb-out: 14.4;
+            --limb-y: 57;
+        }
+    }
+
+    @keyframes monkey-flick-head {
+        22% {
+            transform: rotate(4deg);
+        }
+
+        40% {
+            transform: rotate(-3deg);
+        }
+    }
+
+    @keyframes monkey-bow {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+
+        10% {
+            transform: rotate(-5deg);
+        }
+
+        32%,
+        72% {
+            transform: rotate(38deg);
+        }
+    }
+
+    @keyframes monkey-bow-legs {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+
+        10% {
+            transform: rotate(5deg);
+        }
+
+        32%,
+        72% {
+            transform: rotate(-38deg);
+        }
+    }
+
+    @keyframes monkey-bow-head {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+
+        38%,
+        72% {
+            transform: rotate(12deg);
+        }
+    }
+
+    @keyframes monkey-tap {
+        0% {
+            transform: none;
+            animation-timing-function: ease-out;
+        }
+
+        35% {
+            transform: translateY(-2.2px) rotate(-3deg);
+            animation-timing-function: ease-in;
+        }
+
+        55%,
+        100% {
+            transform: none;
+        }
+    }
+
+    @keyframes monkey-impatient-head {
+        0%,
+        38%,
+        82%,
+        100% {
+            transform: none;
+        }
+
+        48%,
+        72% {
+            transform: rotate(-3deg) translateY(0.5px);
+        }
+    }
+
+    @keyframes monkey-whistle-head {
+        25%,
+        80% {
+            transform: rotate(-9deg);
+        }
+    }
+
+    @keyframes monkey-tune {
+        0% {
+            opacity: 0;
+        }
+
+        40% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0;
+        }
+    }
+
+    @keyframes monkey-super-spin {
+        0% {
+            transform: translateY(0) scale(1, 1);
+        }
+
+        6% {
+            transform: translateY(0) scale(1.08, 0.9);
+            animation-timing-function: ease-in;
+        }
+
+        10% {
+            transform: translateY(-3px) scale(1, 1.04);
+        }
+
+        14% {
+            transform: translateY(-5px) scale(-1, 1);
+        }
+
+        17.5% {
+            transform: translateY(-6px) scale(1, 1);
+        }
+
+        20.5% {
+            transform: translateY(-6.5px) scale(-1, 1);
+        }
+
+        23.5% {
+            transform: translateY(-7px) scale(1, 1);
+        }
+
+        26.5% {
+            transform: translateY(-7px) scale(-1, 1);
+        }
+
+        30% {
+            transform: translateY(-6.5px) scale(1, 1);
+        }
+
+        34.5% {
+            transform: translateY(-4.5px) scale(-1, 1);
+            animation-timing-function: ease-in;
+        }
+
+        40% {
+            transform: translateY(0) scale(1, 1);
+            animation-timing-function: ease-out;
+        }
+
+        44% {
+            transform: translateY(0) scale(1.1, 0.88);
+        }
+
+        50% {
+            transform: translateY(-1px) scale(0.97, 1.04);
+        }
+
+        56% {
+            transform: translateY(0) scale(1, 1);
+        }
+
+        78% {
+            transform: translateY(-0.8px) scale(1, 1.01);
+        }
+
+        100% {
+            transform: translateY(0) scale(1, 1);
+        }
+    }
+
+    @keyframes monkey-cape-grow {
+        100% {
+            transform: scaleY(1) skewX(0);
+            opacity: 1;
+        }
+
+        0%,
+        40% {
+            transform: scaleY(0) skewX(0);
+            opacity: 0;
+        }
+
+        47% {
+            transform: scaleY(1.15) skewX(0);
+            opacity: 1;
+        }
+
+        53% {
+            transform: scaleY(0.94) skewX(0);
+        }
+
+        58% {
+            transform: scaleY(1.03) skewX(0);
+        }
+
+        64% {
+            transform: scaleY(1) skewX(0);
+        }
+
+        78% {
+            transform: scaleY(1) skewX(-3deg);
+        }
+
+        90% {
+            transform: scaleY(1) skewX(2deg);
+        }
+    }
+
+    @keyframes monkey-badge {
+        61%,
+        100% {
+            transform: scale(1);
+        }
+
+        0%,
+        44% {
+            transform: scale(0);
+        }
+
+        50% {
+            transform: scale(1.5);
+        }
+
+        56% {
+            transform: scale(0.9);
+        }
+    }
+
+    @keyframes monkey-ring {
+        0%,
+        39% {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        42% {
+            transform: scale(0.8);
+            opacity: 1;
+        }
+
+        62%,
+        100% {
+            transform: scale(3.4);
+            opacity: 0;
+        }
+    }
+
+    @keyframes monkey-fly {
+        0%,
+        100% {
+            transform: rotate(78deg) translateX(0);
+        }
+
+        50% {
+            transform: rotate(78deg) translateX(-2px);
+        }
+    }
+
+    @keyframes monkey-cape-flap {
+        0%,
+        100% {
+            transform: skewX(4deg) scaleY(1);
+        }
+
+        50% {
+            transform: skewX(-5deg) scaleY(1.06);
+        }
+    }
+
+    @keyframes monkey-hair-stream {
+        from {
+            transform: scaleY(0.82);
+        }
+
+        to {
+            transform: scaleY(0.92);
+        }
+    }
+
+    @keyframes monkey-fly-la {
+        from {
+            transform: rotate(4deg);
+        }
+
+        to {
+            transform: rotate(10deg);
+        }
+    }
+
+    @keyframes monkey-fly-lb {
+        from {
+            transform: rotate(-2deg) translateY(-1px);
+        }
+
+        to {
+            transform: rotate(-8deg) translateY(-1px);
+        }
+    }
+}

@@ -65,8 +65,8 @@ export async function withoutWebGL(page: Page): Promise<void> {
     });
 }
 
-// A browser that draws no picture at all, moving or still, on any device: without a graphics card, it can hold a busy machine's page
-// for seconds, and a bomb with it.
+// A browser that draws no picture at all, moving or still, on any device: without a graphics card, the hologram
+// can hold a busy machine's page for seconds, and a bomb with it.
 export async function withoutPictures(page: Page): Promise<void> {
     await page.addInitScript(() => {
         HTMLCanvasElement.prototype.getContext = (): null => null;

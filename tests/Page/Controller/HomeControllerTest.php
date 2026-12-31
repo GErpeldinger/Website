@@ -190,7 +190,8 @@ it('puts the legal notice outside what the game moves, before the tools', functi
         ->and($notice->filter('a')->attr('href'))->toBe("/{$locale}/legal")
         ->and($notice->filter('[data-physics]')->count())->toBe(0)
         ->and($notice->filter('a[data-out-of-play]')->count())->toBe(1)
-        ->and($notice->nextAll()->first()->attr('class'))->toBe('dock');
+        // Then which version the page is, on the same road, and the tools.
+        ->and($notice->nextAll()->each(static fn (Crawler $next): ?string => $next->attr('class')))->toBe(['version', 'dock']);
 })->with([
     'fr' => ['fr', 'Mentions légales'],
     'en' => ['en', 'Legal notice'],
@@ -440,3 +441,14 @@ it('renders the sky of the moment, behind the content, and hands the client the 
         ->and(json_decode((string) $html->attr('data-sky-changes-value'), true, flags: JSON_THROW_ON_ERROR))->toHaveCount(4)
         ->and($crawler->filter('.backdrop[aria-hidden="true"] .sky')->count())->toBe(1);
 });
+
+it('has a reason ready for each version of the page, in each language', function (string $locale): void {
+    $notice = homePage(static::createClient(), $locale)->filter('[data-version]');
+
+    expect($notice->attr('hidden'))->not->toBeNull()
+        ->and($notice->filter('p[data-for]')->each(static fn (Crawler $reason): ?string => $reason->attr('data-for')))
+        // Those of StillCause (assets/game/events/game_events.ts), then the version he asked for himself.
+        ->toBe(['slow', 'slow', 'asked', 'card', 'card', 'webgl', 'webgl', 'failed', 'failed', 'chosen', 'chosen'])
+        ->and($notice->filter('a')->each(static fn (Crawler $link): ?string => $link->attr('href')))
+        ->toBe(["/{$locale}/?version=full", "/{$locale}/?version=light"]);
+})->with(['fr', 'en']);

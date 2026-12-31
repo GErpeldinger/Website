@@ -271,6 +271,12 @@ Two words on two lines, at the far side of the road, on the right: scenery, as i
 - **With the hologram or its still picture:** almost white, on a dark front that keeps it readable over the picture.
 - **Without either:** in the ink of the hour, with the thin outline of a box and its lid.
 
+### The version of the page
+
+« Version légère » / "Light version", for a visitor whose page has the still picture (« Version complète » / "Full version" for one who asked for everything): two words at the left of the road, 13 px, in the paint of the signs, underlined. They sit between the line he walks on and the tools, with a hit area of 44 px that goes over the line. Scenery, like the legal notice.
+
+- **Open:** a Bench Slate panel with a 1 px Steel Seam border and 12px corners, at most 360 px wide, over the picture: beside the monkey where he starts, or over him on a page under 640 px wide. One or two sentences at 15 px, and a pill. The pill isn't gold: nothing has to be done.
+
 ### Document
 
 A page of text (the legal page): one Bench Slate panel with a 1 px Steel Seam border and 12px corners, at most 720 px wide, so that no sky passes behind the words. A pill leads back to the home page, the title is a Headline in the colour of the name, the sections are a Title and Body paragraphs. No game and no hologram; the monkey only signs at the bottom, with the icon of the tab.

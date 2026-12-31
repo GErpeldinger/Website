@@ -243,6 +243,12 @@ jet:
     - 'Too low. Way too low.'
     - 'Huh? Can’t hear a thing.'
     - 'Some of us are working down here.'
+# Why the page has the still picture of the hologram, once: a device that struggles, a visitor who asked for it,
+# no graphics card, a hologram that didn't start.
+stillSlow: 'Your browser is running slow. I put the set on pause.'
+stillAsked: 'Noted, nice and quiet. I put the set on pause.'
+stillDrawn: 'Your graphics card isn’t answering. I drew the set by hand.'
+stillFailed: 'The moving set didn’t start. I drew one by hand.'
 squirrel:
     - 'A squirrel. Made of light. Still tidier than you.'
     - 'He tidies up after himself. Take notes.'

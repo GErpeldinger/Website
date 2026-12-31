@@ -7,14 +7,15 @@ export const giveBack = (gl: WebGL2RenderingContext): void => {
 export type Lack = 'webgl' | 'card';
 
 // None when the processor would draw in place of a graphics card: a torn picture then holds the page for
-// 0.7 s. It says what is missing, and the console too.
+// 0.7 s. `anyway`, the visitor asked for it all the same. It says what is missing, and the console too.
 export const openContext = (
     canvas: HTMLCanvasElement,
+    anyway = false,
 ): WebGL2RenderingContext | Lack => {
     const gl = canvas.getContext('webgl2', {
         antialias: false,
         powerPreference: 'low-power',
-        failIfMajorPerformanceCaveat: true,
+        failIfMajorPerformanceCaveat: !anyway,
     });
     if (gl) {
         return gl;

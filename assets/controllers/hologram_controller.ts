@@ -1,12 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
-import type { Point } from '../game/events/game_events';
+import type { Point, StillCause } from '../game/events/game_events';
 import type { Game } from '../game/game';
+import type { Lack } from '../game/hologram/context';
 import type { SiteOptions } from '../game/hologram/site';
 import type { Hologram } from '../game/hologram/hologram';
 import type { Still } from '../game/hologram/still/still';
 import { prefersReducedMotion } from '../game/page/page';
 import type { Scenery } from '../game/ports/scenery';
 import traffic from '../game/sky/air_traffic.json';
+import { askedIn } from '../game/tier/version';
 import type { TimeOfDay } from '../sky/schedule';
 import type { Audience, Moved } from './board_controller';
 
@@ -19,11 +21,14 @@ type Playing = Pick<
 const VISIT = 'monkey/sit';
 
 // A chunk that is gone (a deploy) or a driver that refuses the shaders: the console says so, and the page goes on.
-const tried = async (work: () => Promise<void>): Promise<void> => {
+const tried = async <Result>(
+    work: () => Promise<Result>,
+): Promise<Result | 'failed'> => {
     try {
-        await work();
+        return await work();
     } catch (error) {
         console.warn(error);
+        return 'failed';
     }
 };
 
@@ -138,38 +143,66 @@ export default class extends Controller<HTMLElement> {
             },
             visitor: (): Point | undefined => game.monkeyInPicture,
         };
-        if (game.tier === 'full') {
-            await tried(() => this.#light(site, game, left));
-        }
-        if (!this.#hologram) {
+        const asked = askedIn(location.search);
+        const lack =
+            game.tier === 'full'
+                ? await tried(() => this.#light(site, game, left))
+                : asked
+                  ? 'asked'
+                  : 'slow';
+        if (lack) {
             await tried(() => this.#draw(site, left));
         }
-        if (!left.aborted) {
-            this.#picture?.gather(this.#online);
-            this.#tell(game.events, left);
+        if (left.aborted) {
+            return;
+        }
+        this.#picture?.gather(this.#online);
+        this.#tell(game.events, left);
+        if (this.#still && lack) {
+            game.events.emit('picture.stilled', { cause: lack });
+            await tried(() => this.#explain(lack, left));
+        } else if (this.#hologram && asked) {
+            await tried(() => this.#explain('chosen', left));
         }
     }
 
-    // The hologram itself, where the browser can draw it.
+    // What the page says of its version, for good. Nothing to who has the page everybody has.
+    async #explain(
+        cause: StillCause | 'chosen',
+        left: AbortSignal,
+    ): Promise<void> {
+        const notice = document.querySelector<HTMLElement>('[data-version]');
+        const { showNotice } = await import('../game/hologram/still/notice');
+        if (notice && !left.aborted) {
+            left.addEventListener('abort', showNotice(notice, cause));
+        }
+    }
+
+    // The hologram itself, or what the browser lacks for it.
     async #light(
         site: SiteOptions,
         game: Playing,
         left: AbortSignal,
-    ): Promise<void> {
+    ): Promise<Lack | undefined> {
         const { startHologram } = await import('../game/hologram/hologram');
         if (left.aborted) {
-            return;
+            return undefined;
         }
         const started = startHologram({
             ...site,
             time: this.#time,
             reducedMotion: prefersReducedMotion(),
+            anyway: askedIn(location.search) === 'full',
             occupied: (): boolean => game.inBackground,
             onSquirrel: (at): void => {
                 game.events.emit('squirrel.passing', { at });
             },
         });
-        this.#hologram = typeof started === 'string' ? undefined : started;
+        if (typeof started === 'string') {
+            return started;
+        }
+        this.#hologram = started;
+        return undefined;
     }
 
     // Its still picture.

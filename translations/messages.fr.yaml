@@ -26,6 +26,24 @@ dock:
     tornado: Tornade
     gravity: Apesanteur
     rebuild: Reconstruire
+# Which version of the page this is, and why (partials/version.html.twig).
+version:
+    label: Version de la page
+    light: Version légère
+    full: Version complète
+    # Why, by cause (StillCause in assets/game/events/game_events.ts), and what to check.
+    slow: La page s’affichait au ralenti à ton arrivée. Pour la soulager, le décor ne bouge pas et la tornade est rangée.
+    slow_check: 'À vérifier : l’économiseur d’énergie, et l’accélération graphique dans les réglages du navigateur.'
+    asked: 'Tu as choisi la version légère : le décor ne bouge pas et la tornade est rangée.'
+    card: Ton navigateur dessine sans carte graphique. Pour ne pas ralentir la page, le décor ne bouge pas.
+    card_check: 'À vérifier : l’accélération graphique dans les réglages du navigateur.'
+    webgl: Il manque WebGL 2 à ton navigateur pour animer le décor. Il ne bouge donc pas.
+    webgl_check: 'À vérifier : l’accélération graphique dans les réglages du navigateur, et sa version.'
+    failed: Le décor animé n’a pas démarré. Celui-ci ne bouge pas.
+    failed_check: 'À essayer : recharger la page, ou mettre le navigateur à jour.'
+    chosen: Tu as demandé le décor complet. Si la page rame, reviens à la version légère.
+    show: Tout afficher quand même
+    back: Revenir à la version légère
 legal:
     link: Mentions légales
     title: Mentions légales

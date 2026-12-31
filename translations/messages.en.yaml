@@ -26,6 +26,24 @@ dock:
     tornado: Tornado
     gravity: Zero gravity
     rebuild: Rebuild
+# Which version of the page this is, and why (partials/version.html.twig).
+version:
+    label: Version of the page
+    light: Light version
+    full: Full version
+    # Why, by cause (StillCause in assets/game/events/game_events.ts), and what to check.
+    slow: The page was running slow when you arrived. To help it, the set doesn’t move and the tornado is put away.
+    slow_check: 'Worth checking: the energy saver, and graphics acceleration in the browser’s settings.'
+    asked: 'You chose the light version: the set doesn’t move and the tornado is put away.'
+    card: Your browser is drawing without a graphics card. So as not to slow the page down, the set doesn’t move.
+    card_check: 'Worth checking: graphics acceleration in the browser’s settings.'
+    webgl: Your browser lacks WebGL 2 to animate the set, so it doesn’t move.
+    webgl_check: 'Worth checking: graphics acceleration in the browser’s settings, and its version.'
+    failed: The animated set didn’t start. This one doesn’t move.
+    failed_check: 'Worth trying: reload the page, or update the browser.'
+    chosen: You asked for the full set. If the page struggles, go back to the light version.
+    show: Show everything anyway
+    back: Back to the light version
 legal:
     link: Legal notice
     title: Legal notice

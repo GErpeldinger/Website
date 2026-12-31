@@ -50,6 +50,10 @@ export type RebuildNumber =
 export type Surprise = 'typo' | 'crooked' | 'topple' | 'whistle';
 export type RebuildStyle = 'showman' | 'foreman' | 'grump';
 
+// Why the page has the still picture of the hologram: a device that struggles, a visitor who asked for it, no
+// graphics card, no WebGL2, or a hologram that didn't start.
+export type StillCause = 'slow' | 'asked' | 'card' | 'webgl' | 'failed';
+
 export type PlaneKind = 'airliner' | 'jet';
 
 // A plane the director sends over: that of a seed and a turn (from 0), or the page's next one.
@@ -179,6 +183,8 @@ export interface GameEvents {
     'plane.wished': PlaneWish;
     // The squirrel of the hologram stops in sight, at `at`.
     'squirrel.passing': { at: Point };
+    // The page has the still picture of the hologram, and not the hologram. Said once, by the page.
+    'picture.stilled': { cause: StillCause };
     // The director has it come out, on the run of that name or on any. Nothing else says it.
     'squirrel.wished': { run?: string };
     // The director runs a jolt along the power line, from the box by the road or from the edge of the page, or has

@@ -1,0 +1,63 @@
+/* Which version of the page this is: two words at the left of the road, between the line he walks on and the
+   tools, and why over them once pressed. Scenery like the legal notice: under what falls, until it is open. */
+.version {
+    position: absolute;
+    left: max(var(--space-m), var(--safe-left));
+    bottom: var(--version-low);
+    z-index: -1;
+    color: var(--sign);
+    font-size: var(--step-xs);
+    line-height: 1.4;
+}
+
+.version[data-open] {
+    z-index: 6;
+}
+
+.version summary {
+    position: relative;
+    white-space: nowrap;
+    list-style: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color var(--sky-fade);
+}
+
+.version summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Wide and high enough for a finger, over the line. */
+.version summary::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 calc(-1 * var(--space-2xs));
+    height: var(--touch-size);
+}
+
+.version-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    gap: var(--space-s);
+    justify-items: start;
+    width: min(var(--panel-width), 100vw - 2 * var(--space-m));
+    max-height: calc(100svh - var(--ground-size) - var(--space-l));
+    padding: var(--space-m);
+    overflow-y: auto;
+    color: var(--fg);
+    font-size: var(--step-s);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    transform: translateY(calc(-100% - var(--space-l)));
+}
+
+/* Beside the monkey where he starts: a phone has no room for both. */
+@media (width >= 640px) {
+    .version-panel {
+        left: var(--version-aside);
+    }
+}

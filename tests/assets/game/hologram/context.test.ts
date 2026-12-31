@@ -51,6 +51,15 @@ it('asks for a context that a graphics card draws, and says nothing', () => {
     expect(loseContext).not.toHaveBeenCalled();
 });
 
+it('takes one that the processor draws when the visitor asked for it', () => {
+    answers = [gl];
+
+    expect(openContext(document.createElement('canvas'), true)).toBe(gl);
+    expect(asked[0]?.[2]).toMatchObject({
+        failIfMajorPerformanceCaveat: false,
+    });
+});
+
 it('has none without a graphics card, says so, and keeps no context', () => {
     answers = [null, gl];
     const canvas = document.createElement('canvas');

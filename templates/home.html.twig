@@ -35,6 +35,8 @@
         <a href="{{ path('legal') }}" data-out-of-play>{{ 'legal.link'|trans }}</a>
     </footer>
 
+    {{ include('partials/version.html.twig') }}
+
     {# The visitor's remote. Outside the game's root, which shakes. #}
     <aside
         class="dock"

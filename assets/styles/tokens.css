@@ -142,6 +142,7 @@
     /* The road: under the line he walks on, behind it, and its paint. */
     --ground-size: 104px;
     --road-depth: 22px;
+    --version-low: calc(var(--ground-size) - 27px);
     --paint: 5px;
 
     /* The tools on it: how high, their signs and the room around them. */
@@ -198,6 +199,10 @@
     --legal-side: max(12px, 1.2vw);
     --monkey-width: 56px;
     --monkey-height: 72px;
+
+    /* From the words on the version of the page to the right of the monkey where he starts: he grows with
+       the scene behind him, from 72 px high (projection/stature.ts). */
+    --version-aside: max(102px, 48px + 64 * var(--unit));
     --bubble-width: 240px;
     --bomb-size: 48px;
     --cigarette-width: 16px;

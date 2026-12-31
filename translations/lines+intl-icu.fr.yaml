@@ -243,6 +243,12 @@ jet:
     - 'Trop bas. Beaucoup trop bas.'
     - 'Hein ? J’entends plus rien.'
     - 'Y en a qui bossent, en dessous.'
+# Why the page has the still picture of the hologram, once: a device that struggles, a visitor who asked for it,
+# no graphics card, a hologram that didn't start.
+stillSlow: 'Ton navigateur tourne au ralenti. J’ai mis le décor sur pause.'
+stillAsked: 'Noté, version calme. J’ai mis le décor sur pause.'
+stillDrawn: 'Ta carte graphique ne répond pas. J’ai dessiné le décor à la main.'
+stillFailed: 'Le décor animé n’a pas démarré. J’en ai dessiné un à la main.'
 squirrel:
     - 'Un écureuil. En lumière. Et plus soigneux que toi.'
     - 'Lui, au moins, il range derrière lui.'

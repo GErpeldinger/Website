@@ -120,6 +120,16 @@ Where the hologram can't be, its still picture is: the same house, garden, car, 
 
 To compare the two, take a screenshot of each at the same size and hour. In six parts of the page, by day and by night, the mean of each channel is within 2 of 255. The dust in the beam and its grain come from other dice.
 
+### Which version the page is
+
+A visitor who has the still picture is told why, twice, by one cause (`StillCause`): `slow` (the lite tier), `asked` (he chose it), `card` (no graphics card), `webgl` (no WebGL2), `failed` (the hologram's code or a shader).
+
+- **The monkey says it once,** after his first word has been read: "Ton navigateur tourne au ralenti. J’ai mis le décor sur pause." / "Your browser is running slow. I put the set on pause.", with another line for the version asked for, one for a missing graphics card, and one for a hologram that didn't start or lacks WebGL2 (`activities/monkey/stilled.ts`, on `picture.stilled`).
+- **« Version légère » / "Light version" stays on the road,** at the left, under the line he walks on and clear of the tools (`partials/version.html.twig`, `still/notice.ts`). Pressed, it says why in a sentence and what to check. It is a `details` element, so the keyboard and a screen reader have it; Escape or a press elsewhere closes it. On a page 640 px wide or more the reason opens beside the monkey where he starts, clear of him; a phone has no room for both, and it covers him.
+- **"Show everything anyway"** is offered where the browser has WebGL2, which is asked of it when the reason is opened. It is a link to `?version=full`: the full tier without the probe, and the hologram even without a graphics card. The page then says « Version complète » / "Full version", with a link back to `?version=light`, which anyone can use to see the light version on a device that has everything.
+- **Nothing is said** to who has the hologram without asking, reduced motion included, nor when there is no picture at all.
+- **The reason for a missing graphics card shows in Chromium only.** The other browsers don't tell the page that the processor draws in its place: they give the hologram, or no WebGL2 at all.
+
 ## Its limits
 
 - **At rest it draws nothing.** It draws while the picture arrives, its light turns or a blast shakes it, and when the page or a marked text changes size, or the window comes to a sharper or a duller screen. The same frame driver as the game's stops it on a hidden tab.
@@ -148,8 +158,10 @@ To compare the two, take a screenshot of each at the same size and hour. In six 
 - **No panel.** The counters had a gold box on the page, that turned into a panel of light over the house. With its frame it stayed an element of a site laid over the scene, and it hid a third of the house of a phone. Rejected with it: a waiting state so that the box didn't change its look, and two looks of the same size.
 - **A figure shows when it moves, not all the time.** At rest the scene has no number, so the one that comes may be bright. Rejected: digits always on the wire, which are read once and then clutter it.
 - **What is on the line finds its place, and no stylesheet gives it one.** A place for each kind of page left the sizes in between with a figure over the role or the words behind a card. The page is measured instead, and `board.spec.ts` checks fourteen sizes. The page does its part on a phone, whose cards stay high enough for the birds and the figures over the wire. A flat window for which no slide clears the birds keeps them on their own seats, their heads behind a card or the foot of a letter.
-- **A still picture takes its place, not an empty sky.** A page with a blue sky and a road looked unfinished, and nothing said why. The scene was already numbers, so the processor can paint it. It is 34 KB to download, compressed, where the hologram is 41, and nothing more for a visitor who has the hologram.
+- **A still picture takes its place, not an empty sky.** A page with a blue sky and a road looked unfinished, and nothing said why. The scene was already numbers, so the processor can paint it. It is 34 KB to download, compressed, where the hologram is 41, and what a visitor who has the hologram downloads grew by 3 KB, the words on the version of the page included.
 - **Painted in the browser, not a picture on the server.** The scene follows the size of the page, its hour and the place of its text, and the boxes are drawn around the page's own button and link. An image for each would be dozens of files, and wrong at the sizes in between.
+- **The choice of a version is in the address, not in the browser.** The legal notice says that the site keeps nothing there, and it stays true. The price: a visitor who comes back from another page by its link gets the version his device deserves again.
+- **The words on the road are scenery, like the legal notice:** what falls lies over them, and nothing moves them. A banner or a bubble that stays would ask for attention at each visit, for a page that works.
 - **The shaders are repeated in TypeScript.** One source for both would mean a compiler for a dozen functions. The prints of the shaders and the comparison of the two pictures are what holds them together.
 - **On the main thread, in slices, not in a worker.** A worker would leave the page free, but it needs its own copy of the scene and a message for each change of the page, the text or the hour. Slices of 8 ms were enough up to a processor slowed 10 times.
 - **The counts show on the still picture without a jolt,** as under reduced motion: a figure that shows is one element fading in, and the box is the same button. They were left out before, as nothing carried them.

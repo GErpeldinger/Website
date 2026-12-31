@@ -20,6 +20,8 @@ import { Squirrel } from './squirrel/squirrel';
 export interface HologramOptions extends SiteOptions {
     time: TimeOfDay;
     reducedMotion: boolean;
+    // The visitor asked for it, even drawn without a graphics card.
+    anyway?: boolean;
     // The squirrel of the scene stops in sight, there on the page.
     onSquirrel?: (at: Point) => void;
     // Someone is in the scene, coming or going too: it stays away.
@@ -349,7 +351,7 @@ export class Hologram {
 // shaders.
 export const startHologram = (options: HologramOptions): Hologram | Lack => {
     const canvas = document.createElement('canvas');
-    const gl = openContext(canvas);
+    const gl = openContext(canvas, options.anyway);
     if (typeof gl === 'string') {
         return gl;
     }

@@ -6,6 +6,7 @@ import type { Game } from '../game/game';
 import type { LineBook } from '../game/lines/speaker';
 import { browserHas, featuresPresent } from '../game/tier/features';
 import { tierFor } from '../game/tier/tier';
+import { askedIn } from '../game/tier/version';
 
 // The content shows first: the game, and Matter.js with it, load after the first paint.
 const afterFirstPaint = (): Promise<void> =>
@@ -62,17 +63,23 @@ export default class extends Controller {
             return;
         }
         // The chunk's download and evaluation overlap the probe (a slow phone may read as lite
-        // there); the first paint and the fonts' relayout come before it, not in it.
-        const probe = probeFrames(browserEnvironment, faintPixel());
+        // there); the first paint and the fonts' relayout come before it, not in it. A visitor who asked for
+        // a version has it, whatever his device is worth.
+        const asked = askedIn(location.search);
+        const probe = asked
+            ? undefined
+            : probeFrames(browserEnvironment, faintPixel());
         this.#probe = probe;
         // A tab left open across a deploy asks for a chunk that is gone: the page stays as the
         // server rendered it, readable and static.
         const loaded = await import('../game/game').catch(() => undefined);
-        const rhythm = await probe.result;
+        const rhythm = await probe?.result;
         if (!loaded || left()) {
             return;
         }
-        const { tier, reason } = tierFor(rhythm);
+        const measured = tierFor(rhythm);
+        const tier = asked ?? measured.tier;
+        const { reason } = measured;
         if (reason) {
             console.info(reason);
         }

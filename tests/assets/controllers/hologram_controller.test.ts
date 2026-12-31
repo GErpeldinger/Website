@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => {
     return {
         hologram,
         still,
+        hideNotice: vi.fn(),
+        showNotice: vi.fn<(notice: HTMLElement, cause: string) => () => void>(),
         startStill: vi.fn<(options: object) => typeof still | undefined>(),
         startHologram:
             vi.fn<
@@ -48,6 +50,10 @@ vi.mock('../../../assets/game/hologram/hologram', () => ({
 
 vi.mock('../../../assets/game/hologram/still/still', () => ({
     startStill: mocks.startStill,
+}));
+
+vi.mock('../../../assets/game/hologram/still/notice', () => ({
+    showNotice: mocks.showNotice,
 }));
 
 let application: Application | undefined;
@@ -89,13 +95,14 @@ beforeEach(async () => {
     events = new EventBus();
     mocks.startHologram.mockReturnValue(mocks.hologram);
     mocks.startStill.mockReturnValue(mocks.still);
+    mocks.showNotice.mockReturnValue(mocks.hideNotice);
     html.dataset.timeOfDay = 'dusk';
     document.body.innerHTML = `
         <div class="backdrop" data-controller="hologram"
             data-action="game:started@window->hologram#start game:stopped@window->hologram#stop sky:changed@window->hologram#turn board:moved@window->hologram#jolt board:online@window->hologram#gather"></div>
         <div data-ground></div>
         <p data-quiet>Hi</p><h1 data-quiet>Name</h1><p data-clear="9">Rest</p>
-        <section data-projectable><i data-meter></i></section><footer data-meter></footer>`;
+        <section data-projectable><i data-meter></i></section><footer data-meter></footer><aside data-version></aside>`;
     application = Application.start();
     application.register('hologram', HologramController);
     await Promise.resolve();
@@ -105,6 +112,7 @@ afterEach(() => {
     application?.stop();
     document.body.innerHTML = '';
     delete html.dataset.timeOfDay;
+    history.replaceState(null, '', '/');
     vi.restoreAllMocks();
 });
 
@@ -123,6 +131,7 @@ describe('the hologram controller', () => {
             board: select('section'),
             time: 'dusk',
             reducedMotion: false,
+            anyway: false,
             onShown: expect.any(Function) as unknown,
             onSquirrel: expect.any(Function) as unknown,
             occupied: expect.any(Function) as unknown,
@@ -463,5 +472,141 @@ describe('the hologram controller', () => {
         expect(mocks.startStill).toHaveBeenCalledTimes(1);
         say('game:stopped');
         expect(mocks.hologram.stop).not.toHaveBeenCalled();
+    });
+});
+
+describe('what the page says of its version', () => {
+    const stilled = vi.fn();
+    const visit = async (search: string, tier?: string): Promise<void> => {
+        history.replaceState(null, '', `/${search}`);
+        events.on('picture.stilled', stilled);
+        play(tier);
+        await settle();
+        await settle();
+    };
+    const said = (): unknown[] =>
+        mocks.showNotice.mock.calls.map(([notice, cause]) => [notice, cause]);
+
+    it.each<[string, string, string, () => void]>([
+        ['slow', '', 'lite', (): void => undefined],
+        ['asked', '?version=light', 'lite', (): void => undefined],
+        [
+            'card',
+            '',
+            'full',
+            (): void => {
+                mocks.startHologram.mockReturnValue('card');
+            },
+        ],
+        [
+            'webgl',
+            '?version=full',
+            'full',
+            (): void => {
+                mocks.startHologram.mockReturnValue('webgl');
+            },
+        ],
+        [
+            'failed',
+            '',
+            'full',
+            (): void => {
+                vi.spyOn(console, 'warn').mockReturnValue();
+                mocks.startHologram.mockImplementation(() => {
+                    throw new Error('A shader');
+                });
+            },
+        ],
+    ])(
+        'tells the monkey and the visitor why the picture is still (%s)',
+        async (cause, search, tier, prepare) => {
+            prepare();
+            await visit(search, tier);
+            expect(mocks.startStill).toHaveBeenCalledTimes(1);
+            expect(stilled).toHaveBeenCalledExactlyOnceWith(
+                { cause },
+                expect.anything(),
+            );
+            expect(said()).toEqual([[select('[data-version]'), cause]]);
+        },
+    );
+
+    it('says nothing to who has the hologram, less motion or not', async () => {
+        vi.spyOn(window, 'matchMedia').mockReturnValue({
+            matches: true,
+        } as MediaQueryList);
+        await visit('');
+        expect(stilled).not.toHaveBeenCalled();
+        expect(mocks.showNotice).not.toHaveBeenCalled();
+    });
+
+    it('has a way back for who asked for everything', async () => {
+        await visit('?version=full');
+        expect(mocks.startHologram).toHaveBeenCalledWith(
+            expect.objectContaining({ anyway: true }),
+        );
+        expect(stilled).not.toHaveBeenCalled();
+        expect(said()).toEqual([[select('[data-version]'), 'chosen']]);
+    });
+
+    it.each<[string, string, string, () => void]>([
+        ['for a weak device', '', 'lite', (): void => undefined],
+        [
+            'when he asked for less',
+            '?version=light',
+            'lite',
+            (): void => undefined,
+        ],
+        [
+            'when he asked for everything and the browser can’t',
+            '?version=full',
+            'full',
+            (): void => {
+                mocks.startHologram.mockReturnValue('webgl');
+            },
+        ],
+        [
+            'when he asked for everything and both failed',
+            '?version=full',
+            'full',
+            (): void => {
+                vi.spyOn(console, 'warn').mockReturnValue();
+                const fail = (): never => {
+                    throw new Error('Gone');
+                };
+                mocks.startHologram.mockImplementation(fail);
+                mocks.startStill.mockImplementation(fail);
+            },
+        ],
+    ])(
+        'says nothing when there is no picture at all, %s',
+        async (_when, search, tier, prepare) => {
+            mocks.startStill.mockReturnValue(undefined);
+            prepare();
+            await visit(search, tier);
+            expect(mocks.startStill).toHaveBeenCalledTimes(1);
+            expect(stilled).not.toHaveBeenCalled();
+            expect(mocks.showNotice).not.toHaveBeenCalled();
+        },
+    );
+
+    it('goes with the game', async () => {
+        await visit('', 'lite');
+        expect(mocks.hideNotice).not.toHaveBeenCalled();
+        say('game:stopped');
+        expect(mocks.hideNotice).toHaveBeenCalledTimes(1);
+    });
+
+    it('says nothing once the game stopped, nor on a page without the place for it', async () => {
+        events.on('picture.stilled', () => {
+            say('game:stopped');
+        });
+        await visit('', 'lite');
+        expect(mocks.showNotice).not.toHaveBeenCalled();
+
+        select('[data-version]').remove();
+        events = new EventBus();
+        await visit('', 'lite');
+        expect(mocks.showNotice).not.toHaveBeenCalled();
     });
 });

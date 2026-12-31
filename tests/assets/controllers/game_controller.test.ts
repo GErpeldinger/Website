@@ -417,6 +417,26 @@ describe('the frame-rate probe', () => {
         });
     });
 
+    it.each([
+        ['?version=light', 'lite', 60],
+        ['?version=full', 'full', 5],
+    ])('is not asked when the address says %s', async (search, tier, fps) => {
+        mocks.rhythm.value = { fps, steady: 0.5 };
+        const info = vi.spyOn(console, 'info').mockReturnValue();
+        history.replaceState(null, '', `/${search}`);
+        onTestFinished(() => {
+            history.replaceState(null, '', '/');
+        });
+        await connect();
+        await arrive();
+        expect(mocks.probe).not.toHaveBeenCalled();
+        expect(mocks.startGame).toHaveBeenCalledWith(expect.anything(), {
+            lines: {},
+            tier,
+        });
+        expect(info).not.toHaveBeenCalled();
+    });
+
     it('waits for the probe before starting the game', async () => {
         let finish: (rhythm: Rhythm) => void = () => undefined;
         mocks.probe.mockImplementationOnce(() => ({

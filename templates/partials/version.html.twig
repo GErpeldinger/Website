@@ -1,0 +1,24 @@
+{# Which version of the page this is, when it isn't the one everybody has: hidden until the page knows
+   (assets/game/hologram/still/notice.ts), which then shows what is for its cause, among `data-for`. #}
+<aside class="version" aria-label="{{ 'version.label'|trans }}" data-version data-out-of-play hidden>
+    <details>
+        <summary>
+            <span data-for="slow asked card webgl failed">{{ 'version.light'|trans }}</span>
+            <span data-for="chosen">{{ 'version.full'|trans }}</span>
+        </summary>
+        <div class="version-panel">
+            <p data-for="slow">{{ 'version.slow'|trans }}</p>
+            <p data-for="slow">{{ 'version.slow_check'|trans }}</p>
+            <p data-for="asked">{{ 'version.asked'|trans }}</p>
+            <p data-for="card">{{ 'version.card'|trans }}</p>
+            <p data-for="card">{{ 'version.card_check'|trans }}</p>
+            <p data-for="webgl">{{ 'version.webgl'|trans }}</p>
+            <p data-for="webgl">{{ 'version.webgl_check'|trans }}</p>
+            <p data-for="failed">{{ 'version.failed'|trans }}</p>
+            <p data-for="failed">{{ 'version.failed_check'|trans }}</p>
+            <p data-for="chosen">{{ 'version.chosen'|trans }}</p>
+            <p data-show-all hidden><a class="pill" href="{{ path('home', {version: 'full'}) }}">{{ 'version.show'|trans }}</a></p>
+            <p data-for="chosen"><a class="pill" href="{{ path('home', {version: 'light'}) }}">{{ 'version.back'|trans }}</a></p>
+        </div>
+    </details>
+</aside>

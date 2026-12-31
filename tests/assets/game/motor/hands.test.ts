@@ -58,6 +58,190 @@ describe('what he holds', () => {
     });
 });
 
+describe('what his hands are on', () => {
+    const hows = ({ last }: Harness): (string | undefined)[] =>
+        (last().loads ?? []).map(({ how }) => how);
+
+    it('is what he holds, where it is in that frame', () => {
+        const harness = carrying();
+        harness.frame(40);
+
+        const [load, ...others] = harness.last().loads ?? [];
+        expect(others).toEqual([]);
+        expect(load).toMatchObject({ width: 100, height: 40, how: 'holds' });
+        expect(load?.x).toBeCloseTo(0, 0);
+        expect(load?.y).toBeCloseTo(-52, 0);
+    });
+
+    it('is the piece he goes for once he is near, then has, then holds', () => {
+        const harness = setup({ specs: pieces, loose: [1] });
+        const { outcomes } = harness.ask({ type: 'carry', piece: 1 });
+        const seen: string[] = [];
+        let from = 0;
+        harness.until(() => {
+            const [how = 'none'] = hows(harness);
+            if (seen.at(-1) !== how) {
+                seen.push(how);
+                if (how === 'takes') {
+                    from = harness.at(1).x - harness.monkey.position.x;
+                }
+            }
+            return outcomes.length > 0;
+        });
+        harness.frame(20);
+
+        expect([...seen, ...hows(harness)]).toEqual([
+            'none',
+            'takes',
+            'moves',
+            'holds',
+        ]);
+        // Their edges are 26 px apart: half of 100 and of 40, and that.
+        expect(from).toBeLessThanOrEqual(96);
+        expect(from).toBeGreaterThan(88);
+    });
+
+    it('is what he let go of, for a quarter of a second', () => {
+        const { harness, outcomes } = throwing(560);
+        const gone: (number | undefined)[] = [];
+        harness.until(() => outcomes.length > 0);
+        harness.until(() => {
+            gone.push(harness.last().loads?.[0]?.gone);
+            return harness.last().loads === undefined;
+        }, 60);
+
+        const told = gone.filter((part) => part !== undefined);
+        expect(told.length).toBeGreaterThanOrEqual(14);
+        expect(told.length).toBeLessThanOrEqual(16);
+        expect(told).toEqual(told.toSorted((a, b) => a - b));
+        expect(told[0]).toBeLessThan(0.1);
+        expect(told.at(-1)).toBeGreaterThan(0.9);
+        expect(told.at(-1)).toBeLessThan(1);
+    });
+
+    it('keeps the page awake until his hands are down, and no longer', () => {
+        const { harness, outcomes } = throwing(560);
+        harness.until(() => outcomes.length > 0);
+        expect(outcomes).toEqual(['done']);
+        expect(harness.motor.busy).toBe(true);
+
+        harness.until(() => !harness.motor.busy, 20);
+
+        expect(harness.motor.busy).toBe(false);
+        expect(harness.last().loads).toBeUndefined();
+    });
+
+    it('keeps it awake for one frame after what he goes for or moves', () => {
+        const { world, monkey } = carrying();
+        const hands = new Hands(
+            () => world,
+            () => monkey,
+        );
+        expect(hands.settling).toBe(false);
+        const settling = (): boolean[] =>
+            [STEP, STEP].map((elapsed) => {
+                hands.follow(elapsed);
+                return hands.settling;
+            });
+
+        hands.aim(1);
+        expect(settling()).toEqual([true, false]);
+        hands.hold(1, { x: 0, y: -60 }, 0);
+        expect(settling()).toEqual([true, false]);
+    });
+
+    it('is over at the end of that time', () => {
+        const { world, monkey } = carrying();
+        const hands = new Hands(
+            () => world,
+            () => monkey,
+        );
+        world.restore(2);
+        const sent = (after: number): number => {
+            hands.follow(after);
+            return hands.grasped.length;
+        };
+        world.letGo(1);
+        hands.take(1);
+        hands.free(1);
+
+        expect(sent(259)).toBe(1);
+        expect(sent(1)).toBe(0);
+    });
+
+    it('is nothing for what he drops, or sends without having had it', () => {
+        const harness = carrying();
+        harness.ask({ type: 'drop' });
+        harness.frame();
+        expect(harness.last().loads).toBeUndefined();
+
+        const hands = new Hands(
+            () => harness.world,
+            () => harness.monkey,
+        );
+        hands.free(1);
+        hands.follow(STEP);
+        expect(hands.grasped).toEqual([]);
+    });
+
+    it('is the one he moves, then the lowest of those he has', () => {
+        const harness = setup({ specs: row, loose: [1, 2, 3] });
+        const hands = new Hands(
+            () => harness.world,
+            () => harness.monkey,
+        );
+        const told = (): unknown =>
+            hands.grasped.map(({ id, how }) => [id, how]);
+        for (const id of [1, 2]) {
+            hands.take(id);
+        }
+
+        hands.follow(STEP);
+        expect(told()).toEqual([[1, 'holds']]);
+
+        hands.hold(2, { x: 0, y: -60 }, 0);
+        // It is told once the frame is over, and for that frame.
+        expect(told()).toEqual([[1, 'holds']]);
+        hands.follow(STEP);
+        expect(told()).toEqual([
+            [2, 'moves'],
+            [1, 'holds'],
+        ]);
+        hands.follow(STEP);
+        expect(told()).toEqual([[1, 'holds']]);
+
+        hands.hold(1, { x: 0, y: -52 }, 0);
+        hands.hold(2, { x: 0, y: -60 }, 0);
+        hands.aim(3);
+        hands.follow(STEP);
+        // What is on its way up has a hand before the next one.
+        expect(told()).toEqual([
+            [2, 'moves'],
+            [1, 'moves'],
+        ]);
+        hands.aim(3);
+        hands.follow(STEP);
+        expect(told()).toEqual([
+            [3, 'takes'],
+            [1, 'holds'],
+        ]);
+
+        // He has it already.
+        hands.hold(1, { x: 0, y: -52 }, 0);
+        hands.aim(1);
+        hands.follow(STEP);
+        expect(told()).toEqual([[1, 'moves']]);
+
+        hands.hold(1, { x: 0, y: -52 }, 0);
+        hands.hold(2, { x: 0, y: -60 }, 0);
+        hands.follow(STEP);
+        expect(told()).toEqual([
+            [2, 'moves'],
+            [1, 'moves'],
+        ]);
+    });
+});
+
 describe('planting what he holds in a side of the page', () => {
     it('is done at once: it leaves his hands for that side', () => {
         for (const [side, near] of [

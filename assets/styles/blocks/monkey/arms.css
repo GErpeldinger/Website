@@ -98,7 +98,7 @@
         /* Far from him, his shoulder goes along, then the cloth gives. */
         --limb-slide: clamp(0, calc((var(--limb-far) - 20) * 0.3), 6);
         --limb-reach: calc(var(--limb-far) - var(--limb-slide));
-        --limb-long: max(1, var(--limb-reach) / 20.4);
+        --limb-long: max(1, var(--limb-reach) / var(--straight, 20.4));
         --limb-slim: clamp(0.86, calc(1.2 - 0.2 * var(--limb-long)), 1);
 
         /* The two bones, 10 and 10.6 long, and that way make a triangle. */
@@ -389,6 +389,47 @@
         }
     }
 
+    /* On what he carries, and open towards what he goes for or has let go of. */
+    .monkey .arm[data-hand] .hand {
+        :is(.rest, .hold, .open, .corner, .cig-hand) {
+            display: none;
+        }
+
+        .grip {
+            display: block;
+        }
+    }
+
+    .monkey .arm[data-hand='opens'] .hand {
+        .grip {
+            display: none;
+        }
+
+        .open {
+            display: block;
+        }
+    }
+
+    /* Over his head, the whole arm is in front of it, from the shoulder. The cloth gives sooner, for his elbow to
+       come out of the side, and never over his mouth. */
+    .monkey .arm[data-level='over'] {
+        --straight: 17;
+        --bend: -1;
+
+        .front & .sleeve {
+            transform: translateY(
+                    calc(
+                        -6.4px * var(--limb-long) - 2px * var(--limb-slide) -
+                            1px
+                    )
+                )
+                scale(
+                    var(--limb-slim),
+                    calc(2 * var(--limb-long) + var(--limb-slide) / 3.2 + 0.16)
+                );
+        }
+    }
+
     /* His shoulders come down and out to the ends of the row. */
     .monkey[data-pose='play'] .arm {
         --slump: 3;
@@ -558,7 +599,8 @@
             [data-pose='slip'],
             [data-pose='swat']
         )
-        .arm,
+        .arm:not([data-level='low'], [data-level='over']),
+    .monkey:not([data-pose='shin']) .arm[data-level='high'],
     .monkey[data-pose='frame'] .arm-r {
         .front
             &

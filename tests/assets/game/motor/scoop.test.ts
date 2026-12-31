@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import type { MonkeyRequest } from '../../../../assets/game/ports/monkey';
 import {
+    put,
     row,
     setup,
     solid,
@@ -50,6 +51,37 @@ describe('scooping pieces up', () => {
         expect(harness.monkey.position.x - x).toBeGreaterThan(25);
         expect(heights(harness)[0]).toBeGreaterThan(0);
         expect(heights(harness)[0]).toBeLessThan(52);
+    });
+
+    it('holds out a hand to the next one as he comes near it', () => {
+        const harness = scene();
+        harness.ask(scoop);
+        const ahead: number[] = [];
+        harness.until(() => {
+            if (harness.last().loads?.[0]?.how === 'takes') {
+                ahead.push(harness.at(1).x - harness.monkey.position.x);
+            }
+            return harness.motor.carrying.length > 0;
+        });
+
+        // From 30 px, where he takes it, to 26 further.
+        expect(ahead[0]).toBeLessThanOrEqual(56);
+        expect(ahead[0]).toBeGreaterThan(46);
+        expect(ahead.at(-1)).toBeLessThan(40);
+    });
+
+    it('holds it out from there to the pixel', () => {
+        const from = (gap: number): string | undefined => {
+            const harness = scene();
+            const { y } = harness.monkey.position;
+            put(harness.monkey, { x: harness.at(1).x - gap, y });
+            harness.ask(scoop);
+            harness.motor.step(0);
+            return harness.last().loads?.[0]?.how;
+        };
+
+        expect(from(56)).toBe('takes');
+        expect(from(56.1)).toBeUndefined();
     });
 
     it('runs through the loose pieces', () => {
@@ -129,6 +161,9 @@ it('is from twice as far when he is twice as big, up to over his head', () => {
     until(() => motor.carrying.length > 0);
     expect(x - monkey.position.x).toBeLessThanOrEqual(60);
     expect(x - monkey.position.x).toBeGreaterThan(46);
+    // He held out his hand 26 of his own px before that.
+    const from = harness.shown.findIndex(({ loads }) => loads);
+    expect(harness.shown[from]?.loads?.[0]?.x).toBeGreaterThan(50);
     until(() => outcomes.length > 0);
     expect(heights(harness)[0]).toBe(104);
 });

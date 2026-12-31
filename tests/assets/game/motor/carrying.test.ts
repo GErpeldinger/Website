@@ -10,6 +10,7 @@ import {
     lay,
     lifting,
     pieces,
+    put,
     setup,
     spec,
     throwing,
@@ -48,6 +49,33 @@ describe('carrying a piece', () => {
             const gap = way * (before - harness.monkey.position.x);
             expect(gap).toBeGreaterThanOrEqual(60);
             expect(gap).toBeLessThanOrEqual(80);
+        },
+    );
+
+    it.each([1, 2])(
+        'holds out a hand to it from 26 of his own px of it, at %i times his size',
+        (scale) => {
+            const at = (gap: number): string | undefined => {
+                const harness = setup({
+                    specs: scale === 2 ? twice(pieces) : pieces,
+                    ...(scale === 2 && { bounds: TWICE }),
+                    loose: [1],
+                });
+                const piece = harness.world.piece(1);
+                put(harness.monkey, {
+                    x:
+                        harness.at(1).x -
+                        ((piece?.width ?? 0) + 40 * scale) / 2 -
+                        gap * scale,
+                    y: harness.monkey.position.y,
+                });
+                harness.ask({ type: 'carry', piece: 1 });
+                harness.motor.step(0);
+                return harness.last().loads?.[0]?.how;
+            };
+
+            expect(at(26)).toBe('takes');
+            expect(at(26.1)).toBeUndefined();
         },
     );
 
@@ -282,6 +310,8 @@ describe('putting a piece back', () => {
         ]);
         harness.frame();
         expect(harness.last().pose).toBe('stand');
+        // His hands come down.
+        harness.frame(20);
         expect(harness.motor.busy).toBe(false);
     });
 

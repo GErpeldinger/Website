@@ -285,6 +285,8 @@ describe('a piece the monkey takes', () => {
             width: 100,
             height: 40,
             uprightHeight: 40,
+            uprightWidth: 100,
+            ink: undefined,
             pinned: true,
             taken: false,
             held: false,

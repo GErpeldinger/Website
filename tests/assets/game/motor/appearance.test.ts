@@ -1,5 +1,6 @@
 import { Body } from 'matter-js';
 import { describe, expect, it } from 'vitest';
+import type { Appearance } from '../../../../assets/game/look/look';
 import { appearanceIn } from '../../../../assets/game/motor/appearance';
 import { MONKEY } from '../../../../assets/game/physics/world';
 import { carrying, pieces, put, setup, spec } from './motor_fixture';
@@ -140,7 +141,7 @@ describe('a pose that keeps both his hands busy', () => {
 });
 
 describe('where his hand holds the page', () => {
-    it('is told from his middle, turned as he is, and only while he holds it', () => {
+    it('is told from his middle, turned as he is, and only while the visitor pulls him from it', () => {
         const { world, monkey, last, frame, until } = setup({
             specs: [spec(1, 500, 300)],
         });
@@ -150,7 +151,11 @@ describe('where his hand holds the page', () => {
         world.hangFor(60_000);
         until(() => world.hang === 'hanging');
         frame(4);
+        // By himself, he has both hands on it: the pose says where.
+        expect(last()).toMatchObject({ pose: 'hang', held: false });
+        expect(last().reach).toBeUndefined();
         const { x, y } = monkey.position;
+        world.grab(MONKEY, { x, y });
         for (const [angle, reach] of [
             [0, { x: 500 - x, y: 280 - y }],
             [Math.PI / 2, { x: 280 - y, y: x - 500 }],
@@ -242,33 +247,35 @@ describe('seated on the edge of a piece', () => {
     });
 });
 
-describe('how far under his body he is drawn', () => {
-    type Situation = Parameters<typeof appearanceIn>[0];
-    const body: Situation['body'] = {
-        flying: false,
-        hanging: false,
-        grounded: true,
-        onFloor: false,
-        tumbling: false,
-        heading: 0,
-        away: false,
-        position: { x: 300, y: 400 },
-        angle: 0,
-        scale: 1,
-    };
-    const situation: Situation = {
-        stance: { pose: 'stand', mood: 'calm', facing: 'right', pace: 'walk' },
-        overlay: {},
-        body,
-        outing: { limbs: undefined, pose: undefined, walking: false },
-        held: false,
-        carrying: false,
-        cigarette: 'lit',
-        hold: undefined,
-        climbing: undefined,
-        sink: () => 12,
-    };
+type Situation = Parameters<typeof appearanceIn>[0];
+const body: Situation['body'] = {
+    flying: false,
+    hanging: false,
+    grounded: true,
+    onFloor: false,
+    tumbling: false,
+    heading: 0,
+    away: false,
+    position: { x: 300, y: 400 },
+    angle: 0,
+    scale: 1,
+};
+const situation: Situation = {
+    stance: { pose: 'stand', mood: 'calm', facing: 'right', pace: 'walk' },
+    overlay: {},
+    body,
+    outing: { limbs: undefined, pose: undefined, walking: false },
+    held: false,
+    carrying: false,
+    grasped: [],
+    cigarette: 'lit',
+    dropped: undefined,
+    hold: undefined,
+    climbing: undefined,
+    sink: () => 12,
+};
 
+describe('how far under his body he is drawn', () => {
     it('is as what he stands on up there, in every other case not at all', () => {
         expect(appearanceIn(situation).sink).toBe(12);
         for (const over of [
@@ -305,6 +312,7 @@ describe('how far under his body he is drawn', () => {
         const big = {
             ...situation,
             body: { ...body, scale: 2 },
+            held: true,
             hold: { x: 340, y: 300 },
         };
         expect(appearanceIn(big).reach).toEqual({ x: 20, y: -50 });
@@ -316,5 +324,193 @@ describe('how far under his body he is drawn', () => {
             } as unknown as NonNullable<Situation['climbing']>,
         });
         expect(limbs?.hands[0]).toEqual({ x: 10, y: -30 });
+    });
+});
+
+describe('what his hands are on', () => {
+    const piece: Situation['grasped'][number]['piece'] = {
+        position: { x: 310, y: 350 },
+        angle: 0,
+        home: { x: 0, y: 0 },
+        width: 40,
+        height: 60,
+        uprightWidth: 40,
+        uprightHeight: 60,
+        ink: undefined,
+        pinned: false,
+        taken: true,
+        held: false,
+    };
+    const onFloor = { ...body, onFloor: true };
+    const loads = (over: Partial<Situation>): Appearance['loads'] =>
+        appearanceIn({ ...situation, body: onFloor, ...over }).loads;
+    const holds = [{ id: 1, piece, how: 'holds' }] as const;
+
+    it('is told from his middle, in his own px, turned as he is', () => {
+        expect(loads({ grasped: holds })).toEqual([
+            { x: 10, y: -50, width: 40, height: 60, angle: 0, how: 'holds' },
+        ]);
+        expect(
+            loads({ grasped: holds, body: { ...onFloor, scale: 2 } }),
+        ).toEqual([
+            { x: 5, y: -25, width: 20, height: 30, angle: 0, how: 'holds' },
+        ]);
+        const [load] =
+            loads({
+                grasped: [
+                    { id: 1, piece: { ...piece, angle: 1 }, how: 'moves' },
+                ],
+                body: { ...onFloor, angle: Math.PI / 2 },
+            }) ?? [];
+        expect(load).toEqual({
+            x: expect.closeTo(-50) as number,
+            y: expect.closeTo(-10) as number,
+            width: 40,
+            height: 60,
+            angle: 1 - Math.PI / 2,
+            how: 'moves',
+        });
+    });
+
+    it('is not told as he flies: that pose turns him over', () => {
+        expect(
+            loads({ grasped: holds, body: { ...onFloor, flying: true } }),
+        ).toBeUndefined();
+        expect(
+            loads({
+                dropped: { x: 320, y: 420 },
+                cigarette: 'lying',
+                body: { ...onFloor, flying: true },
+            }),
+        ).toBeUndefined();
+    });
+
+    it('is the ink of a letter, not its box', () => {
+        const inked = {
+            ...piece,
+            ink: { top: -10, bottom: 20, left: -18, right: 8 },
+        };
+        expect(
+            loads({ grasped: [{ id: 1, piece: inked, how: 'holds' }] }),
+        ).toEqual([
+            { x: 5, y: -45, width: 26, height: 30, angle: 0, how: 'holds' },
+        ]);
+
+        // On its side, clockwise: what was under its middle is on the left of it.
+        const [turnedOver] =
+            loads({
+                grasped: [
+                    {
+                        id: 1,
+                        piece: { ...inked, angle: Math.PI / 2 },
+                        how: 'holds',
+                    },
+                ],
+            }) ?? [];
+        expect(turnedOver?.x).toBeCloseTo(5);
+        expect(turnedOver?.y).toBeCloseTo(-55);
+
+        // The sides of a text of several lines are not measured.
+        expect(
+            loads({
+                grasped: [
+                    {
+                        id: 1,
+                        piece: { ...piece, ink: { top: -10, bottom: 20 } },
+                        how: 'holds',
+                    },
+                ],
+            }),
+        ).toEqual([
+            { x: 10, y: -45, width: 40, height: 30, angle: 0, how: 'holds' },
+        ]);
+    });
+
+    it('is as far above him when he is drawn lower than his body', () => {
+        expect(
+            appearanceIn({ ...situation, grasped: holds }).loads?.[0]?.y,
+        ).toBe(-62);
+    });
+
+    // As far as the Look brings him down on an edge or behind his cards.
+    it.each([
+        ['perch', 11],
+        ['play', 14],
+        ['stand', 0],
+    ] as const)(
+        'is as far above him as he is brought down to "%s"',
+        (pose, down) => {
+            const stance = { ...situation.stance, pose };
+            const dropped = { x: 310, y: 430 };
+
+            expect(
+                appearanceIn({ ...situation, stance, grasped: holds })
+                    .loads?.[0]?.y,
+            ).toBe(-62 - down);
+            const near = appearanceIn({ ...situation, stance, dropped });
+            expect(near.loads?.[0]?.y).toBe(
+                pose === 'play' ? undefined : 18 - down,
+            );
+        },
+    );
+
+    it('says how long ago he let it go', () => {
+        const sent = { id: 1, piece, how: 'sends', gone: 0.5 } as const;
+
+        expect(loads({ grasped: [sent] })?.[0]).toMatchObject({ gone: 0.5 });
+        expect(loads({ grasped: holds })?.[0]).not.toHaveProperty('gone');
+        // The pose that sends it has the gesture in it.
+        const kick = { ...situation.stance, pose: 'kick' } as const;
+        expect(loads({ grasped: [sent], stance: kick })).toBeUndefined();
+        expect(
+            loads({ grasped: [{ ...sent, how: 'takes' }], stance: kick }),
+        ).toBeUndefined();
+        expect(loads({ grasped: holds, stance: kick })).toHaveLength(1);
+        expect(
+            loads({ grasped: [{ ...sent, how: 'moves' }], stance: kick }),
+        ).toHaveLength(1);
+    });
+
+    it('is the page and nothing else as he hangs or climbs', () => {
+        expect(
+            loads({ grasped: holds, body: { ...onFloor, hanging: true } }),
+        ).toBeUndefined();
+        const at = { x: 310, y: 350 };
+        expect(
+            loads({
+                grasped: holds,
+                climbing: {
+                    pose: 'climb',
+                    posture: { sink: 5, hands: [at, at], feet: [at, at] },
+                } as unknown as NonNullable<Situation['climbing']>,
+            }),
+        ).toBeUndefined();
+    });
+
+    it('is his cigarette once it is near enough to be picked up', () => {
+        const dropped = { x: 333, y: 430 };
+
+        expect(loads({ dropped })).toEqual([
+            { x: 33, y: 30, width: 0, height: 0, angle: 0, how: 'takes' },
+        ]);
+        expect(loads({ dropped: { x: 267, y: 430 } })).toHaveLength(1);
+        expect(loads({ dropped: { x: 334, y: 430 } })).toBeUndefined();
+        expect(loads({ dropped: { x: 266, y: 430 } })).toBeUndefined();
+        expect(appearanceIn({ ...situation, dropped }).loads?.[0]?.y).toBe(18);
+        // He does not hold out a hand to it as he flies over it, nor from the hologram's garden.
+        for (const over of [{ tumbling: true }, { away: true }]) {
+            expect(
+                loads({ dropped, body: { ...onFloor, ...over } }),
+            ).toBeUndefined();
+        }
+        // He has his hands full, or his pose is over everything.
+        expect(loads({ dropped, grasped: holds })).toHaveLength(1);
+        expect(loads({ dropped, grasped: holds })?.[0]?.how).toBe('holds');
+        expect(
+            loads({
+                dropped,
+                stance: { ...situation.stance, pose: 'dust' },
+            }),
+        ).toBeUndefined();
     });
 });

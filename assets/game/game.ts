@@ -233,11 +233,12 @@ export const startGame = (root: HTMLElement, options: GameOptions): Game => {
         environment: options.frameEnvironment,
         onFrame: (elapsed): void => {
             scene.world.step(elapsed);
-            writePlacements(scene.measured.elements, scene.world.placements());
             bombs.step(scene.world.bombs());
             lostCigarette.step(scene.world.cigarette(), scene.monkey.scale);
             tornado.step(scene.world.tornado());
             monkey.step(elapsed);
+            // After him: what he carries goes with him, not a frame later.
+            writePlacements(scene.measured.elements, scene.world.placements());
             shake.step(elapsed);
         },
         idle: (): boolean =>

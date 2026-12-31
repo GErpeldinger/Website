@@ -132,12 +132,12 @@
         }
     }
 
-    /* The cigarette is in his mouth, and in his hand while he talks, tumbles or whistles. */
+    /* The cigarette is in his mouth, and in his hand while he talks, tumbles or whistles, if that one is free. */
     .monkey:is(
-        [data-pose='talk'],
-        [data-pose='tumble'],
-        [data-pose='whistle']
-    ) {
+            [data-pose='talk'],
+            [data-pose='tumble'],
+            [data-pose='whistle']
+        ):where(:not([data-busy])) {
         :is(.cig, .cig-smoke) {
             display: none;
         }

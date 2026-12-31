@@ -98,6 +98,7 @@
             ):where(
                 :not(
                     [data-ducking],
+                    [data-busy],
                     [data-cigarette='lost'],
                     [data-mood='burnt']
                 )
@@ -364,13 +365,13 @@
                 animation: monkey-roll 260ms ease-in-out infinite;
             }
 
-            .arm {
+            .arm:not([data-hand]) {
                 --limb-shoulder: 0deg;
 
                 animation: monkey-swing 260ms ease-in-out infinite;
             }
 
-            .arm-l {
+            .arm-l:not([data-hand]) {
                 --limb-elbow: 19deg;
                 --from: -17deg;
                 --to: -10deg;
@@ -378,7 +379,7 @@
                 --shut: 11deg;
             }
 
-            .arm-r {
+            .arm-r:not([data-hand]) {
                 --limb-elbow: -40deg;
                 --from: -14deg;
                 --to: -5deg;
@@ -416,11 +417,11 @@
                 animation: monkey-run-pose 0.32s ease-in-out infinite;
             }
 
-            .arm {
+            .arm:not([data-hand]) {
                 animation-duration: 0.32s;
             }
 
-            .arm-l {
+            .arm-l:not([data-hand]) {
                 --limb-elbow: 56deg;
                 --from: -46deg;
                 --to: -18deg;
@@ -428,7 +429,7 @@
                 --shut: 12deg;
             }
 
-            .arm-r {
+            .arm-r:not([data-hand]) {
                 --limb-elbow: -72deg;
                 --from: -34deg;
                 --to: 8deg;
@@ -438,7 +439,7 @@
         }
 
         /* Behind him, down to the elbow and no more: what is under it is the part that turns there. */
-        .monkey[data-walking][data-pose='stand'] .behind .arm {
+        .monkey[data-walking][data-pose='stand'] .behind .arm:not([data-hand]) {
             --under: 0;
             --open: 0deg;
             --shut: 0deg;
@@ -446,7 +447,7 @@
 
         .monkey[data-walking][data-pose='stand']
             .front
-            .arm
+            .arm:not([data-hand])
             > .upper
             > .sleeve {
             display: none;
@@ -477,6 +478,12 @@
             .smoulder .puff:nth-child(3) {
                 animation-delay: 1.6s;
             }
+        }
+
+        /* His hands go with what they are on, whatever he does. */
+        .monkey[data-pose] .arm[data-hand] {
+            transition: none;
+            animation: none;
         }
     }
 

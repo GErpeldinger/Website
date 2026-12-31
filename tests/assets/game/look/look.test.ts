@@ -69,6 +69,117 @@ describe('his hands on the row of cards', () => {
     });
 });
 
+describe('his hands on what he carries', () => {
+    const load = {
+        x: 0,
+        y: -52,
+        width: 30,
+        height: 40,
+        angle: 0,
+        how: 'holds',
+    } as const;
+    // What each drawing of an arm says of its hand.
+    const hands = ({ element }: Look, side: string): (string | undefined)[] =>
+        [...element.querySelectorAll<SVGElement>(side)].flatMap(
+            ({ dataset }) => [dataset.hand, dataset.level],
+        );
+
+    it('are where it is, whichever way he faces', () => {
+        const { look } = mount();
+
+        look.show({ ...calm, pose: 'carry', loads: [load] });
+        expect(palms(look)).toEqual(['15.5 -12.0', '15.5 -12.0']);
+
+        const low = { ...load, x: 40, y: 20, how: 'moves' } as const;
+        look.show({ ...calm, loads: [low] });
+        expect(palms(look)).toEqual(['19.6 62.0', '25.0 43.4']);
+        look.show({ ...calm, facing: 'left', loads: [low] });
+        expect(palms(look)).toEqual(['25.0 43.4', '19.6 62.0']);
+    });
+
+    it('say what they do and which side of his head they go, until he has nothing', () => {
+        const { look } = mount();
+        const high = ['holds', 'high', 'holds', 'high'];
+        look.show({ ...calm, loads: [load] });
+        expect(hands(look, '.arm-l')).toEqual(high);
+        expect(hands(look, '.arm-r')).toEqual(high);
+
+        look.show({
+            ...calm,
+            loads: [
+                { ...load, x: 40, y: 0, width: 0, height: 0, how: 'takes' },
+            ],
+        });
+        expect(hands(look, '.arm-l')).toEqual(Array(4).fill(undefined));
+        // Exactly as high as his shoulders' top: its arm stays in front.
+        expect(hands(look, '.arm-r')).toEqual(['opens', 'low', 'opens', 'low']);
+
+        look.show(calm);
+        expect(hands(look, '.arm-r')).toEqual(Array(4).fill(undefined));
+        expect(palms(look)).toEqual([free, free]);
+    });
+
+    // From his middle line and down the art: his hair and his jaw, his ears, then beside and over them.
+    it.each([
+        [0, 10, 'over'],
+        [21.4, 10, 'over'],
+        [21.5, 10, 'high'],
+        [-21.4, 41.9, 'over'],
+        [-21.4, 42, 'low'],
+        [10, -10.9, 'over'],
+        [10, -11, 'high'],
+        [30.9, 20, 'over'],
+        [-30.9, 32.9, 'over'],
+        [30.9, 33, 'high'],
+        [-30.9, 11, 'high'],
+        [31, 20, 'high'],
+        [31, 35.9, 'high'],
+        [31, 36, 'low'],
+    ])('at %s, %s are %s', (out, y, level) => {
+        const { look } = mount();
+        const at = { x: out, y: y - 36 };
+
+        look.show({ ...calm, pose: 'hang', reach: at });
+
+        const [side, other] =
+            out < 0 ? ['.arm-l', '.arm-r'] : ['.arm-r', '.arm-l'];
+        expect(hands(look, side)).toEqual([undefined, level, undefined, level]);
+        expect(hands(look, other)).toEqual(Array(4).fill(undefined));
+    });
+
+    it('leave the cigarette in his mouth when the right one of the art is on something', () => {
+        const { look } = mount();
+        const isBusy = (): boolean => look.element.hasAttribute('data-busy');
+        const beside = {
+            ...load,
+            x: 40,
+            y: 0,
+            width: 0,
+            height: 0,
+            how: 'takes',
+        } as const;
+
+        look.show({ ...calm, loads: [beside] });
+        expect(isBusy()).toBe(true);
+        look.show({ ...calm, facing: 'left', loads: [beside] });
+        expect(isBusy()).toBe(false);
+        look.show({ ...calm, pose: 'hang', reach: { x: 10, y: -60 } });
+        expect(isBusy()).toBe(false);
+        look.show({ ...calm, pose: 'carry', loads: [load] });
+        expect(isBusy()).toBe(true);
+        look.show(calm);
+        expect(isBusy()).toBe(false);
+    });
+
+    it('leave it for the edge he hangs from', () => {
+        const { look } = mount();
+
+        look.show({ ...calm, reach: { x: 10, y: -60 }, loads: [load] });
+
+        expect(palms(look)).toEqual([free, '10.0 -24.0']);
+    });
+});
+
 describe('the art', () => {
     it('goes into the host, hidden from assistive technology: it is no content', () => {
         const { look, host } = mount();
@@ -237,12 +348,52 @@ describe('what it shows', () => {
         expect(palms(look)).toEqual(['10.0 -25.0', free]);
 
         // Right over his head: the right arm, which holds his cigarette when he has one in hand.
+        look.show(calm);
         look.show({ ...calm, reach: { x: 0, y: -60 } });
         expect(look.element.dataset.reach).toBe('right');
 
         look.show(calm);
         expect(look.element.hasAttribute('data-reach')).toBe(false);
         expect(palms(look)).toEqual([free, free]);
+    });
+
+    it('keeps the arm that holds it until that is a little past his middle', () => {
+        const { look } = mount();
+        const sideAt = (
+            x: number,
+            facing: Appearance['facing'] = 'right',
+        ): string | undefined => {
+            look.show({ ...calm, facing, reach: { x, y: -60 } });
+            return look.element.dataset.reach;
+        };
+
+        expect([-1, 3.9, 4, 0, -4, -4.1, 3].map((x) => sideAt(x))).toEqual([
+            'left',
+            'left',
+            'right',
+            'right',
+            'right',
+            'left',
+            'left',
+        ]);
+        expect(palms(look)).toEqual(['-3.0 -24.0', free]);
+        // Let go of, he takes it again with the arm of its side.
+        look.show(calm);
+        expect(sideAt(3)).toBe('right');
+        expect(sideAt(-3)).toBe('right');
+        expect(sideAt(3, 'left')).toBe('right');
+        expect(sideAt(5, 'left')).toBe('left');
+    });
+
+    it('does not let an arm hold the page while he climbs it with both', () => {
+        const { look } = mount();
+        const at = { x: 10, y: -20 };
+        const limbs = { hands: [at, at], feet: [at, at] } as const;
+
+        look.show({ ...calm, reach: { x: 10, y: -60 }, limbs });
+
+        expect(look.element.hasAttribute('data-reach')).toBe(false);
+        expect(palms(look)).toEqual(['-10.0 16.0', '10.0 16.0']);
     });
 
     it('says how his legs step, and when they stop', () => {

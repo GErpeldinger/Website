@@ -1,4 +1,5 @@
 import type { Point } from '../events/game_events';
+import { SEATED, turned, type Load } from '../look/load';
 import type { Appearance } from '../look/look';
 import { own, type CigaretteState, type Climbing } from '../physics/world';
 import type {
@@ -9,6 +10,7 @@ import type {
     Pace,
     Pose,
 } from '../ports/monkey';
+import type { Grasped } from './hands';
 import type { Outing } from './outing';
 import type { Overlay } from './overlays';
 
@@ -76,8 +78,12 @@ export interface Situation {
     held: boolean;
     // He has a piece in his hands.
     carrying: boolean;
+    // What his hands are on, or go to.
+    grasped: readonly Grasped[];
     cigarette: CigaretteState;
-    // Where his hands hold the page, on it.
+    // Where the one he dropped lies, on the page.
+    dropped: Point | undefined;
+    // Where his hands hold the page, on it. By himself he hangs by both, as the pose has them.
     hold: Point | undefined;
     // He goes from hold to hold.
     climbing: Climbing | undefined;
@@ -127,10 +133,7 @@ const fromHim = (
     at: Point,
 ): Point => {
     const him = own(position, scale);
-    const x = at.x - him.x;
-    const y = at.y - him.y;
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-    return { x: x * cos + y * sin, y: y * cos - x * sin };
+    return turned({ x: at.x - him.x, y: at.y - him.y }, -angle);
 };
 
 // How far under his body he is drawn: his soles are on what the page draws, not on its box. What he carries
@@ -167,6 +170,83 @@ const limbsOf = ({
     };
 };
 
+// A piece in his hands as it is drawn, which for a letter is its ink.
+const loadOf = (
+    body: Situation['body'],
+    { piece, how, gone }: Grasped,
+    sink: number,
+): Load => {
+    const { angle, ink, position, uprightHeight, uprightWidth } = piece;
+    const {
+        top,
+        bottom,
+        left = -uprightWidth / 2,
+        right = uprightWidth / 2,
+    } = ink ?? { top: -uprightHeight / 2, bottom: uprightHeight / 2 };
+    const middle = turned(
+        { x: (left + right) / 2, y: (top + bottom) / 2 },
+        angle,
+    );
+    const { x, y } = fromHim(
+        body,
+        own({ x: position.x + middle.x, y: position.y + middle.y }, body.scale),
+    );
+    return {
+        x,
+        y: y - sink,
+        width: (right - left) / body.scale,
+        height: (bottom - top) / body.scale,
+        angle: angle - body.angle,
+        how,
+        ...(gone !== undefined && { gone }),
+    };
+};
+
+// His cigarette on the ground, once he is near enough to hold out a hand to it.
+const PICKS_UP = 34;
+const droppedOf = (
+    { body, dropped }: Situation,
+    sink: number,
+): Load | undefined => {
+    const at = dropped && fromHim(body, own(dropped, body.scale));
+    return at && !body.tumbling && !body.away && Math.abs(at.x) < PICKS_UP
+        ? {
+              x: at.x,
+              y: at.y - sink,
+              width: 0,
+              height: 0,
+              angle: 0,
+              how: 'takes',
+          }
+        : undefined;
+};
+
+// What his hands do with the pieces, unless they are on the page. A pose that follows a throw has it in it, and
+// one that flies turns him over: his hands are not where his body has them.
+const loadsOf = (
+    situation: Situation,
+    pose: Pose,
+    sink = 0,
+): readonly Load[] => {
+    const { body, climbing, grasped } = situation;
+    if (climbing || body.hanging || pose === 'fly') {
+        return [];
+    }
+    // As far as the Look brings him down in all.
+    const down = sink + (SEATED[pose] ?? 0);
+    const loads = grasped
+        .filter(
+            ({ how }) =>
+                how === 'holds' || how === 'moves' || !OVER_LINES.has(pose),
+        )
+        .map((each) => loadOf(body, each, down));
+    const dropped =
+        loads.length === 0 && !OVER_LINES.has(pose)
+            ? droppedOf(situation, down)
+            : undefined;
+    return dropped ? [dropped] : loads;
+};
+
 // What the Look is told to show of him.
 export const appearanceIn = (situation: Situation): Appearance => {
     const { stance, overlay, body, outing, held, cigarette, hold } = situation;
@@ -179,6 +259,8 @@ export const appearanceIn = (situation: Situation): Appearance => {
             body.heading !== 0);
     const pose = poseIn(situation);
     const atEase = !steps && AT_EASE.has(pose);
+    const sink = sinkIn(situation);
+    const loads = loadsOf(situation, pose, sink);
     return {
         pose,
         mood: overlay.mood ?? stance.mood,
@@ -187,9 +269,10 @@ export const appearanceIn = (situation: Situation): Appearance => {
         held,
         behind: body.away,
         cigarette: CIGARETTE_LOOKS[cigarette],
-        reach: hold && fromHim(body, own(hold, body.scale)),
+        reach: held && hold ? fromHim(body, own(hold, body.scale)) : undefined,
         watch: atEase ? overlay.watch : undefined,
-        sink: sinkIn(situation),
+        sink,
+        ...(loads.length > 0 && { loads }),
         limbs: limbsOf(situation),
         row: stance.row,
         ducking: atEase && overlay.duck === true,

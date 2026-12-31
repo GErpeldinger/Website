@@ -38,7 +38,13 @@ export interface PieceSpec {
     width: number;
     height: number;
     // Where its text is drawn, from its centre, when nothing else of it shows.
-    ink?: { top: number; bottom: number };
+    ink?: {
+        top: number;
+        bottom: number;
+        // Halfway up, where a hand takes it. Not for a text of several lines.
+        left?: number;
+        right?: number;
+    };
     // It is of the owner's name: one of its letters, or half of an i.
     ofName?: boolean;
 }

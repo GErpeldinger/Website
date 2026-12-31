@@ -1,4 +1,5 @@
 import type { Point } from '../events/game_events';
+import { turned } from './load';
 
 // The two ends of the row of cards he plays, from his middle.
 export interface Row {
@@ -30,10 +31,9 @@ export const playerOf = ({ from, to }: Row): Player => {
     const seat = middle * SLIDES;
     const turn = middle * TURNS;
     const angle = (turn * Math.PI) / 180;
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const hand = (end: number): Point => {
-        const [x, y] = [end - seat, HAND.y - SEAT];
-        return { x: MIDDLE + x * cos + y * sin, y: SEAT + y * cos - x * sin };
+        const { x, y } = turned({ x: end - seat, y: HAND.y - SEAT }, -angle);
+        return { x: MIDDLE + x, y: SEAT + y };
     };
     return {
         seat,

@@ -114,9 +114,12 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
         return outing.seated && outing.roof !== undefined;
     }
 
-    // A request that needs a frame each time is pending: the loop must go on.
+    // A request that needs a frame each time is pending, or his hands are not down yet: the loop must go on.
     get busy(): boolean {
-        return this.#task?.poll !== undefined || this.#context.outing.astray;
+        const { outing, hands } = this.#context;
+        return (
+            this.#task?.poll !== undefined || outing.astray || hands.settling
+        );
     }
 
     perform(
@@ -298,7 +301,9 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
                 outing,
                 held: world().monkeyHeld,
                 carrying: hands.pieces.length > 0,
+                grasped: hands.grasped,
                 cigarette: world().cigaretteState,
+                dropped: world().cigarette(),
                 hold: world().holdAt,
                 climbing: world().climb.shown,
                 sink: (): number => world().sinkAt(body().soles),

@@ -49,17 +49,17 @@ export interface Placement {
 }
 
 // Where a piece is, for the monkey to walk to it and put it back.
-export interface PieceInfo {
+export interface PieceInfo extends Pick<Piece, 'ink' | 'taken'> {
     position: Point;
     angle: number;
     home: Point;
     // How much room it takes now, turned as it is.
     width: number;
     height: number;
-    // How tall it is upright.
+    // As big as it is upright.
+    uprightWidth: number;
     uprightHeight: number;
     pinned: boolean;
-    taken: boolean;
     held: boolean;
 }
 
@@ -71,7 +71,7 @@ export interface Piece {
     // Upright.
     readonly width: number;
     readonly height: number;
-    // Where its text is drawn, from its middle.
+    // Where its text is drawn, upright, from its middle.
     readonly ink: PieceSpec['ink'];
     readonly body: Body;
     readonly home: Point;
@@ -213,7 +213,9 @@ export class Pieces {
                 home: { ...piece.home },
                 width: piece.body.bounds.max.x - piece.body.bounds.min.x,
                 height: piece.body.bounds.max.y - piece.body.bounds.min.y,
+                uprightWidth: piece.width,
                 uprightHeight: piece.height,
+                ink: piece.ink,
                 pinned: piece.pinned && !piece.planted,
                 taken: piece.taken,
                 held: this.#isHeld(id),

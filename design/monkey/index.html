@@ -128,6 +128,10 @@
             };
             const pose = (name, more) => [name, { pose: name, ...more }];
             const at = (x, y) => ({ x, y });
+            const piece = (x, y, how, more) => ({
+                ...{ x, y, how, width: 30, height: 40, angle: 0 },
+                ...more,
+            });
             const feet = [at(-7, 32), at(12, 24)];
 
             const groups = [
@@ -209,6 +213,34 @@
                         ['carry', { pose: 'carry', gait: 'walk' }],
                         ['talk', { pose: 'talk', gait: 'walk' }],
                         ['kick', { pose: 'kick', gait: 'run' }],
+                    ],
+                ],
+                [
+                    'His hands on a piece',
+                    'Where the Motor says it is, which isn’t drawn here.',
+                    [
+                        ['takes a letter', { loads: [piece(44, 14, 'takes')] }],
+                        ['lifts it', { loads: [piece(30, -6, 'moves')] }],
+                        [
+                            'carries it',
+                            { pose: 'carry', loads: [piece(0, -52, 'holds')] },
+                        ],
+                        [
+                            'carries a card',
+                            {
+                                pose: 'carry',
+                                loads: [
+                                    piece(0, -52, 'holds', {
+                                        width: 84,
+                                        height: 40,
+                                    }),
+                                ],
+                            },
+                        ],
+                        [
+                            'has just thrown it',
+                            { loads: [piece(20, -60, 'sends', { gone: 0.7 })] },
+                        ],
                     ],
                 ],
                 [

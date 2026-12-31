@@ -2,6 +2,7 @@ import '../../styles/blocks/monkey.css';
 import type { Point } from '../events/game_events';
 import type { CigaretteLook, Facing, Mood, Pace, Pose } from '../ports/monkey';
 import art from './monkey.svg?raw';
+import { SEATED, palmsOn, type Load, type Palm, type Palms } from './load';
 import { playerOf, type Row } from './player';
 import { scaling } from './scaling';
 
@@ -32,6 +33,8 @@ export interface Appearance {
     limbs?: Limbs | undefined;
     // The ends of the row of cards he plays, from his middle.
     row?: Row | undefined;
+    // What his hands are on, the one he moves first.
+    loads?: readonly Load[] | undefined;
     // His hands on his ears, his head in his shoulders.
     ducking?: boolean;
 }
@@ -39,9 +42,6 @@ export interface Appearance {
 // The art is drawn in a 56 x 72 frame shown at that size in CSS pixels, then as big as he is on the page: what is
 // drawn in it is in his own px.
 const FRAME = { width: 56, height: 72 };
-// Seated on an edge, he comes down by this much for his thighs to be where his soles were, and behind the cards
-// he plays, for his hips to be.
-const SEATED: Partial<Record<Pose, number>> = { perch: 11, play: 14 };
 // His limbs in the art, whose left is the visitor's: the stylesheet bends an arm from its shoulder, and turns a
 // leg from its hip.
 const SIDES = [
@@ -51,15 +51,33 @@ const SIDES = [
 // A leg goes from here to the ankle, which is this far under where a foot is held.
 const HIP = 57;
 const ANKLE = 1;
+// The arm that holds the page is the other one's once the hold is this far past his middle.
+const PAST = 4;
 // How far the glow of his eyes moves towards the pointer, in the art's units.
 const GLANCE = 3;
 // How far his head leans for each degree what he looks at is off his vertical, and at most, in degrees.
 const LEAN = 0.7;
 const MOST_LEAN = 30;
 
-// Where his palms, or his soles, go in the art, the left one first: undefined leaves it to the pose.
+// Where his soles go in the art, the left one first: undefined leaves it to the pose.
 type Pair = readonly [Point | undefined, Point | undefined];
 const FREE: Pair = [undefined, undefined];
+// Higher than this in the art, a hand is beside or over his head, and has its arm behind it. On his head, it has
+// its arm in front, its elbow out: half as wide as his hair and his jaw, then as his ears, a wrist included.
+const HIGH = 36;
+const HEAD = [
+    { half: 21.5, top: -11, low: 42 },
+    { half: 31, top: 11, low: 33 },
+];
+type Level = 'low' | 'high' | 'over';
+const levelOf = ({ x, y }: Point): Level => {
+    const out = Math.abs(x - FRAME.width / 2);
+    return HEAD.some(({ half, top, low }) => out < half && y > top && y < low)
+        ? 'over'
+        : y < HIGH
+          ? 'high'
+          : 'low';
+};
 
 const write = (
     style: CSSStyleDeclaration | undefined,
@@ -70,6 +88,17 @@ const write = (
         style?.removeProperty(name);
     } else {
         style?.setProperty(name, value.toFixed(1));
+    }
+};
+const put = (
+    part: Element,
+    attribute: string,
+    value: string | undefined,
+): void => {
+    if (value === undefined) {
+        part.removeAttribute(attribute);
+    } else {
+        part.setAttribute(attribute, value);
     }
 };
 
@@ -144,6 +173,7 @@ export class Look {
         sink,
         limbs,
         row,
+        loads = [],
         ducking = false,
     }: Appearance): void {
         const { dataset, style } = this.element;
@@ -166,9 +196,15 @@ export class Look {
         }
         this.#facing = facing;
         this.#step(limbs ? this.#sorted(limbs.feet) : FREE);
-        const reached = this.#reach(reach);
+        const reached = this.#reach(limbs ? undefined : reach);
         this.#hold(
-            limbs ? this.#sorted(limbs.hands) : row ? this.#play(row) : reached,
+            limbs
+                ? this.#sorted(limbs.hands)
+                : row
+                  ? this.#play(row)
+                  : reach
+                    ? reached
+                    : this.#sorted(palmsOn(loads)),
         );
         this.#watch(watch);
         this.element.toggleAttribute('data-ducking', ducking);
@@ -229,22 +265,29 @@ export class Look {
     }
 
     // His own left and right, as the art has them.
-    #sorted([left, right]: readonly [Point, Point]): [Point, Point] {
-        const [at, other] = [this.#inArt(left), this.#inArt(right)];
+    #sorted([left, right]: Palms): Palms {
+        const inArt = (palm: Palm | undefined): Palm | undefined =>
+            palm && { ...palm, ...this.#inArt(palm) };
+        const [at, other] = [inArt(left), inArt(right)];
         return this.#facing === 'left' ? [other, at] : [at, other];
     }
 
-    // Where his palms go, the left one first. One that holds nothing on the page is where the pose has it.
-    #hold(palms: Pair): void {
+    // Where his palms go, the left one first. One that holds nothing on the page is where the pose has it. The
+    // cigarette is never in a hand that does: it stays in his mouth.
+    #hold(palms: Palms): void {
+        this.element.toggleAttribute('data-busy', palms[1]?.hand !== undefined);
         SIDES.forEach(({ way }, side) => {
             const at = palms[side];
-            for (const { style } of this.#limbs[side]?.arms ?? []) {
+            for (const arm of this.#limbs[side]?.arms ?? []) {
+                const { style } = arm;
                 write(
                     style,
                     '--limb-out',
                     at && way * (at.x - FRAME.width / 2),
                 );
                 write(style, '--limb-y', at?.y);
+                put(arm, 'data-hand', at?.hand);
+                put(arm, 'data-level', at && levelOf(at));
             }
         });
     }
@@ -270,7 +313,9 @@ export class Look {
     // The arm on the side of what he holds goes there, and the other one is free.
     #reach(to: Point | undefined): Pair {
         const at = to && this.#inArt(to);
-        const isLeft = at !== undefined && at.x < FRAME.width / 2;
+        const { reach: side } = this.element.dataset;
+        const past = side === undefined ? 0 : side === 'left' ? PAST : -PAST;
+        const isLeft = at !== undefined && at.x < FRAME.width / 2 + past;
         if (at) {
             this.element.dataset.reach = isLeft ? 'left' : 'right';
         } else {

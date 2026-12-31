@@ -99,6 +99,35 @@ describe('running past pieces', () => {
         expect(passed).toEqual([1]);
     });
 
+    it('tells the one he goes for at each frame, while it is there to be had', () => {
+        const harness = setup({ specs, loose: [1, 2] });
+        const told: [number, number][] = [];
+        harness.monkey.passThrough(true);
+        const steps = runPast(
+            {
+                world: () => harness.world,
+                body: () => harness.monkey,
+                stance: {},
+            } as unknown as MoveContext,
+            [1, 2],
+            'run',
+            {
+                near: () => 30,
+                passing: () => undefined,
+                going: (id, { position }) => {
+                    told.push([id, position.x]);
+                },
+            },
+        );
+        for (let i = 0; i < 600 && steps.next().done !== true; i++) {
+            harness.frame();
+        }
+
+        expect(told.length).toBeGreaterThan(20);
+        expect(new Set(told.map(([id]) => id))).toEqual(new Set([1, 2]));
+        expect(told[0]?.[1]).toBeCloseTo(400, 0);
+    });
+
     it('counts the distance to the pixel', () => {
         const harness = setup({ specs, loose: [1] });
         Body.setPosition(harness.monkey.body, { x: 370, y: 665 });

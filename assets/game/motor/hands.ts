@@ -1,7 +1,13 @@
 import type { Point } from '../events/game_events';
+import type { Load } from '../look/load';
 import type { MonkeyBody } from '../physics/monkey_body';
 import { tilt } from '../physics/motion';
-import { onPage, type PhysicsWorld, type Sending } from '../physics/world';
+import {
+    onPage,
+    type PhysicsWorld,
+    type PieceInfo,
+    type Sending,
+} from '../physics/world';
 import type { DeliveryPath } from '../ports/monkey';
 import { OVERHEAD, slots, sway } from './stack';
 
@@ -14,6 +20,22 @@ export interface Carried {
     readonly angle: number;
 }
 
+// A piece his hands are on, or go to.
+export interface Grasped {
+    readonly id: number;
+    readonly piece: PieceInfo;
+    readonly how: Load['how'];
+    readonly gone?: number;
+}
+
+interface Busy {
+    aim?: number;
+    moved: number[];
+}
+
+// His hands follow what he let go of for this long, in ms.
+const FOLLOWS = 260;
+
 // The pieces he carries, stacked, from the moment he takes each: they go where he goes, whatever
 // he is asked, until they are dropped, sent, put back, or not his any more.
 export class Hands {
@@ -22,6 +44,10 @@ export class Hands {
     // The bottom one first.
     #stack: readonly Carried[] = [];
     #time = 0;
+    // The one he goes for and those he moved, in the frame in progress and in the one shown.
+    #next: Busy = { moved: [] };
+    #now: Busy = { moved: [] };
+    #sent: { id: number; left: number } | undefined;
 
     constructor(world: () => PhysicsWorld, body: () => MonkeyBody) {
         this.#world = world;
@@ -62,8 +88,42 @@ export class Hands {
 
     // Holds one otherwise. Nothing once it is not his any more: he does not take it back.
     hold(id: number, offset: Point, angle: number): void {
+        this.#next.moved.push(id);
         this.#stack = this.#stack.map((carried) =>
             carried.id === id ? { ...carried, offset, angle } : carried,
+        );
+    }
+
+    // He goes for that one, said again at each frame.
+    aim(id: number): void {
+        this.#next.aim = id;
+    }
+
+    // What his hands are on, the one he is busy with first, then the one under the others.
+    get grasped(): readonly Grasped[] {
+        const { aim, moved } = this.#now;
+        const howOf = (id: number): Load['how'] =>
+            moved.includes(id) ? 'moves' : 'holds';
+        const [base] = this.pieces;
+        const busy = this.pieces.findLast((id) => moved.includes(id));
+        const first =
+            busy !== undefined
+                ? this.#grasp(busy, 'moves')
+                : aim !== undefined && !this.holding(aim)
+                  ? this.#grasp(aim, 'takes')
+                  : this.#lastSent;
+        const under =
+            base !== undefined && base !== first?.id
+                ? this.#grasp(base, howOf(base))
+                : undefined;
+        return [first, under].filter((grasped) => grasped !== undefined);
+    }
+
+    // His hands are still on their way back from a piece: a page at rest must not stop them there.
+    get settling(): boolean {
+        const { aim, moved } = this.#now;
+        return (
+            this.#sent !== undefined || aim !== undefined || moved.length > 0
         );
     }
 
@@ -83,8 +143,11 @@ export class Hands {
         }));
     }
 
-    // It is out of his hands; what becomes of it is the caller's.
+    // It is out of his hands, which follow it; what becomes of it is the caller's.
     free(id: number): void {
+        if (this.holding(id)) {
+            this.#sent = { id, left: FOLLOWS };
+        }
         this.#stack = this.#stack.filter((carried) => carried.id !== id);
     }
 
@@ -125,6 +188,14 @@ export class Hands {
     // They go where he goes, swaying. After `forget`: what is left is his, and taken.
     follow(elapsed: number): void {
         this.#time += elapsed;
+        this.#now = this.#next;
+        this.#next = { moved: [] };
+        if (this.#sent) {
+            this.#sent.left -= elapsed;
+            if (this.#sent.left <= 0) {
+                this.#sent = undefined;
+            }
+        }
         const { position: at, scale } = this.#body();
         for (const [level, { id, offset, angle }] of this.#stack.entries()) {
             const lean = sway(level, this.#time, scale);
@@ -134,6 +205,17 @@ export class Hands {
                 angle + lean.angle,
             );
         }
+    }
+
+    get #lastSent(): Grasped | undefined {
+        const sent = this.#sent;
+        const grasped = sent && this.#grasp(sent.id, 'sends');
+        return grasped && { ...grasped, gone: 1 - sent.left / FOLLOWS };
+    }
+
+    #grasp(id: number, how: Load['how']): Grasped | undefined {
+        const piece = this.#world().piece(id);
+        return piece && { id, piece, how };
     }
 
     get #overhead(): Point {

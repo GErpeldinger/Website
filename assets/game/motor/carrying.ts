@@ -13,6 +13,9 @@ const TOSS_TIME = 300;
 // How high a piece arcs on its way home, in his own px.
 const TOSS_ARC = 54;
 
+// He holds out a hand to a piece from this far, in his own px, once they would touch.
+export const REACH_OUT = 26;
+
 // The side of a piece he takes it from, and where the piece was when he chose it.
 interface Side {
     side: -1 | 1;
@@ -48,6 +51,9 @@ function* approach(
         const { position, scale } = body();
         near = sideOf(position.x, { x, width: piece.width }, near);
         const apart = (piece.width + MONKEY_WIDTH * scale) / 2;
+        if (Math.abs(x - position.x) <= apart + REACH_OUT * scale) {
+            hands.aim(id);
+        }
         return { x: x + near.side * apart, y };
     };
     return (yield* walkTo(context, beside, pace)) === 'failed'

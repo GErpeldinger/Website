@@ -21,6 +21,8 @@ const REACH_DOWN = 60;
 export interface Passing {
     // How far from a piece he passes it, across, on the page: more than what he arrives within.
     near: (piece: PieceInfo) => number;
+    // Told the one he goes for, at each frame.
+    going?: (id: number, piece: PieceInfo) => void;
     // Told each as he passes it.
     passing: (id: number, piece: PieceInfo) => void;
     // False while his hands or his legs are busy: he goes on as far as the piece, and waits there.
@@ -34,7 +36,7 @@ export function* runPast(
     context: MoveContext,
     pieces: readonly number[],
     pace: Pace | undefined,
-    { near, passing, ready = (): boolean => true }: Passing,
+    { near, going, passing, ready = (): boolean => true }: Passing,
 ): Generator<void> {
     const { world, body } = context;
     const carriedOff = (): boolean => world().monkeyHeld || body().tumbling;
@@ -64,6 +66,10 @@ export function* runPast(
             if (free && piece) {
                 passing(id, piece);
                 break;
+            }
+            const next = looseNow(world(), id);
+            if (next) {
+                going?.(id, next);
             }
             const arrived = !thrown && walk.next().done === true;
             if (free && arrived) {

@@ -251,4 +251,27 @@ test.describe('his arms', () => {
             }
         });
     }
+
+    test('are taken by a mouse where they are drawn, and he is not beside himself', async ({
+        page,
+    }) => {
+        await palms(page, 'tumble');
+        const taken = await page.locator('svg.monkey').evaluate((monkey) => {
+            const { left, top, width } = monkey.getBoundingClientRect();
+            const px = width / 56;
+            // His hands are out of his frame, whose top left corner is empty, as between his feet.
+            return [
+                [-5, 41],
+                [28, 50],
+                [1, 1],
+                [28, 70],
+            ].map(([x = 0, y = 0]) =>
+                monkey.contains(
+                    document.elementFromPoint(left + x * px, top + y * px),
+                ),
+            );
+        });
+
+        expect(taken).toEqual([true, true, false, false]);
+    });
 });

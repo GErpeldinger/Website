@@ -39,7 +39,7 @@ What isn't built yet (napping, coding, hammering, sneezing with a face of its ow
 
 ## Rules
 
-- **The cigarette** is in his mouth by default; in his hand when he talks, tumbles or whistles, and as he smokes; his breath leaves from beside his mouth, clear of his face; its smoke is part of his head and goes where it goes; gone while he searches for it; under an invisible grip (`.cig-grip`), which a mouse takes it by; a burnt stub after the bomb.
+- **The cigarette** is in his mouth by default; in his hand when he talks, tumbles or whistles, and as he smokes; his breath leaves from beside his mouth, clear of his face; its smoke is part of his head and goes where it goes; gone while he searches for it; under an invisible grip (`.cig-grip`), which a mouse takes it by, on the cigarette alone: his fingers, his palm and his sleeve take him; a burnt stub after the bomb.
 - **Eyes:** once the glasses lift, his real eyes show: wide and white, with a small red iris. Lifted glasses lose their two white half-moons.
 - **Colour:** he stays warm (fur, ember, gold) against the cyan hologram. The rage beam is the hologram's own cyan.
 
@@ -48,6 +48,7 @@ What isn't built yet (napping, coding, hammering, sneezing with a face of its ow
 - **Likeable first, dry second.** He is there for the site's public: the hint of a smile at rest, round ears, warm fur and a grin when he is proud. A first version of this drawing, with darker fur, a flat mouth and heavier brows, had more character and was gloomy. He is not a mascot either: he smokes, he sulks, and his half-moon eyes judge.
 - **A drawing in vectors, neither 3D nor a picture.** Realistic images cut into a 2D rig drifted between edits and showed halos, wrong angles and a paper-puppet look. A generated 3D model with a scripted rig stayed stiff and wrong (props not held, edges not gripped): doing it well takes an animator. A vector drawing reads at 72 px, animates in CSS, weighs kilobytes, and maps one shape to one body of the physics.
 - **One arm, whose hand is where the pose says.** There were five drawings of his arms, one for each way to use them, and angles found by eye for each pose: a new pose meant a new drawing. The stylesheet solves the two joints itself, with no script, because the page of a message sent and the error pages have none. `tests/e2e/arms.spec.ts` checks in a browser that every palm is drawn where its pose says.
+- **A mouse takes him where he is drawn.** His frame is wider than he is, and his arms go out of it: a press between his feet used to take him, by nothing. A finger, less precise, still has the whole frame.
 - **The scared eyes are white.** On the brown fur a dark eye with a red iris read as a hole. White, they are the first thing seen at 72 px, and funnier than they are frightening.
 - **Burnt, he is dazed and not cross.** He lost the cross mouth for the wavy one of a scare: with soot all over him, the anger made him sinister. He is toasted, his hair frizzed, his face still light enough to read.
 - **The calm and the proud differ by the mouth.** At 88 px a smile and a wider smile are the same picture: proud, he shows his teeth, lifts his cigarette and tilts his head.

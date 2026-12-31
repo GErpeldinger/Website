@@ -15,6 +15,17 @@
         -webkit-touch-callout: none;
     }
 
+    /* A mouse takes him where he is drawn, a finger, less precise, anywhere in his frame too. */
+    @media (pointer: fine) and (not (any-pointer: coarse)) {
+        .monkey {
+            pointer-events: none;
+        }
+
+        .monkey > * {
+            pointer-events: auto;
+        }
+    }
+
     /* As the pieces (exceptions.css): a finger takes him, unless a tool is in hand. */
     [data-tool='grab'] .monkey {
         touch-action: pinch-zoom;

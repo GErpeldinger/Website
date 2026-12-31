@@ -107,6 +107,11 @@
                 display: block;
             }
 
+            /* Nobody sees these then, and each is work for every frame. */
+            :is(.pose, .breath, .pupil) {
+                animation: none;
+            }
+
             .arm-r {
                 --shoulder-moves: monkey-smoke-shoulder;
                 --elbow-moves: monkey-smoke-elbow;

@@ -54,6 +54,7 @@ What isn't built yet (napping, coding, hammering, sneezing with a face of its ow
 - **Burnt, he is dazed and not cross.** He lost the cross mouth for the wavy one of a scare: with soot all over him, the anger made him sinister. He is toasted, his hair frizzed, his face still light enough to read.
 - **The calm and the proud differ by the mouth.** At 88 px a smile and a wider smile are the same picture: proud, he shows his teeth, lifts his cigarette and tilts his head.
 - **As he walks, only his steps move.** His breath, the ember's glow, the drift of his smoke and the shade under his sleeves stop: nobody sees them then, and together they cost a fifth of the walk.
+- **As he smokes, his arm and head are enough.** His breath, his weight shift and his blinks stop: nobody sees them beside the gesture, and without them smoking takes about 95 ms of the main thread a second instead of about 110 (Chrome, 1920 x 1080, processor four times slower). His cloud and the ember keep running while unseen: stopping them in CSS gained nothing measurable.
 - **Generated source images and models are not kept**: the repository is public, and nothing in the current art derives from them.
 - **The special forms are tropes, not copies.** Super-monkey has a cape and a `>_` badge, never a franchise's shield or colours; the rage form is to borrow a golden great ape's colours (gold fur, tan face, red eyes) and keep his shape. No franchise names appear on the site.
 - **A bitten pear on the laptop, never an apple.** A wink at the MacBook that stays a parody.

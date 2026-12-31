@@ -232,17 +232,93 @@
     }
 }
 
-/* The monkey of these drawings: his arms are the scene's. In the deckchair, so are his legs. */
-.error .error-monkey {
+/* The monkey of these drawings is the game's (monkey/arms.css): a scene only says where his palms go. */
+.monkey.error-monkey {
     cursor: auto;
     user-select: auto;
 }
 
-.error-monkey .arm,
-.error-monkey[data-lounge] .leg-a,
-.error-monkey[data-lounge] .leg-b,
-.error-monkey[data-lounge] .hair {
-    display: none;
+/* A scene that has something between his body and his hands draws him twice, one half each time. A copy takes no
+   rule from where it stands, but it inherits. */
+.error-monkey .front > .arm {
+    visibility: visible;
+    opacity: var(--arms-shown, 1);
+}
+
+.body-of-him {
+    --arms-shown: 0;
+}
+
+.arms-of-him {
+    visibility: hidden;
+}
+
+/* 403: a hand on the barrier, the other one up: stop. */
+.error-monkey[data-pose='guard'] {
+    .arm-l {
+        --limb-out: 30;
+        --limb-y: 53.6;
+    }
+
+    .arm-r {
+        --limb-out: 28.4;
+        --limb-y: 38.6;
+        --bend: -1;
+    }
+}
+
+/* 404: his forearms along the top of the sign. */
+.error-monkey[data-pose='lean'] {
+    .arm-l {
+        --limb-out: 8;
+        --limb-y: 50;
+    }
+
+    .arm-r {
+        --limb-out: 3;
+        --limb-y: 49.4;
+    }
+}
+
+/* 500: an open hand that did nothing, and the lighter in the other. */
+.error-monkey[data-pose='witness'] {
+    .arm-l {
+        --limb-out: 28.4;
+        --limb-y: 39;
+        --bend: -1;
+    }
+
+    .arm-r {
+        --limb-out: 28;
+        --limb-y: 41;
+        --bend: -1;
+
+        .hand .grip {
+            display: none;
+        }
+
+        .lighter {
+            display: block;
+        }
+    }
+}
+
+/* 502 and 503, in the deckchair: a hand along the armrest, a mug in the other. */
+.error-monkey[data-pose='sit'] {
+    .arm-l {
+        --limb-out: 29;
+        --limb-y: 51;
+    }
+
+    .arm-r {
+        --limb-out: 28;
+        --limb-y: 43;
+        --bend: -1;
+    }
+
+    .hair {
+        display: none;
+    }
 }
 
 .error .fume {

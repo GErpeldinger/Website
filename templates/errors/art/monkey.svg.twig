@@ -1,7 +1,12 @@
-{# The site's monkey, the game's own drawing (assets/game/look/monkey.svg): only his arms, and the
-   hard hat, are drawn by the scenes. mood, and lounge when he sits in the deckchair. #}
-{% set hat = '<g><path d="M9.5 13Q9-5.5 28-6.5 47-5.5 46.5 13z" fill="#f4b547"/><path d="M24.6-6.6h6.8l.9 18.6h-8.6z" fill="#ffd27a"/><rect x="5" y="10.6" width="46" height="4.2" rx="2.1" fill="#d3922a"/></g>' %}
+{# The site's monkey, the game's own drawing (assets/game/look/monkey.svg). mood, pose (where his hands go:
+   assets/styles/blocks/error.css), left and right (his hands: "holds" or "opens"), and hat for a hard hat. #}
+{% set hard_hat %}
+<g class="hard-hat"><path d="M8.6 11.4C7.4-4 16-11.6 28-11.6S48.6-4 47.4 11.4Q28 3.4 8.6 11.4z" fill="#f4b547"/><path d="M40.6-7C46-2.6 48 4 47.4 11.4L42.6 9.6C43.4 3 43-2.6 40.6-7z" fill="#d3922a"/><path d="M23.6-11.2Q28-14.4 32.4-11.2L33.6 7.8Q28 7 22.4 7.8z" fill="#ffd27a"/><path d="M17.4-8.6C15-4.4 14.4 2 15 8.8" fill="none" stroke="#d3922a" stroke-width="1.1"/><path d="M12.2 1.4Q12.8-3 15-5.8" fill="none" stroke="#fff3c4" stroke-width="1.3"/><path d="M5.2 13.4Q5.4 10.8 8 9.8 28 2.4 48 9.8 50.6 10.8 50.8 13.4 50.6 14.8 49 14.2 28 6.6 7 14.2 5.4 14.8 5.2 13.4z" fill="#ffca6b"/><path d="M5.4 14.2Q6 14.6 7 14.2 28 6.6 49 14.2 50 14.6 50.6 14.2" fill="none" stroke="#a9701a" stroke-width=".9"/></g>
+{% endset %}
+{% set mouths = '<g fill="none" stroke="#432b21" stroke-width="1.4">' %}
 {{ source('@look/monkey.svg')|replace({
-    '<svg class="monkey"': '<svg class="monkey error-monkey" width="56" height="72" data-pose="none" data-mood="' ~ mood ~ '" data-facing="right"' ~ (lounge ?? false ? ' data-lounge="true"'),
-    '<g class="shades">': (lounge ?? false ? hat) ~ '<g class="shades">',
+    '<svg class="monkey"': '<svg class="monkey error-monkey" width="56" height="72" data-busy="true" data-facing="right" data-pose="' ~ pose ~ '" data-mood="' ~ mood ~ '"',
+    'class="arm arm-l"': 'class="arm arm-l" data-hand="' ~ left ~ '"',
+    'class="arm arm-r"': 'class="arm arm-r" data-hand="' ~ right ~ '"',
+    (mouths): (hat ?? false ? hard_hat) ~ mouths,
 })|raw }}

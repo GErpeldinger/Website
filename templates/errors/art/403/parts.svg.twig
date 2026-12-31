@@ -1,19 +1,5 @@
-<g id="guard">
-    {{ include('errors/art/monkey.svg.twig', {mood: 'cross'}) }}
-    <ellipse cx="36" cy="32" rx="9" ry="9" fill="url(#flame)" opacity=".5"/>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M15 45 5.5 49-3 52" stroke="#474c56" stroke-width="8.8"/>
-        <path d="M15 45 5.5 49" stroke="#2a2e35" stroke-width="7.6"/>
-        <path d="M5.5 49-3 52" stroke="#2a2e35" stroke-width="7.2"/>
-    </g>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M41 45l10 6 4-9.5" stroke="#474c56" stroke-width="8.8"/>
-        <path d="M41 45l10 6" stroke="#2a2e35" stroke-width="7.6"/>
-        <path d="M51 51l4-9.5" stroke="#2a2e35" stroke-width="7.2"/>
-    </g>
-    <g transform="translate(56 36.5)scale(-1 1)" fill="#ddd2c3">
-        {{ include('errors/art/hand.svg.twig') }}
-    </g>
+<g id="monkey">
+    {{ include('errors/art/monkey.svg.twig', {mood: 'cross', pose: 'guard', left: 'holds', right: 'opens'}) }}
 </g>
 <g id="hut">
     <ellipse cx="-30" cy="-60" rx="260" ry="190" fill="url(#amber)"/>
@@ -68,15 +54,6 @@
     </g>
     <g transform="translate(60 101.3)scale(1.036)" stroke="#b3261a">
         <path d="M0 0 10 13.6M9.6-.4 0 14" transform="translate(0 -.2)rotate(-1.5)"/>
-    </g>
-</g>
-<g id="grip">
-    <ellipse cx="-5" cy="52" rx="5.2" ry="3.2" fill="#ddd2c3"/>
-    <g fill="#ddd2c3" stroke="#a99e90" stroke-width=".5">
-        <rect x="-10.4" y="51.5" width="2.9" height="5.9" rx="1.45"/>
-        <rect x="-7.8" y="51" width="2.9" height="6.5" rx="1.45"/>
-        <rect x="-5.2" y="51.1" width="2.9" height="6.3" rx="1.45"/>
-        <rect x="-2.6" y="51.7" width="2.9" height="5.5" rx="1.45"/>
     </g>
 </g>
 <g id="sticker">

@@ -46,6 +46,9 @@
     <circle class="fume fume-b" cx="-10" cy="-246" r="32" fill="url(#cold)"/>
     <circle class="fume fume-c" cx="56" cy="-232" r="28" fill="url(#cold)"/>
 </g>
+<g id="monkey">
+    {{ include('errors/art/monkey.svg.twig', {mood: 'proud', pose: 'sit', left: 'holds', right: 'holds', hat: true}) }}
+</g>
 <g id="lounger">
     <path d="M-1-19-9 66M57-19l8 85" fill="none" stroke="#5a3a1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-1-19-9 66M57-19l8 85" fill="none" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -63,32 +66,14 @@
     </g>
     <path d="M-3-17.5H59" fill="none" stroke="#5a3a1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-3-17.5H59" fill="none" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M16 44 3 35l7-11" stroke="#474c56" stroke-width="8.8"/>
-        <path d="M16 44 3 35" stroke="#2a2e35" stroke-width="7.6"/>
-        <path d="M3 35l7-11" stroke="#2a2e35" stroke-width="7.2"/>
-    </g>
-    {{ include('errors/art/monkey.svg.twig', {mood: 'proud', lounge: true}) }}
     <path d="M-6 67l68 0" fill="none" stroke="#5a3a1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-6 67l68 0" fill="none" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <g fill="none" stroke-linecap="round" stroke-width="8.5">
-        <path d="M35 57 24 70" stroke="#57524c"/>
-        <path d="M21 57 32 70" stroke="#6a645d"/>
-    </g>
-    <ellipse cx="28" cy="79" rx="13" ry="1.8" fill="#000" opacity=".5"/>
-    <g>
-        <ellipse cx="22" cy="73" rx="4.8" ry="6.2" fill="#cfc3b3" transform="rotate(-14 22 73)"/>
-        <ellipse cx="34" cy="72.5" rx="5" ry="6.4" fill="#ddd2c3" transform="rotate(14 34 72.5)"/>
-    </g>
+    <use class="body-of-him" href="#monkey"/>
+    <ellipse cx="28" cy="76" rx="22" ry="2" fill="#000" opacity=".5"/>
     <path d="M-13 53H6m44 0H69" fill="none" stroke="#5a3a1b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-13 53H6m44 0H69" fill="none" stroke="#a9713a" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-10 56V72M66 56V72" fill="none" stroke="#5a3a1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M-10 56V72M66 56V72" fill="none" stroke="#8a5a2b" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M41 45l9 4.5L57 48" stroke="#474c56" stroke-width="8.8"/>
-        <path d="M41 45l9 4.5" stroke="#2a2e35" stroke-width="7.6"/>
-        <path d="M50 49.5 57 48" stroke="#2a2e35" stroke-width="7.2"/>
-    </g>
     <g transform="translate(64 43)">
         <path d="M-5-4q-5.5 0-5.5 4T-5 4" fill="none" stroke="#b8323c" stroke-width="2.2"/>
         <path class="steam" d="M-2.5-9.5q-2.5-2.5 0-5t0-5M3-9.5Q.5-12 3-14.5t0-5" fill="none" stroke="#dfe5e9" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
@@ -96,10 +81,7 @@
         <ellipse cx=".5" cy="-7" rx="6" ry="1.7" fill="#d9525c"/>
         <ellipse cx=".5" cy="-6.9" rx="4.9" ry="1.1" fill="#2b1e14"/>
     </g>
-    <g fill="#ddd2c3">
-        <rect x="54.5" y="42" width="6" height="8.5" rx="2.9"/>
-    </g>
-    <path d="M55.5 44.8h4m-4 2.5h4" stroke="#a99e90" stroke-width=".6" stroke-linecap="round"/>
+    <use class="arms-of-him" href="#monkey"/>
 </g>
 <g id="board">
     <path d="M-112 34l224-4 4 104-224 4z" fill="#a9784a"/>

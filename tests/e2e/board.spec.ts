@@ -206,7 +206,6 @@ const openWithBirds = async (page: Page, path: string): Promise<void> => {
 
 test('the birds of the wire say how many visitors there are, one more when another comes', async ({
     page,
-    browser,
 }) => {
     await openWithBirds(page, '/fr/');
     const birds = page.locator('.birds');
@@ -223,10 +222,15 @@ test('the birds of the wire say how many visitors there are, one more when anoth
     await birds.blur();
     await expect(words).toHaveCSS('opacity', '0');
 
-    const before = await online(page);
-    const other = await browser.newPage();
-    await open(other, '/en/');
-    await expect.poll(() => online(page)).toBeGreaterThan(before);
+    // Tried again when a page of the other tests leaves as this one comes.
+    await expect(async () => {
+        const before = await online(page);
+        const other = await page.context().newPage();
+        await open(other, '/en/');
+        await expect
+            .poll(() => online(page), { timeout: 3_000 })
+            .toBeGreaterThan(before);
+    }).toPass({ timeout: 20_000 });
     // Read together: the pages of the other tests come and go.
     await expect
         .poll(() =>
@@ -241,7 +245,6 @@ test('the birds of the wire say how many visitors there are, one more when anoth
             }),
         )
         .toBe(true);
-    await other.close();
 });
 
 test('the birds say it to a pointer, but not through a piece', async ({

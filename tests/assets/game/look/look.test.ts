@@ -36,6 +36,38 @@ const palms = ({ element }: Look): (string | undefined)[] =>
 // Nothing said: where the pose has them.
 const free = ' ';
 
+describe('what is in front of him in the garden', () => {
+    const clipOf = (cut: Appearance['cut']): string => {
+        const { look } = mount();
+        look.show({ ...calm, cut });
+        return look.element.style.getPropertyValue('clip-path');
+    };
+    const all = 'M-999-999H999V999H-999Z';
+
+    it('is cut out of him, from his middle, and not what goes out of his frame', () => {
+        const box = [
+            { x: 0, y: 1.234 },
+            { x: 10, y: 0 },
+            { x: 10, y: 20 },
+        ];
+        expect(clipOf([box])).toBe(
+            `path(evenodd, "${all}M28.00 37.23L38.00 36.00L38.00 56.00Z")`,
+        );
+        expect(clipOf([box, [{ x: -28, y: -36 }]])).toBe(
+            `path(evenodd, "${all}M28.00 37.23L38.00 36.00L38.00 56.00ZM0.00 0.00Z")`,
+        );
+    });
+
+    it('cuts nothing when there is nothing', () => {
+        expect(clipOf([])).toBe('none');
+        expect(clipOf(undefined)).toBe('none');
+        const { look } = mount();
+        look.show({ ...calm, cut: [[{ x: 0, y: 0 }]] });
+        look.show(calm);
+        expect(look.element.style.getPropertyValue('clip-path')).toBe('none');
+    });
+});
+
 describe('his hands on the row of cards', () => {
     const played = (row: Appearance['row'], sink = 2): Look => {
         const { look } = mount();

@@ -1,24 +1,20 @@
+import { Garden } from '../../../../assets/game/hologram/garden';
 import type { Backdrop } from '../../../../assets/game/physics/bodies';
 import { HOUSE } from '../../../../assets/game/projection/house';
-import { roofsIn } from '../../../../assets/game/projection/roofs';
-import { inHisOwn, scaleOn } from '../../../../assets/game/projection/stature';
-import { viewOf } from '../../../../assets/game/projection/view';
+import type { PageBox } from '../../../../assets/game/projection/meters';
+import type { Page } from '../../../../assets/game/projection/view';
 
-// What he can climb by in the hologram on a page of that size, as the game is told of it.
+// What he can climb by in the hologram on a page of that size, as the game is told of it: with the boxes by the
+// road there (left, top, width, height), or without.
 export const pictureOn = (
-    page: Parameters<typeof viewOf>[0],
+    page: Page,
+    meters: readonly (readonly [number, number, number, number])[] = [],
 ): Pick<Backdrop, 'roofs'> => {
-    const view = inHisOwn(viewOf(page, HOUSE), scaleOn(page));
-    const { center, horizon, focal } = view;
-    return {
-        roofs: {
-            eye: { center, horizon, focal },
-            all: roofsIn(HOUSE, view, {
-                wide: 40,
-                high: 70,
-                hop: 140,
-                leap: { up: 140, across: 140, reach: 79 },
-            }),
-        },
-    };
+    const { roofs } = new Garden({
+        scene: HOUSE,
+        page: (): Page => page,
+        boxes: (): PageBox[] =>
+            meters.map(([x, y, width, height]) => ({ x, y, width, height })),
+    }).scenery;
+    return { roofs };
 };

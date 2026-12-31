@@ -1,8 +1,9 @@
-import { land } from './land';
 import { chainsTo, type Chain, type Edge, type Pipe } from './chains';
+import { routeTo, type Route } from './routes';
 import type { Scene, SceneObject, Shape } from './scene';
 import {
-    doorsTo,
+    deepOf,
+    floorIn,
     isInSight,
     pointsOf,
     sizeAt,
@@ -10,7 +11,6 @@ import {
     thingsOf,
     type Climber,
     type Deep,
-    type Eye,
     type Thing,
 } from './sight';
 import { add, type Point } from './vector';
@@ -23,8 +23,9 @@ interface Roof {
     // What it is, and what the way goes by: always the same names for the same ones, at every size.
     onto: string;
     by: string;
-    // Where he can leave the road for it, straight ahead, and where that takes him.
-    from: { from: number; to: number }[];
+    // Where he can leave the road for it, where he turns on his way through the garden, and where that takes him.
+    from: Route['from'];
+    turns: Deep[];
     foot: Deep;
     links: Chain['links'];
 }
@@ -41,16 +42,6 @@ const SMALLEST = 0.39;
 const UPRIGHT = 0.05;
 // A way this much longer than the shortest one is left out.
 const LONGEST = 2.4;
-
-const deepOf = (point: Point, scene: Scene, view: Eye): Deep => {
-    const { x, y, depth } = land(point, scene.camera, view);
-    const size = scene.road / depth;
-    return {
-        x: view.center + (x - view.center) / size,
-        y: view.horizon + (y - view.horizon) / size,
-        z: ((depth - scene.road) * view.focal) / scene.road,
-    };
-};
 
 const placed = (
     { at = [0, 0, 0], narrow = 0 }: SceneObject,
@@ -127,8 +118,13 @@ const holdsOf = (
 };
 
 // Where someone of this size can go up onto the roofs of a scene, as it lands on the page: by the pipes, and by
-// what he can hop on, where nothing in front hides him.
-export const roofsIn = (scene: Scene, view: View, climber: Jumper): Roof[] => {
+// what he can hop on, where nothing in front hides him but the boxes by the road, for a moment.
+export const roofsIn = (
+    scene: Scene,
+    view: View,
+    climber: Jumper,
+    boxes: readonly Thing[] = [],
+): Roof[] => {
     const deep = (object: SceneObject, points: readonly Point[]): Deep[] =>
         placed(object, points, view).map((point) => deepOf(point, scene, view));
     const all = scene.objects.map((object) => ({
@@ -162,7 +158,7 @@ export const roofsIn = (scene: Scene, view: View, climber: Jumper): Roof[] => {
         climber,
         {
             metre,
-            floor: view.horizon + (scene.camera.eye[1] - scene.floor) * metre,
+            floor: floorIn(scene, view),
             nearest: ({ name }) =>
                 Math.min(
                     ...(all
@@ -175,10 +171,15 @@ export const roofsIn = (scene: Scene, view: View, climber: Jumper): Roof[] => {
     const roofs = chains.flatMap(
         ({ line, onto, by, links, foot, seen, long }) => {
             const but = seen[0]?.object ?? [];
-            const from = doorsTo(foot, front(foot.z, but), view, climber);
-            return from.length > 0 && seen.every(isShown)
-                ? [{ roof: { line, onto, by, from, foot, links }, long }]
-                : [];
+            const things = front(foot.z, but);
+            const route = routeTo(foot, { things, boxes }, view, climber);
+            if (!route || !seen.every(isShown)) {
+                return [];
+            }
+            const { from, path } = route;
+            const turns = path.slice(0, -1);
+            const roof = { line, onto, by, from, turns, foot, links };
+            return [{ roof, long }];
         },
     );
     return roofs

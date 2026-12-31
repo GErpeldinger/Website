@@ -7,6 +7,7 @@ import {
     type Place,
 } from '../../../../assets/game/projection/places';
 import type { Scene } from '../../../../assets/game/projection/scene';
+import type { Thing } from '../../../../assets/game/projection/sight';
 import { viewOf } from '../../../../assets/game/projection/view';
 
 // The eye is 1 m up, and the road 5 m away. The way goes 5 m ahead, then 10 m to the right.
@@ -54,8 +55,9 @@ const view = {
     horizon: 300,
     focal: 100,
 };
+const HIM = { wide: 40, high: 70 };
 const placeOf = (name: string, seen = view, height = 0.67 * 20): Place => {
-    const place = placeIn(scene, seen, name, height);
+    const place = placeIn(scene, seen, name, { wide: 40, high: height });
     if (!place) {
         throw new Error(`There is no ${name}.`);
     }
@@ -68,8 +70,8 @@ describe('the places of a scene', () => {
     });
 
     it('are nothing for another object, or none', () => {
-        expect(placeIn(scene, view, 'pole', 70)).toBeUndefined();
-        expect(placeIn(scene, view, 'moon', 70)).toBeUndefined();
+        expect(placeIn(scene, view, 'pole', HIM)).toBeUndefined();
+        expect(placeIn(scene, view, 'moon', HIM)).toBeUndefined();
     });
 });
 
@@ -77,7 +79,7 @@ describe('the way to a place', () => {
     it('starts on the road, at full size, and is as long as the road shows it', () => {
         const { length, at } = placeOf('bench');
 
-        expect(at(0)).toEqual({ x: 500, y: 320, size: 1 });
+        expect(at(0)).toEqual({ x: 500, y: 320, size: 1, z: 0 });
         // 15 m, of 20 px each on the road.
         expect(length).toBeCloseTo(300);
     });
@@ -90,6 +92,7 @@ describe('the way to a place', () => {
             x: 500,
             y: expect.closeTo(300 + 100 / 7.5) as number,
             size: expect.closeTo(5 / 7.5) as number,
+            z: expect.closeTo(50) as number,
         });
         expect(at(1 / 3).size).toBeCloseTo(0.5);
         expect(at(2 / 3)).toMatchObject({
@@ -103,10 +106,20 @@ describe('the way to a place', () => {
     it('ends at the object, at the height of its spot', () => {
         const { rest, pose } = placeOf('bench');
 
-        expect(rest).toEqual({ x: 580, y: 304, size: 0.4 });
+        expect(rest).toEqual({
+            x: expect.closeTo(580) as number,
+            y: expect.closeTo(304) as number,
+            size: expect.closeTo(0.4) as number,
+            z: expect.closeTo(150) as number,
+        });
         expect(pose).toBe('sit');
         // One that says no place of its own is at the origin of the scene.
-        expect(placeOf('step').rest).toEqual({ x: 500, y: 305, size: 0.5 });
+        expect(placeOf('step').rest).toEqual({
+            x: 500,
+            y: 305,
+            size: 0.5,
+            z: 100,
+        });
     });
 
     it('turns the size of the perspective into the one that suits the object', () => {
@@ -129,6 +142,51 @@ describe('the way to a place', () => {
     });
 });
 
+describe('a place behind the boxes by the road', () => {
+    // From there to there, along the road and behind it, and what it hides of the page.
+    const boxAt = (
+        [left, right]: [number, number],
+        hides = { left: 0, right: 0, top: 0, bottom: 0 },
+    ): Thing => ({
+        near: 15,
+        takes: { left, right, top: 15, bottom: 45 },
+        hides,
+    });
+    const placeBehind = (...boxes: Thing[]): ReturnType<typeof placeIn> =>
+        placeIn(scene, view, 'bench', { wide: 40, high: 13.4 }, boxes);
+
+    it('is reached the same when they are beside the way', () => {
+        const [free, beside] = [placeBehind(), placeBehind(boxAt([530, 600]))];
+        expect(beside?.length).toBe(free?.length);
+        expect(beside?.at(0)).toEqual(free?.at(0));
+    });
+
+    it('is reached from beside them when they stand on the way, where that is the nearest', () => {
+        const place = placeBehind(boxAt([490, 540]));
+        const { x, y, size, z } = place?.at(0) ?? { x: 0, y: 0, size: 0, z: 0 };
+        expect([y, size, z]).toEqual([320, 1, 0]);
+        expect(x).toBeLessThan(470);
+        expect(x).toBeGreaterThan(430);
+        // The way goes on to the turn of the scene, then to the same seat.
+        expect(place?.at(1)).toMatchObject({ x: 600, y: 310, size: 0.5 });
+        expect(place?.rest).toEqual(placeBehind()?.rest);
+        expect(place?.length).toBeGreaterThan(300);
+    });
+
+    it('is none where they leave no way to it', () => {
+        expect(placeBehind(boxAt([-999, 9999]))).toBeUndefined();
+    });
+
+    it('is none when more than a third of him would be hidden there', () => {
+        // He is seen from 572 to 588 there.
+        const hiding = (left: number): Thing =>
+            boxAt([900, 950], { left, right: 700, top: 0, bottom: 999 });
+        expect(placeBehind(hiding(583))).toBeDefined();
+        expect(placeBehind(hiding(582))).toBeUndefined();
+        expect(placeBehind(hiding(583), hiding(582))).toBeUndefined();
+    });
+});
+
 describe('the armchair of the house', () => {
     it.each([
         ['a large desktop', 1720, 1000, 92],
@@ -141,7 +199,7 @@ describe('the armchair of the house', () => {
         (_name, width, height, strip) => {
             const ground = height - strip;
             const view = viewOf({ width, height, ground }, HOUSE);
-            const place = placeIn(HOUSE, view, 'armchair', 70);
+            const place = placeIn(HOUSE, view, 'armchair', HIM);
             const start = place?.at(0);
 
             expect(start?.y).toBeCloseTo(ground, 0);

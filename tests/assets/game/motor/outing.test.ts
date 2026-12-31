@@ -17,11 +17,13 @@ const benchAt = (shift = 0): Scenery => ({
                       x: 500 + shift + 100 * part,
                       y: 700 - 100 * part,
                       size: 1 - part / 2,
+                      z: 200 * part,
                   }),
-                  rest: { x: 560 + shift, y: 580, size: 0.4 },
+                  rest: { x: 560 + shift, y: 580, size: 0.4, z: 240 },
                   pose: 'sit',
               }
             : undefined,
+    hiddenAt: () => [],
 });
 
 interface Garden extends Harness {
@@ -174,8 +176,9 @@ describe('going to a place of the background', () => {
             place: () =>
                 bench && {
                     ...bench,
-                    at: (): Spot => ({ x: 500, y: 700, size: 1 }),
+                    at: (): Spot => ({ x: 500, y: 700, size: 1, z: 0 }),
                 },
+            hiddenAt: () => [],
         });
         harness.ask({ type: 'face', direction: 'left' });
         harness.ask(VISIT);
@@ -267,6 +270,7 @@ describe('going to a place of the background', () => {
                 name === 'step'
                     ? benchAt(-200).place('bench', 70)
                     : bench.place(name, 70),
+            hiddenAt: () => [],
         });
 
         harness.ask({ type: 'visit', place: 'step' });
@@ -463,6 +467,74 @@ describe('coming back', () => {
             'failed',
         ]);
         expect(harness.motor.away).toBe(false);
+    });
+});
+
+describe('what is in front of him there', () => {
+    // A box in front of what is 50 px behind the road or farther, across these px of the page.
+    const boxAt = (left: number, right: number): Scenery => ({
+        ...benchAt(),
+        hiddenAt: (z) =>
+            z >= 50
+                ? [
+                      [
+                          { x: left, y: 0 },
+                          { x: right, y: 0 },
+                          { x: right, y: 800 },
+                          { x: left, y: 800 },
+                      ],
+                  ]
+                : [],
+    });
+
+    it('is cut out of him, from his middle and in his own px', () => {
+        const harness = seated();
+        expect(harness.last().cut).toEqual([]);
+        harness.show(boxAt(560, 580));
+        harness.frame();
+        const { x, y } = harness.monkey.position;
+        const [left, right] = [(560 - x) / 0.4, (580 - x) / 0.4];
+        const [top, bottom] = [-y / 0.4, (800 - y) / 0.4];
+        const near = (at: number, down: number): object => ({
+            x: expect.closeTo(at) as number,
+            y: expect.closeTo(down) as number,
+        });
+        expect(harness.last().cut).toEqual([
+            [
+                near(left, top),
+                near(right, top),
+                near(right, bottom),
+                near(left, bottom),
+            ],
+        ]);
+    });
+
+    it('is none on the road, nor nearer than it', () => {
+        const harness = garden();
+        harness.show(boxAt(0, 999));
+        harness.frame();
+        expect(harness.last().cut).toBeUndefined();
+        harness.ask(VISIT);
+        harness.until(() => harness.motor.away);
+        expect(harness.last().cut).toEqual([]);
+        harness.until(() => harness.last().pose === 'sit');
+        expect(harness.last().cut).toHaveLength(1);
+    });
+
+    it('does not keep him out of sight while a bomb burns', () => {
+        const harness = seated();
+        harness.show(boxAt(530, 999));
+        harness.ask({ type: 'go', to: { x: 300 } });
+        harness.world.placeBomb({ x: 900, y: 600 });
+        harness.frame(60);
+        // He came back up to where a side of him shows, and waits there.
+        const { x } = harness.monkey.position;
+        expect(harness.motor.away).toBe(true);
+        expect(x).toBeLessThan(530 + 20);
+        expect(x).toBeGreaterThan(530);
+        harness.frame(10);
+        expect(harness.monkey.position.x).toBe(x);
+        expect(harness.world.bombs()).toHaveLength(1);
     });
 });
 

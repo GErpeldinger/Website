@@ -1,36 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
     between,
-    doorsTo,
+    deepOf,
+    floorIn,
     isInSight,
     pointsOf,
+    seenAt,
     sizeAt,
     thingIn,
     thingsOf,
     type Deep,
     type Thing,
 } from '../../../../assets/game/projection/sight';
-import { VIEW } from './deep_scene';
+import { deep, post, sceneWith, VIEW } from './deep_scene';
 
-const deep = (x: number, y: number, z: number): Deep => ({ x, y, z });
 const HIM = { wide: 40, high: 70 };
-
-// What stands on the road from there to there, as wide as told, and so high.
-const post = (
-    [left, right]: [number, number],
-    [near, far]: [number, number],
-    high = 100,
-): Thing[] =>
-    thingIn(
-        [
-            deep(left, 700, near),
-            deep(right, 700, near),
-            deep(left, 700 - high, far),
-            deep(right, 700 - high, far),
-        ],
-        9999,
-        VIEW,
-    );
 
 describe('the points of a shape', () => {
     it('are those of a line, a pipe and a face', () => {
@@ -197,61 +181,25 @@ describe('whether he is seen', () => {
     });
 });
 
-describe('where he can leave the road', () => {
-    const foot = deep(500, 700, 400);
-    const doors = (...things: Thing[]): { from: number; to: number }[] =>
-        doorsTo(foot, things, VIEW, HIM);
-
-    it('is everywhere with nothing on the floor', () => {
-        expect(doors()).toEqual([{ from: 20, to: 980 }]);
-    });
-
-    it('is on both sides of what stands in his way', () => {
-        // Low, so that it hides nothing.
-        const [left, right, ...others] = doors(
-            ...post([480, 520], [100, 120], 2),
-        );
-        expect(others).toEqual([]);
-        expect(left?.from).toBe(20);
-        expect(right?.to).toBe(980);
-        // A quarter of the way there, he passes 20 px beside it.
-        expect(left?.to).toBeLessThan(500 - 40);
-        expect(left?.to).toBeGreaterThan(500 - 75);
-        expect(right?.from).toBeGreaterThan(500 + 40);
-    });
-
-    it('is everywhere when it is 20 px off his way, on any side', () => {
-        const isOpen = (...thing: Parameters<typeof post>): boolean =>
-            doors(...post(...thing)).some(
-                ({ from, to }) => from <= 500 && to >= 500,
-            );
-        const [near, far] = [
-            [100, 120],
-            [-30, -20],
-        ] as [number, number][] as [[number, number], [number, number]];
-        expect(isOpen([520, 560], near, 2)).toBe(true);
-        expect(isOpen([519, 560], near, 2)).toBe(false);
-        expect(isOpen([440, 480], near, 2)).toBe(true);
-        expect(isOpen([440, 481], near, 2)).toBe(false);
-        expect(isOpen([480, 520], far, 2)).toBe(true);
-        expect(isOpen([480, 520], [-30, -19], 2)).toBe(false);
-        expect(isOpen([480, 520], [420, 430], 2)).toBe(true);
-        expect(isOpen([480, 520], [419, 430], 2)).toBe(false);
-    });
-
-    it('is none when that stands right before where he goes', () => {
-        expect(doors(...post([480, 520], [385, 390], 2))).toEqual([]);
-    });
-
-    it('is not where something hides him on the way', () => {
-        const hidden = doors(...post([100, 200], [10, 20], 300));
-        expect(hidden.length).toBeGreaterThan(0);
-        expect(hidden[0]?.from).toBeGreaterThan(200);
-    });
-});
-
 it('goes from a point to another', () => {
     expect(between(deep(0, 10, 20), deep(10, 20, 40), 0.5)).toEqual(
         deep(5, 15, 30),
     );
+});
+
+describe('a point of the scene', () => {
+    it('is where it is seen, in the pixels of the road', () => {
+        const near = (value: number): number => expect.closeTo(value) as number;
+        expect(deepOf([1, 2, 10], sceneWith(), VIEW)).toEqual({
+            x: near(600),
+            y: near(500),
+            z: near(500),
+        });
+        expect(floorIn(sceneWith(), VIEW)).toBe(700);
+        expect(floorIn({ ...sceneWith(), floor: 1 }, VIEW)).toBe(600);
+    });
+
+    it('is seen nearer to the point straight ahead, the farther it is', () => {
+        expect(seenAt(deep(600, 700, 500), VIEW)).toEqual({ x: 550, y: 550 });
+    });
 });

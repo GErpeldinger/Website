@@ -45,6 +45,7 @@ class Scene {
             roofs: ROOFS,
             scale,
             place: (): undefined => undefined,
+            hiddenAt: (): [] => [],
         };
     }
 
@@ -176,6 +177,7 @@ describe('onto a roof', () => {
                 roofs: { ...ROOFS, all },
                 scale: 1,
                 place: (): undefined => undefined,
+                hiddenAt: (): [] => [],
             };
             scene.outing.follow();
             const there = scene.outing.roof;
@@ -194,6 +196,7 @@ describe('onto a roof', () => {
             roofs: { ...ROOFS, all: [...ROOFS.all].reverse() },
             scale: 1,
             place: (): undefined => undefined,
+            hiddenAt: (): [] => [],
         };
         scene.outing.follow();
         expect(run(scene.climb(BARN, 0))).toBe(true);

@@ -3,6 +3,11 @@ import type {
     SceneObject,
     Shape,
 } from '../../../../assets/game/projection/scene';
+import {
+    thingIn,
+    type Deep,
+    type Thing,
+} from '../../../../assets/game/projection/sight';
 import { viewOf, type View } from '../../../../assets/game/projection/view';
 
 // A scene made up for the tests: the eye is 3 m up, straight ahead, and the road 5 m from it. A metre is 100 px
@@ -56,3 +61,22 @@ export const barn = (over: Partial<SceneObject> = {}): SceneObject =>
         ],
         ...over,
     });
+
+export const deep = (x: number, y: number, z: number): Deep => ({ x, y, z });
+
+// What stands on the road from there to there, as wide as told, and so high.
+export const post = (
+    [left, right]: [number, number],
+    [near, far]: [number, number],
+    high = 100,
+): Thing[] =>
+    thingIn(
+        [
+            deep(left, 700, near),
+            deep(right, 700, near),
+            deep(left, 700 - high, far),
+            deep(right, 700 - high, far),
+        ],
+        9999,
+        VIEW,
+    );

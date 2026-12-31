@@ -2,8 +2,8 @@ import type { Point } from '../events/game_events';
 import type { Deep, Eye, Roof, Roofs } from '../ports/scenery';
 import type { Pace } from '../ports/monkey';
 import { clamp } from './holds';
+import { throughGarden } from './garden_leg';
 import {
-    between,
     mix,
     PACES,
     partsOf,
@@ -15,8 +15,6 @@ import {
 export { pointAt } from './roof_legs';
 export type { Stage } from './roof_legs';
 
-// He never looks smaller, or bigger, by more than this from a step to the next.
-const SHRINKS = 0.034;
 // From the end of the roof to the nearest he stands on it.
 const INSET = 24;
 // Two ways meet where they are this near, in px, and he looks for it in this many places.
@@ -93,7 +91,7 @@ export class RoofWay {
     readonly #end: Deep;
 
     constructor(roof: Roof, { focal }: Eye, x: number) {
-        const { line, foot, links } = roof;
+        const { line, turns, foot, links } = roof;
         const { from, to } = spanOf(roof);
         const eave = links.at(-1)?.to ?? foot;
         const isLeft = Math.abs(eave.x - from) < Math.abs(eave.x - to);
@@ -101,7 +99,7 @@ export class RoofWay {
         this.#eave = eave;
         this.#end = pointAt(line, isLeft ? to : from);
         this.#legs = [
-            this.#garden({ x, y: foot.y, z: 0 }, foot, focal),
+            throughGarden([{ x, y: foot.y, z: 0 }, ...turns, foot], focal),
             ...partsOf(roof),
         ];
         this.top = this.#legs.length;
@@ -140,26 +138,5 @@ export class RoofWay {
         return leg
             ? leg.at(part - Math.floor(part))
             : { soles: pointAt(this.#line, this.xAt(part)), walks: true };
-    }
-
-    // He looks smaller by as much at every step.
-    #garden(start: Deep, foot: Deep, focal: number): Leg {
-        const shrinks = 1 + foot.z / focal;
-        const long = Math.hypot(foot.x - start.x, foot.z);
-        return {
-            steps: (pace): number =>
-                Math.max(
-                    long / PACES[pace].garden,
-                    Math.log(shrinks) / SHRINKS,
-                ),
-            at: (part): Stage => ({
-                soles: between(
-                    start,
-                    foot,
-                    shrinks > 1 ? (shrinks ** part - 1) / (shrinks - 1) : part,
-                ),
-                walks: true,
-            }),
-        };
     }
 }

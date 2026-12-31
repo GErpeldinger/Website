@@ -132,6 +132,7 @@ export const playOn = (
             scale,
             roofs,
             place: () => undefined,
+            hiddenAt: () => [],
         };
     let pose: Pose | undefined;
     const motor = new MonkeyMotor({

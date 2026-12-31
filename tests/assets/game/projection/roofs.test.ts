@@ -4,7 +4,8 @@ import type {
     SceneObject,
     Shape,
 } from '../../../../assets/game/projection/scene';
-import { barn, box, sceneWith, thing, VIEW } from './deep_scene';
+import type { Thing } from '../../../../assets/game/projection/sight';
+import { barn, box, deep, post, sceneWith, thing, VIEW } from './deep_scene';
 
 const HIM: Jumper = {
     wide: 40,
@@ -250,6 +251,19 @@ describe('the roofs of a scene', () => {
             shapes: [box(-9, 0, 6, 9, 0.02, 6.2)],
         });
         expect(roofs(barn(), ditch)).toEqual([]);
+    });
+
+    it('are had round the boxes by the road, that may hide him', () => {
+        const by = (...boxes: Thing[]): ReturnType<typeof roofs>[0][] =>
+            roofsIn(sceneWith(barn()), VIEW, HIM, boxes);
+        expect(by()[0]?.turns).toEqual([]);
+        // Before the foot of the pipe, and high enough to hide him.
+        const [roof, ...others] = by(...post([500, 760], [440, 460], 300));
+        expect(others).toEqual([]);
+        expect(roof?.turns).toEqual([deep(479, 700, 461)]);
+        expect(roof?.foot.x).toBeCloseTo(620);
+        expect(roof?.from.length).toBeGreaterThan(0);
+        expect(by(...post([-9999, 9999], [440, 460]))).toEqual([]);
     });
 
     it('are not had by a way that is far longer than another', () => {

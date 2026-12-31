@@ -7,12 +7,13 @@ import type { Point } from '../events/game_events';
 // How he holds himself where he rests.
 export type RestPose = 'sit';
 
-// A spot of the background as it lands on the page: where his soles are, and how big he is there, from
-// 1 on the road.
+// A spot of the background as it lands on the page: where his soles are, how big he is there, from 1 on the
+// road, and how far behind it that is.
 export interface Spot {
     readonly x: number;
     readonly y: number;
     readonly size: number;
+    readonly z: number;
 }
 
 export interface Place {
@@ -67,8 +68,10 @@ export interface Roof {
     // What it is, and what the way goes by: always the same names for the same ones, at every size.
     readonly onto: string;
     readonly by: string;
-    // Where he can leave the road for it, straight ahead, and where that takes him.
+    // Where he can leave the road for it, straight ahead, where he turns to go round what is in his way, and where
+    // that takes him.
     readonly from: readonly Span[];
+    readonly turns: readonly Deep[];
     readonly foot: Deep;
     readonly links: readonly WayLink[];
 }
@@ -85,4 +88,6 @@ export interface Scenery {
     readonly roofs?: Roofs;
     // For someone this high on the road.
     place(name: string, height: number): Place | undefined;
+    // The outlines, on the page, of what is in front of someone that far behind the road, whatever he does there.
+    hiddenAt(z: number): readonly (readonly Point[])[];
 }

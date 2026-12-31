@@ -57,7 +57,12 @@ const explode = (): void => {
     events.emit('bomb.exploded', { id: 1, at, radius: 260, freed: [] });
 };
 // The hologram says that it came or went.
-const scenery: Scenery = { names: ['bench'], scale: 1, place: () => undefined };
+const scenery: Scenery = {
+    names: ['bench'],
+    scale: 1,
+    place: () => undefined,
+    hiddenAt: () => [],
+};
 const shown = (on: boolean): void => {
     mocks.startHologram.mock.lastCall?.[0].onShown(on ? scenery : undefined);
 };

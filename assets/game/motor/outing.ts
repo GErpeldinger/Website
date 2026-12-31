@@ -18,6 +18,7 @@ import {
 import type { Pace, Pose } from '../ports/monkey';
 import type { Roofs, Scenery } from '../ports/scenery';
 import type { Outcome } from '../ports/motor';
+import { cutOf, isCut, isWhole } from './cut';
 import type { MoveContext } from './move';
 import { toPlace } from './place_course';
 import { walkTo } from './walking';
@@ -97,6 +98,22 @@ export class Outing {
 
     get limbs(): Limbs | undefined {
         return this.#shown?.limbs;
+    }
+
+    // What is in front of him there, from his middle.
+    get cut(): Point[][] | undefined {
+        const shown = this.#shown;
+        const outlines = shown && this.#options.scenery()?.hiddenAt(shown.z);
+        return outlines && cutOf(outlines, this.#options.body(), this.#scale);
+    }
+
+    // That point of the page is on something in front of him there.
+    hides(at: Point): boolean {
+        const { position, drawn } = this.#options.body();
+        return isCut(this.cut ?? [], {
+            x: (at.x - position.x) / drawn,
+            y: (at.y - position.y) / drawn,
+        });
     }
 
     get #shown(): Shown | undefined {
@@ -333,7 +350,7 @@ export class Outing {
                 return;
             }
             const back = to < trip.part;
-            if ((to === 0 || back) && context.world().bombs().length > 0) {
+            if ((to === 0 || back) && this.#isWaiting(context)) {
                 yield;
                 continue;
             }
@@ -355,6 +372,11 @@ export class Outing {
             this.#put(trip, course);
             yield;
         }
+    }
+
+    // Nearer the road, he keeps away from a bomb, but not where nothing of him shows.
+    #isWaiting({ world }: MoveContext): boolean {
+        return world().bombs().length > 0 && !isWhole(this.cut ?? []);
     }
 
     #put(trip: Trip, course: Course): void {

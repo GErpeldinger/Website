@@ -746,6 +746,22 @@ describe('what the page has in the picture', () => {
         }
     });
 
+    it('has the boxes in front of who is behind them, where the page has them now', () => {
+        const hologram = start({
+            scene: wired,
+            board,
+            meters: [...board.querySelectorAll('i')],
+        });
+        const [shown] = onShown.mock.lastCall ?? [];
+        const right = (): number =>
+            Math.max(...(shown?.hiddenAt(5000)[0] ?? []).map(({ x }) => x));
+        const before = right();
+        box.x -= 100;
+        expect(right()).toBe(before);
+        hologram.place();
+        expect(right()).toBeLessThan(before - 50);
+    });
+
     it('draws a box around each place, again when one moves only', () => {
         start({ scene: wired });
         sizes.change();

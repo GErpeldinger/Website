@@ -25,6 +25,7 @@ export const byPipe: Roof = {
     onto: 'barn',
     by: 'barn 1',
     from: DOORS,
+    turns: [],
     foot: deep(210, 700, 500),
     links: [
         {
@@ -48,6 +49,7 @@ export const byCart: Roof = {
     onto: 'shed',
     by: 'cart',
     from: [{ from: 650, to: 850 }],
+    turns: [],
     foot: deep(760, 700, 400),
     links: [
         onCart,
@@ -73,6 +75,7 @@ export const further: Roof = {
     onto: 'mill',
     by: 'cart',
     from: [{ from: 650, to: 850 }],
+    turns: [],
     foot: byCart.foot,
     links: [
         ...byCart.links,

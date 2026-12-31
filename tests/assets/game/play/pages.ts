@@ -13,7 +13,7 @@ type Box = readonly [number, number, number, number];
 
 // The French home page as a browser laid it out in some windows, the same with the hologram and without: each
 // piece as its kind, its text and what else it says of itself, and its box in each window (left, top, width,
-// height). The role is in letters or in words, by the window.
+// height), then where it has the boxes by the road. The role is in letters or in words, by the window.
 interface Measured {
     pieces: Record<
         'letters' | 'words',
@@ -26,6 +26,7 @@ interface Measured {
             height: number;
             floor: number;
             role: 'letters' | 'words';
+            meters: Box[];
             boxes: Box[];
         }
     >;
@@ -50,7 +51,7 @@ export const pageOf = (size: string, picture = true): Page => {
     if (!page) {
         throw new Error(`No page was measured at ${size}.`);
     }
-    const { width, height, floor, role, boxes } = page;
+    const { width, height, floor, role, meters, boxes } = page;
     const low =
         width >= 640 && height <= 500 ? { left: 0, right: 0 } : undefined;
     const shown = { width, height, ground: floor, low };
@@ -74,7 +75,7 @@ export const pageOf = (size: string, picture = true): Page => {
             }),
         ),
         backdrop: {
-            ...(picture && pictureOn(shown)),
+            ...(picture && pictureOn(shown, meters)),
         },
     };
 };

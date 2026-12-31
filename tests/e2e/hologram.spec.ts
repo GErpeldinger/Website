@@ -175,3 +175,74 @@ test('a loose letter passes in front of the electricity box, and is grabbed ther
     await expect(letter).toHaveAttribute('data-state', 'held');
     expect(await isInFront()).toBe(true);
 });
+
+test('the monkey goes behind the boxes by the road, and a press there is theirs', async ({
+    page,
+}) => {
+    test.slow();
+    await page.clock.install();
+    await onStrongDevice(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+        window.addEventListener('game:started', (event) => {
+            const { game } = (event as CustomEvent<{ game: object }>).detail;
+            Reflect.set(window, 'game', game);
+        });
+    });
+    await open(page, '/en/');
+    await expect(boxes(page).first()).toBeVisible();
+    const monkey = page.locator('svg.monkey');
+    // From here the game only moves when told to, however slow the machine.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    expect(
+        await monkey.evaluate((element) => getComputedStyle(element).clipPath),
+    ).toBe('none');
+    // By the drain pipe that is behind them.
+    await page.evaluate(() => {
+        interface Perch {
+            x: number;
+            y: number;
+            far?: boolean;
+        }
+        const { events, perches } = Reflect.get(window, 'game') as {
+            events: { emit: (name: string, payload: object) => void };
+            perches: Perch[];
+        };
+        events.emit('climb.wished', {
+            to: perches.filter(({ far }) => far),
+            by: 'wing 1',
+        });
+    });
+
+    // What takes a press at his middle, once that is over a box.
+    const pressed = (): Promise<string | undefined> =>
+        monkey.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            const at = [x + width / 2, y + height / 2] as const;
+            const isOver = [...document.querySelectorAll('.meter')].some(
+                (box) => {
+                    const { left, right, top, bottom } =
+                        box.getBoundingClientRect();
+                    return (
+                        at[0] > left &&
+                        at[0] < right &&
+                        at[1] > top + 8 &&
+                        at[1] < bottom
+                    );
+                },
+            );
+            const isBehind = element.getAttribute('data-plane') === 'back';
+            if (!isOver || !isBehind) {
+                return undefined;
+            }
+            const top = document.elementFromPoint(...at);
+            return top?.closest('.meter') ? 'the box' : (top?.tagName ?? '');
+        });
+    let found: string | undefined;
+    for (let step = 0; step < 400 && found === undefined; step++) {
+        await page.clock.runFor(100);
+        found = await pressed();
+    }
+    expect(found).toBe('the box');
+});

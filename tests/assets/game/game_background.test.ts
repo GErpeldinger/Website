@@ -28,10 +28,11 @@ const benchAt = (x: number, y = 700): Scenery => ({
     scale: 1,
     place: () => ({
         length: 100,
-        at: () => ({ x, y: 750, size: 0.5 }),
-        rest: { x, y, size: 0.5 },
+        at: () => ({ x, y: 750, size: 0.5, z: 100 }),
+        rest: { x, y, size: 0.5, z: 100 },
         pose: 'sit',
     }),
+    hiddenAt: () => [],
 });
 
 // What his behaviours are told now.
@@ -192,10 +193,12 @@ describe('his rest', () => {
                     x: 300,
                     y: 800 - part * 100,
                     size: 1 - part / 2,
+                    z: 0,
                 }),
-                rest: { x: 300, y: 690, size: 0.5 },
+                rest: { x: 300, y: 690, size: 0.5, z: 0 },
                 pose: 'sit',
             }),
+            hiddenAt: () => [],
         });
         playing.game.events.emit('chores.finished', undefined);
         playing.run();

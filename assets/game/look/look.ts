@@ -22,6 +22,8 @@ export interface Appearance {
     held: boolean;
     // He is in the background, behind the content.
     behind: boolean;
+    // The outlines of what is in front of him there, from his middle, however he is turned.
+    cut?: readonly (readonly Point[])[] | undefined;
     cigarette: CigaretteLook;
     // Where his hand holds the page as the visitor pulls him away, from his middle and turned as he is.
     reach?: Point | undefined;
@@ -102,6 +104,21 @@ const put = (
     }
 };
 
+// All of the picture, however far his arms go, but what is in those outlines, given from its middle.
+const allBut = (outlines: Appearance['cut'] = []): string => {
+    if (outlines.length === 0) {
+        return 'none';
+    }
+    const holes = outlines.map((outline) => {
+        const points = outline.map(
+            ({ x, y }) =>
+                `${(x + FRAME.width / 2).toFixed(2)} ${(y + FRAME.height / 2).toFixed(2)}`,
+        );
+        return `M${points.join('L')}Z`;
+    });
+    return `path(evenodd, "M-999-999H999V999H-999Z${holes.join('')}")`;
+};
+
 const middle = (element: Element): Point => {
     const { left, top, width, height } = element.getBoundingClientRect();
     return { x: left + width / 2, y: top + height / 2 };
@@ -167,6 +184,7 @@ export class Look {
         gait,
         held,
         behind,
+        cut,
         cigarette,
         reach,
         watch,
@@ -184,6 +202,7 @@ export class Look {
         dataset.facing = facing;
         dataset.state = held ? 'held' : 'free';
         dataset.plane = behind ? 'back' : 'front';
+        style.setProperty('clip-path', allBut(cut));
         if (cigarette === 'lit') {
             delete dataset.cigarette;
         } else {

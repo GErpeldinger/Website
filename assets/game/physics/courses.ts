@@ -47,7 +47,11 @@ const shownAt = (
     eye: Eye,
     pose: Pose,
 ): Shown => {
-    const spot = { ...seenFrom(eye, soles), size: sizeAt(soles.z, eye) };
+    const spot = {
+        ...seenFrom(eye, soles),
+        size: sizeAt(soles.z, eye),
+        z: soles.z,
+    };
     if (!posture) {
         return { ...spot, walks };
     }

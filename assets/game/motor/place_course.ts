@@ -15,6 +15,7 @@ const between = (from: Spot, to: Spot, t: number): Spot => ({
     x: from.x + (to.x - from.x) * t,
     y: from.y + (to.y - from.y) * t,
     size: from.size + (to.size - from.size) * t,
+    z: from.z + (to.z - from.z) * t,
 });
 
 // To a seat: along the way there, then onto it.
@@ -28,8 +29,8 @@ export const toPlace = (place: Place): Course => ({
         }
         const settled = part - 1;
         const { pose, rest } = place;
-        const { x, y, size } = between(place.at(1), rest, settled);
+        const spot = between(place.at(1), rest, settled);
         const lift = HOP * Math.sin(Math.PI * settled) - HANG[pose] * settled;
-        return { x, y: y - lift * size, size, pose };
+        return { ...spot, y: spot.y - lift * spot.size, pose };
     },
 });

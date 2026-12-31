@@ -32,6 +32,20 @@ describe('the way onto a roof', () => {
         expect(doorOf({ ...byPipe, from: [] }, 470)).toBe(470);
     });
 
+    it('goes through the garden by where he turns', () => {
+        const turn = { x: 400, y: 700, z: 300 };
+        const way = wayOf({ ...byPipe, turns: [turn] });
+        expect(way.top).toBe(3);
+        const passed = Array.from({ length: 200 }, (_, at) => way.at(at / 200));
+        const nearest = Math.min(
+            ...passed.map(({ soles: { x, z } }) =>
+                Math.hypot(x - turn.x, z - turn.z),
+            ),
+        );
+        expect(nearest).toBeLessThan(3);
+        expect(way.at(1).soles).toEqual(byPipe.foot);
+    });
+
     it('goes no nearer than a step to the ends of the roof', () => {
         expect(spanOf(byPipe)).toEqual({ from: 224, to: 576 });
         expect(spanOf({ ...byPipe, line: [] })).toEqual({ from: 24, to: -24 });

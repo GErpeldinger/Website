@@ -73,7 +73,7 @@ export interface Situation {
         // How many px of the page one of his own is.
         scale: number;
     };
-    outing: Pick<Outing, 'limbs' | 'pose' | 'walking'>;
+    outing: Pick<Outing, 'cut' | 'limbs' | 'pose' | 'walking'>;
     // The visitor has him in hand.
     held: boolean;
     // He has a piece in his hands.
@@ -268,6 +268,7 @@ export const appearanceIn = (situation: Situation): Appearance => {
         gait: steps ? stance.pace : undefined,
         held,
         behind: body.away,
+        cut: outing.cut,
         cigarette: CIGARETTE_LOOKS[cigarette],
         reach: held && hold ? fromHim(body, own(hold, body.scale)) : undefined,
         watch: atEase ? overlay.watch : undefined,

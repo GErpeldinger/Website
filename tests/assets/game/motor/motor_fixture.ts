@@ -112,7 +112,15 @@ const climbed = (
     scale = 1,
 ): Scenery | undefined => {
     const roofs = backdrop?.().roofs;
-    return roofs && { names: [], scale, roofs, place: () => undefined };
+    return (
+        roofs && {
+            names: [],
+            scale,
+            roofs,
+            place: () => undefined,
+            hiddenAt: () => [],
+        }
+    );
 };
 
 // The monkey, a real body in a real world, driven by the Motor frame by frame.

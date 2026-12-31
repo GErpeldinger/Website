@@ -1,3 +1,4 @@
+import type { Point } from '../events/game_events';
 import type { ClockView } from '../clock/clock';
 import type { Appearance } from '../look/look';
 import type { MonkeyBody } from '../physics/monkey_body';
@@ -106,6 +107,11 @@ export class MonkeyMotor implements Motor<MonkeyRequest> {
     // He is at rest there, no longer on his way.
     get seated(): boolean {
         return this.#context.outing.seated;
+    }
+
+    // That point of the page is on something in front of him there.
+    hides(at: Point): boolean {
+        return this.#context.outing.hides(at);
     }
 
     // On a roof of the background, where he can sit.

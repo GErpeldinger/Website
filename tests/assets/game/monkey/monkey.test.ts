@@ -15,6 +15,7 @@ import {
     SMOKED,
     STEP,
 } from '../../../../assets/game/physics/world';
+import type { Scenery, Spot } from '../../../../assets/game/ports/scenery';
 import { pass } from '../clock/pass';
 import { move, rect, select } from '../dom';
 import { bubbleIn } from '../voice/bubble';
@@ -23,6 +24,7 @@ interface Options {
     reducedMotion?: boolean;
     scroll?: () => Point;
     scale?: number;
+    scenery?: Scenery;
 }
 
 interface Harness {
@@ -31,6 +33,7 @@ interface Harness {
     events: EventBus<GameEvents>;
     clock: Clock;
     abort: AbortController;
+    world: PhysicsWorld;
     body: MonkeyBody;
     viewport: Box;
     wake: Mock;
@@ -44,6 +47,7 @@ const setup = ({
     reducedMotion = false,
     scroll,
     scale = 1,
+    scenery,
 }: Options = {}): Harness => {
     const host = document.createElement('div');
     const events = new EventBus<GameEvents>();
@@ -74,6 +78,7 @@ const setup = ({
         viewport: (): Box => viewport,
         wake,
         scroll,
+        scenery: (): Scenery | undefined => scenery,
     });
     const bubble = (): HTMLElement => bubbleIn(host);
     bubble();
@@ -90,6 +95,7 @@ const setup = ({
         events,
         clock,
         abort,
+        world,
         body,
         viewport,
         wake,
@@ -379,6 +385,49 @@ describe('in the background', () => {
         expect([at(300, 466), at(300, 534)]).toEqual([false, false]);
         body.recede({ x: 300, y: 570 }, 2);
         expect([at(260, 500), at(259, 500)]).toEqual([true, false]);
+    });
+
+    it('is not under a press on what is in front of him there', () => {
+        // From x = 310 on, whatever he does.
+        const { monkey, host, world, body } = setup({
+            scenery: {
+                names: ['bench'],
+                scale: 1,
+                place: () => ({
+                    length: 100,
+                    at: (): Spot => ({ x: 300, y: 600, size: 0.5, z: 100 }),
+                    rest: { x: 300, y: 600, size: 0.5, z: 100 },
+                    pose: 'sit',
+                }),
+                hiddenAt: () => [
+                    [
+                        { x: 310, y: 0 },
+                        { x: 900, y: 0 },
+                        { x: 900, y: 595 },
+                        { x: 310, y: 595 },
+                    ],
+                ],
+            },
+        });
+        monkey.motor.perform(
+            { type: 'visit', place: 'bench' },
+            () => undefined,
+            'body',
+        );
+        for (let step = 0; step < 90; step++) {
+            world.step(STEP);
+            monkey.step(STEP);
+        }
+        const { x, y } = body.position;
+        expect(body.away).toBe(true);
+        expect([x, y < 600]).toEqual([300, true]);
+        const at = (across: number, down = y): boolean =>
+            monkey.pick(host, { x: across, y: down }) === MONKEY;
+        expect([at(309), at(311)]).toEqual([true, false]);
+        // Under it, he shows again.
+        expect([at(311, 594), at(311, 596)]).toEqual([false, true]);
+        // What is drawn of him is his, even so.
+        expect(monkey.pick(monkey.look.element, { x: 311, y })).toBe(MONKEY);
     });
 });
 

@@ -8,15 +8,13 @@ import { HOUSE } from '../projection/house';
 import { blend, looks, type Look } from '../projection/looks';
 import { metersIn, type PageBox } from '../projection/meters';
 import { joined, type Picture } from '../projection/pen';
-import { placeIn, placesOf } from '../projection/places';
-import { roofsIn } from '../projection/roofs';
 import { project } from '../projection/project';
 import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
-import { inHisOwn, scaleOn } from '../projection/stature';
 import { LOW_PAGE, viewOf, type Page, type View } from '../projection/view';
 import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
+import { Garden } from './garden';
 import type { Origin } from './line/course';
 import { PowerLine } from './line/line';
 import type { Box, Taken } from './line/room';
@@ -64,14 +62,6 @@ const FADE = 0.6;
 // How far the drone leans as it sways, in degrees for each pixel.
 const LEAN = 0.4;
 
-// Who climbs in the picture is this big on the road, in his own px, and goes this far.
-const CLIMBER = {
-    wide: 40,
-    high: 70,
-    hop: 140,
-    leap: { up: 140, across: 140, reach: 79 },
-};
-
 // Twice as sharp as the page at most, and no more pixels than a 4K screen has.
 const SHARPEST = 2;
 const MOST_PIXELS = 3840 * 2160;
@@ -97,13 +87,13 @@ export class Hologram {
     readonly #lowPage = matchMedia(LOW_PAGE);
     readonly #squirrel: Squirrel | undefined;
     readonly #line: PowerLine | undefined;
+    readonly #garden: Garden;
     // None while the graphics context is lost.
     #projector: Projector | undefined;
     // The scene, as this kind of page shows it, and what the projector is loaded with: the scene and the
     // boxes by the road.
     #drawn: { kind: string; picture: Picture } | undefined;
     #loaded: string | undefined;
-    #climbed: { key: string; roofs: Scenery['roofs'] } | undefined;
     #appeared = 0;
     // For a picture that is lost before it is whole.
     #cancelArrival: (() => void) | undefined;
@@ -127,6 +117,11 @@ export class Hologram {
         this.#from = looks[options.time];
         this.#to = this.#from;
         this.#projector = new Projector(gl);
+        this.#garden = new Garden({
+            scene: this.#scene,
+            page: (): Page => this.#page,
+            boxes: (): PageBox[] => this.#boxes,
+        });
         this.#frame = new Frame({
             clock: this.#clock,
             environment: options.environment,
@@ -154,6 +149,7 @@ export class Hologram {
 
     // Where the page has it now, which may have moved its content without changing size.
     place(): void {
+        this.#garden.moved();
         this.#squirrel?.vanish();
         this.#draw();
         this.#line?.place();
@@ -226,7 +222,7 @@ export class Hologram {
             this.#line?.arrive();
         });
         this.#frame.wake();
-        this.#options.onShown(this.#scenery);
+        this.#options.onShown(this.#garden.scenery);
     }
 
     get #arrival(): number {
@@ -267,36 +263,6 @@ export class Hologram {
 
     get #view(): View {
         return viewOf(this.#page, this.#scene);
-    }
-
-    // Its places follow the page: each is computed when asked for, from the view the picture is drawn in, as he
-    // sees it.
-    get #scenery(): Scenery {
-        const scale = (): number => scaleOn(this.#page);
-        const view = (): View => inHisOwn(this.#view, scale());
-        const roofs = (): Scenery['roofs'] => this.#roofs(view());
-        return {
-            names: placesOf(this.#scene),
-            get scale(): number {
-                return scale();
-            },
-            get roofs(): Scenery['roofs'] {
-                return roofs();
-            },
-            place: (name, height) => placeIn(this.#scene, view(), name, height),
-        };
-    }
-
-    // Asked at each frame while he is there, they only change with the page's size.
-    #roofs(view: View): Scenery['roofs'] {
-        const key = JSON.stringify(view);
-        if (this.#climbed?.key !== key) {
-            const { center, horizon, focal } = view;
-            const eye = { center, horizon, focal };
-            const roofs = { eye, all: roofsIn(this.#scene, view, CLIMBER) };
-            this.#climbed = { key, roofs };
-        }
-        return this.#climbed.roofs;
     }
 
     get #settled(): boolean {

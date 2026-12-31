@@ -149,7 +149,8 @@ export class Monkey {
     }
 
     // A press at `at` is on him. In the background he is behind the boxes of the content, which the
-    // pointer meets first, even where they are empty: he is found by his place, and no smaller than a finger.
+    // pointer meets first, even where they are empty: he is found by his place, no smaller than a finger, but not
+    // through what the picture has in front of him.
     #isUnder(target: EventTarget | null, at?: Point): boolean {
         const { away, drawn, position } = this.#options.body();
         return (
@@ -159,7 +160,8 @@ export class Monkey {
                 Math.abs(at.x - position.x) <=
                     Math.max(FINGER, (MONKEY_WIDTH / 2) * drawn) &&
                 Math.abs(at.y - position.y) <=
-                    Math.max(FINGER, (MONKEY_HEIGHT / 2) * drawn))
+                    Math.max(FINGER, (MONKEY_HEIGHT / 2) * drawn) &&
+                !this.motor.hides(at))
         );
     }
 

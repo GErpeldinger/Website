@@ -28,13 +28,20 @@ describe('the course onto a roof', () => {
     it('starts at the door, where he is as big as on the road', () => {
         const course = ontoRoof(ROOFS, BY_PIPE, 50);
         expect(course?.parts).toBe(4);
-        expect(course?.at(0)).toEqual({ x: 100, y: 700, size: 1, walks: true });
+        expect(course?.at(0)).toEqual({
+            x: 100,
+            y: 700,
+            size: 1,
+            z: 0,
+            walks: true,
+        });
         expect(course?.stepsOf(3, 'walk')).toBeCloseTo(352 / 3);
     });
 
     it('shows him as he lands on the page', () => {
         const course = ontoRoof(ROOFS, BY_PIPE, 50);
-        const { x, y, size } = course?.at(1) ?? { x: 0, y: 0, size: 0 };
+        const { x, y, size, z } = course?.at(1) ?? {};
+        expect(z).toBe(500);
         expect(size).toBeCloseTo(1 / 1.5);
         expect(x).toBeCloseTo(500 - 290 / 1.5);
         expect(y).toBeCloseTo(400 + 300 / 1.5);

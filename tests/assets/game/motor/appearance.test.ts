@@ -264,7 +264,12 @@ const situation: Situation = {
     stance: { pose: 'stand', mood: 'calm', facing: 'right', pace: 'walk' },
     overlay: {},
     body,
-    outing: { limbs: undefined, pose: undefined, walking: false },
+    outing: {
+        cut: undefined,
+        limbs: undefined,
+        pose: undefined,
+        walking: false,
+    },
     held: false,
     carrying: false,
     grasped: [],
@@ -274,6 +279,13 @@ const situation: Situation = {
     climbing: undefined,
     sink: () => 12,
 };
+
+it('is cut by what is in front of him in the garden', () => {
+    expect(appearanceIn(situation).cut).toBeUndefined();
+    const cut = [[{ x: 0, y: 0 }]];
+    const outing = { ...situation.outing, cut };
+    expect(appearanceIn({ ...situation, outing }).cut).toBe(cut);
+});
 
 describe('how far under his body he is drawn', () => {
     it('is as what he stands on up there, in every other case not at all', () => {

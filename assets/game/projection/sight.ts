@@ -1,4 +1,5 @@
-import type { Shape } from './scene';
+import { land } from './land';
+import type { Scene, Shape } from './scene';
 import { segments, type Point } from './vector';
 import type { View } from './view';
 
@@ -7,6 +8,12 @@ export interface Deep {
     x: number;
     y: number;
     z: number;
+}
+
+interface Spot {
+    x: number;
+    y: number;
+    size: number;
 }
 
 interface Rectangle {
@@ -34,7 +41,7 @@ export interface Thing {
 
 // No more than this part of him is hidden.
 const HIDDEN = 1 / 3;
-// He looks for room this often, in px.
+// He looks where he goes this often, in px.
 const EVERY = 10;
 // Two shapes this near are of one thing.
 const TOGETHER = 4;
@@ -43,13 +50,30 @@ const TOGETHER = 4;
 export const sizeAt = ({ z }: Deep, { focal }: Eye): number =>
     focal / (focal + z);
 
-const seenAt = (at: Deep, eye: Eye): { x: number; y: number } => {
+export const seenAt = (at: Deep, eye: Eye): { x: number; y: number } => {
     const size = sizeAt(at, eye);
     return {
         x: eye.center + (at.x - eye.center) * size,
         y: eye.horizon + (at.y - eye.horizon) * size,
     };
 };
+
+// Where a point of the scene is, for who looks at it from the page.
+export const deepOf = (point: Point, scene: Scene, view: Eye): Deep => {
+    const { x, y, depth } = land(point, scene.camera, view);
+    const size = scene.road / depth;
+    return {
+        x: view.center + (x - view.center) / size,
+        y: view.horizon + (y - view.horizon) / size,
+        z: ((depth - scene.road) * view.focal) / scene.road,
+    };
+};
+
+// How low the floor is, in the pixels of the road.
+export const floorIn = (
+    { camera, floor, road }: Scene,
+    { horizon, focal }: Eye,
+): number => horizon + ((camera.eye[1] - floor) * focal) / road;
 
 export const pointsOf = (shape: Shape): Point[] => {
     switch (shape.kind) {
@@ -95,13 +119,6 @@ const covered = (one: Rectangle, other: Rectangle): number => {
     );
 };
 
-const crosses = (
-    { x, z }: Deep,
-    { left, right, top, bottom }: Rectangle,
-    half: number,
-): boolean =>
-    x > left - half && x < right + half && z > top - half && z < bottom + half;
-
 const isTogether = (one: readonly Deep[], other: readonly Deep[]): boolean =>
     (['x', 'y', 'z'] as const).every((axis) => {
         const [here, there] = [one, other].map((points) =>
@@ -143,30 +160,37 @@ export const thingIn = (
         : [];
 };
 
-// Someone standing there, as he is seen.
-const himAt = (at: Deep, view: View, { wide, high }: Climber): Rectangle => {
-    const { x, y } = seenAt(at, view);
-    const size = sizeAt(at, view);
-    return {
-        left: x - (wide / 2) * size,
-        right: x + (wide / 2) * size,
-        top: y - high * size,
-        bottom: y,
-    };
-};
+// Someone standing there, as he is seen: where his soles are on the page, and how big he is.
+const himAt = ({ x, y, size }: Spot, { wide, high }: Climber): Rectangle => ({
+    left: x - (wide / 2) * size,
+    right: x + (wide / 2) * size,
+    top: y - high * size,
+    bottom: y,
+});
 
-// No more than a part of him is hidden there.
+const spotOf = (at: Deep, view: View): Spot => ({
+    ...seenAt(at, view),
+    size: sizeAt(at, view),
+});
+
+// More than a part of him is behind that.
+export const isHiddenBy = (
+    { hides }: Thing,
+    at: Spot,
+    climber: Climber,
+): boolean => covered(himAt(at, climber), hides) > HIDDEN;
+
+// Nothing in front of him there hides him.
 const isSeen = (
     at: Deep,
     things: readonly Thing[],
     view: View,
     climber: Climber,
-): boolean => {
-    const him = himAt(at, view, climber);
-    return things.every(
-        ({ hides, near }) => near >= at.z || covered(him, hides) <= HIDDEN,
+): boolean =>
+    things.every(
+        (thing) =>
+            thing.near >= at.z || !isHiddenBy(thing, spotOf(at, view), climber),
     );
-};
 
 export const apart = (one: Deep, other: Deep): number =>
     Math.hypot(one.x - other.x, one.y - other.y, one.z - other.z);
@@ -178,7 +202,7 @@ export const between = (from: Deep, to: Deep, part: number): Deep => ({
 });
 
 // Points of a line, this often.
-const along = (from: Deep, to: Deep): Deep[] => {
+export const along = (from: Deep, to: Deep): Deep[] => {
     // Stryker disable next-line ArithmeticOperator: a hundred times as many points, for the same answer
     const count = Math.max(1, Math.ceil(apart(from, to) / EVERY));
     return Array.from({ length: count + 1 }, (_, step) =>
@@ -196,38 +220,10 @@ export const isInSight = (
     segments(line)
         .flatMap(([from, to]) => along(from, to))
         .every((at) => {
-            const { left, right } = himAt(at, view, climber);
+            const { left, right } = himAt(spotOf(at, view), climber);
             return (
                 left >= 0 &&
                 right <= view.width &&
                 isSeen(at, front, view, climber)
             );
         });
-
-// Where on the road he can go straight to it from, past what is on the floor and not behind it.
-export const doorsTo = (
-    foot: Deep,
-    things: readonly Thing[],
-    view: View,
-    climber: Climber,
-): { from: number; to: number }[] => {
-    const { wide } = climber;
-    const doors: { from: number; to: number }[] = [];
-    let open: { from: number; to: number } | undefined;
-    for (let x = wide / 2; x <= view.width - wide / 2; x += EVERY) {
-        const isClear = along({ x, y: foot.y, z: 0 }, foot).every(
-            (at) =>
-                things.every(({ takes }) => !crosses(at, takes, wide / 2)) &&
-                isSeen(at, things, view, climber),
-        );
-        if (!isClear) {
-            open = undefined;
-        } else if (open) {
-            open.to = x;
-        } else {
-            open = { from: x, to: x };
-            doors.push(open);
-        }
-    }
-    return doors;
-};

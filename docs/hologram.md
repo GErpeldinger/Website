@@ -110,7 +110,7 @@ The site's counts have no panel: they are in the scene, and only show when there
 
 - **At rest it draws nothing.** It draws while the picture arrives, its light turns or a blast shakes it, and when the page or a marked text changes size, or the window comes to a sharper or a duller screen. The same frame driver as the game's stops it on a hidden tab.
 - **Resolution:** the screen's, up to 2 device pixels for each CSS pixel and as many in all as a 4K screen has.
-- **No hologram** without JavaScript, without WebGL2, on the lite tier ([architecture.md](architecture.md), Device tiers), or when its chunk or a shader fails (a warning in the console, and the graphics context is given back). The page is complete without it.
+- **No hologram** without JavaScript, without WebGL2, without a graphics card, on the lite tier ([architecture.md](architecture.md), Device tiers), or when its chunk or a shader fails (a warning in the console, and the graphics context is given back). The page is complete without it, and the console says why it is.
 - **A lost graphics context** (a phone takes it from a page in the background) removes the canvas and the drone. They come back when the browser gives the context back, and the picture arrives again; not if the shaders are refused this time.
 
 ## Decisions
@@ -126,6 +126,7 @@ The site's counts have no panel: they are in the scene, and only show when there
 - **Colors at 75 %, walls at 20 %.** Full color looked like a drawing, and a tint alone like a plan. The walls stay almost blue: in their own sand color they were the brightest thing on the page.
 - **The hologram by day is the same blue, over a darker veil** of the sky. A cyan glow alone is weak on a light sky.
 - **It waits for the game, and for its tier.** The first second belongs to the content and to the frame-rate probe, which a download and a scene to build would disturb. A device that reads as weak goes without: the hologram is the first thing to give up.
+- **None when the processor would draw it.** The context is asked for with `failIfMajorPerformanceCaveat`. Without a graphics card, a bomb that tears the picture held the page for 0.7 s, and the game lost almost half of the 3 s that follow; the same browser without the hologram kept its 60 frames a second. The frame rate can't tell: it reads 60 until then. Only the hologram goes: the tier stays, and so do the tornado and the rest. A browser that is told to draw that way, as the tests' is, doesn't count it as a caveat.
 - **It draws on demand, not all the time.** A shimmer that never stops would keep a graphics card awake for a background nobody looks at. When the drone moves, it will draw while it does.
 - **A blast moves the light and never dims it.** The study's picture also lost its light and got it back at random, which five bombs in a row would turn into a strobe. Here it tears another way every 340 ms at most, so at most two flashes a second where WCAG allows three, and a bomb in between waits for the next time instead of tearing it at once. The first one is felt at once. The drone answers every one, as nothing flashes when it moves.
 - **The counts are HTML, not drawn by the shaders.** Text drawn with the scene's lines was rough at one pixel per pixel. In HTML it is as sharp as the page, in its language, and its contrast can be checked.

@@ -9,8 +9,10 @@ import {
     vi,
 } from 'vitest';
 import GameController from '../../../assets/controllers/game_controller';
+import { browserEnvironment } from '../../../assets/game/frame/frame';
 import { select } from '../game/dom';
 import { REQUIRED_FEATURES } from '../../../assets/game/tier/features';
+import type { Rhythm } from '../../../assets/game/tier/tier';
 
 // The game entry is imported dynamically, so the test decides when that import settles.
 const mocks = vi.hoisted(() => {
@@ -23,14 +25,17 @@ const mocks = vi.hoisted(() => {
     const directorImports = vi.fn();
     const chunk = { gone: false };
     // What the frame-rate probe measures; the probe itself is tested on its own.
-    const fps: { value: number | undefined } = { value: 60 };
+    const rhythm: { value: Rhythm | undefined } = { value: undefined };
     const stopProbe = vi.fn();
     const probe = vi.fn<
-        (environment: unknown) => {
-            result: Promise<number | undefined>;
+        (
+            environment: unknown,
+            pixel: unknown,
+        ) => {
+            result: Promise<Rhythm | undefined>;
             stop: () => void;
         }
-    >(() => ({ result: Promise.resolve(fps.value), stop: stopProbe }));
+    >(() => ({ result: Promise.resolve(rhythm.value), stop: stopProbe }));
     return {
         stop,
         game,
@@ -40,14 +45,14 @@ const mocks = vi.hoisted(() => {
         imports,
         directorImports,
         chunk,
-        fps,
+        rhythm,
         probe,
         stopProbe,
     };
 });
 
 vi.mock('../../../assets/game/frame/probe', () => ({
-    probeFrameRate: mocks.probe,
+    probeFrames: mocks.probe,
 }));
 
 // Holds an import until the test opens it.
@@ -78,7 +83,7 @@ beforeEach(() => {
     gameGate = gate();
     directorGate = gate();
     mocks.chunk.gone = false;
-    mocks.fps.value = 60;
+    mocks.rhythm.value = { fps: 60, steady: 1 };
     stubFeatures();
     // Not vi.mock: its factory would run once, and the gate only holds the first import.
     vi.doMock('../../../assets/game/game', async () => {
@@ -109,6 +114,7 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     Reflect.deleteProperty(document, 'fonts');
 });
 
@@ -365,7 +371,8 @@ describe('the static tier', () => {
 
 describe('the frame-rate probe', () => {
     it('starts the game on the lite tier when the frame rate collapses', async () => {
-        mocks.fps.value = 24;
+        const info = vi.spyOn(console, 'info').mockReturnValue();
+        mocks.rhythm.value = { fps: 24, steady: 0.5 };
         await connect();
         await arrive();
 
@@ -373,10 +380,34 @@ describe('the frame-rate probe', () => {
             lines: {},
             tier: 'lite',
         });
+        expect(info).toHaveBeenCalledExactlyOnceWith(
+            expect.stringContaining('24 frames a second, 50 %'),
+        );
+    });
+
+    it('has nothing to say of a device that gets everything', async () => {
+        const info = vi.spyOn(console, 'info').mockReturnValue();
+        await connect();
+        await arrive();
+
+        expect(mocks.startGame).toHaveBeenCalledTimes(1);
+        expect(info).not.toHaveBeenCalled();
+    });
+
+    it('watches the frames of a page where a pixel changes', async () => {
+        await connect();
+        await arrive();
+
+        expect(mocks.probe).toHaveBeenCalledExactlyOnceWith(
+            browserEnvironment,
+            expect.objectContaining({
+                change: expect.any(Function) as unknown,
+            }),
+        );
     });
 
     it('starts the game on the full tier when the probe measured nothing', async () => {
-        mocks.fps.value = undefined;
+        mocks.rhythm.value = undefined;
         await connect();
         await arrive();
 
@@ -387,9 +418,9 @@ describe('the frame-rate probe', () => {
     });
 
     it('waits for the probe before starting the game', async () => {
-        let finish: (fps: number) => void = () => undefined;
+        let finish: (rhythm: Rhythm) => void = () => undefined;
         mocks.probe.mockImplementationOnce(() => ({
-            result: new Promise<number>((resolve) => {
+            result: new Promise<Rhythm>((resolve) => {
                 finish = resolve;
             }),
             stop: mocks.stopProbe,
@@ -398,7 +429,7 @@ describe('the frame-rate probe', () => {
         await arrive();
         expect(mocks.startGame).not.toHaveBeenCalled();
 
-        finish(60);
+        finish({ fps: 60, steady: 1 });
         await vi.advanceTimersByTimeAsync(0);
 
         expect(mocks.startGame).toHaveBeenCalledTimes(1);

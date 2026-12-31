@@ -12,6 +12,7 @@ import { project } from '../projection/project';
 import type { Scenery } from '../ports/scenery';
 import type { Scene } from '../projection/scene';
 import { LOW_PAGE, viewOf, type Page, type View } from '../projection/view';
+import { giveBack, openContext } from './context';
 import { Disturbance, knockOf } from './disturbance';
 import art from './drone.svg?raw';
 import { Garden } from './garden';
@@ -65,11 +66,6 @@ const LEAN = 0.4;
 // Twice as sharp as the page at most, and no more pixels than a 4K screen has.
 const SHARPEST = 2;
 const MOST_PIXELS = 3840 * 2160;
-
-// A page keeps a few contexts at most: this one is free now, not when it is collected.
-const giveBack = (gl: WebGL2RenderingContext): void => {
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-};
 
 // The drone and what it projects behind the page. It draws while the picture arrives, while the
 // light turns, after a blast and when the page changes size, and nothing in between.
@@ -471,16 +467,13 @@ export class Hologram {
     }
 }
 
-// Nothing without WebGL2: the page is complete without the hologram. Throws if the driver refuses the
+// Nothing without WebGL2 and a graphics card (context.ts). Throws if the driver refuses the
 // shaders.
 export const startHologram = (
     options: HologramOptions,
 ): Hologram | undefined => {
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', {
-        antialias: false,
-        powerPreference: 'low-power',
-    });
+    const gl = openContext(canvas);
     if (!gl) {
         return undefined;
     }

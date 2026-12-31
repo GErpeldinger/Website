@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { homes, onStrongDevice, open, withoutPictures } from './pages.ts';
+import {
+    framesEvery,
+    homes,
+    onStrongDevice,
+    open,
+    withoutPictures,
+} from './pages.ts';
 
 // The hologram is extra: these check that it comes, rests, and leaves a complete page without it.
 
@@ -103,6 +109,70 @@ test('a browser without WebGL2 has the page without the hologram', async ({
     await page.getByRole('button', { name: 'Bomb' }).click();
     await expect(boxes(page).first()).toBeHidden();
     await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    expect(heard).toEqual(['No hologram: WebGL2 is not available.']);
+});
+
+test('a browser without a graphics card has the page without the hologram', async ({
+    page,
+}) => {
+    const heard = messages(page);
+    await onStrongDevice(page);
+    // The tests' browser is told to draw without one, so it doesn't count that as a caveat: this one does.
+    await page.addInitScript(() => {
+        const { prototype } = HTMLCanvasElement;
+        const get: (kind: string, options?: object) => unknown = Reflect.get(
+            prototype,
+            'getContext',
+        );
+        prototype.getContext = function (
+            this: HTMLCanvasElement,
+            kind: string,
+            options: WebGLContextAttributes = {},
+        ) {
+            return options.failIfMajorPerformanceCaveat
+                ? null
+                : get.call(this, kind, options);
+        } as typeof prototype.getContext;
+    });
+    await open(page, '/en/');
+    await expect
+        .poll(() => heard)
+        .toEqual(['No hologram: this browser draws without a graphics card.']);
+    await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Tornado' })).toBeVisible();
+});
+
+test('a device that struggles has the page on the lite tier, and the console says why', async ({
+    page,
+}) => {
+    const heard = messages(page);
+    await framesEvery(page, 60);
+    await open(page, '/en/');
+    await expect(page.getByRole('button', { name: 'Tornado' })).toBeHidden();
+    await expect(page.locator('.hologram, .drone')).toHaveCount(0);
+    expect(heard).toEqual([
+        expect.stringMatching(
+            /^Lite tier, without the hologram and the tornado: \d+ frames a second, \d+ % of them regular\.$/,
+        ),
+    ]);
+});
+
+test('frames capped at a regular 30 a second have everything', async ({
+    page,
+}) => {
+    const heard = messages(page);
+    // The time only moves when told to, so the frames are regular on any machine.
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1000);
+    await framesEvery(page, 33);
+    await page.goto('/en/');
+    const tornado = page.getByRole('button', { name: 'Tornado' });
+    await expect(async () => {
+        await page.clock.runFor(200);
+        await expect(tornado).toBeVisible({ timeout: 100 });
+    }).toPass();
+    await expect(hologram(page)).toBeVisible();
+    await expect(page.locator('.drone')).toBeVisible();
     expect(heard).toEqual([]);
 });
 

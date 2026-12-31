@@ -8,18 +8,23 @@ export const contacts = ['/fr/contact', '/en/contact'] as const;
 export const sents = ['/fr/contact/sent', '/en/contact/sent'] as const;
 export const pages = [...homes, ...legals, ...contacts, ...sents] as const;
 
-// The tests' browser draws without a graphics card: it counts as a weak device, which goes without
-// the hologram. Frames from a timer make it a strong one, however slowly it paints.
-export async function onStrongDevice(page: Page): Promise<void> {
-    await page.addInitScript(() => {
+// Frames from a timer, `ms` apart, however slowly the browser paints.
+export async function framesEvery(page: Page, ms: number): Promise<void> {
+    await page.addInitScript((delay) => {
         window.requestAnimationFrame = (callback): number =>
             window.setTimeout(() => {
                 callback(performance.now());
-            }, 16);
+            }, delay);
         window.cancelAnimationFrame = (handle): void => {
             window.clearTimeout(handle);
         };
-    });
+    }, ms);
+}
+
+// The tests' browser draws without a graphics card, so its frames may read as those of a weak device, which
+// goes without the hologram. These make it a strong one.
+export async function onStrongDevice(page: Page): Promise<void> {
+    await framesEvery(page, 16);
 }
 
 // A browser that draws no hologram, on any device: without a graphics card, it can hold a busy machine's page

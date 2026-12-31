@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { browserEnvironment } from '../game/frame/frame';
-import { probeFrameRate, type FrameProbe } from '../game/frame/probe';
+import { faintPixel } from '../game/frame/pixel';
+import { probeFrames, type FrameProbe } from '../game/frame/probe';
 import type { Game } from '../game/game';
 import type { LineBook } from '../game/lines/speaker';
 import { browserHas, featuresPresent } from '../game/tier/features';
@@ -62,18 +63,22 @@ export default class extends Controller {
         }
         // The chunk's download and evaluation overlap the probe (a slow phone may read as lite
         // there); the first paint and the fonts' relayout come before it, not in it.
-        const probe = probeFrameRate(browserEnvironment);
+        const probe = probeFrames(browserEnvironment, faintPixel());
         this.#probe = probe;
         // A tab left open across a deploy asks for a chunk that is gone: the page stays as the
         // server rendered it, readable and static.
         const loaded = await import('../game/game').catch(() => undefined);
-        const fps = await probe.result;
+        const rhythm = await probe.result;
         if (!loaded || left()) {
             return;
         }
+        const { tier, reason } = tierFor(rhythm);
+        if (reason) {
+            console.info(reason);
+        }
         const game = loaded.startGame(this.element as HTMLElement, {
             lines: this.linesValue,
-            tier: tierFor(fps),
+            tier,
         });
         this.#game = game;
         // The dock is its own controller, outside the shaken root: it hears of the game here.

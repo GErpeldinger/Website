@@ -148,7 +148,6 @@ const onShown = vi.fn<HologramOptions['onShown']>();
 const told = (): boolean[] =>
     onShown.mock.calls.map(([scenery]) => scenery !== undefined);
 let gl: { getExtension: (name: string) => unknown } | null;
-let asked: unknown[];
 let browser: FakeBrowser;
 let page: { width: number; height: number };
 let backdrop: HTMLElement;
@@ -206,12 +205,8 @@ beforeEach(() => {
         getExtension: (name): unknown =>
             name === 'WEBGL_lose_context' ? { loseContext } : null,
     };
-    asked = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-        (...values: unknown[]) => {
-            asked = values;
-            return gl as never;
-        },
+        () => gl as never,
     );
     browser = new FakeBrowser();
     page = { width: 1440, height: 900 };
@@ -285,6 +280,7 @@ const context = (event: 'lost' | 'restored', on = canvas()): Event => {
 
 describe('the hologram', () => {
     it('is nothing without WebGL2', () => {
+        vi.spyOn(console, 'info').mockReturnValue();
         gl = null;
         expect(
             startHologram({
@@ -303,10 +299,6 @@ describe('the hologram', () => {
 
     it('puts its canvas and the drone in the backdrop', () => {
         start();
-        expect(asked).toEqual([
-            'webgl2',
-            { antialias: false, powerPreference: 'low-power' },
-        ]);
         expect(mocks.contexts).toEqual([gl]);
         expect([...backdrop.children]).toEqual([canvas(), drone()]);
         expect(canvas()?.className).toBe('hologram');
